@@ -563,6 +563,7 @@
   }
   if (window.ExorAuth) {
     window.ExorAuth.onChange(function (u) { acctUI(u); });
+    if (window.ExorAuth.onError) window.ExorAuth.onError(function (msg) { toast(msg); });
     window.ExorAuth.init();
     $('bLogin').addEventListener('click', function () {
       audio.blip('click');

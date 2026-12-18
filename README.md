@@ -18,6 +18,8 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   y color de chat propio; jugadores en línea; menú de desarrollador solo para la cuenta admin, con `/Mewtty`
   en el chat (los comandos nunca se envían): ir a un bioma o a un jugador, `/tp`, `/jugadores`, `/opt`.
   Giro lento del planeta y FPS activos por defecto. Necesita las reglas de Firebase v69 (nodo `exo`).
+- **V0.3.3**: inicio de sesión igual que en los Backrooms (la ventana de Google se abre directo desde el toque);
+  si en el celular la ventana falla, el segundo intento usa la redirección de Google. Los errores muestran su código.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
