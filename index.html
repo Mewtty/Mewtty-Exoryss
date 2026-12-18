@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="theme-color" content="#04060c">
 <title>Exoryss</title>
 <meta name="claude:search" content="Juego Exoryss: menú con un planeta generado con código que gira lentamente, frases que cambian cada 20 segundos, inicio de sesión con Google y elección de facción (Zyrkat en verde claro). Al aterrizar, un dron explora un mundo casi infinito generado por chunks, con 14 biomas de nombres inventados, árboles, rocas, ríos, lagos y mar dibujados con código. Para teléfono y PC.">
@@ -277,7 +277,7 @@
   .chat .chx svg { width: 18px; height: 18px; stroke: var(--text); stroke-width: 2; fill: none; }
   .chat.open .chlog { max-height: min(38vh, 300px); min-height: 90px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px; touch-action: pan-y; }
   .chat.open .chl { text-shadow: none; }
-  .chat.open .chbar { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+  .chat.open .chbar { display: flex; margin: 0; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
   .chat #chIn { flex: 1; min-width: 0; height: 40px; padding: 0 11px; font-family: inherit; font-size: 16px; color: var(--text); background: rgba(255,255,255,.06);
     border: 1px solid var(--line); outline: none; -webkit-user-select: text; user-select: text; touch-action: manipulation; border-radius: 0; }
   .chat #chIn:focus { border-color: rgba(var(--accent-rgb), .7); background: rgba(var(--accent-rgb), .08); }
@@ -402,7 +402,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.3</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.4</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -502,7 +502,7 @@
       <div class="chat" id="chat">
         <div class="chhead"><button class="chme" id="chMe" aria-label="Mi perfil"></button><b>CHAT</b><button class="chx" id="chClose" aria-label="Cerrar chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="chlog" id="chLog"></div>
-        <div class="chbar"><input id="chIn" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribe un mensaje…"><button id="chSend" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>
+        <form class="chbar" id="chForm" autocomplete="off" action="#"><input id="chIn" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribe un mensaje…"><button id="chSend" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
         <button class="chopen" id="chOpen" aria-label="Abrir chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>CHAT</span><i id="chN" style="display:none"></i></button>
       </div>
       <div class="gjoy" id="gJoy"><i></i></div>
@@ -543,14 +543,14 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.3"></script>
-<script src="planet.js?v=0.3.3"></script>
-<script src="worldgen.js?v=0.3.3"></script>
-<script src="sprites.js?v=0.3.3"></script>
-<script src="world.js?v=0.3.3"></script>
-<script src="game.js?v=0.3.3"></script>
-<script src="auth.js?v=0.3.3"></script>
-<script src="net.js?v=0.3.3"></script>
-<script src="main.js?v=0.3.3"></script>
+<script src="shaders.js?v=0.3.4"></script>
+<script src="planet.js?v=0.3.4"></script>
+<script src="worldgen.js?v=0.3.4"></script>
+<script src="sprites.js?v=0.3.4"></script>
+<script src="world.js?v=0.3.4"></script>
+<script src="game.js?v=0.3.4"></script>
+<script src="auth.js?v=0.3.4"></script>
+<script src="net.js?v=0.3.4"></script>
+<script src="main.js?v=0.3.4"></script>
 </body>
 </html>

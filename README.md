@@ -20,6 +20,8 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   Giro lento del planeta y FPS activos por defecto. Necesita las reglas de Firebase v69 (nodo `exo`).
 - **V0.3.3**: inicio de sesión igual que en los Backrooms (la ventana de Google se abre directo desde el toque);
   si en el celular la ventana falla, el segundo intento usa la redirección de Google. Los errores muestran su código.
+- **V0.3.4**: chat más fiable en el celular: los botones responden al levantar el dedo, Enviar no cierra el teclado,
+  el teclado ya no cambia el tamaño del juego y el toque que abre un perfil no lo cierra al instante.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

@@ -29,25 +29,52 @@
   }
 
   // ---------- Interfaz del chat ----------
+  // Toques fiables en el celular: responde al levantar el dedo (sin esperar el "click", que algunos teclados
+  // y cambios de tamaño de pantalla se comen) y no deja que el toque llegue al juego de abajo.
+  // Tras un toque que abre algo encima (el perfil), el "click" fantasma que manda el celular no debe cerrarlo.
+  var ghostUntil = 0, ghostNode = null;
+  document.addEventListener('click', function (e) {
+    if (Date.now() < ghostUntil && ghostNode && !ghostNode.contains(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  function tap(node, fn, keepFocus) {
+    var sx = 0, sy = 0, down = false, last = 0;
+    function run(e, fromTouch) { if (Date.now() - last < 450) return; last = Date.now(); if (fromTouch) { ghostUntil = last + 500; ghostNode = node; } try { fn(e); } catch (er) { sys('Error del chat: ' + (er && er.message || er)); } }
+    node.addEventListener('pointerdown', function (e) {
+      e.stopPropagation(); down = true; sx = e.clientX; sy = e.clientY;
+      if (keepFocus) e.preventDefault(); // el teclado no se cierra al tocar Enviar
+    });
+    node.addEventListener('pointerup', function (e) {
+      e.stopPropagation();
+      if (down && Math.abs(e.clientX - sx) < 14 && Math.abs(e.clientY - sy) < 14) run(e, true);
+      down = false;
+    });
+    node.addEventListener('pointercancel', function () { down = false; });
+    node.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); run(e); });
+  }
   function ui() {
     if (inited) return; inited = true;
     if (root.ExorAuth) root.ExorAuth.onChange(onUser);
-    $('chOpen').addEventListener('click', function () { setOpen(true, true); });
-    $('chLog').addEventListener('click', function (e) {
-      var w = e.target.closest && e.target.closest('[data-uid]');
-      if (w) { showProfile(w.getAttribute('data-uid')); e.stopPropagation(); return; }
+    tap($('chOpen'), function () { setOpen(true, true); });
+    tap($('chLog'), function (e) {
+      var w = e.target && e.target.closest && e.target.closest('[data-uid]');
+      if (w) { showProfile(w.getAttribute('data-uid')); return; }
       if (!open) setOpen(true, false);
     });
-    $('chClose').addEventListener('click', function () { setOpen(false); });
-    $('chMe').addEventListener('click', function () { if (me) showProfile(me.id); });
-    $('chSend').addEventListener('click', function () { send(); });
+    tap($('chClose'), function () { setOpen(false); });
+    tap($('chMe'), function () { if (me) showProfile(me.id); else sys('Inicia sesión con Google en el menú principal para ver tu perfil.'); });
+    tap($('chSend'), function () { send(); }, true);
+    $('chForm').addEventListener('submit', function (e) { e.preventDefault(); send(); });
     $('chIn').addEventListener('keydown', function (e) {
       e.stopPropagation();
       if (e.key === 'Enter') { e.preventDefault(); send(); }
       else if (e.key === 'Escape') { e.preventDefault(); $('chIn').blur(); setOpen(false); }
     });
     $('chIn').addEventListener('keyup', function (e) { e.stopPropagation(); });
-    $('pfClose').addEventListener('click', function () { $('prof').classList.remove('on'); });
+    ['pointerdown', 'pointerup', 'touchstart'].forEach(function (t) {
+      $('chat').addEventListener(t, function (e) { if ($('chat').classList.contains('open')) e.stopPropagation(); }, { passive: true });
+      $('prof').addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    tap($('pfClose'), function () { $('prof').classList.remove('on'); });
     $('prof').addEventListener('click', function (e) { if (e.target === $('prof')) $('prof').classList.remove('on'); });
   }
   function setOpen(v, focus) {
@@ -191,7 +218,7 @@
         var sw = el('div', 'pfsw');
         COLORS.forEach(function (c) {
           var b = el('button', c === col ? 'on' : ''); b.style.background = c; b.setAttribute('aria-label', 'Color ' + c);
-          b.addEventListener('click', function () {
+          tap(b, function () {
             myColor = c; profiles[me.id] = profiles[me.id] || {}; profiles[me.id].c = c;
             saveProfile(); presence(); fill({ n: p.n, p: p.p, f: p.f, c: c }); renderLog();
           });
@@ -200,7 +227,7 @@
         box.appendChild(sw);
       } else if (admin && on) {
         var go = el('button', 'sbtn', 'IR A SU POSICIÓN');
-        go.addEventListener('click', function () { pr.classList.remove('on'); api && api.toPlayer({ id: uid, x: pl.x, y: pl.y, n: pl.n }); });
+        tap(go, function () { pr.classList.remove('on'); api && api.toPlayer({ id: uid, x: pl.x, y: pl.y, n: pl.n }); });
         box.appendChild(go);
       }
     }
