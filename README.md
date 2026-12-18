@@ -49,6 +49,8 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
 - **V0.3.14**: menos tirones al empezar: la memoria gráfica se reserva y el suelo HD de lo que se ve se pinta bajo la pantalla de carga (máximo 4 s).
   La resolución automática ignora los primeros 8 s y vuelve a 100% en pantallas de 60 Hz. Límites de la prueba gráfica ajustados con un Mali-G615 MC2.
 
+- **V0.3.15:** el suelo HD puede leer su ruido de una textura de 256×256 pintada una sola vez al cargar, en vez de calcular cientos de números al azar por píxel. Se ve igual (diferencia media 0,1 de 255). Como en algunas tarjetas gráficas leer textura es más lento que calcular, el juego mide las dos formas la primera vez bajo la pantalla de carga, se queda con la más rápida y lo recuerda. En BAJA el ruido fino usa 2 capas en vez de 3. La prueba de rendimiento muestra cuál usa y cuánto tarda cada una.
+
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
 - `index.html`: menú, HUD, estilos y pantallas.

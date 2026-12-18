@@ -8,7 +8,11 @@
   function create(o) {
     var gl = o.gl, $ = function (id) { return document.getElementById(id); };
     var touch = o.touch, Net = root.ExorNet || null;
+    // V0.3.15: qué versión del suelo HD es más rápida en este teléfono (se mide una vez y se recuerda)
+    var nzKey = (function () { var g = '?'; try { var e = gl.getExtension('WEBGL_debug_renderer_info'); if (e) g = String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)); } catch (er) {} return g + '|' + o.quality; })();
+    var nzSaved = null; try { nzSaved = JSON.parse(localStorage.getItem('exoryss_nz1') || 'null'); if (!nzSaved || nzSaved.k !== nzKey) nzSaved = null; } catch (er) { nzSaved = null; }
     var R = root.ExorRender.create(gl, {
+      noise: nzSaved ? nzSaved.m : undefined,
       seed: WORLD_SEED, faction: o.faction.color,
       // alta: cada chunk en 4 piezas de 512 (más nítido); media: 1 pieza de 512; baja: 1 de 256
       tile: o.quality === 'baja' ? 256 : 512,
@@ -170,6 +174,9 @@
         txt += 'cuadro normal ' + fmt(r.med) + ' ms, tirón > ' + Math.round(r.thr) + ' ms, hilo ' + (r.worker ? 'sí' : 'no') + '\n';
         var ql = 'Calidad ' + (o.quality || '?').toUpperCase() + (o.bench > 0 ? ', prueba gráfica ' + fmt(o.bench) + ' ms' : '') + (root.exorAutoRes && root.exorAutoRes() < 1 ? ', resolución automática ' + Math.round(root.exorAutoRes() * 100) + '%' : '') + '.';
         html += '<p class="dnote">' + ql + '</p>'; txt += ql + '\n';
+        var ni = R.noiseInfo(), nt = ni.tex >= 0 ? ni : nzSaved ? { mode: ni.mode, tex: nzSaved.t, calc: nzSaved.c } : null;
+        var nzl = 'Suelo HD: ' + (ni.mode === 'tex' ? 'ruido pregenerado' : 'ruido calculado') + (nt ? ' (pregenerado ' + fmt(nt.tex) + ' ms, calculado ' + fmt(nt.calc) + ' ms por pieza)' : '') + '.';
+        html += '<p class="dnote">' + nzl + '</p>'; txt += nzl + '\n';
         var hz = root.exorHz;
         if (hz) {
           var hzl = 'Pantalla: el navegador da ' + Math.round(hz.now) + ' Hz ahora (máximo visto ' + Math.round(hz.max) + ' Hz); límite del juego: ' + (hz.cap === 'max' ? 'sin límite' : hz.cap) + '.';
@@ -582,6 +589,10 @@
         $('gLbar').style.width = Math.round(prog * 100) + '%';
         R.setLoading(true);
         var warm = R.prewarm(6), st = R.stats();
+        if (warm >= 1 && !R.noiseInfo().picked) {
+          var nz = R.pickNoise();
+          if (nz) try { localStorage.setItem('exoryss_nz1', JSON.stringify({ k: nzKey, m: nz.mode, t: +nz.tex.toFixed(1), c: +nz.calc.toFixed(1) })); } catch (er) {}
+        }
         landWait += dt;
         // espera también el suelo HD de lo que se ve (máximo 4 s), así no se pinta todo de golpe al empezar
         if (prog >= 1 && warm >= 1 && (st.visHi >= st.vis || landWait > 4)) {

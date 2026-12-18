@@ -35,6 +35,31 @@
     '  d1=sqrt(d1); d2=sqrt(d2); return vec3(d1, d2-d1, h); }',
     'float ss(float a,float b,float x){ return smoothstep(a,b,x); }'
   ].join('\n');
+  // V0.3.15: el mismo ruido, pero leído de una textura de 256×256 generada UNA vez al cargar
+  // (antes cada píxel del suelo HD calculaba cientos de "hash" a mano).
+  // R = hash(celda), GB = hash2(celda), A = hash(celda+(19,5)). Filtro lineal → vn() es UNA lectura.
+  function noiseTex(low) {
+    return [
+      'uniform sampler2D uNz;',
+      'vec4 NZ(vec2 c){ return texture2D(uNz, (mod(c,256.)+0.5)*0.00390625); }',
+      'float hash(vec2 p){ return NZ(floor(p)).r; }',
+      'vec2 hash2(vec2 p){ return NZ(floor(p)).gb; }',
+      'float vn(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return NZ(i+u).r; }',
+      'float fb2(vec2 p){ return vn(p)*0.62 + vn(p*2.+vec2(17.,31.))*0.38; }',
+      low ? 'float fb3(vec2 p){ return vn(p)*0.58 + vn(p*2.+vec2(17.,31.))*0.42; }'
+          : 'float fb3(vec2 p){ return vn(p)*0.53 + vn(p*2.+vec2(17.,31.))*0.30 + vn(p*4.+vec2(5.,73.))*0.17; }',
+      'vec2 vor(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8., d2=8.;',
+      '  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)); vec2 r=o+NZ(i+o).gb*0.85+0.075-f; float d=dot(r,r);',
+      '    if(d<d1){ d2=d1; d1=d; } else if(d<d2){ d2=d; } }',
+      '  d1=sqrt(d1); d2=sqrt(d2); return vec2(d1, d2-d1); }',
+      'vec3 vorh(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8., d2=8., h=0.;',
+      '  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)); vec4 n=NZ(i+o); vec2 r=o+n.gb*0.85+0.075-f; float d=dot(r,r);',
+      '    if(d<d1){ d2=d1; d1=d; h=n.a; } else if(d<d2){ d2=d; } }',
+      '  d1=sqrt(d1); d2=sqrt(d2); return vec3(d1, d2-d1, h); }',
+      'float ss(float a,float b,float x){ return smoothstep(a,b,x); }'
+    ].join('\n');
+  }
+  var NOISE_GEN = HIGHP + NOISE + '\nvoid main(){ vec2 c = floor(gl_FragCoord.xy); gl_FragColor = vec4(hash(c), hash2(c), hash(c+vec2(19.,5.))); }';
   var GROUND_BAKE = HIGHP + [
     'uniform sampler2D uD1, uD2, uD3, uD4;',
     'uniform vec2 uOrig;',
@@ -726,7 +751,12 @@
       worker = null; pend.clear(); pendT.clear(); inbox.length = 0;
     }
 
-    var progBake = program(gl, QUAD_VS, GROUND_BAKE);
+    // dos versiones del horneado: ruido calculado (como antes) o leído de textura; cada teléfono usa la más rápida
+    var useNz = !opts.noiseCalc;
+    var progBakeT = useNz ? program(gl, QUAD_VS, GROUND_BAKE.replace(NOISE, noiseTex(LOW))) : null;
+    var progBakeC = (!useNz || opts.noise !== 'tex') ? program(gl, QUAD_VS, GROUND_BAKE) : null;
+    var progBake = (opts.noise === 'calc' && progBakeC) ? progBakeC : (progBakeT || progBakeC);
+    var nzInfo = { mode: progBake === progBakeT ? 'tex' : 'calc', tex: -1, calc: -1, picked: !(progBakeT && progBakeC) || !!opts.noise };
     var progGround = program(gl, GROUND_VS, GROUND_FS);
     var progSprite = program(gl, SPRITE_VS, SPRITE_FS, ['aPos', 'aUV', 'aSway', 'aH']);
     var progGrass = program(gl, GRASS_VS, GRASS_FS, ['aPos', 'aUV', 'aSway', 'aCol']);
@@ -754,6 +784,26 @@
     var tD1 = dataTex(), tD2 = dataTex(), tD3 = dataTex(), tD4 = dataTex();
     var tDet = detailTexture(gl);
     var fbo = gl.createFramebuffer();
+    // textura de ruido: se pinta una sola vez en la GPU con el mismo cálculo de siempre
+    var tNz = null;
+    if (useNz) {
+      tNz = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tNz);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      var progNz = program(gl, QUAD_VS, NOISE_GEN);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tNz, 0);
+      gl.viewport(0, 0, 256, 256); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+      gl.useProgram(progNz.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteProgram(progNz.p);
+    }
     var maxAttr = Math.min(gl.getParameter(gl.MAX_VERTEX_ATTRIBS) || 8, 8);
 
     // atlas de sprites
@@ -911,6 +961,7 @@
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tD3);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tD4);
       gl.uniform1i(progBake.u.uD1, 0); gl.uniform1i(progBake.u.uD2, 1); gl.uniform1i(progBake.u.uD3, 2); gl.uniform1i(progBake.u.uD4, 3);
+      if (tNz) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tNz); gl.uniform1i(progBake.u.uNz, 4); }
       var ox = ((ch.cx * CS) % 4096 + 4096) % 4096, oy = ((ch.cy * CS) % 4096 + 4096) % 4096;
       gl.uniform2f(progBake.u.uOrig, ox, oy);
       gl.uniform4f(progBake.u.uSub, sx, sy, sw, sw);
@@ -1419,10 +1470,45 @@
       [tD1, tD2, tD3, tD4, tDet, tAtlas].forEach(function (t) { gl.deleteTexture(t); });
       [quad, unit, ibo, droneBuf, wBuf, wIbo].forEach(function (b) { gl.deleteBuffer(b); });
       gl.deleteFramebuffer(fbo);
-      [progBake, progGround, progSprite, progGrass, progWeather, progFog].forEach(function (p) { gl.deleteProgram(p.p); });
+      [progBakeT, progBakeC].forEach(function (p) { if (p) gl.deleteProgram(p.p); });
+      [progGround, progSprite, progGrass, progWeather, progFog].forEach(function (p) { gl.deleteProgram(p.p); });
+      if (tNz) gl.deleteTexture(tNz);
+    }
+
+    // mide cuánto tarda la GPU en pintar una pieza HD del suelo (ms por pieza), para la prueba de rendimiento
+    function bakeBench(n, which) {
+      var keep = progBake; if (which) progBake = which;
+      try { return bakeBench0(n); } finally { progBake = keep; }
+    }
+    // la primera vez (bajo la pantalla de carga) mide las dos versiones y se queda con la más rápida
+    function pickNoise() {
+      if (nzInfo.picked) return nzInfo;
+      var t = bakeBench(3, progBakeT), c = bakeBench(3, progBakeC);
+      if (t < 0 || c < 0) return null;
+      nzInfo.tex = t; nzInfo.calc = c; nzInfo.picked = true;
+      nzInfo.mode = t <= c * 1.05 ? 'tex' : 'calc';
+      progBake = nzInfo.mode === 'tex' ? progBakeT : progBakeC;
+      return nzInfo;
+    }
+    function bakeBench0(n) {
+      var ch = null; chunks.forEach(function (c) { if (!ch && c.data) ch = c; });
+      if (!ch) return -1;
+      var t = texFor(TILE), px = new Uint8Array(4), w = CS / SUB;
+      bakeInto(ch, t, TILE, 0, 0, w, false);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      var t0 = now();
+      for (var i = 0; i < n; i++) bakeInto(ch, t, TILE, (i % SUB) * w, 0, w, false);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      var ms = (now() - t0) / n;
+      gl.deleteTexture(t);
+      return ms;
     }
 
     return {
+      bakeBench: bakeBench, pickNoise: pickNoise, noiseInfo: function () { return nzInfo; },
       world: world, update: update, draw: draw, dispose: dispose, thumbs: thumbs, tile: TILE, sub: SUB, dbg: dbg,
       usesWorker: function () { return !!worker; }, findBiome: findBiome,
       work: function () { var w = { apply: work.apply, lod: work.lod, hi: work.hi, build: work.build, alloc: work.alloc, thumb: work.thumb, ms: work.ms }; work.thumb = 0; return w; },
