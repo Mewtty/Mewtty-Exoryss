@@ -71,6 +71,13 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   (taladro y brazo; VOLVER AL DRON para salir). Núcleos: no se pueden soltar sobre otro ni en la zona de otro jugador
   desconectado; si está en línea le llega una solicitud y, si acepta, las zonas se juntan (cada uno guarda sus materiales).
   Reglas de Firebase v71 (`exo/req`, `exo/ans`, campo `j` en `exo/core`).
+- **V0.3.21:** máquina minera nueva por dentro (comportamiento por datos en `MACHINES`, base para las próximas máquinas):
+  primero pasa por encima y quita el pasto, abre su propia bajada (de mortero si hay 2, si no queda de tierra o piedra) y baja
+  solo de a 1 capa; cava de a 2 casillas avanzando despacio y siempre hacia adelante desde dentro del hoyo. Carga 48 (x3),
+  batería que dura ~4 veces más (se carga igual de rápido) y mejor llegada al núcleo para descargar. Cantera más natural:
+  suelo pelado, paredes con sombra del material de cada capa (más oscuras al bajar), borde desmoronado e irregular, montones
+  de tierra y piedra alrededor, charcos con lluvia, polvo, terrones, piedritas y chispas al cavar (y una leve vibración).
+  La RAMPA ahora se pone sobre una casilla cavada junto a un escalón (antes decía "Ese borde ya está cavado").
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

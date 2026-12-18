@@ -1316,7 +1316,7 @@
       return { light: c, night: nightK, sky: sky, sx: -Math.cos(ang), sy: -Math.sin(ang) * 0.9, shx: Math.cos(ang) * len, shy: Math.sin(ang) * len, shA: el > 0 ? 0.40 * smooth(0, 0.12, el) : 0.12 * nightK };
     }
 
-    var weatherState = { weights: {}, wind: [0.6, 0.15], gust: 0 }, WKEYS = Object.keys(WEATHER), lastDarkW = 0;
+    var weatherState = { weights: {}, wind: [0.6, 0.15], gust: 0 }, WKEYS = Object.keys(WEATHER), lastDarkW = 0, lastWetW = 0;
     var cloudOff = [0, 0], fogOff = [0, 0], wBox = null, wBoxT = null, wFade = 1;
     // arreglos que se reutilizan en cada cuadro (antes se creaban nuevos y había que limpiarlos)
     var dFog = [0, 0, 0, 0], dWind = [0, 0], dLight = [0, 0, 0], dDrone = [0, 0], dList = [], dWant = [0, 0];
@@ -1338,7 +1338,7 @@
       var L = dayLight(fx.dia === false ? 0.45 : (env.day === undefined ? 0.45 : env.day));
       // clima: mezcla suave entre biomas
       var wsel = fx.clima === false ? -1 : (env.biome === undefined ? -1 : env.biome);
-      var dt = Math.min(env.dt || 0.016, 0.1), wts = weatherState.weights, darkW = 0, windK = 0.45, fogC = dFog; fogC[0] = fogC[1] = fogC[2] = fogC[3] = 0;
+      var dt = Math.min(env.dt || 0.016, 0.1), wts = weatherState.weights, darkW = 0, wetW = 0, windK = 0.45, fogC = dFog; fogC[0] = fogC[1] = fogC[2] = fogC[3] = 0;
       for (var wi = 0; wi < WKEYS.length; wi++) {
         var k = WKEYS[wi];
         if (!(k in wts)) wts[k] = 0;
@@ -1346,10 +1346,10 @@
         wts[k] += (target - wts[k]) * Math.min(1, dt * 0.8);
         if (wts[k] < 0.002 && target === 0) wts[k] = 0;
         var wd = WEATHER[k]; if (!wd || !wts[k]) continue;
-        darkW += wd.dark * wts[k]; windK += (wd.wind - 0.45) * wts[k];
+        darkW += wd.dark * wts[k]; windK += (wd.wind - 0.45) * wts[k]; if (wd._wet === undefined) wd._wet = !!(wd.layers && wd.layers.some(function (l) { return l.streak && l.vel && l.vel[1] > 10; })); if (wd._wet) wetW += wts[k];
         fogC[0] += wd.fog[0] * wd.fog[3] * wts[k]; fogC[1] += wd.fog[1] * wd.fog[3] * wts[k]; fogC[2] += wd.fog[2] * wd.fog[3] * wts[k]; fogC[3] += wd.fog[3] * wts[k];
       }
-      lastDarkW = darkW;
+      lastDarkW = darkW; lastWetW = wetW;
       weatherState.gust = 0.5 + 0.5 * Math.sin(tm * 0.37) * Math.sin(tm * 0.13 + 1.3);
       var wang = 0.35 + Math.sin(tm * 0.021) * 0.6;
       var wind = dWind; wind[0] = Math.cos(wang) * windK; wind[1] = Math.sin(wang) * windK * 0.6;
@@ -1669,7 +1669,7 @@
       work: function () { var w = workBuf[workI = (workI + 1) % 3]; w.apply = work.apply; w.lod = work.lod; w.hi = work.hi; w.build = work.build; w.alloc = work.alloc; w.thumb = work.thumb; w.ms = work.ms; w.js = 0; work.thumb = 0; return w; },
       prewarm: prewarm, setLoading: function (v) { loading = !!v; },
       removeObj: removeObj, objectsNear: objectsNear, amap: function () { return AMAP; },
-      lastDark: function () { return lastDarkW; },
+      lastDark: function () { return lastDarkW; }, lastWet: function () { return lastWetW; },
       setZone: function (mask, x0, y0, n) {
         if (!tZone) { tZone = gl.createTexture(); }
         gl.bindTexture(gl.TEXTURE_2D, tZone);

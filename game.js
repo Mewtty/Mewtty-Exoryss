@@ -610,6 +610,7 @@
       var lead = 0.35;
       cam.x += (pos.x + vel.x * lead - cam.x) * (1 - Math.pow(0.02, dt));
       cam.y += (pos.y + vel.y * lead - cam.y) * (1 - Math.pow(0.02, dt));
+      var shk = base && landed ? base.shake() : 0; if (shk) { cam.x += (Math.random() - 0.5) * shk; cam.y += (Math.random() - 0.5) * shk; }
       o.audio.motor && o.audio.motor(landed && !paused ? 0.25 + Math.min(spd / TURBO, 1) * 0.75 : 0, turbo);
 
       // mundo

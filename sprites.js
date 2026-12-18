@@ -873,10 +873,13 @@
   }
   // pared de un escalón (franja con estratos), a lo largo de x
   function wallStrip(c) {
-    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#8a6a48'); g.addColorStop(0.35, '#6b4d30'); g.addColorStop(0.36, '#77797d'); g.addColorStop(0.7, '#5d5f63'); g.addColorStop(0.71, '#3a3c41'); g.addColorStop(1, '#26282c');
+    // arriba el borde con luz, abajo el pie oscuro; el color de la capa lo pone el juego
+    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#d8cbb8'); g.addColorStop(0.25, '#b3a48f'); g.addColorStop(0.75, '#7c6f60'); g.addColorStop(1, '#4a4038');
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);
-    var R = rng(504); c.fillStyle = 'rgba(0,0,0,0.25)';
-    for (var i = 0; i < 60; i++) c.fillRect(R() * 128, R() * 128, 3 + R() * 6, 1.5);
+    var R = rng(504);
+    for (var i = 0; i < 26; i++) { c.fillStyle = 'rgba(40,30,20,' + (0.15 + R() * 0.2) + ')'; c.fillRect(R() * 128, R() * 128, 4 + R() * 14, 2 + R() * 2); }
+    for (i = 0; i < 40; i++) { var x = R() * 128, y = 20 + R() * 100; c.fillStyle = R() < 0.5 ? 'rgba(255,245,230,0.25)' : 'rgba(30,22,16,0.35)'; c.beginPath(); c.arc(x, y, 1.5 + R() * 3, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(255,250,240,0.35)'; c.fillRect(0, 0, 128, 6);
   }
   // rampa: losa de mortero con ranuras (baja hacia +y)
   function ramp(c) {
@@ -917,10 +920,70 @@
     for (var i = 0; i < 3; i++) { c.fillStyle = '#1a1712'; c.fillRect(14 + i * 14, 14 + i * 14, 100 - i * 28, 100 - i * 28); c.fillStyle = cols[i]; c.fillRect(17 + i * 14, 17 + i * 14, 94 - i * 28, 94 - i * 28); }
   }
 
+  // ---------- Cantera natural: suelo pelado, bordes irregulares, montones, charcos y bajadas ----------
+  function layer0(c) {
+    var R = rng(511); noiseFill(c, R, '#7b5a3a', 700, 4, ['#6c4e31', '#86633f', '#735435', '#8d6a45']);
+    c.strokeStyle = 'rgba(50,32,18,0.35)'; c.lineWidth = 7;
+    for (var k = 0; k < 2; k++) { c.beginPath(); c.moveTo(-10, 30 + k * 64 + R() * 8); c.bezierCurveTo(40, 20 + k * 64, 90, 44 + k * 64, 140, 30 + k * 64); c.stroke(); }
+    c.fillStyle = 'rgba(40,26,14,0.35)';
+    for (var i = 0; i < 40; i++) c.fillRect(R() * 128, R() * 128, 3, 2);
+  }
+  // labio del borde: tierra desmoronada, con el borde de arriba irregular (se dibuja sobre el pasto)
+  function lip(c) {
+    var R = rng(512);
+    c.beginPath(); c.moveTo(0, 128);
+    for (var x = 0; x <= 128; x += 8) c.lineTo(x, 70 + R() * 26 - (x % 16 ? 8 : 0));
+    c.lineTo(128, 128); c.closePath();
+    var g = c.createLinearGradient(0, 64, 0, 128); g.addColorStop(0, '#8a6844'); g.addColorStop(0.5, '#6b4b2d'); g.addColorStop(1, '#5a3e24');
+    c.fillStyle = g; c.fill();
+    for (var i = 0; i < 70; i++) { var px = R() * 128, py = 66 + R() * 60; c.fillStyle = R() < 0.5 ? '#4a321c' : '#9a7a52'; c.beginPath(); c.arc(px, py, 1.5 + R() * 3, 0, 7); c.fill(); }
+    for (i = 0; i < 18; i++) { var qx = R() * 128, qy = 58 + R() * 18; c.fillStyle = '#7a5a38'; c.beginPath(); c.arc(qx, qy, 2 + R() * 3, 0, 7); c.fill(); }
+  }
+  // mancha de tierra redonda (suaviza las esquinas)
+  function dirtBlob(c) {
+    var R = rng(513); c.save(); c.beginPath();
+    for (var a = 0; a <= 6.3; a += 0.3) { var r = 50 + R() * 10; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+    c.closePath(); c.clip(); layer0(c); c.restore();
+  }
+  // montón de tierra (o piedra) sacada de la cantera
+  function heap(c, stone) {
+    var R = rng(stone ? 515 : 514);
+    var g = c.createRadialGradient(54, 50, 6, 64, 66, 58);
+    if (stone) { g.addColorStop(0, '#a7a9ad'); g.addColorStop(0.6, '#7b7d82'); g.addColorStop(1, '#4e5055'); }
+    else { g.addColorStop(0, '#a07c52'); g.addColorStop(0.6, '#755433'); g.addColorStop(1, '#4b331d'); }
+    c.fillStyle = g; c.beginPath();
+    for (var a = 0; a <= 6.3; a += 0.25) { var r = 46 + R() * 12; c.lineTo(64 + Math.cos(a) * r, 66 + Math.sin(a) * r * 0.85); }
+    c.closePath(); c.fill();
+    for (var i = 0; i < 60; i++) {
+      var px = 64 + (R() - 0.5) * 84, py = 66 + (R() - 0.5) * 70; if (Math.hypot(px - 64, (py - 66) / 0.85) > 50) continue;
+      var lit = py < 60 && px < 64;
+      c.fillStyle = stone ? (lit ? '#c4c6ca' : '#5d5f63') : (lit ? '#b08a5e' : '#5c4027');
+      c.beginPath(); c.arc(px, py, 2 + R() * (stone ? 5 : 3.5), 0, 7); c.fill();
+    }
+  }
+  function puddle(c) {
+    var R = rng(516); c.beginPath();
+    for (var a = 0; a <= 6.3; a += 0.35) { var r = 40 + R() * 16; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r * 0.7); }
+    c.closePath();
+    var g = c.createLinearGradient(20, 30, 100, 100); g.addColorStop(0, 'rgba(150,180,205,0.85)'); g.addColorStop(1, 'rgba(60,80,100,0.85)');
+    c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(40,28,16,0.6)'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.ellipse(52, 50, 14, 4, -0.3, 0, 7); c.fill();
+  }
+  // bajada natural: pendiente de tierra con huellas (baja hacia +y)
+  function slopeNat(c) {
+    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#9a7650'); g.addColorStop(1, '#4e3620');
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    var R = rng(517); c.fillStyle = 'rgba(30,18,8,0.35)';
+    for (var k = 0; k < 2; k++) for (var y = 0; y < 128; y += 10) c.fillRect(22 + k * 64, y + (k ? 5 : 0), 22, 5);
+    for (var i = 0; i < 60; i++) { c.fillStyle = R() < 0.5 ? 'rgba(255,230,190,0.15)' : 'rgba(0,0,0,0.18)'; c.fillRect(R() * 128, R() * 128, 4, 2); }
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(0, 0, 8, 128); c.fillRect(120, 0, 8, 128);
+  }
+
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 30, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 40, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -954,6 +1017,8 @@
     place('torreta', turret);
     place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip);
     place('rampa', ramp); place('muro', wallBlock); place('puente', bridgeDeck);
+    place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
+    place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);
     place('gancho', hook);
     place('brillo', glow);
