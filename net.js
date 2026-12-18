@@ -144,7 +144,7 @@
   }
   function saveProfile() {
     var d = db(); if (!d || !me) return;
-    d.D.set(d.D.ref(d.db, 'exo/prof/' + me.id), { n: me.name.slice(0, 24), p: (me.photo || '').slice(0, 500), c: myColor || COLORS[0], f: (api && api.factionName || '').slice(0, 24) }).catch(function () {});
+    d.D.set(d.D.ref(d.db, 'exo/prof/' + me.id), { n: me.name.slice(0, 24), p: (me.photo || '').slice(0, 500), c: myColor || COLORS[0], f: ((api && api.factionName) || (profiles[me.id] || {}).f || '').slice(0, 24) }).catch(function () {});
   }
   function presence() {
     var d = db(); if (!d || !me || !api) return;
@@ -199,20 +199,55 @@
   }
 
   // ---------- Perfil ----------
-  function showProfile(uid) {
-    var pr = $('prof'), box = $('pfBody'); box.innerHTML = '';
-    var pl = players[uid], isMe = me && uid === me.id;
-    function fill(p) {
+  // Se abre en el juego (foto en el chat) y en el menú principal (tu nombre). Tu perfil muestra el color de tu
+  // chat y la lista de jugadores; al tocar a uno ves su perfil y puedes volver al tuyo.
+  function isOn(pl) { return !!(pl && typeof pl.t === 'number' && now() - pl.t < 45000); }
+  function loadMine() {
+    var d = db(); if (!d || !me) return Promise.resolve();
+    return d.D.get(d.D.ref(d.db, 'exo/prof/' + me.id)).then(function (s) {
+      var p = s.val() || {};
+      if (validColor(p.c)) myColor = p.c;
+      profiles[me.id] = { n: me.name, p: me.photo, c: myColor || (api && api.faction) || COLORS[0], f: (api && api.factionName) || p.f || '' };
+    }).catch(function () {});
+  }
+  function loadPeople() {
+    var d = db(); if (!d || !me) return Promise.resolve();
+    var D = d.D, R = function (p) { return D.ref(d.db, p); };
+    return Promise.all([
+      D.get(R('exo/pres')).then(function (s) { var v = s.val() || {}; Object.keys(v).forEach(function (k) { players[k] = v[k]; }); }).catch(function () {}),
+      D.get(D.query(R('exo/prof'), D.limitToLast(60))).then(function (s) { var v = s.val() || {}; Object.keys(v).forEach(function (k) { profiles[k] = v[k]; }); }).catch(function () {})
+    ]);
+  }
+  function people() {
+    var ids = {}, out = [];
+    Object.keys(profiles).forEach(function (k) { ids[k] = 1; });
+    Object.keys(players).forEach(function (k) { if (isOn(players[k])) ids[k] = 1; });
+    Object.keys(ids).forEach(function (k) {
+      if (me && k === me.id) return;
+      var p = profiles[k] || {}, pl = players[k] || {};
+      out.push({ id: k, n: p.n || pl.n || 'Jugador', p: p.p || pl.p, c: validColor(p.c) ? p.c : (validColor(pl.c) ? pl.c : COLORS[0]), on: isOn(players[k]) });
+    });
+    return out.sort(function (a, b) { return (b.on - a.on) || a.n.localeCompare(b.n); });
+  }
+  function showProfile(uid, back) {
+    var pr = $('prof'), box = $('pfBody');
+    var isMe = me && uid === me.id;
+    function fill() {
       box.innerHTML = '';
-      var col = validColor(p.c) ? p.c : COLORS[0];
+      var pl = players[uid], p = isMe ? { n: me.name, p: me.photo, c: myColor, f: (api && api.factionName) || (profiles[uid] || {}).f } : (profiles[uid] || (pl ? { n: pl.n, p: pl.p, c: pl.c, f: pl.f } : { n: '…' }));
+      var col = validColor(p.c) ? p.c : COLORS[0], on = isOn(pl);
       var top = el('div', 'pftop');
       top.appendChild(avatar(p.p, p.n, col, 64));
       var nb = el('div');
       var nm = el('div', 'pfname', p.n || 'Jugador'); nm.style.color = col; nb.appendChild(nm);
       if (p.f) nb.appendChild(el('div', 'pfsub', 'Facción: ' + p.f));
-      var on = pl && typeof pl.t === 'number' && now() - pl.t < 45000;
       nb.appendChild(el('div', 'pfsub', on ? 'En línea · ' + biomeName(pl.b) : (isMe ? 'Tú' : 'Desconectado')));
       top.appendChild(nb); box.appendChild(top);
+      if (back) {
+        var bk = el('button', 'sbtn', '‹ VOLVER A MI PERFIL');
+        tap(bk, function () { showProfile(back); });
+        box.appendChild(bk);
+      }
       if (isMe) {
         box.appendChild(el('h4', 'sub', 'COLOR DE TU CHAT'));
         var sw = el('div', 'pfsw');
@@ -220,24 +255,47 @@
           var b = el('button', c === col ? 'on' : ''); b.style.background = c; b.setAttribute('aria-label', 'Color ' + c);
           tap(b, function () {
             myColor = c; profiles[me.id] = profiles[me.id] || {}; profiles[me.id].c = c;
-            saveProfile(); presence(); fill({ n: p.n, p: p.p, f: p.f, c: c }); renderLog();
+            saveProfile(); presence(); fill(); renderLog();
           });
           sw.appendChild(b);
         });
         box.appendChild(sw);
-      } else if (admin && on) {
+        box.appendChild(el('h4', 'sub', 'JUGADORES'));
+        var list = el('div', 'dchips'), ppl = people();
+        if (!ppl.length) list.appendChild(el('div', 'pfsub', db() ? 'Todavía no hay otros jugadores.' : 'Inicia sesión para ver a los demás jugadores.'));
+        ppl.forEach(function (q) {
+          var c = el('button', 'dchip'); c.style.setProperty('--cc', q.c);
+          if (q.on) c.appendChild(el('i', 'on'));
+          c.appendChild(avatar(q.p, q.n, q.c, 20));
+          c.appendChild(el('span', '', q.n));
+          tap(c, function () { showProfile(q.id, me.id); });
+          list.appendChild(c);
+        });
+        box.appendChild(list);
+      } else if (admin && on && api) {
         var go = el('button', 'sbtn', 'IR A SU POSICIÓN');
         tap(go, function () { pr.classList.remove('on'); api && api.toPlayer({ id: uid, x: pl.x, y: pl.y, n: pl.n }); });
         box.appendChild(go);
       }
+      box.scrollTop = 0;
     }
-    var base = profiles[uid] || (pl ? { n: pl.n, p: pl.p, c: pl.c, f: pl.f } : null);
-    if (isMe) base = { n: me.name, p: me.photo, c: myColor, f: api ? api.factionName : '' };
-    fill(base || { n: '…' });
+    fill();
     pr.classList.add('on');
     var d = db();
-    if (d && !isMe) d.D.get(d.D.ref(d.db, 'exo/prof/' + uid)).then(function (s) { var v = s.val(); if (v) { profiles[uid] = v; fill(v); renderLog(); } }).catch(function () {});
+    if (!d) return;
+    if (isMe) {
+      (myColor ? Promise.resolve() : loadMine()).then(function () { return loadPeople(); }).then(function () { if (pr.classList.contains('on')) fill(); });
+    } else {
+      d.D.get(d.D.ref(d.db, 'exo/prof/' + uid)).then(function (s) { var v = s.val(); if (v) { profiles[uid] = v; if (pr.classList.contains('on')) fill(); renderLog(); } }).catch(function () {});
+    }
   }
+  function openMyProfile() { if (me) showProfile(me.id); }
+  // Escape (teclado o mando) cierra el perfil antes que cualquier otra cosa.
+  window.addEventListener('keydown', function (e) {
+    if ((e.key === 'Escape' || e.key === 'Backspace') && $('prof') && $('prof').classList.contains('on') && document.activeElement !== $('chIn')) {
+      $('prof').classList.remove('on'); e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
 
   // ---------- Entrar y salir del juego ----------
   function attach(gameApi) {
@@ -266,6 +324,6 @@
   function typing() { var a = document.activeElement; return !!(a && a.id === 'chIn'); }
   function openChat(pre) { setOpen(true, true); if (pre) $('chIn').value = pre; }
 
-  root.ExorNet = { _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
+  root.ExorNet = { _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();

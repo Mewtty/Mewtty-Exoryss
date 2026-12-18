@@ -563,6 +563,7 @@
   }
   if (window.ExorAuth) {
     window.ExorAuth.onChange(function (u) { acctUI(u); });
+    ['acctMe', 'acctMeN'].forEach(function (id) { $(id).addEventListener('click', function () { audio.blip('click'); if (window.ExorNet) window.ExorNet.openMyProfile(); }); });
     if (window.ExorAuth.onError) window.ExorAuth.onError(function (msg) { toast(msg); });
     window.ExorAuth.init();
     $('bLogin').addEventListener('click', function () {
