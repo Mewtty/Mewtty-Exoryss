@@ -32,12 +32,12 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   Árboles y pasto no pintan sus partes vacías. Chat más bajo, 3 mensajes al estar cerrado, y ya no recibe toques (no estorba al mover).
 - **V0.3.8**: el día y la noche salen del reloj del servidor (igual para todos; un día dura 12 minutos) y ya no se pueden apagar;
   bajo el minimapa: hora del mapa, clima y temperatura del bioma. En teléfono el suelo HD se pinta por franjas, una por cuadro, para evitar tirones.
-
-Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
-
 - **V0.3.9**: sin franjas negras al alejar la cámara: el suelo lejano se prepara para todo lo que verías con el zoom al mínimo,
   y el suelo HD, árboles y pasto solo cerca de la pantalla. El contador de FPS cuenta los tirones de los últimos 20 s y qué estaba
   haciendo el juego en esos cuadros; `/opt` lo resume al final.
+
+Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
+
 - `index.html`: menú, HUD, estilos y pantallas.
 - `shaders.js` / `planet.js`: el planeta del menú.
 - `worldgen.js`: generación del mundo (ruido propio, biomas, vegetación) por chunks.
