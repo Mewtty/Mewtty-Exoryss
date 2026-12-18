@@ -46,6 +46,8 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   Para probar como un teléfono débil: abrir el juego con `?simular=gama-baja`.
 - **V0.3.13**: la prueba de rendimiento es para todos: botón PRUEBA DE RENDIMIENTO en Pausa (o `/rendimiento` en el chat), con COPIAR RESULTADOS
   (incluye versión, procesador gráfico y pantalla). Ir a biomas o jugadores sigue siendo solo para la cuenta admin.
+- **V0.3.14**: menos tirones al empezar: la memoria gráfica se reserva y el suelo HD de lo que se ve se pinta bajo la pantalla de carga (máximo 4 s).
+  La resolución automática ignora los primeros 8 s y vuelve a 100% en pantallas de 60 Hz. Límites de la prueba gráfica ajustados con un Mali-G615 MC2.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

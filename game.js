@@ -52,7 +52,7 @@
     var cam = { x: pos.x, y: pos.y };
     var vel = { x: 0, y: 0 }, ang = 0, rot = 0, time = 0;
     var zoom = 0, zoomT = 0; // píxeles CSS por casilla
-    var running = false, paused = false, landed = false, landT = 0;
+    var running = false, paused = false, landed = false, landT = 0, landWait = 0;
     var keys = {}, padTurbo = false, padMove = { x: 0, y: 0 }, touchTurbo = false;
     var joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
     var pointers = new Map(), pinch = null;
@@ -487,7 +487,7 @@
       devUI.show(false);
       if (bigOn) toggleBig();
       pos.x = x; pos.y = y; cam.x = x; cam.y = y; vel.x = vel.y = 0;
-      landed = false; landT = 0; curBiome = -1;
+      landed = false; landT = 0; landWait = 0; curBiome = -1;
       travelName = label || '';
       $('gLoadT').textContent = label ? 'Viajando a ' + label : 'Viajando';
       $('gLoad').classList.remove('hide'); $('gLbar').style.width = '0%';
@@ -580,10 +580,14 @@
       wk2 = wk1; wk1 = R.work(); wk1.js = 0;
       if (!landed) {
         $('gLbar').style.width = Math.round(prog * 100) + '%';
-        if (prog >= 1) {
+        R.setLoading(true);
+        var warm = R.prewarm(6), st = R.stats();
+        landWait += dt;
+        // espera también el suelo HD de lo que se ve (máximo 4 s), así no se pinta todo de golpe al empezar
+        if (prog >= 1 && warm >= 1 && (st.visHi >= st.vis || landWait > 4)) {
           landT += dt;
           if (landT > 0.6) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders)
-            landed = true; $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
+            landed = true; R.setLoading(false); $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
             var info = world.tileInfo(pos.x, pos.y);
             curBiome = info.biome; setBiome(curBiome); banner(curBiome);
             setTimeout(function () { $('gHelp').classList.add('gone'); }, 9000);

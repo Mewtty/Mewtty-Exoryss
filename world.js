@@ -925,6 +925,24 @@
       if ((useMips || lod) && (r0 === undefined || r1 >= size)) gl.generateMipmap(gl.TEXTURE_2D);
       gl.activeTexture(gl.TEXTURE0);
     }
+    // Reserva memoria gráfica bajo la pantalla de carga, para no pedirla mientras se juega (eso daba tirones al empezar).
+    var warmHi = -1, warmLod = 0, loading = false;
+    function prewarm(budgetMs) {
+      if (warmHi < 0) warmHi = Math.min(HICAP, LOW ? 8 : 12) * SUB * SUB;
+      var t0 = now();
+      while ((hiCount < warmHi || lodCount < 40) && now() - t0 < budgetMs) {
+        var hiNext = hiCount < warmHi, t = texFor(hiNext ? TILE : LODRES);
+        if (!hiNext && !useMips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        if (gl.getError() === gl.OUT_OF_MEMORY) { gl.deleteTexture(t); warmHi = hiCount; break; }
+        if (hiNext) { hiPool.push(t); hiCount++; } else { lodPool.push(t); lodCount++; }
+      }
+      bakeCur = null;
+      return Math.min(1, (hiCount + lodCount) / (warmHi + 40));
+    }
     function bakeLod(ch) {
       if (!ch.lod) {
         var t = lodPool.pop();
@@ -943,7 +961,7 @@
         ch.hi[k] = t; ch.hiStrip = 0;
       }
       var tx = k % SUB, ty = Math.floor(k / SUB), w = CS / SUB;
-      if (STRIPS > 1) {
+      if (STRIPS > 1 && !loading) {
         // en teléfono la pieza se pinta por franjas en cuadros distintos: así la tarjeta gráfica nunca se traba de golpe
         var r0 = Math.round(ch.hiStrip * TILE / STRIPS), r1 = Math.round((ch.hiStrip + 1) * TILE / STRIPS);
         bakeInto(ch, t, TILE, tx * w, ty * w, w, false, r0, r1);
@@ -1045,7 +1063,8 @@
       // 3) suelo de alta resolución: solo los más cercanos que quepan
       var hiWant = 0, done = 0;
       // en teléfono: una franja de pieza HD por cuadro, solo en cuadros sin otro trabajo de pintado
-      var hiBudget = !dbg.bake ? 0 : touchDev ? ((lodN === 0 && frameNo - lastHi >= 1) ? tilesPerFrame : 0) : tilesPerFrame;
+      // bajo la pantalla de carga se pinta más por cuadro (nadie ve los tirones ahí)
+      var hiBudget = !dbg.bake ? 0 : loading ? 2 : touchDev ? ((lodN === 0 && frameNo - lastHi >= 1) ? tilesPerFrame : 0) : tilesPerFrame;
       for (n = 0; n < list.length; n++) {
         var h = list[n].ch;
         if (!h || !h.data) continue;
@@ -1407,6 +1426,7 @@
       world: world, update: update, draw: draw, dispose: dispose, thumbs: thumbs, tile: TILE, sub: SUB, dbg: dbg,
       usesWorker: function () { return !!worker; }, findBiome: findBiome,
       work: function () { var w = { apply: work.apply, lod: work.lod, hi: work.hi, build: work.build, alloc: work.alloc, thumb: work.thumb, ms: work.ms }; work.thumb = 0; return w; },
+      prewarm: prewarm, setLoading: function (v) { loading = !!v; },
       stats: function () { return { chunks: chunks.size, hi: hiOwners, hiTex: hiCount, lod: lodCount, vis: stat.vis, want: stat.want, visHi: stat.visHi, visLod: stat.visLod, err: errors, lastError: lastError }; }
     };
   }

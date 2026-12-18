@@ -138,7 +138,8 @@
     if (!saved && benchMs > 0) save('qbench1', benchMs.toFixed(1));
     var mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
     // Límites aproximados (se ajustarán con más teléfonos): menos de 15 ms = ALTA, menos de 45 ms = MEDIA, más = BAJA
-    var q = benchMs < 0 ? 'media' : benchMs < 15 ? 'alta' : benchMs < 45 ? 'media' : 'baja';
+    // Medidos: Mali-G615 MC2 = 40,7 ms y va a 60 FPS en MEDIA. Límites: menos de 20 ms = ALTA, menos de 60 ms = MEDIA, más = BAJA
+    var q = benchMs < 0 ? 'media' : benchMs < 20 ? 'alta' : benchMs < 60 ? 'media' : 'baja';
     if (mem <= 2 || maxTex < 4096) q = 'baja';
     else if ((mem < 4 || cores <= 4) && q === 'alta') q = 'media';
     return q;
@@ -164,16 +165,21 @@
   // ---------- Tamaño y posición del planeta según la pantalla ----------
   var W = 0, H = 0, scale = 1, scaleMul = 1;
   // Resolución automática: si el juego va lento (menos de ~40 FPS) baja la resolución por pasos; si sobra, la sube.
-  var autoRes = 1, arAcc = 0, arN = 0, arT = 0, arGood = 0;
+  var autoRes = 1, arAcc = 0, arN = 0, arT = 0, arGood = 0, arBad = 0, arLand = 0;
   function autoResTick(dtMs, now) {
     if (settings.autores === 'off') { if (autoRes !== 1) { autoRes = 1; resize(); } return; }
     arAcc += Math.min(dtMs, 100); arN++;
     if (now - arT < 2500) return;
     var avg = arAcc / Math.max(1, arN); arAcc = 0; arN = 0; arT = now;
-    if (game && game.isPaused && game.isPaused()) return;
-    if (avg > 25 && autoRes > 0.55) { autoRes = Math.max(0.55, Math.round((autoRes - 0.15) * 100) / 100); arGood = 0; resize(); }
-    else if (avg < 15 && autoRes < 1) { if (++arGood >= 4) { autoRes = Math.min(1, Math.round((autoRes + 0.1) * 100) / 100); arGood = 0; resize(); } }
-    else arGood = 0;
+    if (game && game.isPaused && game.isPaused()) { arBad = 0; return; }
+    // los primeros 8 s después de aterrizar no cuentan (se está preparando el terreno)
+    if (!game || !game.isLanded || !game.isLanded()) { arLand = 0; arBad = 0; return; }
+    if (!arLand) arLand = now;
+    if (now - arLand < 8000) return;
+    // baja solo si va lento dos veces seguidas; sube si va al ritmo de la pantalla (60 Hz = 16,7 ms también cuenta)
+    if (avg > 25) { arGood = 0; if (++arBad >= 2 && autoRes > 0.55) { autoRes = Math.max(0.55, Math.round((autoRes - 0.15) * 100) / 100); arBad = 0; resize(); } }
+    else if (avg < Math.max(15, rawI * 1.12) && autoRes < 1) { arBad = 0; if (++arGood >= 4) { autoRes = Math.min(1, Math.round((autoRes + 0.1) * 100) / 100); arGood = 0; resize(); } }
+    else { arGood = 0; arBad = 0; }
   }
   window.exorAutoRes = function () { return autoRes; };
   function setScaleMul(k) { scaleMul = k; resize(); }
