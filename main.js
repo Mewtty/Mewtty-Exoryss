@@ -109,6 +109,7 @@
   var dragging = false, lastX = 0, lastT = 0;
 
   canvas.addEventListener('pointerdown', function (e) {
+    if (screenName === 'game') return;
     dragging = true; lastX = e.clientX; lastT = performance.now();
     try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
     audio.start();
@@ -156,6 +157,12 @@
       }
     }
 
+    if (screenName === 'game' && game) {
+      game.frame(dt, W, H, scale);
+      fpsCount(dt, now);
+      return;
+    }
+
     time += dt;
     var base = SPIN[settings.spin] || SPIN.normal;
     if (!dragging) {
@@ -183,10 +190,12 @@
       skyRot: time * 0.004 + parallax.x * 0.03, fade: fade
     });
 
-    if (settings.fps === 'on') {
-      fpsAcc += dt; fpsN++;
-      if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS'; fpsAcc = 0; fpsN = 0; fpsT = now; }
-    }
+    fpsCount(dt, now);
+  }
+  function fpsCount(dt, now) {
+    if (settings.fps !== 'on') return;
+    fpsAcc += dt; fpsN++;
+    if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS'; fpsAcc = 0; fpsN = 0; fpsT = now; }
   }
 
   // ---------- Sonido (todo sintetizado) ----------
@@ -255,7 +264,29 @@
         o.start(t); o.stop(t + 0.2);
       }
     }
-    return { start: start, apply: apply, blip: blip };
+    // zumbido de los rotores del dron
+    var mot = null;
+    function motor(level, turbo) {
+      if (!ctx) return;
+      if (!mot) {
+        if (level <= 0) return;
+        mot = { g: ctx.createGain(), o1: ctx.createOscillator(), o2: ctx.createOscillator(), f: ctx.createBiquadFilter() };
+        mot.g.gain.value = 0; mot.o1.type = 'sawtooth'; mot.o2.type = 'square'; mot.o1.frequency.value = 92; mot.o2.frequency.value = 138;
+        mot.f.type = 'lowpass'; mot.f.frequency.value = 420; mot.f.Q.value = 2;
+        var g2 = ctx.createGain(); g2.gain.value = 0.25;
+        mot.o1.connect(mot.f); mot.o2.connect(g2); g2.connect(mot.f); mot.f.connect(mot.g); mot.g.connect(master);
+        mot.o1.start(); mot.o2.start(); mot.lv = -1; mot.tb = null;
+      }
+      var lv = Math.round(level * 20) / 20;
+      if (lv === mot.lv && turbo === mot.tb) return;
+      mot.lv = lv; mot.tb = turbo;
+      var t = ctx.currentTime;
+      mot.g.gain.setTargetAtTime(lv * 0.035, t, 0.25);
+      mot.o1.frequency.setTargetAtTime(80 + lv * 40 + (turbo ? 30 : 0), t, 0.3);
+      mot.o2.frequency.setTargetAtTime(120 + lv * 60 + (turbo ? 45 : 0), t, 0.3);
+      mot.f.frequency.setTargetAtTime(300 + lv * 500, t, 0.3);
+    }
+    return { start: start, apply: apply, blip: blip, motor: motor };
   })();
 
   // ---------- Pantallas ----------
@@ -266,6 +297,7 @@
     var prev = $(screenName); if (prev) prev.classList.remove('active');
     screenName = name;
     $(name).classList.add('active');
+    document.body.classList.toggle('ingame', name === 'game');
     if (name !== 'factions') setAtmo(null);
     else setAtmo(selected);
     setTimeout(focusFirst, 60);
@@ -323,7 +355,33 @@
     save('faction', f.id);
     audio.blip('confirm');
     updateChosen();
-    toast('Elegiste <b style="color:' + f.color + '">' + f.name + '</b>. El mundo todavía no existe: lo vamos a diseñar pronto.');
+    enterWorld(f);
+  }
+
+  // ---------- Mundo ----------
+  var game = null;
+  var isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+  function enterWorld(f) {
+    if (game && (game.faction !== f.id || game.quality !== settings.quality)) { game.dispose(); game = null; }
+    if (!game) {
+      try {
+        game = window.ExorGame.create({
+          gl: gl, faction: f, quality: settings.quality, touch: isTouch, audio: audio, load: load, save: save,
+          onExit: exitWorld
+        });
+      } catch (err) {
+        console.error(err);
+        toast('No se pudo crear el mundo en este dispositivo: ' + (err && err.message ? err.message.slice(0, 120) : err));
+        return;
+      }
+    }
+    show('game');
+    game.start();
+  }
+  function exitWorld() {
+    if (game) game.stop();
+    history = [];
+    show('menu', true);
   }
   function updateChosen() {
     var f = factionById(load('faction', ''));
@@ -352,6 +410,7 @@
     settings[key] = v; save(key, v);
     if (key === 'quality') {
       resize();
+      if (game) { game.dispose(); game = null; }
       if (renderer && renderer.size !== texSize()) {
         $('ltext').textContent = 'Generando planeta';
         startBake();
@@ -413,6 +472,7 @@
   var usingKeys = false;
   document.addEventListener('keydown', function (e) {
     audio.start();
+    if (screenName === 'game') return;
     var k = e.key;
     if (['ArrowDown', 'ArrowRight', 's', 'd', 'S', 'D', 'ArrowUp', 'ArrowLeft', 'w', 'a', 'W', 'A', 'Tab'].indexOf(k) >= 0) {
       usingKeys = true;
@@ -429,6 +489,7 @@
   var padPrev = {}, padRepeat = 0;
   function pollPad(now) {
     requestAnimationFrame(pollPad);
+    if (screenName === 'game') return;
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (var i = 0; i < pads.length; i++) {
       var p = pads[i]; if (!p) continue;
@@ -443,6 +504,66 @@
       padPrev = { a: a, b: b };
       break;
     }
+  }
+
+  // ---------- Frases del título (cambian cada 20 s) ----------
+  var PHRASES = [
+    ['Un horizonte sin límites', 'Exploración'],
+    ['Donde todo comienza', 'Significado'],
+    ['Lo que yace bajo la superficie', 'Extracción'],
+    ['Cada facción, una voluntad', 'Facciones'],
+    ['Juntos o enfrentados', 'Alianzas'],
+    ['Un mundo que nunca termina', 'Generación infinita'],
+    ['Catorce tierras, un solo planeta', 'Biomas'],
+    ['Construye, conecta, avanza', 'Industria'],
+    ['Nadie sabe quién acecha', 'Enemigos'],
+    ['Huellas que perduran', 'Progreso compartido']
+  ];
+  var phraseI = 0;
+  function phraseHTML(p) { return p[0].toUpperCase() + ' <i>- ' + p[1].toUpperCase() + '</i>'; }
+  function nextPhrase() {
+    var box = $('phrase'); if (!box) return;
+    phraseI = (phraseI + 1) % PHRASES.length;
+    var old = box.querySelector('span');
+    var nw = document.createElement('span'); nw.className = 'pre'; nw.innerHTML = phraseHTML(PHRASES[phraseI]);
+    box.appendChild(nw);
+    void nw.offsetWidth;
+    old.classList.add('out');
+    setTimeout(function () { nw.className = ''; }, 350);
+    setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 1500);
+  }
+  setInterval(function () { if (screenName === 'menu' && !document.hidden) nextPhrase(); }, 20000);
+
+  // ---------- Cuenta con Google ----------
+  function acctUI(u) {
+    $('acct').classList.toggle('in', !!u);
+    if (u) {
+      $('acctName').textContent = u.name.toUpperCase();
+      var av = $('acctAv');
+      av.textContent = u.photo ? '' : u.name.charAt(0).toUpperCase();
+      av.style.backgroundImage = u.photo ? 'url("' + u.photo.replace(/"/g, '') + '")' : '';
+    }
+  }
+  if (window.ExorAuth) {
+    window.ExorAuth.onChange(function (u) { acctUI(u); });
+    window.ExorAuth.init();
+    $('bLogin').addEventListener('click', function () {
+      audio.blip('click');
+      var b = $('bLogin'); b.disabled = true;
+      window.ExorAuth.signIn().then(function () {
+        var u = window.ExorAuth.user;
+        if (u) toast('Hola, <b>' + u.name.replace(/</g, '') + '</b>. Tu cuenta quedó conectada.');
+      }).catch(function (err) {
+        var m = err && err.message === 'offline'
+          ? 'El inicio de sesión solo funciona en la página del juego (mewtty.github.io), con internet.'
+          : (err && err.message) || 'No se pudo iniciar sesión.';
+        toast(m);
+      }).then(function () { b.disabled = false; });
+    });
+    $('bLogout').addEventListener('click', function () {
+      audio.blip('back');
+      window.ExorAuth.signOut().then(function () { toast('Sesión cerrada.'); });
+    });
   }
 
   // ---------- Inicio ----------
@@ -466,7 +587,12 @@
     return;
   }
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); }, false);
-  canvas.addEventListener('webglcontextrestored', function () { renderer = null; startBake(); }, false);
+  canvas.addEventListener('webglcontextrestored', function () {
+    renderer = null;
+    if (game) { try { game.dispose(); } catch (e) {} game = null; }
+    startBake();
+    if (screenName === 'game') { var f = factionById(load('faction', '')); if (f) enterWorld(f); else exitWorld(); }
+  }, false);
   requestAnimationFrame(frame);
   requestAnimationFrame(pollPad);
 })();

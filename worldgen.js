@@ -1,0 +1,204 @@
+// Generación del mundo de Exoryss: todo sale de una semilla, así todos ven el mismo mundo.
+// Unidades: 1 = una casilla. Los chunks son de 32 x 32 casillas.
+(function (root) {
+  'use strict';
+  var CS = 32;
+
+  // ---------- Biomas (nombres inventados) ----------
+  var BIOMES = [
+    { id: 'velun', name: 'Mar de Velun', desc: 'Océano profundo que separa los continentes.', map: '#1b4a78' },
+    { id: 'nivaria', name: 'Nivaria', desc: 'Bosques nevados, lagos congelados y temperaturas bajas.', map: '#dfe9f2' },
+    { id: 'cryhalis', name: 'Cryhalis', desc: 'Llanuras de hielo eterno, viento cortante y casi sin vida.', map: '#bcd6ea' },
+    { id: 'velmora', name: 'Velmora', desc: 'Bosques de coníferas oscuras, suelo de musgo y aire frío.', map: '#2f5a3c' },
+    { id: 'verdalis', name: 'Verdalis', desc: 'Praderas verdes con flores, arroyos y colinas suaves.', map: '#6da246' },
+    { id: 'sylvaren', name: 'Sylvaren', desc: 'Bosques templados y frondosos, con árboles altos y arbustos.', map: '#3f7a32' },
+    { id: 'mirelos', name: 'Mirelos', desc: 'Pantanos de agua turbia, juncos y árboles retorcidos.', map: '#4d5a32' },
+    { id: 'ocreth', name: 'Ocreth', desc: 'Llanuras secas de pasto dorado y árboles dispersos.', map: '#b39a4e' },
+    { id: 'askaran', name: 'Askaran', desc: 'Mar de dunas doradas bajo un sol abrasador.', map: '#dcbd7c' },
+    { id: 'ferrumbra', name: 'Ferrumbra', desc: 'Cañones de roca rojiza, mesetas y calor seco. Rica en metales.', map: '#a8502c' },
+    { id: 'thalumbra', name: 'Thalumbra', desc: 'Selva húmeda y densa, con ríos anchos y lluvia constante.', map: '#1f6a2c' },
+    { id: 'kharnak', name: 'Kharnak', desc: 'Montañas de roca gris y cumbres nevadas, con poca vegetación.', map: '#7d7a76' },
+    { id: 'pyraxis', name: 'Pyraxis', desc: 'Tierra volcánica de roca negra, grietas de lava y ceniza.', map: '#3a2622' },
+    { id: 'lumivar', name: 'Lumivar', desc: 'Campos de cristal que brillan en la oscuridad.', map: '#9a8fc6' }
+  ];
+  var B = {};
+  BIOMES.forEach(function (b, i) { b.index = i; B[b.id] = i; });
+
+  // ---------- Ruido propio (gradiente 2D con hash entero) ----------
+  function hash(ix, iy, s) {
+    var h = Math.imul(ix | 0, 0x27d4eb2d) ^ Math.imul(iy | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+  var GX = [1, -1, 1, -1, 1.4142, -1.4142, 0, 0], GY = [1, 1, -1, -1, 0, 0, 1.4142, -1.4142];
+  function grad(ix, iy, s, x, y) { var h = hash(ix, iy, s) & 7; return GX[h] * x + GY[h] * y; }
+  function noise(x, y, s) {
+    var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    var ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10), uy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    var a = grad(ix, iy, s, fx, fy), b = grad(ix + 1, iy, s, fx - 1, fy);
+    var c = grad(ix, iy + 1, s, fx, fy - 1), d = grad(ix + 1, iy + 1, s, fx - 1, fy - 1);
+    return (a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy) * 0.75;
+  }
+  function fbm(x, y, oct, s) {
+    var sum = 0, amp = 0.5, f = 1;
+    for (var i = 0; i < oct; i++) { sum += amp * noise(x * f + i * 17.13, y * f - i * 9.71, s + i * 1013); f *= 2.03; amp *= 0.5; }
+    return sum;
+  }
+  function ridged(x, y, oct, s) {
+    var sum = 0, amp = 0.5, f = 1, w = 1;
+    for (var i = 0; i < oct; i++) {
+      var n = 1 - Math.abs(noise(x * f, y * f, s + i * 7919) * 1.3); n *= n; n *= w; w = Math.min(1, Math.max(0, n * 1.7));
+      sum += amp * n; f *= 2.07; amp *= 0.5;
+    }
+    return sum;
+  }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  // ---------- Campos del mundo en una casilla ----------
+  function World(seed) {
+    this.seed = seed | 0;
+  }
+  World.prototype.fields = function (x, y, out) {
+    var S = this.seed;
+    var wx = fbm(x / 900, y / 900, 3, S + 1) * 260, wy = fbm(x / 900 + 50.3, y / 900 - 21.7, 3, S + 2) * 260;
+    var X = x + wx, Y = y + wy;
+    var cont = fbm(X / 2600, Y / 2600, 5, S + 3);
+    var h = cont * 1.55 + 0.16;
+    var range = smooth(0.02, 0.15, fbm(X / 1500, Y / 1500, 2, S + 5));
+    var mnt = ridged(X / 480, Y / 480, 4, S + 4);
+    h += mnt * mnt * 1.05 * smooth(0.04, 0.3, h) * range;
+    h += fbm(X / 90, Y / 90, 2, S + 13) * 0.06;
+    var t = clamp(0.5 + fbm(X / 2600 + 11.1, Y / 2600, 3, S + 6) * 2.5 - Math.max(h - 0.5, 0) * 0.45, 0, 1);
+    var m = clamp(0.5 + fbm(X / 2100 + 90.7, Y / 2100, 3, S + 7) * 2.5, 0, 1);
+    var rv = fbm(X / 640, Y / 640, 4, S + 8);
+    var rw = 0.007 + m * 0.010;
+    var river = (1 - smooth(rw * 0.55, rw * 1.6, Math.abs(rv))) * smooth(0.0, 0.03, h) * (1 - smooth(0.42, 0.56, h));
+    var lk = fbm(X / 230, Y / 230, 3, S + 9);
+    var lake = smooth(0.165, 0.19, lk - (1 - m) * 0.08) * smooth(0.03, 0.08, h) * (1 - smooth(0.36, 0.46, h));
+    var volc = smooth(0.19, 0.22, fbm(X / 1300, Y / 1300, 3, S + 10)) * smooth(0.5, 0.58, t) * smooth(0.02, 0.06, h);
+    var crys = smooth(0.20, 0.23, fbm(X / 1200 - 40, Y / 1200, 3, S + 11)) * (1 - volc) * smooth(0.02, 0.06, h);
+    var rock = clamp(0.5 + fbm(X / 380, Y / 380, 3, S + 12) * 2.6, 0, 1);
+    out = out || {};
+    out.h = clamp(h, -1, 1); out.t = t; out.m = m; out.river = river; out.lake = lake;
+    out.volc = volc; out.crys = crys; out.rock = rock;
+    return out;
+  };
+
+  // Mismas reglas que usa la tarjeta gráfica para pintar el suelo.
+  function isWater(f) { return f.h < 0 || f.river > 0.5 || f.lake > 0.5; }
+  function biomeOf(f) {
+    if (f.h < 0) return B.velun;
+    if (f.volc > 0.5) return B.pyraxis;
+    if (f.crys > 0.5) return B.lumivar;
+    if (f.h > 0.58) return B.kharnak;
+    var t = f.t, m = f.m;
+    if (t < 0.22) return m < 0.45 ? B.cryhalis : B.nivaria;
+    if (t < 0.38) return B.velmora;
+    if (t < 0.62) return m < 0.36 ? B.verdalis : m < 0.70 ? B.sylvaren : B.mirelos;
+    if (m < 0.32) return f.rock > 0.56 ? B.ferrumbra : B.askaran;
+    return m < 0.56 ? B.ocreth : B.thalumbra;
+  }
+
+  // ---------- Datos de un chunk ----------
+  // data1: altura, temperatura, humedad, río.  data2: volcán, cristal, lago, roca.  data3: altura precisa (16 bits).  (36 x 36, con 2 casillas de borde)
+  var BORDER = 2, DN = CS + BORDER * 2;
+  World.prototype.chunk = function (cx, cy) {
+    var N = DN, d1 = new Uint8Array(N * N * 4), d2 = new Uint8Array(N * N * 4), d3 = new Uint8Array(N * N * 4);
+    var biome = new Uint8Array(CS * CS), water = new Uint8Array(CS * CS), height = new Float32Array(CS * CS);
+    var f = {}, x0 = cx * CS - BORDER, y0 = cy * CS - BORDER;
+    for (var j = 0; j < N; j++) {
+      for (var i = 0; i < N; i++) {
+        this.fields(x0 + i, y0 + j, f);
+        var k = (j * N + i) * 4;
+        d1[k] = Math.round((f.h * 0.5 + 0.5) * 255); d1[k + 1] = Math.round(f.t * 255); d1[k + 2] = Math.round(f.m * 255); d1[k + 3] = Math.round(f.river * 255);
+        var h16 = Math.round(Math.min(Math.max(f.h * 0.5 + 0.5, 0), 1) * 65535);
+        d3[k] = h16 >> 8; d3[k + 1] = h16 & 255; d3[k + 3] = 255;
+        d2[k] = Math.round(f.volc * 255); d2[k + 1] = Math.round(f.crys * 255); d2[k + 2] = Math.round(f.lake * 255); d2[k + 3] = Math.round(f.rock * 255);
+        if (i >= BORDER && j >= BORDER && i < CS + BORDER && j < CS + BORDER) {
+          var q = (j - BORDER) * CS + (i - BORDER);
+          biome[q] = biomeOf(f); water[q] = isWater(f) ? (f.t < 0.22 && f.h > -0.0176 ? 2 : 1) : 0; height[q] = f.h;
+        }
+      }
+    }
+    return { cx: cx, cy: cy, d1: d1, d2: d2, d3: d3, biome: biome, water: water, height: height, objects: this.objects(cx, cy, biome, water, height) };
+  };
+
+  // ---------- Vegetación y rocas ----------
+  // Cada entrada: [tipo de objeto, probabilidad por casilla]
+  var FLORA = {};
+  FLORA[B.nivaria] = [['pinoNieve', 0.16], ['arbustoNieve', 0.05], ['rocaNieve', 0.012]];
+  FLORA[B.cryhalis] = [['hielo', 0.018], ['rocaNieve', 0.010], ['arbustoNieve', 0.006]];
+  FLORA[B.velmora] = [['pino', 0.20], ['arbusto', 0.04], ['roca', 0.010], ['helecho', 0.04]];
+  FLORA[B.verdalis] = [['flores', 0.07], ['arbusto', 0.035], ['roble', 0.012], ['roca', 0.004]];
+  FLORA[B.sylvaren] = [['roble', 0.15], ['arbusto', 0.07], ['flores', 0.02], ['roca', 0.006]];
+  FLORA[B.mirelos] = [['arbolPantano', 0.07], ['juncos', 0.10], ['arbusto', 0.03]];
+  FLORA[B.ocreth] = [['acacia', 0.018], ['arbustoSeco', 0.05], ['roca', 0.006]];
+  FLORA[B.askaran] = [['cactus', 0.012], ['arbustoSeco', 0.012], ['rocaArena', 0.006]];
+  FLORA[B.ferrumbra] = [['rocaRoja', 0.035], ['arbustoSeco', 0.015], ['cactus', 0.004]];
+  FLORA[B.thalumbra] = [['palmera', 0.12], ['ceiba', 0.07], ['helecho', 0.10], ['arbusto', 0.06]];
+  FLORA[B.kharnak] = [['roca', 0.05], ['pino', 0.015], ['rocaNieve', 0.02]];
+  FLORA[B.pyraxis] = [['rocaVolcan', 0.04], ['arbolMuerto', 0.012], ['fumarola', 0.006]];
+  FLORA[B.lumivar] = [['cristal', 0.07], ['cristalChico', 0.08], ['roca', 0.006]];
+  FLORA[B.velun] = [];
+  // Tamaño en casillas.
+  var SIZE = {
+    pinoNieve: [1.9, 2.6], pino: [1.9, 2.7], roble: [2.4, 3.4], arbolPantano: [2.2, 3.0], acacia: [2.8, 3.8],
+    palmera: [2.4, 3.2], ceiba: [3.0, 4.2], arbolMuerto: [1.6, 2.3], cactus: [0.9, 1.4],
+    arbusto: [0.9, 1.4], arbustoNieve: [0.9, 1.3], arbustoSeco: [0.8, 1.2], helecho: [0.9, 1.3], flores: [0.8, 1.2], juncos: [0.8, 1.2],
+    roca: [1.4, 2.6], rocaNieve: [1.4, 2.6], rocaRoja: [1.5, 3.0], rocaArena: [1.2, 2.2], rocaVolcan: [1.3, 2.5],
+    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], nenufar: [0.6, 0.9]
+  };
+
+  World.prototype.objects = function (cx, cy, biome, water, height) {
+    var list = [], S = this.seed;
+    for (var j = 0; j < CS; j++) {
+      for (var i = 0; i < CS; i++) {
+        var q = j * CS + i, wx = cx * CS + i, wy = cy * CS + j;
+        var h1 = hash(wx, wy, S + 501) / 4294967296;
+        if (water[q] === 1) {
+          if (biome[q] !== B.velun && biome[q] !== B.askaran && h1 < 0.03 && height[q] >= 0) list.push(obj('nenufar', wx, wy, S));
+          continue;
+        }
+        if (water[q] === 2) { if (h1 < 0.01) list.push(obj('hielo', wx, wy, S)); continue; }
+        var fl = FLORA[biome[q]];
+        // grupos: el bosque se agrupa en manchas
+        var patch = 0.55 + 0.9 * (noise(wx / 18, wy / 18, S + 77) + 0.5);
+        var acc = 0;
+        for (var k = 0; k < fl.length; k++) {
+          var p = fl[k][1];
+          if (k === 0 || /pino|roble|palmera|ceiba|arbolPantano/.test(fl[k][0])) p *= patch;
+          acc += p;
+          if (h1 < acc) { list.push(obj(fl[k][0], wx, wy, S)); break; }
+        }
+      }
+    }
+    list.sort(function (a, b) { return a.y - b.y; });
+    return list;
+  };
+  function obj(type, wx, wy, S) {
+    var r1 = hash(wx, wy, S + 902) / 4294967296, r2 = hash(wx, wy, S + 903) / 4294967296, r3 = hash(wx, wy, S + 904) / 4294967296;
+    var sz = SIZE[type];
+    return { type: type, x: wx + 0.15 + r1 * 0.7, y: wy + 0.15 + r2 * 0.7, s: sz[0] + (sz[1] - sz[0]) * r3, v: hash(wx, wy, S + 905) % 3, flip: r1 > 0.5 };
+  }
+
+  World.prototype.tileInfo = function (x, y) {
+    var f = this.fields(x, y);
+    return { biome: biomeOf(f), water: isWater(f), f: f };
+  };
+  World.prototype.findSpawn = function () {
+    // busca tierra firme en espiral desde el centro
+    for (var r = 0; r < 4000; r += 24) {
+      for (var a = 0; a < 16; a++) {
+        var ang = a / 16 * Math.PI * 2, x = Math.round(Math.cos(ang) * r), y = Math.round(Math.sin(ang) * r);
+        var f = this.fields(x, y);
+        var b = biomeOf(f);
+        if (!isWater(f) && f.h > 0.08 && f.h < 0.5 && (b === B.verdalis || b === B.sylvaren)) return { x: x + 0.5, y: y + 0.5 };
+      }
+    }
+    return { x: 0.5, y: 0.5 };
+  };
+
+  root.ExorWorld = { World: World, BIOMES: BIOMES, B: B, CS: CS, DN: DN, BORDER: BORDER, biomeOf: biomeOf, isWater: isWater, hash: hash, noise: noise };
+})(typeof window !== 'undefined' ? window : globalThis);

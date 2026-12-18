@@ -2,14 +2,23 @@
 
 Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
 
-Por ahora solo tiene el **menú principal**: un planeta generado 100% con código gira detrás del título,
-y el botón **JUGAR** lleva a elegir una de 3 facciones (Zyrkat y dos con nombre pendiente).
+- **Menú**: un planeta generado 100% con código gira detrás del título; frases que cambian cada 20 s;
+  inicio de sesión con Google (mismo proyecto de Firebase que el juego de los Backrooms).
+- **Facciones**: Zyrkat y dos con nombre pendiente. ATERRIZAR lleva al mundo.
+- **Mundo**: casi infinito, sale de una semilla y se genera por chunks de 32 x 32 casillas mientras exploras.
+  14 biomas con nombres inventados, ríos, lagos, mar, árboles, arbustos, rocas y cristales.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
-- `index.html`: menú, estilos y pantallas.
-- `shaders.js`: generación del planeta, nubes, luna, nebulosa y estrellas.
-- `planet.js`: dibujo con WebGL.
+- `index.html`: menú, HUD, estilos y pantallas.
+- `shaders.js` / `planet.js`: el planeta del menú.
+- `worldgen.js`: generación del mundo (ruido propio, biomas, vegetación) por chunks.
+- `sprites.js`: árboles, rocas, cristales y el dron dibujados con canvas.
+- `world.js`: dibujo del mundo con WebGL (el suelo de cada chunk se pinta una vez en una textura).
+- `game.js`: dron, cámara, controles, minimapa y biomas en pantalla.
+- `auth.js`: cuenta con Google.
 - `main.js`: menú, facciones, ajustes, sonido, teclado y mando.
 
-Controles: toque o ratón; flechas/WASD + Enter y Escape; mando (cruceta, A, B).
+Controles del mundo: WASD/flechas mover, Shift turbo, Q/E o rueda zoom, M mapa, Esc pausa.
+Teléfono: joystick tocando la pantalla, botón TURBO, + y −, pellizcar para zoom.
+Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
