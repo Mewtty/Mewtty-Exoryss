@@ -52,7 +52,7 @@
   function fxFlags() {
     return {
       clima: settings.fxClima !== 'off', pasto: settings.fxPasto !== 'off', agua: settings.fxAgua !== 'off',
-      sombras: settings.fxSombras !== 'off', dia: settings.fxDia !== 'off', detalle: settings.fxDetalle !== 'off'
+      sombras: settings.fxSombras !== 'off', detalle: settings.fxDetalle !== 'off'
     };
   }
   var SPIN = { lento: 0.018, normal: 0.034, rapido: 0.075 };

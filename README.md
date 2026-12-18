@@ -30,6 +30,8 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
 - **V0.3.7**: los biomas son regiones enormes de un solo bioma (unas 1800 casillas, bordes ondulados), sin manchas ni franjas pequeñas;
   Kharnak es una región de montañas. Thalumbra con la mitad de árboles encimados. Suelo de lejos menos granulado, roca y hielo sin cuadrícula.
   Árboles y pasto no pintan sus partes vacías. Chat más bajo, 3 mensajes al estar cerrado, y ya no recibe toques (no estorba al mover).
+- **V0.3.8**: el día y la noche salen del reloj del servidor (igual para todos; un día dura 12 minutos) y ya no se pueden apagar;
+  bajo el minimapa: hora del mapa, clima y temperatura del bioma. En teléfono el suelo HD se pinta por franjas, una por cuadro, para evitar tirones.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

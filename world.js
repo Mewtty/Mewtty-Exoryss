@@ -675,7 +675,7 @@
     var useMips = opts.mips !== false;
     var anisoExt = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     var errors = 0, lastError = '';
-    var touchDev = !!opts.touch;
+    var touchDev = !!opts.touch, STRIPS = opts.strips || (touchDev ? 4 : 1);
     // Interruptores para el menú de desarrollador (medir qué causa los tirones)
     var dbg = { sprites: true, grass: true, gen: true, bake: true, thumbs: true, weather: true };
 
@@ -875,12 +875,13 @@
       bakeCur = ch;
     }
     // Pinta UNA textura completa de una sola pasada (sin tijera: así funciona igual en todos los teléfonos).
-    function bakeInto(ch, tex, size, sx, sy, sw, lod) {
+    function bakeInto(ch, tex, size, sx, sy, sw, lod, r0, r1) {
       upload(ch);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
       gl.viewport(0, 0, size, size);
-      gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND);
+      gl.disable(gl.BLEND);
+      if (r0 !== undefined) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, r0, size, r1 - r0); } else gl.disable(gl.SCISSOR_TEST);
       gl.useProgram(progBake.p);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tD1);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tD2);
@@ -894,10 +895,11 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       for (var ai = 1; ai < maxAttr; ai++) gl.disableVertexAttribArray(ai);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.SCISSOR_TEST);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.bindTexture(gl.TEXTURE_2D, tex);
-      if (useMips || lod) gl.generateMipmap(gl.TEXTURE_2D);
+      if ((useMips || lod) && (r0 === undefined || r1 >= size)) gl.generateMipmap(gl.TEXTURE_2D);
       gl.activeTexture(gl.TEXTURE0);
     }
     function bakeLod(ch) {
@@ -911,11 +913,21 @@
     }
     function bakeHiTile(ch) {
       if (!ch.hi) { ch.hi = []; ch.hiDone = 0; hiOwners++; }
-      var k = ch.hiDone, t = hiPool.pop();
-      if (!t) { t = texFor(TILE); hiCount++; if (gl.getError() === gl.OUT_OF_MEMORY) { HICAP = Math.max(4, hiOwners - 1); } }
-      ch.hi[k] = t;
+      var k = ch.hiDone, t = ch.hi[k];
+      if (!t) {
+        t = hiPool.pop();
+        if (!t) { t = texFor(TILE); hiCount++; if (gl.getError() === gl.OUT_OF_MEMORY) { HICAP = Math.max(4, hiOwners - 1); } }
+        ch.hi[k] = t; ch.hiStrip = 0;
+      }
       var tx = k % SUB, ty = Math.floor(k / SUB), w = CS / SUB;
-      bakeInto(ch, t, TILE, tx * w, ty * w, w, false);
+      if (STRIPS > 1) {
+        // en teléfono la pieza se pinta por franjas en cuadros distintos: así la tarjeta gráfica nunca se traba de golpe
+        var r0 = Math.round(ch.hiStrip * TILE / STRIPS), r1 = Math.round((ch.hiStrip + 1) * TILE / STRIPS);
+        bakeInto(ch, t, TILE, tx * w, ty * w, w, false, r0, r1);
+        ch.hiStrip++;
+        if (ch.hiStrip < STRIPS) return;
+        ch.hiStrip = 0;
+      } else bakeInto(ch, t, TILE, tx * w, ty * w, w, false);
       ch.hiDone++;
     }
     function freeHi(ch) {
@@ -999,8 +1011,8 @@
       }
       // 3) suelo de alta resolución: solo los más cercanos que quepan
       var hiWant = 0, done = 0;
-      // en teléfono: una pieza HD solo en cuadros sin otro trabajo de pintado, y como mucho cada 2 cuadros
-      var hiBudget = !dbg.bake ? 0 : touchDev ? ((lodN === 0 && gen === 0 && frameNo - lastHi >= 2) ? tilesPerFrame : 0) : tilesPerFrame;
+      // en teléfono: una franja de pieza HD por cuadro, solo en cuadros sin otro trabajo de pintado
+      var hiBudget = !dbg.bake ? 0 : touchDev ? ((lodN === 0 && frameNo - lastHi >= 1) ? tilesPerFrame : 0) : tilesPerFrame;
       for (n = 0; n < list.length; n++) {
         var h = list[n].ch;
         if (!h || !h.data) continue;

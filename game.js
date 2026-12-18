@@ -20,8 +20,27 @@
       workerUrl: (function () { var sc = document.querySelector('script[src*="worldgen.js"]'); var q = sc ? (sc.getAttribute('src').split('?')[1] || '') : ''; return 'genworker.js' + (q ? '?' + q : ''); })()
     });
     var fx = o.fx || {};
-    var dayT = +(o.load('day', '0.30')); if (!isFinite(dayT)) dayT = 0.30;
     var DAY_LEN = 720; // segundos por día completo
+    // La hora del mapa sale del reloj del servidor: es la misma para todos los jugadores.
+    function worldDay() { var t = Net && Net.serverNow ? Net.serverNow() : Date.now(); return ((t / 1000 / DAY_LEN) + 0.30) % 1; }
+    var dayT = worldDay();
+    // Clima y temperatura de cada bioma (lo mismo que se ve en pantalla)
+    var CLIMA = { velun: ['Brisa marina', 16, 3], nivaria: ['Nevando', -11, 4], cryhalis: ['Ventisca', -27, 3], velmora: ['Despejado', 3, 5],
+      verdalis: ['Despejado', 19, 6], sylvaren: ['Despejado', 16, 5], mirelos: ['Llovizna', 21, 3], ocreth: ['Soleado', 30, 8],
+      askaran: ['Tormenta de arena', 41, 12], ferrumbra: ['Calor seco', 36, 10], thalumbra: ['Lluvia', 29, 3], kharnak: ['Viento frío', -4, 5],
+      pyraxis: ['Lluvia de ceniza', 47, 4], lumivar: ['Destellos', 11, 4] };
+    var climaTxt = '', horaTxt = '', coordTxt = '';
+    function hudClima(biome) {
+      var b = BIOMES[biome], c = (b && CLIMA[b.id]) || ['Despejado', 15, 5];
+      var mins = Math.floor(dayT * 1440), hh = Math.floor(mins / 60), mm = mins % 60;
+      var hs = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+      // más calor a media tarde, más frío al amanecer
+      var temp = Math.round(c[1] + c[2] * Math.sin((dayT - 0.375) * Math.PI * 2));
+      var night = dayT < 0.23 || dayT > 0.80, wl = c[0] === 'Soleado' && night ? 'Despejado' : c[0];
+      var ct = wl + ' · ' + (temp < 0 ? '−' + (-temp) : temp) + ' °C';
+      if (hs !== horaTxt) { horaTxt = hs; $('gHora').textContent = hs; $('gHora').classList.toggle('noche', night); }
+      if (ct !== climaTxt) { climaTxt = ct; $('gClima').textContent = ct; }
+    }
     var world = R.world, BIOMES = root.ExorWorld.BIOMES, CS = root.ExorWorld.CS;
 
     var pos = null;
@@ -360,7 +379,7 @@
       bannerT = 4.2;
       o.audio.blip('hover');
     }
-    function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + WORLD_SEED); o.save('day', dayT.toFixed(4)); }
+    function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + WORLD_SEED); }
 
     // ---------- Menú de desarrollador: "Buscar optimización" ----------
     // Vuela solo en círculo y apaga una cosa a la vez. Mide el tiempo entre cuadros (no el FPS promedio)
@@ -516,7 +535,7 @@
         }
       }
       var bob = 1 + Math.sin(time * 2.1) * 0.04;
-      if (landed && !paused) dayT = (dayT + dt / DAY_LEN) % 1;
+      dayT = worldDay();
       var oth = Net && landed ? Net.others(dt) : null;
       R.draw(cam, zd, W, H, time, { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
         { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth });
@@ -528,7 +547,9 @@
       if (landed && hudT <= 0 && devHud) {
         hudT = 0.2;
         var ti = world.tileInfo(pos.x, pos.y);
-        $('gCoord').textContent = 'X ' + Math.floor(pos.x) + '  ·  Y ' + Math.floor(-pos.y);
+        var cTxt = 'X ' + Math.floor(pos.x) + '  ·  Y ' + Math.floor(-pos.y);
+        if (cTxt !== coordTxt) { coordTxt = cTxt; $('gCoord').textContent = cTxt; }
+        hudClima(curBiome);
         if (ti.biome !== curBiome) {
           if (ti.biome !== pendBiome) { pendBiome = ti.biome; pendT = 0; }
           pendT += 0.2;

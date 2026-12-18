@@ -372,6 +372,6 @@
   function typing() { var a = document.activeElement; return !!(a && a.id === 'chIn'); }
   function openChat(pre) { setOpen(true, true); if (pre) $('chIn').value = pre; }
 
-  root.ExorNet = { _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
+  root.ExorNet = { _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, serverNow: function () { return now(); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();

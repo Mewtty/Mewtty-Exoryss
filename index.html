@@ -227,6 +227,10 @@
   .gmap canvas { width: 150px; height: 150px; display: block; border: 1px solid rgba(255,255,255,.22); border-radius: 50%;
     box-shadow: 0 0 0 4px rgba(5,9,18,.5), 0 6px 24px rgba(0,0,0,.5); image-rendering: pixelated; }
   .gcoord { margin-top: 8px; font: 11px monospace; letter-spacing: .1em; color: var(--text); text-shadow: 0 1px 3px #000; }
+  .gtime { margin-top: 5px; display: flex; flex-direction: column; align-items: center; gap: 1px; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.6); }
+  .gtime b { font: 600 15px monospace; letter-spacing: .12em; color: var(--accent); }
+  .gtime b.noche { color: #9fb6ff; }
+  .gtime span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
   .gbanner { left: 50%; top: 24%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; width: 90vw; }
   .gbanner.on { animation: bann 4.2s ease forwards; }
   @keyframes bann { 0% { opacity: 0; transform: translate(-50%, 10px); filter: blur(6px); } 12% { opacity: 1; transform: translate(-50%, 0); filter: none; }
@@ -429,7 +433,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.7</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.8</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -499,8 +503,6 @@
         <div class="seg" data-setting="fxAgua"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <div class="row inl"><label>Sombras y nubes</label>
         <div class="seg" data-setting="fxSombras"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
-      <div class="row inl"><label>Ciclo de día y noche</label>
-        <div class="seg" data-setting="fxDia"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <div class="row inl"><label>Detalle fino del suelo</label>
         <div class="seg" data-setting="fxDetalle"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <button class="sbtn" data-back data-nav>VOLVER</button>
@@ -526,7 +528,7 @@
       <div class="gvig"></div>
       <button class="ibtn gmenu" id="gMenu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
       <div class="gbiome" id="gBiome"><div class="gbn" id="gBiomeName"></div><div class="gbd" id="gBiomeDesc"></div></div>
-      <div class="gmap" id="gMapBox"><canvas id="gMini" width="176" height="176"></canvas><div class="gcoord" id="gCoord"></div></div>
+      <div class="gmap" id="gMapBox"><canvas id="gMini" width="176" height="176"></canvas><div class="gcoord" id="gCoord"></div><div class="gtime"><b id="gHora">--:--</b><span id="gClima"></span></div></div>
       <div class="gbanner" id="gBanner"><div class="gk">ENTRANDO EN</div><div class="gt" id="gBannerT"></div><div class="gd" id="gBannerD"></div></div>
       <div class="gpeers" id="gPeers"></div>
       <div class="chat" id="chat">
@@ -550,8 +552,6 @@
         <div class="seg" data-setting="fxAgua"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <div class="row inl"><label>Sombras y nubes</label>
         <div class="seg" data-setting="fxSombras"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
-      <div class="row inl"><label>Ciclo de día y noche</label>
-        <div class="seg" data-setting="fxDia"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <div class="row inl"><label>Detalle fino del suelo</label>
         <div class="seg" data-setting="fxDetalle"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
     </div></div>
@@ -573,14 +573,14 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.7"></script>
-<script src="planet.js?v=0.3.7"></script>
-<script src="worldgen.js?v=0.3.7"></script>
-<script src="sprites.js?v=0.3.7"></script>
-<script src="world.js?v=0.3.7"></script>
-<script src="game.js?v=0.3.7"></script>
-<script src="auth.js?v=0.3.7"></script>
-<script src="net.js?v=0.3.7"></script>
-<script src="main.js?v=0.3.7"></script>
+<script src="shaders.js?v=0.3.8"></script>
+<script src="planet.js?v=0.3.8"></script>
+<script src="worldgen.js?v=0.3.8"></script>
+<script src="sprites.js?v=0.3.8"></script>
+<script src="world.js?v=0.3.8"></script>
+<script src="game.js?v=0.3.8"></script>
+<script src="auth.js?v=0.3.8"></script>
+<script src="net.js?v=0.3.8"></script>
+<script src="main.js?v=0.3.8"></script>
 </body>
 </html>
