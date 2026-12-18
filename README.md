@@ -78,6 +78,11 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   suelo pelado, paredes con sombra del material de cada capa (más oscuras al bajar), borde desmoronado e irregular, montones
   de tierra y piedra alrededor, charcos con lluvia, polvo, terrones, piedritas y chispas al cavar (y una leve vibración).
   La RAMPA ahora se pone sobre una casilla cavada junto a un escalón (antes decía "Ese borde ya está cavado").
+- **V0.3.22:** la máquina mide 2 casillas: hace bajadas de 2 (de mortero usa 2 por casilla), pasa por el medio de ambas y
+  siempre cava 2 bloques a la vez; los escalones de la cantera ahora tienen 2 casillas de ancho. Camino real (A*) que respeta
+  escalones, bajadas, agua, muros, árboles y el núcleo, y prefiere lugares despejados. AGRANDAR una cantera ya hecha. Borde
+  de la cantera como línea del color de la facción más oscuro en modo CONSTRUIR. Las marcas de la SONDA se apagan al cerrar
+  su tarjeta. En celular acostado, la tarjeta de construcción va al lado del menú y ya no se sale de la pantalla.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

@@ -291,6 +291,13 @@
   .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; } .ic-paja { background: #d8c06a; } .ic-agua { background: #3d8fd6; } .ic-tierra { background: #6b4a2e; } .ic-piedra { background: #7d7f83; } .ic-oscura { background: #34363c; } .ic-hierro { background: #a0522d; } .ic-mortero { background: #c2b49a; }
   .gcard { display: none; width: 232px; background: rgba(5,9,18,.78); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 8px 10px 10px; }
   .gcard.on { display: block; }
+  .gcard { max-height: calc(100vh - 110px - var(--sat) - var(--sab)); overflow-y: auto; }
+  /* celular acostado (poca altura): en CONSTRUIR la tarjeta va al lado del menú, así nunca se sale por arriba */
+  @media (max-height: 560px) {
+    body.m-construir #ghud > .gdock { display: grid; grid-template-columns: auto auto; grid-template-areas: "mode mode" "card build" "btns btns"; justify-items: end; align-items: end; column-gap: 8px; row-gap: 6px; }
+    body.m-construir .gdock .gmode { grid-area: mode; } body.m-construir .gdock .gcard { grid-area: card; max-height: calc(100vh - 80px - var(--sat) - var(--sab)); }
+    body.m-construir .gdock .gbuild { grid-area: build; } body.m-construir .gdock .gbtns { grid-area: btns; }
+  }
   .gct { font-size: 10px; letter-spacing: .24em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
   .gcl { font-size: 11px; line-height: 1.4; color: var(--text); }
   .gca { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
@@ -475,7 +482,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.21</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.22</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -626,16 +633,16 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.21"></script>
-<script src="planet.js?v=0.3.21"></script>
-<script src="worldgen.js?v=0.3.21"></script>
-<script src="sprites.js?v=0.3.21"></script>
-<script src="mesh.js?v=0.3.21"></script>
-<script src="world.js?v=0.3.21"></script>
-<script src="base.js?v=0.3.21"></script>
-<script src="game.js?v=0.3.21"></script>
-<script src="auth.js?v=0.3.21"></script>
-<script src="net.js?v=0.3.21"></script>
-<script src="main.js?v=0.3.21"></script>
+<script src="shaders.js?v=0.3.22"></script>
+<script src="planet.js?v=0.3.22"></script>
+<script src="worldgen.js?v=0.3.22"></script>
+<script src="sprites.js?v=0.3.22"></script>
+<script src="mesh.js?v=0.3.22"></script>
+<script src="world.js?v=0.3.22"></script>
+<script src="base.js?v=0.3.22"></script>
+<script src="game.js?v=0.3.22"></script>
+<script src="auth.js?v=0.3.22"></script>
+<script src="net.js?v=0.3.22"></script>
+<script src="main.js?v=0.3.22"></script>
 </body>
 </html>
