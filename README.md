@@ -27,6 +27,9 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
 - **V0.3.6**: se ven los drones de los demás jugadores con el color de su facción (el tuyo también), con nombre y foto encima;
   los aliados salen en el minimapa y con flechas en los bordes de la pantalla. Límite de 60 FPS por defecto (ritmo más parejo en pantallas de 120 Hz),
   shaders calentados bajo la pantalla de carga y menos trabajo por cuadro al recibir terreno nuevo.
+- **V0.3.7**: los biomas son regiones enormes de un solo bioma (unas 1800 casillas, bordes ondulados), sin manchas ni franjas pequeñas;
+  Kharnak es una región de montañas. Thalumbra con la mitad de árboles encimados. Suelo de lejos menos granulado, roca y hielo sin cuadrícula.
+  Árboles y pasto no pintan sus partes vacías. Chat más bajo, 3 mensajes al estar cerrado, y ya no recibe toques (no estorba al mover).
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

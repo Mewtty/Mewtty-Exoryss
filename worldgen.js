@@ -57,34 +57,102 @@
   function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
   // ---------- Campos del mundo en una casilla ----------
-  // Escala de los biomas: más grande = biomas más enormes (2.5 veces la versión 0.2).
+  // Escala del clima: más grande = biomas más enormes.
   var BIG = 2.5;
+  // Los biomas se reparten en regiones enormes (celdas de unas 1800 casillas, con bordes ondulados):
+  // cada región tiene un solo bioma, así no aparecen manchas ni franjas pequeñas.
+  var CELL = 1800, BAND = 4;
+  // Rango de temperatura y humedad "seguro" de cada bioma (lejos de los límites que usa la tarjeta gráfica).
+  var TR = {}, MR = {};
+  function rng(b, t0, t1, m0, m1) { TR[b] = [t0, t1]; MR[b] = [m0, m1]; }
+  rng(B.cryhalis, 0.02, 0.14, 0.03, 0.36); rng(B.nivaria, 0.02, 0.14, 0.54, 0.97);
+  rng(B.velmora, 0.29, 0.31, 0.05, 0.95);
+  rng(B.verdalis, 0.46, 0.54, 0.05, 0.27); rng(B.sylvaren, 0.46, 0.54, 0.46, 0.60); rng(B.mirelos, 0.46, 0.54, 0.80, 0.97);
+  rng(B.askaran, 0.71, 0.97, 0.03, 0.24); rng(B.ferrumbra, 0.71, 0.97, 0.03, 0.24);
+  rng(B.ocreth, 0.71, 0.97, 0.41, 0.47); rng(B.thalumbra, 0.71, 0.97, 0.66, 0.97);
+  rng(B.kharnak, 0.02, 0.97, 0.03, 0.97); rng(B.pyraxis, 0.55, 0.97, 0.03, 0.97); rng(B.lumivar, 0.30, 0.97, 0.03, 0.97);
   function World(seed) {
     this.seed = seed | 0;
+    this.cells = new Map();
   }
+  // Bioma de una región: se decide con el clima en su centro.
+  World.prototype.cell = function (gx, gy) {
+    var key = gx * 100003 + gy, c = this.cells.get(key);
+    if (c) return c;
+    var S = this.seed, K = BIG;
+    var x = (gx + 0.25 + 0.5 * (hash(gx, gy, S + 71) / 4294967296)) * CELL;
+    var y = (gy + 0.25 + 0.5 * (hash(gx, gy, S + 72) / 4294967296)) * CELL;
+    var r1 = hash(gx, gy, S + 73) / 4294967296, r2 = hash(gx, gy, S + 74) / 4294967296, r3 = hash(gx, gy, S + 75) / 4294967296;
+    var hc = fbm(x / (2600 * K), y / (2600 * K), 3, S + 3) * 1.55 + 0.16;
+    var range = smooth(0.02, 0.15, fbm(x / (1500 * K), y / (1500 * K), 2, S + 5));
+    var t = clamp(0.5 + fbm(x / (2600 * K) + 11.1, y / (2600 * K), 3, S + 6) * 2.5, 0, 1);
+    var m = clamp(0.5 + fbm(x / (2100 * K) + 90.7, y / (2100 * K), 3, S + 7) * 2.5, 0, 1);
+    var b;
+    if ((range > 0.6 && r1 < 0.32) || r1 < 0.03) b = B.kharnak;
+    else if (t > 0.58 && r2 < 0.13) b = B.pyraxis;
+    else if (t > 0.3 && r2 > 0.95) b = B.lumivar;
+    else if (t < 0.22) b = m < 0.45 ? B.cryhalis : B.nivaria;
+    else if (t < 0.38) b = B.velmora;
+    else if (t < 0.62) b = m < 0.36 ? B.verdalis : m < 0.70 ? B.sylvaren : B.mirelos;
+    else if (m < 0.32) b = r3 < 0.4 ? B.ferrumbra : B.askaran;
+    else b = m < 0.56 ? B.ocreth : B.thalumbra;
+    c = { x: x, y: y, b: b, k: b === B.kharnak ? 1 : 0, v: b === B.pyraxis ? 1 : 0, c: b === B.lumivar ? 1 : 0, fer: b === B.ferrumbra ? 1 : b === B.askaran ? -1 : 0 };
+    if (this.cells.size > 4000) this.cells.clear();
+    this.cells.set(key, c);
+    return c;
+  };
+  // Las dos regiones más cercanas a un punto (con bordes ondulados).
+  var PICK = { a: null, b: null, s: 0 };
+  World.prototype.pick = function (x, y) {
+    var S = this.seed;
+    var px = x + fbm(x / 2200, y / 2200, 2, S + 87) * 900 + fbm(x / 600, y / 600, 2, S + 81) * 260 + fbm(x / 140, y / 140, 2, S + 83) * 60 + noise(x / 26, y / 26, S + 85) * 7;
+    var py = y + fbm(x / 2200 - 13.3, y / 2200 + 7.1, 2, S + 88) * 900 + fbm(x / 600 + 31.7, y / 600 - 9.2, 2, S + 82) * 260 + fbm(x / 140 - 5.1, y / 140 + 3.3, 2, S + 84) * 60 + noise(x / 26 + 4.4, y / 26, S + 86) * 7;
+    var gx = Math.floor(px / CELL), gy = Math.floor(py / CELL), d1 = 1e18, d2 = 1e18, a = null, b = null;
+    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) {
+      var c = this.cell(gx + i, gy + j), dx = px - c.x, dy = py - c.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < d1) { d2 = d1; b = a; d1 = d; a = c; } else if (d < d2) { d2 = d; b = c; }
+    }
+    PICK.a = a; PICK.b = b; PICK.s = (d2 - d1) * 0.5;
+    return PICK;
+  };
+  function inR(v, r) { return v < r[0] ? r[0] : v > r[1] ? r[1] : v; }
   World.prototype.fields = function (x, y, out) {
     var S = this.seed, K = BIG;
+    var pk = this.pick(x, y), ca = pk.a, cb = pk.b, sd = pk.s;
+    var wA = smooth(0, BAND, sd) * 0.5 + 0.5;            // borde de bioma: unas pocas casillas
+    var wH = smooth(0, 260, sd) * 0.5 + 0.5;             // relieve: cambia suave en cientos de casillas
+    var kh = ca.k * wH + cb.k * (1 - wH);
     var wx = fbm(x / (900 * K), y / (900 * K), 3, S + 1) * 260 * K + fbm(x / 160, y / 160, 2, S + 21) * 40, wy = fbm(x / (900 * K) + 50.3, y / (900 * K) - 21.7, 3, S + 2) * 260 * K + fbm(x / 160 + 7.7, y / 160, 2, S + 22) * 40;
     var X = x + wx, Y = y + wy;
-    var cont = fbm(X / (2600 * K), Y / (2600 * K), 6, S + 3);
+    var cont = fbm(X / (2600 * K), Y / (2600 * K), 5, S + 3);
     var h = cont * 1.55 + 0.16;
     var range = smooth(0.02, 0.15, fbm(X / (1500 * K), Y / (1500 * K), 2, S + 5));
     var mnt = ridged(X / (480 * 1.8), Y / (480 * 1.8), 5, S + 4);
-    h += mnt * mnt * 1.05 * smooth(0.04, 0.3, h) * range;
+    var land = smooth(0.04, 0.3, h);
+    h += mnt * mnt * (0.55 * range * (1 - kh) + 1.25 * kh) * land;
+    h += kh * 0.2 * smooth(0.0, 0.12, h);
+    if (kh < 1) h = Math.min(h, 0.56 + kh * 0.5 + Math.max(h - 0.56, 0) * 0.15);
     h += fbm(X / 90, Y / 90, 2, S + 13) * 0.06;
-    var t = clamp(0.5 + fbm(X / (2600 * K) + 11.1, Y / (2600 * K), 4, S + 6) * 2.5 - Math.max(h - 0.5, 0) * 0.45, 0, 1);
-    var m = clamp(0.5 + fbm(X / (2100 * K) + 90.7, Y / (2100 * K), 4, S + 7) * 2.5, 0, 1);
+    var t = clamp(0.5 + fbm(X / (2600 * K) + 11.1, Y / (2600 * K), 3, S + 6) * 2.5 - Math.max(h - 0.5, 0) * 0.45, 0, 1);
+    var m = clamp(0.5 + fbm(X / (2100 * K) + 90.7, Y / (2100 * K), 3, S + 7) * 2.5, 0, 1);
     var rv = fbm(X / 1100, Y / 1100, 5, S + 8);
     var rw = 0.0045 + m * 0.0065;
     var river = (1 - smooth(rw * 0.55, rw * 1.6, Math.abs(rv))) * smooth(0.0, 0.03, h) * (1 - smooth(0.42, 0.56, h));
     var lk = fbm(X / 340, Y / 340, 3, S + 9);
     var lake = smooth(0.165, 0.19, lk - (1 - m) * 0.08) * smooth(0.03, 0.08, h) * (1 - smooth(0.36, 0.46, h));
-    var volc = smooth(0.19, 0.22, fbm(X / (1300 * K), Y / (1300 * K), 3, S + 10)) * smooth(0.5, 0.58, t) * smooth(0.02, 0.06, h);
-    var crys = smooth(0.20, 0.23, fbm(X / (1200 * K) - 40, Y / (1200 * K), 3, S + 11)) * (1 - volc) * smooth(0.02, 0.06, h);
     var rock = clamp(0.5 + fbm(X / 900, Y / 900, 3, S + 12) * 2.6, 0, 1);
+    // temperatura y humedad dentro del rango de cada región (así el bioma es uno solo)
+    var tA = inR(t, TR[ca.b]), mA = inR(m, MR[ca.b]), tB = inR(t, TR[cb.b]), mB = inR(m, MR[cb.b]);
+    var rA = ca.fer > 0 ? Math.max(rock, 0.66) : ca.fer < 0 ? Math.min(rock, 0.46) : rock;
+    var rB = cb.fer > 0 ? Math.max(rock, 0.66) : cb.fer < 0 ? Math.min(rock, 0.46) : rock;
     out = out || {};
-    out.h = clamp(h, -1, 1); out.t = t; out.m = m; out.river = river; out.lake = lake;
-    out.volc = volc; out.crys = crys; out.rock = rock; out.rv = rv / rw;
+    out.h = clamp(h, -1, 1); out.t = tA * wA + tB * (1 - wA); out.m = mA * wA + mB * (1 - wA);
+    out.river = river; out.lake = lake;
+    var land2 = smooth(0.0, 0.03, h);
+    out.volc = (ca.v * wA + cb.v * (1 - wA)) * land2; out.crys = (ca.c * wA + cb.c * (1 - wA)) * land2;
+    out.lake = lake * (1 - smooth(0.2, 0.6, ca.v * wH + cb.v * (1 - wH)));  // sin lagos sobre la lava
+    out.kh = (ca.k * wA + cb.k * (1 - wA));
+    out.rock = rA * wA + rB * (1 - wA); out.rv = rv / rw;
     return out;
   };
 
@@ -94,7 +162,7 @@
     if (f.h < 0) return B.velun;
     if (f.volc > 0.5) return B.pyraxis;
     if (f.crys > 0.5) return B.lumivar;
-    if (f.h > 0.58) return B.kharnak;
+    if (f.kh > 0.5) return B.kharnak;
     var t = f.t, m = f.m;
     if (t < 0.22) return m < 0.45 ? B.cryhalis : B.nivaria;
     if (t < 0.38) return B.velmora;
@@ -117,7 +185,7 @@
         var k = (j * N + i) * 4, g = j * N + i;
         d1[k] = Math.round((f.h * 0.5 + 0.5) * 255); d1[k + 1] = Math.round(f.t * 255); d1[k + 2] = Math.round(f.m * 255); d1[k + 3] = Math.round(f.river * 255);
         var h16 = Math.round(Math.min(Math.max(f.h * 0.5 + 0.5, 0), 1) * 65535);
-        d3[k] = h16 >> 8; d3[k + 1] = h16 & 255; d3[k + 3] = 255;
+        d3[k] = h16 >> 8; d3[k + 1] = h16 & 255; d3[k + 2] = Math.round(f.kh * 255); d3[k + 3] = 255;
         d2[k] = Math.round(f.volc * 255); d2[k + 1] = Math.round(f.crys * 255); d2[k + 2] = Math.round(f.lake * 255); d2[k + 3] = Math.round(f.rock * 255);
         W36[g] = isWater(f) ? 1 : 0; RV[g] = f.rv; HH[g] = f.h; RIV[g] = f.river; IW[g] = Math.max(f.river, f.lake);
         if (i >= BORDER && j >= BORDER && i < CS + BORDER && j < CS + BORDER) {
@@ -173,7 +241,7 @@
   FLORA[B.ocreth] = [['acacia', 0.018], ['arbustoSeco', 0.05], ['roca', 0.006]];
   FLORA[B.askaran] = [['cactus', 0.012], ['arbustoSeco', 0.012], ['rocaArena', 0.006]];
   FLORA[B.ferrumbra] = [['rocaRoja', 0.035], ['arbustoSeco', 0.015], ['cactus', 0.004]];
-  FLORA[B.thalumbra] = [['palmera', 0.12], ['ceiba', 0.07], ['helecho', 0.10], ['arbusto', 0.06]];
+  FLORA[B.thalumbra] = [['palmera', 0.06], ['ceiba', 0.032], ['helecho', 0.06], ['arbusto', 0.035]];
   FLORA[B.kharnak] = [['roca', 0.05], ['pino', 0.015], ['rocaNieve', 0.02]];
   FLORA[B.pyraxis] = [['rocaVolcan', 0.04], ['arbolMuerto', 0.012], ['fumarola', 0.006]];
   FLORA[B.lumivar] = [['cristal', 0.07], ['cristalChico', 0.08], ['roca', 0.006]];

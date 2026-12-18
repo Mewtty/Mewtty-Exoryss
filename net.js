@@ -98,7 +98,7 @@
   }
   function renderLog() {
     var log = $('chLog'); log.innerHTML = '';
-    var list = open ? msgs.slice(-60) : msgs.slice(-4);
+    var list = open ? msgs.slice(-60) : msgs.slice(-3);
     var t = Date.now();
     list.forEach(function (m) {
       if (!open && t - m.at > 14000) return;
