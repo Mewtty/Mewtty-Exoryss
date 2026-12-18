@@ -154,6 +154,8 @@
   function frame(now) {
     requestAnimationFrame(frame);
     rawI += (Math.min(40, Math.max(4, now - lastRaw)) - rawI) * 0.05; lastRaw = now;
+    // frecuencia real que el navegador le da al juego (para el informe de /opt)
+    var hzNow = 1000 / rawI; window.exorHz = { now: hzNow, max: Math.max((window.exorHz && window.exorHz.max) || 0, hzNow), cap: settings.fpsmax };
     var dt = Math.min((now - last) / 1000, 0.1);
     if (now - last > fpsWorst) fpsWorst = now - last;
     last = now;

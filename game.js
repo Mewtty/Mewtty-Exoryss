@@ -159,6 +159,12 @@
         html += '<p class="dnote">Tirón = un cuadro de más de ' + Math.round(r.thr) + ' ms. Cuadro normal: ' + fmt(r.med) + ' ms. Mundo en hilo aparte: ' + (r.worker ? 'sí' : 'no') + '.</p>';
         html += '<table class="dtab"><tr><th>Apagado</th><th>FPS</th><th>p95 ms</th><th>peor ms</th><th>tirones /10 s</th></tr>';
         txt += 'cuadro normal ' + fmt(r.med) + ' ms, tirón > ' + Math.round(r.thr) + ' ms, hilo ' + (r.worker ? 'sí' : 'no') + '\n';
+        var hz = root.exorHz;
+        if (hz) {
+          var hzl = 'Pantalla: el navegador da ' + Math.round(hz.now) + ' Hz ahora (máximo visto ' + Math.round(hz.max) + ' Hz); límite del juego: ' + (hz.cap === 'max' ? 'sin límite' : hz.cap) + '.';
+          if (hz.now < 70 && hz.cap !== '60') hzl += ' Con 60 Hz el juego no puede pasar de 60 FPS: lo limita el teléfono o el navegador, no el juego.';
+          html += '<p class="dnote">' + hzl + '</p>'; txt += hzl + '\n';
+        }
         r.rows.forEach(function (w) {
           var best = !r.noStutter && w === r.culprit;
           html += '<tr' + (best ? ' class="best"' : '') + '><td>' + w.name + '</td><td>' + Math.round(w.fps) + '</td><td>' + fmt(w.p95) + '</td><td>' + Math.round(w.max) + '</td><td>' + fmt(w.tir) + '</td></tr>';
