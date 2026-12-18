@@ -256,6 +256,29 @@
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 6; }
   .gpause.on, .gbig.on { display: flex; }
   .devonly { display: none; } body.dev .devonly { display: block; }
+  /* ---- Modos y base ---- */
+  .gmode { left: calc(16px + var(--sal)); bottom: calc(22px + var(--sab)); display: flex; flex-direction: column; gap: 6px; pointer-events: auto; z-index: 3; }
+  .gmode button, .gbuild button, .gcard button { height: 34px; padding: 0 14px; border: 1px solid var(--line); background: rgba(5,9,18,.62); color: var(--text);
+    font-size: 11px; letter-spacing: .18em; font-weight: 600; border-radius: 17px; text-align: left; }
+  .gmode button.on { background: rgba(var(--accent-rgb), .3); border-color: rgba(var(--accent-rgb), .85); color: #fff; }
+  .gbuild { left: 50%; bottom: calc(22px + var(--sab)); transform: translateX(-50%); display: none; gap: 8px; pointer-events: auto; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 330px); z-index: 3; }
+  body.m-construir .gbuild { display: flex; }
+  .gbuild button.on { background: rgba(var(--accent-rgb), .3); border-color: rgba(var(--accent-rgb), .85); }
+  .gbuild button.prim, .gcard button.prim { border-color: rgba(var(--accent-rgb), .85); color: var(--accent); }
+  .gbuild button[disabled], .gcard button[disabled] { opacity: .4; }
+  .ginv { left: calc(16px + var(--sal)); bottom: calc(150px + var(--sab)); display: none; flex-direction: column; gap: 3px; font-size: 11px; letter-spacing: .06em;
+    text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.7); pointer-events: none; }
+  body.m-construir .ginv, body.m-comando .ginv { display: flex; }
+  .ginv b { color: var(--accent); font-weight: 600; } .ginv .hold { color: var(--dim); margin-top: 2px; }
+  .ginv i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+  .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; }
+  .gcard { left: 50%; bottom: calc(66px + var(--sab)); transform: translateX(-50%); width: min(380px, calc(100vw - 330px)); min-width: 240px; display: none;
+    background: rgba(5,9,18,.78); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 10px 14px 12px; pointer-events: auto; z-index: 3; }
+  .gcard.on { display: block; }
+  .gct { font-size: 11px; letter-spacing: .26em; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+  .gcl { font-size: 12px; line-height: 1.45; color: var(--text); }
+  .gca { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  @media (max-width: 700px) { .gbuild, .gcard { max-width: calc(100vw - 150px); width: auto; } .gcard { bottom: calc(110px + var(--sab)); } }
   /* ---- Chat ---- */
   #ghud > .chat { left: calc(16px + var(--sal)); top: calc(86px + var(--sat)); width: min(330px, calc(100vw - 32px - var(--sal) - var(--sar)));
     display: none; flex-direction: column; pointer-events: none; z-index: 4; }
@@ -433,7 +456,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.16</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.17</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -539,9 +562,13 @@
         <form class="chbar" id="chForm" autocomplete="off" action="#"><input id="chIn" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribe un mensaje…"><button id="chSend" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
         <button class="chopen" id="chOpen" aria-label="Abrir chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>CHAT</span><i id="chN" style="display:none"></i></button>
       </div>
+      <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando">COMANDO</button></div>
+      <div class="ginv" id="gInv"></div>
+      <div class="gcard" id="gCard"></div>
+      <div class="gbuild" id="gBuild"></div>
       <div class="gjoy" id="gJoy"><i></i></div>
       <div class="gbtns" id="gBtns"><button id="gZin" aria-label="Acercar">+</button><button id="gZout" aria-label="Alejar">−</button><button id="gTurbo">TURBO</button></div>
-      <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · M MAPA · ESC MENÚ</div>
+      <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · 1/2/3 MODOS · M MAPA · ESC MENÚ</div>
     </div>
     <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext" id="gLoadT">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
     <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button><button class="sbtn" id="gPerfOpen">PRUEBA DE RENDIMIENTO</button><button class="sbtn devonly" id="gDevOpen">MENÚ DE DESARROLLADOR</button>
@@ -577,15 +604,16 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.16"></script>
-<script src="planet.js?v=0.3.16"></script>
-<script src="worldgen.js?v=0.3.16"></script>
-<script src="sprites.js?v=0.3.16"></script>
-<script src="mesh.js?v=0.3.16"></script>
-<script src="world.js?v=0.3.16"></script>
-<script src="game.js?v=0.3.16"></script>
-<script src="auth.js?v=0.3.16"></script>
-<script src="net.js?v=0.3.16"></script>
-<script src="main.js?v=0.3.16"></script>
+<script src="shaders.js?v=0.3.17"></script>
+<script src="planet.js?v=0.3.17"></script>
+<script src="worldgen.js?v=0.3.17"></script>
+<script src="sprites.js?v=0.3.17"></script>
+<script src="mesh.js?v=0.3.17"></script>
+<script src="world.js?v=0.3.17"></script>
+<script src="base.js?v=0.3.17"></script>
+<script src="game.js?v=0.3.17"></script>
+<script src="auth.js?v=0.3.17"></script>
+<script src="net.js?v=0.3.17"></script>
+<script src="main.js?v=0.3.17"></script>
 </body>
 </html>

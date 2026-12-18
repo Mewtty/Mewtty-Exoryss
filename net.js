@@ -374,6 +374,49 @@
   function typing() { var a = document.activeElement; return !!(a && a.id === 'chIn'); }
   function openChat(pre) { setOpen(true, true); if (pre) $('chIn').value = pre; }
 
-  root.ExorNet = { _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, serverNow: function () { return now(); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
+  // ---------- Base del jugador y árboles talados ----------
+  // exo/base/<uid>: el estado de tu base (texto JSON, solo tú lo lees). exo/core/<uid>: dónde está tu núcleo (lo ven todos).
+  // exo/cut/<chunk>/<casilla>: árboles talados (los ven todos: el mundo es uno solo).
+  var coresVal = {}, coreUnsub = null, cutWatch = new Map(), cutCb = null;
+  function bref(p) { var d = db(); return d ? d.D.ref(d.db, p) : null; }
+  var Base = {
+    uid: function () { return me && db() ? me.id : null; },
+    load: function (cb) {
+      var d = db(); if (!d || !me) { cb(null, 'local'); return; }
+      d.D.get(bref('exo/base/' + me.id)).then(function (s) { var v = s.val(); cb(v && typeof v.s === 'string' ? v.s : '', 'net'); }, function () { cb(null, 'error'); });
+    },
+    save: function (str) { var d = db(); if (!d || !me) return; d.D.set(bref('exo/base/' + me.id), { s: str, t: d.D.serverTimestamp() }).catch(function () {}); },
+    setCore: function (c, fi) {
+      var d = db(); if (!d || !me) return;
+      if (c) d.D.set(bref('exo/core/' + me.id), { x: +c.x.toFixed(2), y: +c.y.toFixed(2), f: fi | 0 }).catch(function () {});
+      else d.D.remove(bref('exo/core/' + me.id)).catch(function () {});
+    },
+    cores: function () {
+      var d = db(); if (!d || !me) return [];
+      if (!coreUnsub) coreUnsub = d.D.onValue(bref('exo/core'), function (s) { coresVal = s.val() || {}; }, function () {});
+      var out = [];
+      Object.keys(coresVal).forEach(function (k) { var c = coresVal[k]; if (k !== me.id && c && typeof c.x === 'number' && typeof c.y === 'number') out.push({ id: k, x: c.x, y: c.y, f: c.f | 0 }); });
+      return out;
+    },
+    cut: function (tx, ty) {
+      var d = db(); if (!d || !me) return;
+      var ck = Math.floor(tx / 32) + '_' + Math.floor(ty / 32);
+      d.D.set(bref('exo/cut/' + ck + '/' + tx + '_' + ty), true).catch(function () {});
+    },
+    // escuchar los árboles talados de los chunks cercanos (se llama al cambiar de chunk)
+    watch: function (keys, cb) {
+      cutCb = cb;
+      var d = db(); if (!d || !me) return;
+      var want = {}; keys.forEach(function (k) { want[k] = 1; });
+      cutWatch.forEach(function (off, k) { if (!want[k]) { try { off(); } catch (e) {} cutWatch.delete(k); } });
+      keys.forEach(function (k) {
+        if (cutWatch.has(k)) return;
+        cutWatch.set(k, d.D.onChildAdded(bref('exo/cut/' + k), function (s) { var m = /^(-?\d+)_(-?\d+)$/.exec(s.key); if (m && cutCb) cutCb(+m[1], +m[2]); }, function () {}));
+      });
+    },
+    stop: function () { cutWatch.forEach(function (off) { try { off(); } catch (e) {} }); cutWatch.clear(); if (coreUnsub) { try { coreUnsub(); } catch (e) {} coreUnsub = null; } coresVal = {}; }
+  };
+
+  root.ExorNet = { base: Base, _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, serverNow: function () { return now(); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();

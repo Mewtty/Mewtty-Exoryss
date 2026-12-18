@@ -14,7 +14,7 @@ self.onmessage = function (e) {
       if (m.amap) amap = m.amap;
       var sp = ExorMesh.sprites(m.objs, m.cx, m.cy, amap), gr = ExorMesh.grass(m.biome, m.water, m.cx, m.cy, m.low, amap);
       var tr = []; if (sp) tr.push(sp.buffer); if (gr) tr.push(gr.buffer);
-      self.postMessage({ t: 'm', cx: m.cx, cy: m.cy, sp: sp, gr: gr }, tr);
+      self.postMessage({ t: 'm', cx: m.cx, cy: m.cy, mv: m.mv, sp: sp, gr: gr }, tr);
     } else if (m.t === 'f') {
       self.postMessage({ t: 'f', id: m.id, r: w.findBiome(m.b, m.x, m.y, 30000) });
     } else if (m.t === 't') {

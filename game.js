@@ -48,6 +48,9 @@
       if (ct !== climaTxt) { climaTxt = ct; $('gClima').textContent = ct; }
     }
     var world = R.world, BIOMES = root.ExorWorld.BIOMES, CS = root.ExorWorld.CS;
+    // tu base: núcleo, zona de construcción, talar, sonda y máquinas (base.js)
+    var facI = Math.max(0, (root.ExorFactions || []).findIndex(function (f) { return f.id === o.faction.id; }));
+    var base = root.ExorBase ? root.ExorBase.create({ R: R, world: world, color: o.faction.color, fi: facI, net: Net, audio: o.audio, toast: function (t) { if (o.toast) o.toast(String(t).replace(/</g, '&lt;')); } }) : null;
 
     var pos = null;
     var saved = (o.load('pos', '') || '').split(',');
@@ -80,6 +83,7 @@
           return;
         }
         if (k === 'm') { toggleBig(); return; }
+        if (base && (k === '1' || k === '2' || k === '3')) { base.setMode(k === '1' ? 'vista' : k === '2' ? 'construir' : 'comando'); return; }
         if (k === 'q' || k === '-' || k === '_') zoomBy(1 / 1.25);
         if (k === 'e' || k === '+' || k === '=') zoomBy(1.25);
       }
@@ -91,8 +95,12 @@
     function zoomBy(f) { zoomT = clampZoom(zoomT * f, innerWidth, innerHeight); }
 
     var tl = $('gtouch');
+    // un toque corto (sin arrastrar) en modo CONSTRUIR o COMANDO actúa sobre el mundo
+    var taps = new Map();
+    function worldAt(cx, cy) { return { x: cam.x + (cx - innerWidth / 2) / zoom, y: cam.y + (cy - innerHeight / 2) / zoom }; }
     function tdown(e) {
       o.audio.start();
+      taps.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), ok: pointers.size === 0 });
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try { tl.setPointerCapture(e.pointerId); } catch (er) {}
       if (pointers.size === 2) {
@@ -122,6 +130,10 @@
       }
     }
     function tup(e) {
+      var tp = taps.get(e.pointerId); taps.delete(e.pointerId);
+      if (tp && tp.ok && e.type === 'pointerup' && base && landed && !paused && !bigOn && performance.now() - tp.t < 350 && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 14 && pointers.size <= 1) {
+        var w = worldAt(e.clientX, e.clientY); base.tap(w.x, w.y);
+      }
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinch = null;
       if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; showJoy(false); }
@@ -151,6 +163,11 @@
     on($('gExit'), 'click', function () { exit(); });
     on($('gMapBox'), 'click', function () { toggleBig(); });
     on($('gBig'), 'click', function () { toggleBig(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#gMode button'), function (b) {
+      on(b, 'click', function (e) { e.stopPropagation(); if (base) base.setMode(b.getAttribute('data-m')); o.audio.blip('click'); });
+      on(b, 'pointerdown', function (e) { e.stopPropagation(); });
+    });
+    ['gBuild', 'gCard', 'gInv'].forEach(function (id) { on($(id), 'pointerdown', function (e) { e.stopPropagation(); }); });
 
     // Menú de desarrollador (solo aparece si se desbloqueó con el código)
     var devUI = (function () {
@@ -328,6 +345,14 @@
       if (mapA) {
         var ox = (pos.x / CS - (mapA.x - (MAPN >> 1))) * 16 - cw / 2, oy = (pos.y / CS - (mapA.y - (MAPN >> 1))) * 16 - ch / 2;
         ctx.drawImage(mapCan, Math.round(-ox), Math.round(-oy));
+      }
+      // tu núcleo y su zona
+      var bc = base && base.core();
+      if (bc) {
+        var mx = cw / 2 + (bc.x - pos.x) / CS * 16, my = cw / 2 + (bc.y - pos.y) / CS * 16;
+        ctx.strokeStyle = o.faction.color; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(mx, my, 16 / CS * 16, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = o.faction.color; ctx.fillRect(mx - 3, my - 3, 6, 6); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(mx - 3, my - 3, 6, 6);
       }
       // aliados y jugador
       mapAllies(ctx, cw, ch);
@@ -564,7 +589,7 @@
       }
       var L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; L = 1; }
       var turbo = keys.Shift || padTurbo || touchTurbo || !!test;
-      var sp = turbo ? TURBO : SPEED;
+      var sp = (turbo ? TURBO : SPEED) * (base ? base.speedMul() : 1);
       var k = 1 - Math.pow(0.004, dt);
       vel.x += (mx * sp - vel.x) * k; vel.y += (my * sp - vel.y) * k;
       pos.x += vel.x * dt; pos.y += vel.y * dt;
@@ -608,8 +633,9 @@
       var bob = 1 + Math.sin(time * 2.1) * 0.04;
       dayT = worldDay();
       var oth = Net && landed ? Net.others(dt) : null;
+      var ovl = base && landed ? base.update(dt, { pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
       R.draw(cam, zd, W, H, time, { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
-        { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth });
+        { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth, ovl: ovl });
       peersHud(oth, Wc, Hc);
 
       // HUD
@@ -642,10 +668,11 @@
       $('gHelp').style.display = touch ? 'none' : '';
       if (Net) Net.attach(netApi);
     }
-    function stop() { if (Net) Net.detach(); devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
+    function stop() { if (base) base.flush(); if (Net) Net.detach(); devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
     function dispose() {
       stop();
       listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
+      if (base) base.dispose();
       R.dispose();
     }
     function stat() {

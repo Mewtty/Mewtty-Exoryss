@@ -553,6 +553,37 @@
     '  gl_FragColor = vec4(col, c.a); }'
   ].join('\n');
 
+  // ----- Base del jugador (núcleo, máquinas, gancho, rayos, zona de construcción) -----
+  // Un solo programa para todo: cada cuadrado dice qué tipo es (aK) y con qué color se tiñe (aCol).
+  var OVL_VS = [
+    'attribute vec2 aPos; attribute vec2 aUV; attribute vec4 aCol; attribute float aK;',
+    'uniform vec4 uView;',
+    'varying vec2 vUV, vW; varying vec4 vCol; varying float vK;',
+    'void main(){ vUV = aUV; vCol = aCol; vK = aK; vW = aPos;',
+    '  gl_Position = vec4((aPos + uView.xy)*uView.zw, 0., 1.); }'
+  ].join('\n');
+  var OVL_FS = HIGHP + '#define ss smoothstep\n' + [
+    'uniform sampler2D uTex, uZone;',
+    'uniform vec3 uLight; uniform float uTime;',
+    'uniform vec4 uZoneR;',  // x0, y0, tamaño en casillas, 1/tamaño de textura
+    'varying vec2 vUV, vW; varying vec4 vCol; varying float vK;',
+    'void main(){',
+    '  float k = vK; vec3 rgb; float a; float add = 0.;',
+    '  if(k < 0.5){ vec4 c = texture2D(uTex, vUV); if(c.a < 0.01) discard; gl_FragColor = vec4(c.rgb*vCol.rgb*uLight*vCol.a, c.a*vCol.a); return; }',
+    '  else if(k < 1.5){ vec4 c = texture2D(uTex, vUV); gl_FragColor = vec4(c.rgb*vCol.rgb*vCol.a, 0.); return; }',  // brillo que suma luz
+    '  else if(k < 2.5){ float d = abs(vUV.y*2.-1.); a = vCol.a*pow(1.-d, 2.)*(0.75+0.25*sin(vUV.x*40. - uTime*18.)); rgb = vCol.rgb; add = 1.; }',  // rayo
+    '  else if(k < 3.5){ float d = abs(vUV.y*2.-1.); a = vCol.a*ss(1., 0.6, d); rgb = vCol.rgb*(0.75+0.25*(1.-d)); }',  // cuerda
+    '  else if(k < 4.5){ vec4 c = texture2D(uTex, vUV); if(c.a < 0.02) discard;',  // plano azul o rojo
+    '    float scan = 0.6 + 0.4*step(0.5, fract(vW.y*3. - uTime*0.8)); float l = dot(c.rgb/max(c.a,0.001), vec3(0.3,0.5,0.2));',
+    '    a = vCol.a*c.a*scan; rgb = vCol.rgb*(0.55 + 0.6*l); add = 0.35; }',
+    '  else if(k < 5.5){ float d = length(vUV*2.-1.); a = vCol.a*ss(0.78, 0.9, d)*ss(1., 0.93, d); rgb = vCol.rgb; add = 0.6; }',  // anillo
+    '  else if(k < 6.5){ vec2 t = (vW - uZoneR.xy)/uZoneR.z; float m = texture2D(uZone, t).a;',  // zona de construcción
+    '    float edge = ss(0.18, 0.5, m)*ss(0.82, 0.5, m); float stripe = step(0.5, fract((vW.x + vW.y)*0.25 - uTime*0.15));',
+    '    a = vCol.a*(edge*0.95 + step(0.5, m)*(0.10 + 0.06*stripe)); rgb = vCol.rgb; add = 0.3; }',
+    '  else { float d = length(vUV*2.-1.); a = vCol.a*pow(max(0., 1.-d), 1.5); rgb = vCol.rgb; }',  // mancha suave (polvo)
+    '  gl_FragColor = vec4(rgb*a, a*(1.-add)); }'
+  ].join('\n');
+
   // ----- Pasto -----
   var GRASS_VS = [
     'attribute vec2 aPos; attribute vec2 aUV; attribute float aSway; attribute vec3 aCol;',
@@ -767,6 +798,8 @@
     var progGrass = program(gl, GRASS_VS, GRASS_FS, ['aPos', 'aUV', 'aSway', 'aCol']);
     var progWeather = program(gl, WEATHER_VS, WEATHER_FS, ['aCorner', 'aSeed']);
     var progFog = program(gl, FOG_VS, FOG_FS);
+    var progOvl = program(gl, OVL_VS, OVL_FS, ['aPos', 'aUV', 'aCol', 'aK']);
+    var ovlBuf = gl.createBuffer(), tZone = null, zoneR = [0, 0, 1, 1], zoneOn = false;
 
     var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -878,7 +911,38 @@
       ch.gvbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ch.gvbo); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
       ch.gcount = v.length / 32;
     }
-    function buildSprites(ch) { upSprites(ch, root.ExorMesh.sprites(ch.data.objects, ch.cx, ch.cy, AMAP)); }
+    // objetos quitados por los jugadores (árboles talados): se guardan por chunk
+    var remBy = new Map();
+    function objsOf(ch) {
+      var rs = remBy.get(ch.cx + ',' + ch.cy), all = ch.data.objects;
+      if (!rs || !rs.size) return all;
+      var out = [];
+      for (var i = 0; i < all.length; i++) { var o = all[i]; if (!rs.has(Math.floor(o.x) + ',' + Math.floor(o.y))) out.push(o); }
+      return out;
+    }
+    function removeObj(tx, ty) {
+      var cx = Math.floor(tx / CS), cy = Math.floor(ty / CS), k = cx + ',' + cy, rs = remBy.get(k);
+      if (!rs) { rs = new Set(); remBy.set(k, rs); }
+      var tk = tx + ',' + ty; if (rs.has(tk)) return false;
+      rs.add(tk);
+      var ch = chunks.get(k);
+      if (ch && ch.data) { ch.mv = (ch.mv | 0) + 1; if (ch.built) { try { buildSprites(ch); } catch (e) { fail(ch, e); } } }
+      return true;
+    }
+    function objectsNear(x, y, r, out) {
+      out = out || []; out.length = 0;
+      for (var cy = Math.floor((y - r) / CS); cy <= Math.floor((y + r) / CS); cy++) for (var cx = Math.floor((x - r) / CS); cx <= Math.floor((x + r) / CS); cx++) {
+        var ch = chunks.get(cx + ',' + cy); if (!ch || !ch.data) continue;
+        var rs = remBy.get(cx + ',' + cy), all = ch.data.objects;
+        for (var i = 0; i < all.length; i++) {
+          var o = all[i], dx = o.x - x, dy = o.y - y; if (dx * dx + dy * dy > r * r) continue;
+          if (rs && rs.has(Math.floor(o.x) + ',' + Math.floor(o.y))) continue;
+          out.push(o);
+        }
+      }
+      return out;
+    }
+    function buildSprites(ch) { upSprites(ch, root.ExorMesh.sprites(objsOf(ch), ch.cx, ch.cy, AMAP)); }
     function buildGrass(ch) { upGrass(ch, root.ExorMesh.grass(ch.data.biome, ch.data.water, ch.cx, ch.cy, LOW, AMAP)); }
 
     function texFor(size) {
@@ -1157,6 +1221,7 @@
       while (meshIn.length && built < bMax) {
         var mm = meshIn.shift(), mkey = mm.cx + ',' + mm.cy, mc = chunks.get(mkey); meshPend.delete(mkey);
         if (!mc || !mc.data || mc.built) continue;
+        if ((mm.mv | 0) !== (mc.mv | 0)) continue;  // se taló algo mientras tanto: se vuelve a pedir
         mc.built = true; built++; work.build++;
         try { upSprites(mc, mm.sp); upGrass(mc, mm.gr); } catch (e) { fail(mc, e); mc.count = mc.gcount = 0; }
       }
@@ -1168,7 +1233,7 @@
           if (mp === undefined) {
             if (meshPend.size < 6) {
               meshPend.set(s.key, frameNo);
-              var msg = { t: 'm', cx: s.cx, cy: s.cy, objs: s.data.objects, biome: s.data.biome, water: s.data.water, low: LOW };
+              var msg = { t: 'm', cx: s.cx, cy: s.cy, mv: s.mv | 0, objs: objsOf(s), biome: s.data.biome, water: s.data.water, low: LOW };
               if (!amapSent) { msg.amap = AMAP; amapSent = true; }
               worker.postMessage(msg);
             }
@@ -1251,7 +1316,7 @@
       return { light: c, night: nightK, sky: sky, sx: -Math.cos(ang), sy: -Math.sin(ang) * 0.9, shx: Math.cos(ang) * len, shy: Math.sin(ang) * len, shA: el > 0 ? 0.40 * smooth(0, 0.12, el) : 0.12 * nightK };
     }
 
-    var weatherState = { weights: {}, wind: [0.6, 0.15], gust: 0 }, WKEYS = Object.keys(WEATHER);
+    var weatherState = { weights: {}, wind: [0.6, 0.15], gust: 0 }, WKEYS = Object.keys(WEATHER), lastDarkW = 0;
     var cloudOff = [0, 0], fogOff = [0, 0], wBox = null, wBoxT = null, wFade = 1;
     // arreglos que se reutilizan en cada cuadro (antes se creaban nuevos y había que limpiarlos)
     var dFog = [0, 0, 0, 0], dWind = [0, 0], dLight = [0, 0, 0], dDrone = [0, 0], dList = [], dWant = [0, 0];
@@ -1284,6 +1349,7 @@
         darkW += wd.dark * wts[k]; windK += (wd.wind - 0.45) * wts[k];
         fogC[0] += wd.fog[0] * wd.fog[3] * wts[k]; fogC[1] += wd.fog[1] * wd.fog[3] * wts[k]; fogC[2] += wd.fog[2] * wd.fog[3] * wts[k]; fogC[3] += wd.fog[3] * wts[k];
       }
+      lastDarkW = darkW;
       weatherState.gust = 0.5 + 0.5 * Math.sin(tm * 0.37) * Math.sin(tm * 0.13 + 1.3);
       var wang = 0.35 + Math.sin(tm * 0.021) * 0.6;
       var wind = dWind; wind[0] = Math.cos(wang) * windK; wind[1] = Math.sin(wang) * windK * 0.6;
@@ -1389,6 +1455,31 @@
         gl.disableVertexAttribArray(3);
       }
 
+      // ---- base del jugador, parte baja: zona de construcción, planos y marcas en el suelo ----
+      var ovl = env.ovl;
+      function drawOvl(b, zone) {
+        if (!b || !b.n) return;
+        gl.useProgram(progOvl.p);
+        gl.uniform1i(progOvl.u.uTex, 0);
+        gl.uniform3f(progOvl.u.uLight, Math.max(light[0], 0.55), Math.max(light[1], 0.55), Math.max(light[2], 0.6));
+        gl.uniform1f(progOvl.u.uTime, tm);
+        gl.uniform4f(progOvl.u.uView, -cam.x, -cam.y, sx, sy);
+        if (progOvl.u.uZone !== undefined) {
+          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, zone && tZone ? tZone : tDet); gl.uniform1i(progOvl.u.uZone, 1); gl.activeTexture(gl.TEXTURE0);
+          gl.uniform4f(progOvl.u.uZoneR, zoneR[0], zoneR[1], zoneR[2], zoneR[3]);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, ovlBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, b.data.subarray(0, b.n * 36), gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 36, 0);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 36, 8);
+        gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 36, 16);
+        gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 36, 32);
+        gl.drawElements(gl.TRIANGLES, Math.min(b.n, MAXQ) * 6, gl.UNSIGNED_SHORT, 0);
+        gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
+      }
+      if (ovl) drawOvl(ovl.low, true);
+
       // ---- sombras y objetos ----
       gl.useProgram(progSprite.p);
       gl.uniform1i(progSprite.u.uTex, 0);
@@ -1416,6 +1507,11 @@
       }
       if (dbg.sprites && cloudsOn && !LOW && L.shA > 0.01) spritePass(true);
       var drawnObj = dbg.sprites ? spritePass(false) : 0;
+      gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
+      // ---- base del jugador, parte alta: núcleo, máquinas, árboles cayendo, gancho, rayos ----
+      if (ovl) drawOvl(ovl.high, false);
+      gl.useProgram(progSprite.p);
+      gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); gl.enableVertexAttribArray(3);
 
       // ---- drones: el tuyo y los de los demás jugadores (cada uno con el color de su facción) ----
       var others = env.others, q = 0;
@@ -1527,7 +1623,8 @@
       [quad, unit, ibo, droneBuf, wBuf, wIbo].forEach(function (b) { gl.deleteBuffer(b); });
       gl.deleteFramebuffer(fbo);
       [progBakeT, progBakeC].forEach(function (p) { if (p) gl.deleteProgram(p.p); });
-      [progGround, progSprite, progGrass, progWeather, progFog].forEach(function (p) { gl.deleteProgram(p.p); });
+      [progGround, progSprite, progGrass, progWeather, progFog, progOvl].forEach(function (p) { gl.deleteProgram(p.p); });
+      gl.deleteBuffer(ovlBuf); if (tZone) gl.deleteTexture(tZone);
       if (tNz) gl.deleteTexture(tNz);
       if (stripTex) gl.deleteTexture(stripTex);
     }
@@ -1571,6 +1668,18 @@
       usesWorker: function () { return !!worker; }, findBiome: findBiome,
       work: function () { var w = workBuf[workI = (workI + 1) % 3]; w.apply = work.apply; w.lod = work.lod; w.hi = work.hi; w.build = work.build; w.alloc = work.alloc; w.thumb = work.thumb; w.ms = work.ms; w.js = 0; work.thumb = 0; return w; },
       prewarm: prewarm, setLoading: function (v) { loading = !!v; },
+      removeObj: removeObj, objectsNear: objectsNear, amap: function () { return AMAP; },
+      lastDark: function () { return lastDarkW; },
+      setZone: function (mask, x0, y0, n) {
+        if (!tZone) { tZone = gl.createTexture(); }
+        gl.bindTexture(gl.TEXTURE_2D, tZone);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, n, n, 0, gl.ALPHA, gl.UNSIGNED_BYTE, mask);
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        zoneR[0] = x0; zoneR[1] = y0; zoneR[2] = n; zoneR[3] = 1 / n; zoneOn = true;
+      },
       stats: function () { var o = statBuf; o.chunks = chunks.size; o.hi = hiOwners; o.hiTex = hiCount; o.lod = lodCount; o.vis = stat.vis; o.want = stat.want; o.visHi = stat.visHi; o.visLod = stat.visLod; o.err = errors; o.lastError = lastError; return o; },
       stats0: function () { return { chunks: chunks.size, hi: hiOwners, hiTex: hiCount, lod: lodCount, vis: stat.vis, want: stat.want, visHi: stat.visHi, visLod: stat.visLod, err: errors, lastError: lastError }; }
     };

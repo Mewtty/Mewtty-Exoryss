@@ -255,7 +255,7 @@
     palmera: [2.4, 3.2], ceiba: [3.0, 4.2], arbolMuerto: [1.6, 2.3], cactus: [0.9, 1.4],
     arbusto: [0.9, 1.4], arbustoNieve: [0.9, 1.3], arbustoSeco: [0.8, 1.2], helecho: [0.9, 1.3], flores: [0.8, 1.2], juncos: [0.8, 1.2],
     roca: [1.4, 2.6], rocaNieve: [1.4, 2.6], rocaRoja: [1.5, 3.0], rocaArena: [1.2, 2.2], rocaVolcan: [1.3, 2.5],
-    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], nenufar: [0.6, 0.9], guijarros: [0.7, 1.2]
+    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], rocaHierro: [1.1, 1.7], nenufar: [0.6, 0.9], guijarros: [0.7, 1.2]
   };
 
   var SHORE = {};
@@ -291,6 +291,11 @@
           for (var z = 0; z < sh.length; z++) { a2 += sh[z][1] * (near - 0.3); if (h2 < a2) { list.push(obj(sh[z][0], wx, wy, S)); hit = true; break; } }
           if (hit) continue;
         }
+        // piedras con hierro en la superficie: avisan que abajo hay una veta
+        if (biome[q] !== B.velun) {
+          var ir = ironAt(wx + 0.5, wy + 0.5, S);
+          if (ir > 0.35 && hash(wx, wy, S + 521) / 4294967296 < 0.035 * ir) { list.push(obj('rocaHierro', wx, wy, S)); continue; }
+        }
         var fl = FLORA[biome[q]];
         // grupos: el bosque se agrupa en manchas
         var patch = 0.55 + 0.9 * (noise(wx / 18, wy / 18, S + 77) + 0.5);
@@ -311,6 +316,25 @@
     var sz = SIZE[type];
     return { type: type, x: wx + 0.15 + r1 * 0.7, y: wy + 0.15 + r2 * 0.7, s: sz[0] + (sz[1] - sz[0]) * r3, v: hash(wx, wy, S + 905) % 3, flip: r1 > 0.5 };
   }
+
+  // ---------- Bajo tierra ----------
+  // Vetas de hierro: manchas grandes y suaves. El litio sale de a poquito, solo cerca del hierro.
+  function ironAt(x, y, S) {
+    var n = noise(x / 90, y / 90, S + 300) + 0.35 * noise(x / 26, y / 26, S + 301);
+    return Math.max(0, Math.min(1, (n - 0.12) / 0.3));
+  }
+  function lithAt(x, y, S, ir) {
+    if (ir < 0.3) return 0;
+    var n = noise(x / 11, y / 11, S + 310);
+    return Math.max(0, Math.min(1, (n - 0.30) / 0.15)) * Math.min(1, (ir - 0.3) / 0.3);
+  }
+  // Qué hay bajo un punto: grosor de cada capa (en metros) y cuánto hierro y litio tiene la capa oscura.
+  World.prototype.underground = function (x, y) {
+    var S = this.seed, ir = ironAt(x, y, S);
+    var tierra = 1.5 + 1.5 * (noise(x / 40, y / 40, S + 320) + 0.5);
+    var piedra = 3 + 3 * (noise(x / 55, y / 55, S + 321) + 0.5);
+    return { tierra: tierra, piedra: piedra, hierro: ir, litio: lithAt(x, y, S, ir) };
+  };
 
   World.prototype.tileInfo = function (x, y) {
     var f = this.fields(x, y);
