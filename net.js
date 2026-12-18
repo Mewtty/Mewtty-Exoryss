@@ -377,7 +377,7 @@
   // ---------- Base del jugador y árboles talados ----------
   // exo/base/<uid>: el estado de tu base (texto JSON, solo tú lo lees). exo/core/<uid>: dónde está tu núcleo (lo ven todos).
   // exo/cut/<chunk>/<casilla>: árboles talados (los ven todos: el mundo es uno solo).
-  var coresVal = {}, coreUnsub = null, cutWatch = new Map(), cutCb = null;
+  var coresVal = {}, coreUnsub = null, cutWatch = new Map(), cutCb = null, reqUnsub = null, ansUnsub = null;
   function bref(p) { var d = db(); return d ? d.D.ref(d.db, p) : null; }
   var Base = {
     uid: function () { return me && db() ? me.id : null; },
@@ -386,16 +386,16 @@
       d.D.get(bref('exo/base/' + me.id)).then(function (s) { var v = s.val(); cb(v && typeof v.s === 'string' ? v.s : '', 'net'); }, function () { cb(null, 'error'); });
     },
     save: function (str) { var d = db(); if (!d || !me) return; d.D.set(bref('exo/base/' + me.id), { s: str, t: d.D.serverTimestamp() }).catch(function () {}); },
-    setCore: function (c, fi) {
+    setCore: function (c, fi, j) {
       var d = db(); if (!d || !me) return;
-      if (c) d.D.set(bref('exo/core/' + me.id), { x: +c.x.toFixed(2), y: +c.y.toFixed(2), f: fi | 0 }).catch(function () {});
+      if (c) { var v = { x: +c.x.toFixed(2), y: +c.y.toFixed(2), f: fi | 0 }; if (j && j.length) v.j = j.join(',').slice(0, 400); d.D.set(bref('exo/core/' + me.id), v).catch(function () {}); }
       else d.D.remove(bref('exo/core/' + me.id)).catch(function () {});
     },
     cores: function () {
       var d = db(); if (!d || !me) return [];
       if (!coreUnsub) coreUnsub = d.D.onValue(bref('exo/core'), function (s) { coresVal = s.val() || {}; }, function () {});
       var out = [];
-      Object.keys(coresVal).forEach(function (k) { var c = coresVal[k]; if (k !== me.id && c && typeof c.x === 'number' && typeof c.y === 'number') out.push({ id: k, x: c.x, y: c.y, f: c.f | 0 }); });
+      Object.keys(coresVal).forEach(function (k) { var c = coresVal[k]; if (k !== me.id && c && typeof c.x === 'number' && typeof c.y === 'number') out.push({ id: k, x: c.x, y: c.y, f: c.f | 0, j: typeof c.j === 'string' ? c.j.split(',') : [] }); });
       return out;
     },
     cut: function (tx, ty) {
@@ -414,7 +414,28 @@
         cutWatch.set(k, d.D.onChildAdded(bref('exo/cut/' + k), function (s) { var m = /^(-?\d+)_(-?\d+)$/.exec(s.key); if (m && cutCb) cutCb(+m[1], +m[2]); }, function () {}));
       });
     },
-    stop: function () { cutWatch.forEach(function (off) { try { off(); } catch (e) {} }); cutWatch.clear(); if (coreUnsub) { try { coreUnsub(); } catch (e) {} coreUnsub = null; } coresVal = {}; }
+    // juntar bases: solicitudes (exo/req/<para>/<de>) y respuestas (exo/ans/<para>/<de>)
+    me: function () { return me ? { id: me.id, name: me.name } : null; },
+    nameOf: function (id) { var p = players[id] || profiles[id]; return p && p.n ? p.n : 'otro jugador'; },
+    request: function (to, x, y, fname) {
+      var d = db(); if (!d || !me) return;
+      d.D.set(bref('exo/req/' + to + '/' + me.id), { n: me.name.slice(0, 24), f: (fname || '').slice(0, 24), x: +x.toFixed(2), y: +y.toFixed(2), t: d.D.serverTimestamp() }).catch(function () {});
+    },
+    cancelRequest: function (to) { var d = db(); if (d && me) d.D.remove(bref('exo/req/' + to + '/' + me.id)).catch(function () {}); },
+    answer: function (from, ok) {
+      var d = db(); if (!d || !me) return;
+      d.D.set(bref('exo/ans/' + from + '/' + me.id), { ok: !!ok, t: d.D.serverTimestamp() }).catch(function () {});
+      d.D.remove(bref('exo/req/' + me.id + '/' + from)).catch(function () {});
+    },
+    clearAnswer: function (from) { var d = db(); if (d && me) d.D.remove(bref('exo/ans/' + me.id + '/' + from)).catch(function () {}); },
+    watchJoin: function (onReq, onAns) {
+      var d = db(); if (!d || !me) return;
+      if (reqUnsub) return;
+      reqUnsub = d.D.onValue(bref('exo/req/' + me.id), function (s) { onReq(s.val() || {}); }, function () {});
+      ansUnsub = d.D.onValue(bref('exo/ans/' + me.id), function (s) { onAns(s.val() || {}); }, function () {});
+    },
+    serverNow: function () { return now(); },
+    stop: function () { if (reqUnsub) { try { reqUnsub(); ansUnsub(); } catch (e) {} reqUnsub = ansUnsub = null; } cutWatch.forEach(function (off) { try { off(); } catch (e) {} }); cutWatch.clear(); if (coreUnsub) { try { coreUnsub(); } catch (e) {} coreUnsub = null; } coresVal = {}; }
   };
 
   root.ExorNet = { base: Base, _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, serverNow: function () { return now(); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };

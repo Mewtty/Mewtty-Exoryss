@@ -63,6 +63,14 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   8 ruedas que giran y levantan tierra, taladro al frente que gira y brazo mecánico atrás que llega a cualquier dirección (orden BRAZO).
   Núcleo nuevo más tecnológico, mismo tamaño colgando y en el suelo, con un panel solar pegado que se despliega al bajarlo.
 - **V0.3.19:** ruedas de la máquina más anchas; los botones + y − del zoom pasan debajo del botón del chat y se esconden al abrirlo.
+- **V0.3.20 (etapa 2):** CANTERA marcada a mano (dos esquinas, hasta 12 x 12) que se cava en escalones como en Egipto: el borde
+  queda en la capa 1 y cada anillo hacia adentro baja una más (tierra endurecida, piedra, piedra oscura con hierro y litio).
+  La máquina cava sola con MINAR: el borde desde afuera y, con una RAMPA de mortero, baja a las capas de abajo; lleva lo cavado
+  al núcleo. AGUA: el dron la saca de ríos y lagos. En el núcleo: PAJA (3 hojas) y MORTERO (2 tierra + 1 paja + 1 agua).
+  MUROS y PUENTES de mortero; el puente hace que la zona cruce el río. Doble toque en una máquina para manejarla
+  (taladro y brazo; VOLVER AL DRON para salir). Núcleos: no se pueden soltar sobre otro ni en la zona de otro jugador
+  desconectado; si está en línea le llega una solicitud y, si acepta, las zonas se juntan (cada uno guarda sus materiales).
+  Reglas de Firebase v71 (`exo/req`, `exo/ans`, campo `j` en `exo/core`).
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

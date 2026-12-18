@@ -590,8 +590,16 @@
       var turbo = keys.Shift || padTurbo || touchTurbo || !!test;
       var sp = (turbo ? TURBO : SPEED) * (base ? base.speedMul() : 1);
       var k = 1 - Math.pow(0.004, dt);
-      vel.x += (mx * sp - vel.x) * k; vel.y += (my * sp - vel.y) * k;
-      pos.x += vel.x * dt; pos.y += vel.y * dt;
+      var drv = base && landed && !paused ? base.driving() : null;
+      if (drv) {
+        // manejando una máquina: el joystick la mueve a ella y el dron la acompaña encima (la cámara la sigue)
+        var px = drv.x, py = drv.y; base.driveInput(mx, my, turbo, dt);
+        vel.x = (drv.x - px) / Math.max(dt, 1e-3); vel.y = (drv.y - py) / Math.max(dt, 1e-3);
+        pos.x = drv.x; pos.y = drv.y;
+      } else {
+        vel.x += (mx * sp - vel.x) * k; vel.y += (my * sp - vel.y) * k;
+        pos.x += vel.x * dt; pos.y += vel.y * dt;
+      }
       var spd = Math.hypot(vel.x, vel.y);
       if (spd > 0.6) {
         var ta = Math.atan2(vel.y, vel.x) + Math.PI / 2, da = ta - ang;
@@ -633,7 +641,7 @@
       dayT = worldDay();
       var oth = Net && landed ? Net.others(dt) : null;
       var ovl = base && landed ? base.update(dt, { pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
-      R.draw(cam, zd, W, H, time, { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
+      R.draw(cam, zd, W, H, time, base && base.driving() ? null : { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
         { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth, ovl: ovl });
       peersHud(oth, Wc, Hc);
 

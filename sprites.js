@@ -845,10 +845,82 @@
     c.fillStyle = g; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill();
   }
 
+  // ---------- Etapa 2: capas de la cantera, rampa, muro, puente ----------
+  function noiseFill(c, R, base, n, sz, cols) {
+    c.fillStyle = base; c.fillRect(0, 0, 128, 128);
+    for (var i = 0; i < n; i++) { c.fillStyle = cols[(R() * cols.length) | 0]; var s = sz * (0.4 + R()); c.fillRect((R() * 128) | 0, (R() * 128) | 0, s, s); }
+  }
+  // tierra endurecida: café compacto con grietas
+  function layer1(c) {
+    var R = rng(501); noiseFill(c, R, '#6b4a2e', 900, 4, ['#5c3f26', '#7a5636', '#634329', '#80603f']);
+    c.strokeStyle = 'rgba(40,24,12,0.55)'; c.lineWidth = 1.4;
+    for (var i = 0; i < 9; i++) { var x = R() * 128, y = R() * 128; c.beginPath(); c.moveTo(x, y); for (var k = 0; k < 4; k++) { x += (R() - 0.5) * 34; y += (R() - 0.5) * 34; c.lineTo(x, y); } c.stroke(); }
+  }
+  // piedra: bloques grises con marcas del taladro
+  function layer2(c) {
+    var R = rng(502); noiseFill(c, R, '#7d7f83', 700, 5, ['#6e7074', '#8a8c90', '#75777b', '#95979b']);
+    c.strokeStyle = 'rgba(30,32,36,0.5)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, 44); c.lineTo(128, 40); c.moveTo(0, 90); c.lineTo(128, 94); c.moveTo(52, 0); c.lineTo(48, 42); c.moveTo(96, 42); c.lineTo(100, 92); c.moveTo(30, 92); c.lineTo(26, 128); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.12)'; c.lineWidth = 1;
+    for (var i = 0; i < 14; i++) { var y = R() * 128; c.beginPath(); c.moveTo(R() * 128, y); c.lineTo(R() * 128, y + (R() - 0.5) * 6); c.stroke(); }
+  }
+  // piedra oscura con puntos de mineral
+  function layer3(c) {
+    var R = rng(503); noiseFill(c, R, '#34363c', 800, 5, ['#2a2c31', '#3e4047', '#30323a', '#45474f']);
+    c.strokeStyle = 'rgba(10,10,14,0.6)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, 60); c.lineTo(128, 56); c.moveTo(70, 0); c.lineTo(66, 58); c.moveTo(30, 58); c.lineTo(34, 128); c.stroke();
+    for (var i = 0; i < 26; i++) { var x = R() * 128, y = R() * 128; c.fillStyle = R() < 0.7 ? '#a0522d' : '#c9d7ff'; c.fillRect(x, y, 2 + R() * 3, 2 + R() * 3); }
+  }
+  // pared de un escalón (franja con estratos), a lo largo de x
+  function wallStrip(c) {
+    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#8a6a48'); g.addColorStop(0.35, '#6b4d30'); g.addColorStop(0.36, '#77797d'); g.addColorStop(0.7, '#5d5f63'); g.addColorStop(0.71, '#3a3c41'); g.addColorStop(1, '#26282c');
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    var R = rng(504); c.fillStyle = 'rgba(0,0,0,0.25)';
+    for (var i = 0; i < 60; i++) c.fillRect(R() * 128, R() * 128, 3 + R() * 6, 1.5);
+  }
+  // rampa: losa de mortero con ranuras (baja hacia +y)
+  function ramp(c) {
+    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#b9ab93'); g.addColorStop(1, '#6f6656');
+    c.fillStyle = '#2b2824'; c.fillRect(6, 0, 116, 128);
+    c.fillStyle = g; c.fillRect(12, 0, 104, 128);
+    c.fillStyle = 'rgba(40,34,26,0.55)'; for (var k = 0; k < 9; k++) c.fillRect(14, 6 + k * 14, 100, 4);
+    c.fillStyle = '#4a443b'; c.fillRect(6, 0, 7, 128); c.fillRect(115, 0, 7, 128);
+  }
+  // muro de mortero y piedras
+  function wallBlock(c) {
+    c.fillStyle = '#25221e'; c.fillRect(4, 4, 120, 120);
+    var g = c.createLinearGradient(0, 4, 0, 124); g.addColorStop(0, '#c9bba0'); g.addColorStop(1, '#8c7f68');
+    c.fillStyle = g; c.fillRect(8, 8, 112, 112);
+    var R = rng(505);
+    for (var j = 0; j < 4; j++) for (var i = 0; i < 3; i++) {
+      var x = 10 + i * 37 + (j % 2 ? 18 : 0), y = 10 + j * 27;
+      c.fillStyle = 'hsl(' + (30 + R() * 10) + ',' + (8 + R() * 8) + '%,' + (48 + R() * 16) + '%)';
+      rrect(c, Math.min(x, 120 - 34), y, 33, 24, 5); c.fill();
+    }
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(8, 8, 112, 5);
+  }
+  // tablero del puente (a lo largo de x) con barandas
+  function bridgeDeck(c) {
+    c.fillStyle = '#2b2824'; c.fillRect(0, 14, 128, 100);
+    var g = c.createLinearGradient(0, 18, 0, 110); g.addColorStop(0, '#c2b49a'); g.addColorStop(1, '#8f846f');
+    c.fillStyle = g; c.fillRect(0, 22, 128, 84);
+    c.fillStyle = 'rgba(40,34,26,0.4)'; for (var k = 0; k < 8; k++) c.fillRect(k * 16, 22, 2, 84);
+    c.fillStyle = '#5a5248'; c.fillRect(0, 14, 128, 10); c.fillRect(0, 104, 128, 10);
+    c.fillStyle = '#3a352f'; for (k = 0; k < 4; k++) { c.fillRect(k * 32 + 12, 10, 8, 18); c.fillRect(k * 32 + 12, 100, 8, 18); }
+  }
+  function waterIcon(c) {
+    c.fillStyle = '#3d8fd6'; c.beginPath(); c.moveTo(64, 14); c.bezierCurveTo(90, 50, 104, 70, 100, 88); c.bezierCurveTo(96, 110, 32, 110, 28, 88); c.bezierCurveTo(24, 70, 38, 50, 64, 14); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.ellipse(50, 80, 7, 12, -0.4, 0, 7); c.fill();
+  }
+  function quarryIcon(c) {
+    var cols = ['#6b4a2e', '#7d7f83', '#34363c'];
+    for (var i = 0; i < 3; i++) { c.fillStyle = '#1a1712'; c.fillRect(14 + i * 14, 14 + i * 14, 100 - i * 28, 100 - i * 28); c.fillStyle = cols[i]; c.fillRect(17 + i * 14, 17 + i * 14, 94 - i * 28, 94 - i * 28); }
+  }
+
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 20, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 30, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -880,6 +952,8 @@
     place('garra0', function (cc) { claw(cc, false); });
     place('garra1', function (cc) { claw(cc, true); });
     place('torreta', turret);
+    place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip);
+    place('rampa', ramp); place('muro', wallBlock); place('puente', bridgeDeck);
     place('tronco', logSprite);
     place('gancho', hook);
     place('brillo', glow);
@@ -888,7 +962,7 @@
   }
 
   // un ícono suelto (para el menú de construcción)
-  var ICONS = { nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon };
+  var ICONS = { nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, muro: wallBlock, puente: bridgeDeck };
   function icon(key, color, size) {
     var cv = document.createElement('canvas'); cv.width = cv.height = size || 96;
     var c = cv.getContext('2d'); c.scale(cv.width / CELL, cv.height / CELL);
