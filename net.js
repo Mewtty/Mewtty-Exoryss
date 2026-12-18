@@ -223,7 +223,9 @@
   }
   function command(text) {
     var parts = text.slice(1).split(' '), cmd = norm(parts.shift()), arg = parts.join(' ');
-    if (!admin) { sys('Ese comando no existe.'); return; }
+    // la prueba de rendimiento es para todos; lo demás solo para la cuenta admin
+    if (cmd === 'opt' || cmd === 'optimizar' || cmd === 'rendimiento') { setOpen(false); api && api.devTest(); return; }
+    if (!admin) { sys('Comandos: /rendimiento (prueba de rendimiento).'); return; }
     if (cmd === 'mewtty') { setOpen(false); api && api.openDev(); return; }
     if (cmd === 'tp' || cmd === 'ir' || cmd === 'bioma') { goTo(arg); return; }
     if (cmd === 'jugadores' || cmd === 'online') {

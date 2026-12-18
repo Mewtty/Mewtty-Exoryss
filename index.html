@@ -433,7 +433,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.12</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.13</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -544,7 +544,7 @@
       <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · M MAPA · ESC MENÚ</div>
     </div>
     <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext" id="gLoadT">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
-    <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button><button class="sbtn devonly" id="gDevOpen">MENÚ DE DESARROLLADOR</button>
+    <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button><button class="sbtn" id="gPerfOpen">PRUEBA DE RENDIMIENTO</button><button class="sbtn devonly" id="gDevOpen">MENÚ DE DESARROLLADOR</button>
       <h4 class="sub">EFECTOS DEL TERRENO</h4>
       <div class="row inl"><label>Clima (nieve, lluvia, arena…)</label>
         <div class="seg" data-setting="fxClima"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
@@ -557,12 +557,14 @@
       <div class="row inl"><label>Detalle fino del suelo</label>
         <div class="seg" data-setting="fxDetalle"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
     </div></div>
-    <div class="gpause gdev" id="gDev"><div class="panel"><h3>DESARROLLADOR</h3>
-      <p class="dnote">Buscar optimización: el dron vuela solo en círculo durante 70 segundos y apaga una cosa a la vez. Mide cuánto tarda cada cuadro y cuenta los tirones para encontrar qué los causa. No toques nada mientras corre.</p>
-      <button class="sbtn" id="gDevGo">BUSCAR OPTIMIZACIÓN</button>
+    <div class="gpause gdev" id="gDev"><div class="panel"><h3 id="gDevTitle">DESARROLLADOR</h3>
+      <p class="dnote">Prueba de rendimiento: el dron vuela solo en círculo durante 70 segundos y apaga una cosa a la vez. Mide cuánto tarda cada cuadro y cuenta los tirones para encontrar qué los causa. No toques nada mientras corre. Al final puedes copiar los resultados y mandárselos a Mewtty.</p>
+      <button class="sbtn" id="gDevGo">EMPEZAR PRUEBA</button>
+      <div class="devonly">
       <h4 class="sub">IR A UN BIOMA</h4><div class="dchips" id="gDevBiomes"></div>
       <h4 class="sub">IR A UN JUGADOR EN LÍNEA</h4><div class="dchips" id="gDevPlayers"></div>
       <p class="dnote">También desde el chat: /tp Nivaria, /tp nombre, /jugadores, /opt. Los comandos nunca los ven los demás.</p>
+      </div>
       <div id="gDevOut"></div>
       <button class="sbtn" id="gDevCopy" style="display:none">COPIAR RESULTADOS</button>
       <button class="sbtn" id="gDevClose">CERRAR</button>
@@ -575,14 +577,14 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.12"></script>
-<script src="planet.js?v=0.3.12"></script>
-<script src="worldgen.js?v=0.3.12"></script>
-<script src="sprites.js?v=0.3.12"></script>
-<script src="world.js?v=0.3.12"></script>
-<script src="game.js?v=0.3.12"></script>
-<script src="auth.js?v=0.3.12"></script>
-<script src="net.js?v=0.3.12"></script>
-<script src="main.js?v=0.3.12"></script>
+<script src="shaders.js?v=0.3.13"></script>
+<script src="planet.js?v=0.3.13"></script>
+<script src="worldgen.js?v=0.3.13"></script>
+<script src="sprites.js?v=0.3.13"></script>
+<script src="world.js?v=0.3.13"></script>
+<script src="game.js?v=0.3.13"></script>
+<script src="auth.js?v=0.3.13"></script>
+<script src="net.js?v=0.3.13"></script>
+<script src="main.js?v=0.3.13"></script>
 </body>
 </html>

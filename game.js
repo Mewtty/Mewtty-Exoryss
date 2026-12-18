@@ -151,11 +151,18 @@
     // Menú de desarrollador (solo aparece si se desbloqueó con el código)
     var devUI = (function () {
       var panel = $('gDev'), run = $('gDevRun'), out = $('gDevOut'), lastText = '';
-      function show(on) { panel.classList.toggle('on', on); if (on) { lists(); setTimeout(function () { $('gDevGo').focus(); }, 30); } }
+      function show(on) {
+        panel.classList.toggle('on', on);
+        if (on) { $('gDevTitle').textContent = document.body.classList.contains('dev') ? 'DESARROLLADOR' : 'RENDIMIENTO'; lists(); setTimeout(function () { $('gDevGo').focus(); }, 30); }
+      }
+      function gpuName() {
+        try { var e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)).slice(0, 60) : '?'; } catch (er) { return '?'; }
+      }
       function fmt(v) { return v.toFixed(1); }
       function render(r) {
         if (!r) { out.innerHTML = '<p class="dnote">Prueba cancelada.</p>'; return; }
-        var html = '', txt = 'Exoryss · Buscar optimización\n';
+        var ver = (document.querySelector('.ver') || {}).textContent || '';
+        var html = '', txt = 'Exoryss · Prueba de rendimiento · ' + ver.replace(/^\s*EXORYSS\s*·\s*/, '') + '\nGráficos: ' + gpuName() + ' · pantalla ' + screen.width + 'x' + screen.height + ' x' + (window.devicePixelRatio || 1) + '\n';
         if (r.noStutter) html += '<p class="dres">Casi no hubo tirones en esta prueba (' + fmt(r.baseTir) + ' cada 10 s).</p>';
         else html += '<p class="dres">Lo que más tirones causa: <b>' + r.culprit.name + '</b>' + (r.second && r.second.gain > 0.15 ? ', y después <b>' + r.second.name + '</b>' : '') + '.</p>';
         html += '<p class="dnote">Tirón = un cuadro de más de ' + Math.round(r.thr) + ' ms. Cuadro normal: ' + fmt(r.med) + ' ms. Mundo en hilo aparte: ' + (r.worker ? 'sí' : 'no') + '.</p>';
@@ -185,10 +192,11 @@
         out.innerHTML = html; lastText = txt;
         $('gDevCopy').style.display = '';
       }
-      function progress(name, i, n) { run.classList.add('on'); $('gDevRunT').textContent = 'Buscando optimización · ' + name + ' (' + i + '/' + n + ')'; }
+      function progress(name, i, n) { run.classList.add('on'); $('gDevRunT').textContent = 'Prueba de rendimiento · ' + name + ' (' + i + '/' + n + ')'; }
       function done(r) { run.classList.remove('on'); render(r); if (!paused) togglePause(); show(true); }
       function cancelled() { run.classList.remove('on'); }
       on($('gDevOpen'), 'click', function () { show(true); o.audio.blip('click'); });
+      on($('gPerfOpen'), 'click', function () { show(true); o.audio.blip('click'); });
       on($('gDevClose'), 'click', function () { show(false); o.audio.blip('back'); setTimeout(function () { $('gResume').focus(); }, 30); });
       function start() { show(false); out.innerHTML = ''; $('gDevCopy').style.display = 'none'; devStart(progress, done); }
       on($('gDevGo'), 'click', start);
@@ -205,7 +213,13 @@
       }
       on($('gDevStop'), 'click', function () { if (test) { devCancel(); cancelled(); done(null); } });
       on($('gDevCopy'), 'click', function () {
-        try { navigator.clipboard.writeText(lastText).then(function () { o.toast && o.toast('Resultados copiados'); }); } catch (e) {}
+        // si el teléfono no deja copiar, se muestra el texto seleccionado para copiarlo a mano
+        function manual() {
+          var ta = $('gDevTxt'); if (!ta) { ta = document.createElement('textarea'); ta.id = 'gDevTxt'; ta.readOnly = true; ta.rows = 6; ta.style.cssText = 'width:100%;font-size:11px;margin-top:8px;background:rgba(0,0,0,.35);color:#dfe;border:1px solid rgba(255,255,255,.2);border-radius:6px'; out.appendChild(ta); }
+          ta.value = lastText; ta.focus(); ta.select();
+          try { document.execCommand('copy'); o.toast && o.toast('Resultados copiados'); } catch (e2) {}
+        }
+        try { navigator.clipboard.writeText(lastText).then(function () { o.toast && o.toast('Resultados copiados'); }, manual); } catch (e) { manual(); }
       });
       return { cancelled: cancelled, show: show, lists: lists, start: function () { if (!landed) return; start(); } };
     })();

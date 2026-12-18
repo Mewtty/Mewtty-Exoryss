@@ -44,6 +44,8 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   (se puede cambiar en Ajustes). BAJA pone la mitad de pasto, quita las sombras de árboles y rocas y pinta el suelo HD en franjas.
   Resolución automática: si el juego baja de ~40 FPS, baja la resolución por pasos (hasta 55%) y la sube cuando sobra (se apaga en Ajustes).
   Para probar como un teléfono débil: abrir el juego con `?simular=gama-baja`.
+- **V0.3.13**: la prueba de rendimiento es para todos: botón PRUEBA DE RENDIMIENTO en Pausa (o `/rendimiento` en el chat), con COPIAR RESULTADOS
+  (incluye versión, procesador gráfico y pantalla). Ir a biomas o jugadores sigue siendo solo para la cuenta admin.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
