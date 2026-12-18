@@ -39,8 +39,8 @@
     spin: load('spin', 'lento'),
     sound: load('sound', 'on'),
     fps: load('fps', 'on'),
-    // límite de cuadros: 60 da un ritmo parejo en pantallas de 90/120/144 Hz que no alcanzan a mantener esa velocidad
-    fpsmax: load('fpsmax', '60'),
+    // límite de cuadros: 120 por defecto (pedido de Mewtty); 60 da un ritmo más parejo en teléfonos que no alcanzan 120
+    fpsmax: load('fpsmax2', '') ? load('fpsmax', '120') : '120',
     // efectos del terreno: todos encendidos por defecto
     fxClima: load('fxClima', 'on'),
     fxPasto: load('fxPasto', 'on'),
@@ -179,7 +179,8 @@
     if (screenName === 'game' && game) {
       // Ritmo parejo: con límite de 60, en pantallas rápidas se dibuja uno de cada 2 (o 3) refrescos,
       // así cada cuadro dura lo mismo en vez de alternar entre 8, 17 y 25 ms.
-      if (settings.fpsmax === '60' && rawI < 9.5 && now - lastDraw < 16.7 - rawI * 0.6) { last = lastDraw; return; }
+      var capMs = settings.fpsmax === '60' ? 16.7 : settings.fpsmax === '120' ? 8.33 : 0;
+      if (capMs && rawI < capMs * 0.57 && now - lastDraw < capMs - rawI * 0.6) { last = lastDraw; return; }
       dt = Math.min((now - lastDraw) / 1000, 0.1); lastDraw = now;
       game.frame(dt, W, H, scale);
       fpsCount(dt, now);
@@ -431,7 +432,7 @@
   }
   function setSetting(key, v) {
     if (settings[key] === v) return;
-    settings[key] = v; save(key, v);
+    settings[key] = v; save(key, v); if (key === 'fpsmax') save('fpsmax2', '1');
     if (key === 'quality') {
       resize();
       if (game) { game.dispose(); game = null; }

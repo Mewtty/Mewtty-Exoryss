@@ -28,6 +28,11 @@
     '  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)); vec2 r=o+hash2(i+o)*0.85+0.075-f; float d=dot(r,r);',
     '    if(d<d1){ d2=d1; d1=d; } else if(d<d2){ d2=d; } }',
     '  d1=sqrt(d1); d2=sqrt(d2); return vec2(d1, d2-d1); }',
+    // como vor, pero z = valor al azar de la celda más cercana (tono por piedra u hoja, sin cuadros)
+    'vec3 vorh(vec2 p){ vec2 i=floor(p), f=fract(p); float d1=8., d2=8., h=0.;',
+    '  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)); vec2 r=o+hash2(i+o)*0.85+0.075-f; float d=dot(r,r);',
+    '    if(d<d1){ d2=d1; d1=d; h=hash(i+o+vec2(19.,5.)); } else if(d<d2){ d2=d; } }',
+    '  d1=sqrt(d1); d2=sqrt(d2); return vec3(d1, d2-d1, h); }',
     'float ss(float a,float b,float x){ return smoothstep(a,b,x); }'
   ].join('\n');
   var GROUND_BAKE = HIGHP + [
@@ -47,15 +52,25 @@
     'vec4 F4(vec2 l){ return bil(uD4,l); }',
     'float HP(vec2 l){ vec4 v = bil(uD3, clamp(l, vec2(' + (0.01 - BORDER).toFixed(2) + '), vec2(' + (CS + BORDER - 1.01).toFixed(2) + '))); return (v.r*65280. + v.g*255.)/65535.; }',
     // ---- texturas por bioma ----
-    'vec3 grass(vec2 P, vec3 dark, vec3 base, vec3 lite){',
+    'vec3 grass(vec2 P, vec3 dark, vec3 base, vec3 lite, vec3 soil){',
     '  float big = fb3(P*0.0625), mid = fb3(P*0.5);',
     '  vec3 c = mix(dark, base, ss(0.28,0.72,big));',
-    '  c = mix(c, lite, ss(0.52,0.82,mid)*0.7);',
-    '  float bl = vn(P*4.+vec2(3.,7.))*0.5 + vn(vec2(P.x+P.y,P.x-P.y)*3.+vec2(11.,2.))*0.5;',
-    '  c *= 0.81 + 0.38*bl*bl*1.6;',
-    '  float tuft = vor(P*1.5).x; c *= 0.92 + 0.12*ss(0.6,0.1,tuft);',
-    '  return c; }',
-    'vec3 snow(vec2 P){',
+    '  c = mix(c, lite, ss(0.52,0.82,mid)*0.6);',
+    // cobertura: el pasto deja ver la tierra en claros (como en las fotos de suelo con hojas)
+    '  float cov = ss(0.22,0.62, fb3(P*0.125+vec2(51.,17.))*0.75 + mid*0.25);',
+    '  float thr = mix(0.14, 0.80, cov);',
+    '  vec3 v1 = vorh(P*3.1), v2 = vorh(P*5.3+vec2(7.,3.));',
+    '  float t1 = v1.z, t2 = v2.z;',
+    '  float leaf1 = ss(thr+0.12, thr-0.06, v1.x*0.95 + (t1-0.5)*0.25);',
+    '  float leaf2 = ss(thr+0.10, thr-0.08, v2.x + (t2-0.5)*0.3);',
+    '  float lf = max(leaf1, leaf2*0.9);',
+    '  vec3 lc = c*(0.80 + 0.36*mix(t1, t2, step(leaf1, leaf2)));',
+    '  lc *= 0.90 + 0.14*ss(0.5,0.0,min(v1.x,v2.x));',
+    '  vec3 sl = soil*(0.82 + 0.3*vn(P*6.))*mix(1., 0.72, cov);',
+    '  vec3 hd = mix(sl, lc, lf);',
+    '  vec3 avg = mix(sl, c*0.98, clamp(cov*1.08+0.12, 0., 1.));',
+    '  return mix(hd, avg, uLod); }',
+'vec3 snow(vec2 P){',
     '  float dr = fb3(P*0.125), d2 = fb2(P*1.);',
     '  vec3 c = mix(vec3(0.74,0.81,0.90), vec3(0.95,0.97,1.0), ss(0.30,0.72,dr));',
     '  c -= (d2-0.5)*0.07;',
@@ -77,14 +92,14 @@
     '  return c + step(0.99, hash(floor(P*8.)))*0.1; }',
     'vec3 bVelmora(vec2 P){',
     '  float big = fb3(P*0.125), mid = fb2(P*0.75);',
-    '  vec3 c = mix(vec3(0.12,0.17,0.11), vec3(0.21,0.30,0.17), ss(0.3,0.7,big));',
+    '  vec3 c = mix(vec3(0.13,0.16,0.11), vec3(0.22,0.27,0.17), ss(0.3,0.7,big));',
     '  c = mix(c, vec3(0.33,0.26,0.15), ss(0.55,0.8,mid)*0.7);',
     '  float nd = vn(P*5.) * vn(P*2.5+vec2(9.,1.));',
     '  c *= 0.80 + 0.45*nd;',
     '  float ms = ss(0.62,0.75, fb3(P*0.5+vec2(31.,7.)));',
-    '  return mix(c, vec3(0.30,0.42,0.18)*(0.8+0.4*vn(P*5.)), ms*0.8); }',
+    '  return mix(c, vec3(0.30,0.38,0.19)*(0.8+0.4*vn(P*5.)), ms*0.8); }',
     'vec3 bVerdalis(vec2 P){',
-    '  vec3 c = grass(P, vec3(0.24,0.42,0.15), vec3(0.36,0.58,0.22), vec3(0.55,0.72,0.30));',
+    '  vec3 c = grass(P, vec3(0.23,0.34,0.13), vec3(0.34,0.46,0.19), vec3(0.50,0.57,0.27), vec3(0.38,0.28,0.19));',
     '  vec2 cell = floor(P*4.); vec2 fr = fract(P*4.)-0.5;',
     '  float h1 = hash(cell+vec2(7.,3.)), h2 = hash(cell+vec2(1.,19.));',
     '  float fz = ss(0.55,0.7, fb3(P*0.25+vec2(2.,40.)));',
@@ -95,10 +110,10 @@
     '  }',
     '  return c; }',
     'vec3 bSylvaren(vec2 P){',
-    '  vec3 c = grass(P, vec3(0.16,0.31,0.11), vec3(0.25,0.44,0.16), vec3(0.38,0.55,0.22));',
+    '  vec3 c = grass(P, vec3(0.14,0.22,0.09), vec3(0.21,0.31,0.13), vec3(0.33,0.40,0.18), vec3(0.34,0.24,0.16));',
     '  float lit = ss(0.55,0.75, fb3(P*0.25+vec2(13.,5.)));',
     '  vec2 v = vor(P*2.5);',
-    '  vec3 leaf = mix(vec3(0.38,0.27,0.14), vec3(0.55,0.40,0.18), hash(floor(P*2.5)+vec2(5.,5.)));',
+    '  vec3 leaf = mix(vec3(0.33,0.24,0.15), vec3(0.47,0.35,0.21), hash(floor(P*2.5)+vec2(5.,5.)));',
     '  leaf *= 0.8 + 0.3*ss(0.0,0.1,v.y);',
     '  return mix(c, leaf, lit*0.85); }',
     'vec3 bMirelos(vec2 P, inout float wet){',
@@ -112,7 +127,7 @@
     '  wet = max(wet, puddle*0.7);',
     '  return mix(c, pw, puddle); }',
     'vec3 bOcreth(vec2 P){',
-    '  vec3 c = grass(P, vec3(0.52,0.42,0.21), vec3(0.70,0.60,0.32), vec3(0.84,0.74,0.43));',
+    '  vec3 c = grass(P, vec3(0.46,0.39,0.23), vec3(0.62,0.54,0.34), vec3(0.76,0.68,0.47), vec3(0.45,0.33,0.23));',
     '  float bare = ss(0.62,0.72, fb3(P*0.25+vec2(23.,61.)));',
     '  vec3 dirt = mix(vec3(0.50,0.38,0.25), vec3(0.62,0.49,0.33), vn(P*4.));',
     '  return mix(c, dirt, bare*0.8); }',
@@ -120,11 +135,12 @@
     '  float w = fb3(P*0.0625);',
     '  float ph = (P.x + P.y*0.5)*TAU/16. + w*7.;',
     '  float du = sin(ph); float duc = cos(ph);',
-    '  vec3 c = vec3(0.87,0.73,0.48);',
+    '  vec3 c = vec3(0.80,0.70,0.53);',
     '  c *= 0.90 + 0.10*du - 0.06*duc;',
     '  float rp = sin((P.x*1. + P.y*0.5)*TAU/0.5 + fb2(P*0.5)*6. + du*2.);',
     '  c *= 0.97 + 0.035*rp;',
-    '  c = mix(c, vec3(0.80,0.62,0.40), ss(0.6,0.8,fb2(P*0.25+vec2(9.,9.)))*0.4);',
+    '  c = mix(c, vec3(0.72,0.59,0.44), ss(0.6,0.8,fb2(P*0.25+vec2(9.,9.)))*0.4);',
+    '  c *= 1. + (vn(P*13.)-0.5)*0.05*(1.-uLod);',
     '  return c; }',
     'vec3 bFerrumbra(vec2 P){',
     '  float w = fb3(P*0.0625);',
@@ -136,7 +152,7 @@
     '  float dust = ss(0.58,0.72, fb3(P*0.25+vec2(44.,2.)));',
     '  return mix(c, vec3(0.78,0.50,0.30)*(0.9+0.2*vn(P*6.)), dust*0.7); }',
     'vec3 bThalumbra(vec2 P, inout float wet){',
-    '  vec3 c = grass(P, vec3(0.07,0.21,0.07), vec3(0.15,0.36,0.12), vec3(0.24,0.50,0.15));',
+    '  vec3 c = grass(P, vec3(0.07,0.16,0.06), vec3(0.13,0.27,0.10), vec3(0.22,0.38,0.13), vec3(0.24,0.17,0.11));',
     '  vec2 v = vor(P*2.);',
     '  float lf = hash(floor(P*2.)+vec2(91.,3.));',
     '  c *= 0.75 + 0.45*ss(0.55,0.0,v.x)*(0.6+0.4*lf);',
@@ -242,7 +258,8 @@
     '  float gw = wVer + wSyl + wVel*0.8 + wOcr + wJun + wMir*0.7 + wNiv*0.25 + wK*0.3;',
     '  float dn = fb3(P*0.0625+vec2(17.,3.)) + (vn(P*0.5+vec2(4.,9.))-0.5)*0.16 + (vn(P*2.)-0.5)*0.04;',
     '  float dirt = ss(0.635,0.69,dn)*gw;',
-    '  vec3 dirtC = mix(vec3(0.31,0.23,0.15), vec3(0.46,0.36,0.24), fb2(P*0.5))*(0.86+0.24*fb2(P*3.));',
+    '  vec3 dirtC = mix(vec3(0.31,0.24,0.17), vec3(0.43,0.34,0.25), fb2(P*0.5))*(0.86+0.24*fb2(P*3.));',
+    '  dirtC *= 1. + (vn(P*11.+vec2(5.,2.))-0.5)*0.08*(1.-uLod);',
     '  dirtC = mix(dirtC, vec3(0.60,0.50,0.34)*(0.85+0.3*vn(P*5.)), clamp(wOcr+wAsk,0.,1.)*0.7);',
     '  dirtC = mix(dirtC, vec3(0.52,0.56,0.60), wNiv*0.6);',
     '  float edgeD = ss(0.635,0.665,dn)*(1.-ss(0.665,0.695,dn));',
@@ -250,7 +267,8 @@
     '  c *= 1. - edgeD*gw*0.10;',
     '  float wetZ = ss(0.42,0.70,m)*warm*clamp(1. - wOcr*0.85 - wAsk - wFer - wK*0.5, 0., 1.);',
     '  float mudM = ss(0.68,0.725,dn + (m-0.5)*0.12)*dirt*wetZ;',
-    '  vec3 mudC = mix(vec3(0.25,0.19,0.12), vec3(0.34,0.26,0.17), fb2(P*1.5))*(0.9+0.18*fb2(P*6.));',
+    '  vec2 mv = vor(P*1.1+vec2(4.,8.));',
+    '  vec3 mudC = mix(vec3(0.24,0.21,0.16), vec3(0.37,0.33,0.26), fb2(P*1.5)*0.7 + ss(0.0,0.25,mv.y)*0.3)*(0.9+0.16*fb2(P*6.));',
     '  c = mix(c, mudC, mudM);',
     '  wet = max(wet, mudM*0.6);',
     '  float pud = ss(0.715,0.73, dn + (m-0.5)*0.12 + (vn(P*1.5)-0.5)*0.05)*mudM;',
@@ -261,9 +279,13 @@
     '  float wr = land*ss(0.46,0.54,iw + jit*0.03);',
     '  float near = x4.a;',
     '  float shoreB = ss(0.30,0.80, near + (vn(P*0.75)-0.5)*0.35)*land*(1.-wr)*(1.-wV)*(1.-wC*0.6);',
-    '  vec3 sand = mix(vec3(0.78,0.69,0.49), vec3(0.89,0.81,0.61), fb2(P*1.))*(0.95+0.08*vn(P*6.));',
-    '  vec2 gv = vor(P*2.5);',
-    '  vec3 grav = mix(vec3(0.38,0.36,0.33), vec3(0.58,0.55,0.50), vn(P*3.+vec2(7.,7.))*0.6 + vn(P*7.)*0.4)*(0.70+0.30*ss(0.0,0.12,gv.y))*(0.88+0.22*ss(0.8,0.1,gv.x));',
+    '  vec3 sand = mix(vec3(0.68,0.61,0.49), vec3(0.79,0.72,0.59), fb2(P*1.))*(0.96+0.06*vn(P*6.));',
+    '  vec3 gv = vorh(P*2.5);',
+    '  vec3 gv2 = vorh(P*5.5+vec2(2.,9.));',
+    '  float gt = mix(gv.z, gv2.z, step(0.5, ss(0.0,0.10,gv.y)))*0.8 + vn(P*0.7)*0.2;',
+    '  vec3 grav = mix(vec3(0.42,0.38,0.32), vec3(0.72,0.69,0.63), gt);',
+    '  grav *= (0.62+0.38*ss(0.0,0.10,gv.y))*(0.70+0.30*ss(0.0,0.08,gv2.y))*(0.92+0.14*ss(0.7,0.1,gv.x));',
+    '  grav = mix(grav, vec3(0.48,0.44,0.38), uLod*0.5);',
     '  float sandy = clamp(warm*0.7 + wAsk + wOcr*0.4 + wJun*0.3 - wK - wVel*0.5 - wNiv - wCry - wFer*0.5, 0., 1.);',
     '  vec3 shoreC = mix(grav, sand, sandy);',
     '  shoreC = mix(shoreC, mudC*1.2, wMir*0.8 + wJun*0.25);',
@@ -627,12 +649,12 @@
   var GRASS = {};
   (function () {
     var B = W.B;
-    GRASS[B.verdalis] = [1.35, [0.46, 0.72, 0.27]];
-    GRASS[B.sylvaren] = [0.9, [0.33, 0.56, 0.21]];
-    GRASS[B.velmora] = [0.45, [0.30, 0.42, 0.21]];
-    GRASS[B.mirelos] = [0.9, [0.44, 0.47, 0.23]];
-    GRASS[B.ocreth] = [1.0, [0.82, 0.71, 0.39]];
-    GRASS[B.thalumbra] = [1.0, [0.22, 0.50, 0.17]];
+    GRASS[B.verdalis] = [1.35, [0.43, 0.57, 0.27]];
+    GRASS[B.sylvaren] = [0.9, [0.32, 0.45, 0.20]];
+    GRASS[B.velmora] = [0.45, [0.30, 0.38, 0.21]];
+    GRASS[B.mirelos] = [0.9, [0.42, 0.44, 0.26]];
+    GRASS[B.ocreth] = [1.0, [0.78, 0.68, 0.46]];
+    GRASS[B.thalumbra] = [1.0, [0.24, 0.42, 0.17]];
     GRASS[B.askaran] = [0.05, [0.78, 0.66, 0.40]];
     GRASS[B.ferrumbra] = [0.05, [0.62, 0.44, 0.27]];
     GRASS[B.nivaria] = [0.10, [0.72, 0.80, 0.84]];
@@ -675,7 +697,7 @@
     var useMips = opts.mips !== false;
     var anisoExt = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     var errors = 0, lastError = '';
-    var touchDev = !!opts.touch, STRIPS = opts.strips || (touchDev ? 4 : 1);
+    var touchDev = !!opts.touch, STRIPS = opts.strips || (touchDev ? 8 : 1);
     // Interruptores para el menú de desarrollador (medir qué causa los tirones)
     var dbg = { sprites: true, grass: true, gen: true, bake: true, thumbs: true, weather: true };
 
@@ -821,7 +843,8 @@
         if (W.hash(wx, wy, S + 1) / 4294967296 < fr) cnt++;
         for (var k = 0; k < cnt && list.length < MAXQ; k++) {
           var r1 = W.hash(wx, wy, S + 10 + k) / 4294967296, r2 = W.hash(wx, wy, S + 20 + k) / 4294967296, r3 = W.hash(wx, wy, S + 30 + k) / 4294967296;
-          var vari = 0.78 + 0.4 * r3, col = [G[1][0] * vari, G[1][1] * vari, G[1][2] * vari];
+          var vari = 0.78 + 0.4 * r3, dry = (W.hash(wx, wy, S + 40 + k) / 4294967296) < 0.16 ? 0.4 : 0;
+          var col = [(G[1][0] + (0.74 - G[1][0]) * dry) * vari, (G[1][1] + (0.65 - G[1][1]) * dry) * vari, (G[1][2] + (0.45 - G[1][2]) * dry) * vari];
           list.push([i + r1, j + r2, 0.55 + r3 * 0.45, (r1 * 7 + r2 * 3) % 3 | 0, col]);
         }
       }

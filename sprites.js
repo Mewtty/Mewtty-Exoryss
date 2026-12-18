@@ -594,8 +594,8 @@
   var BIG = {
     pinoNieve: function (c, R, v) { conifer(c, R, v, true); },
     pino: function (c, R, v) { conifer(c, R, v, false); },
-    roble: function (c, R, v) { broadleaf(c, R, v, { rad: 100, clumps: 9, leaf: 5.2, h: 98, s: 44, l: 34, hv: 12 }); },
-    ceiba: function (c, R, v) { broadleaf(c, R, v, { rad: 110, clumps: 12, leaf: 5.6, h: 112, s: 46, l: 30, hv: 16, inner: 5, flowers: v === 2 ? ['#ffd25e', '#ffb04a'] : null }); },
+    roble: function (c, R, v) { broadleaf(c, R, v, { rad: 100, clumps: 9, leaf: 5.2, h: 96, s: 33, l: 32, hv: 12 }); },
+    ceiba: function (c, R, v) { broadleaf(c, R, v, { rad: 110, clumps: 12, leaf: 5.6, h: 108, s: 35, l: 29, hv: 16, inner: 5, flowers: v === 2 ? ['#ffd25e', '#ffb04a'] : null }); },
     arbolPantano: willow,
     acacia: acacia2,
     palmera: palm2,
@@ -603,7 +603,7 @@
   };
   var DEFS = {
     cactus: cactus,
-    arbusto: function (c, R, v) { bush2(c, R, v, { h: 100, s: 40, l: 32, berries: '#c8304a' }); },
+    arbusto: function (c, R, v) { bush2(c, R, v, { h: 96, s: 31, l: 30, berries: '#c8304a' }); },
     arbustoNieve: function (c, R, v) { bush2(c, R, v, { h: 150, s: 22, l: 30, snow: true }); },
     arbustoSeco: dryBush,
     helecho: fern2,

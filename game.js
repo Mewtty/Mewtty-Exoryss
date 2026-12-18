@@ -171,6 +171,7 @@
           html += '<p class="dnote">En los cuadros con tirón el juego estaba haciendo: ' + cl + '.</p>';
           txt += 'Tirones por lo que se hacía: ' + cl + '\n';
         }
+        if (r.redo) { html += '<p class="dnote">Se repitieron ' + r.redo + ' fases porque la app quedó en pausa.</p>'; txt += 'Fases repetidas por pausa: ' + r.redo + '\n'; }
         out.innerHTML = html; lastText = txt;
         $('gDevCopy').style.display = '';
       }
@@ -424,6 +425,8 @@
     function pct(a, p) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.floor(b.length * p))]; }
     function devTick(rawMs, workMs, dt) {
       if (!test) return;
+      // un cuadro de más de 1,5 s = la app quedó en pausa (otra app, pantalla apagada): se repite la fase
+      if (rawMs > 1500) { test.t = 0; test.iv = []; test.work = []; test.redo = (test.redo || 0) + 1; return; }
       test.t += dt;
       if (test.t > PH_WARM) { test.iv.push(rawMs); test.work.push(workMs); }
       if (test.t < PH_LEN) return;
@@ -431,7 +434,7 @@
       test.res.push({ id: p.id, name: p.name, iv: test.iv, work: test.work, time: test.t - PH_WARM });
       phaseOff(p);
       test.i++; test.t = 0; test.iv = []; test.work = [];
-      if (test.i >= PHASES.length) { var r = devReport(test.res), done = test.onDone; r.causes = test.causes; test = null; fxOv = {}; done && done(r); return; }
+      if (test.i >= PHASES.length) { var r = devReport(test.res), done = test.onDone; r.causes = test.causes; r.redo = test.redo || 0; test = null; fxOv = {}; done && done(r); return; }
       phaseOn(PHASES[test.i]); test.onProgress && test.onProgress(PHASES[test.i].name, test.i + 1, PHASES.length);
     }
     function devReport(res) {
