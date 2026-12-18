@@ -40,6 +40,10 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   menos saturados. Límite de 120 FPS por defecto (60 y SIN LÍMITE siguen en Ajustes). En el teléfono el suelo HD se pinta en franjas
   más pequeñas para cortar los tirones. `/opt` repite una fase si la app quedó en pausa.
 - **V0.3.11**: el informe de `/opt` dice a cuántos Hz le da cuadros el navegador, para saber si los 60 FPS los pone el teléfono o el juego.
+- **V0.3.12**: pensado para teléfonos de gama baja. La primera vez el juego hace una prueba gráfica corta y elige ALTA, MEDIA o BAJA solo
+  (se puede cambiar en Ajustes). BAJA pone la mitad de pasto, quita las sombras de árboles y rocas y pinta el suelo HD en franjas.
+  Resolución automática: si el juego baja de ~40 FPS, baja la resolución por pasos (hasta 55%) y la sube cuando sobra (se apaga en Ajustes).
+  Para probar como un teléfono débil: abrir el juego con `?simular=gama-baja`.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

@@ -41,6 +41,7 @@
     fps: load('fps', 'on'),
     // límite de cuadros: 120 por defecto (pedido de Mewtty); 60 da un ritmo más parejo en teléfonos que no alcanzan 120
     fpsmax: load('fpsmax2', '') ? load('fpsmax', '120') : '120',
+    autores: load('autores', 'on'),
     // efectos del terreno: todos encendidos por defecto
     fxClima: load('fxClima', 'on'),
     fxPasto: load('fxPasto', 'on'),
@@ -69,10 +70,78 @@
     maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
     return true;
   }
+  // ---------- Prueba gráfica rápida (la primera vez): elige ALTA, MEDIA o BAJA ----------
+  // Dibuja 3 veces una imagen de 1024 x 1024 con un cálculo parecido al del suelo y mide cuánto tarda.
+  var SIM_LOW = /[?&]simular=gama-?baja/i.test(location.search);
+  function gpuBench() {
+    try {
+      var VS = 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }';
+      var FS = ['precision highp float; uniform float uK;',
+        'float h(vec2 p){ p = mod(p,256.); vec3 q = fract(vec3(p.xyx)*0.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }',
+        'float vn(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),u.x), mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),u.x), u.y); }',
+        'void main(){ vec2 P = gl_FragCoord.xy*0.05 + uK; float a = 0.;',
+        '  for(int k=0;k<20;k++){ a += vn(P*(1.+float(k)*0.37) + a); }',
+        '  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)); a += h(floor(P)+o)*0.01; }',
+        '  gl_FragColor = vec4(fract(a), fract(a*1.7), 0., 1.); }'].join('\n');
+      function sh(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+      var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
+      gl.bindAttribLocation(pr, 0, 'p'); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return -1;
+      var N = 1024, tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      var fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      var vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.useProgram(pr); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.viewport(0, 0, N, N);
+      var px = new Uint8Array(4), uK = gl.getUniformLocation(pr, 'uK'), ms = 0;
+      for (var i = 0; i < 4; i++) {
+        var t0 = performance.now();
+        gl.uniform1f(uK, i * 3.1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        var d = performance.now() - t0;
+        if (i > 0) ms += d; // la primera vuelta solo calienta
+        if (d > 200) { ms = d * 3; break; } // muy lento: no hace falta seguir
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disableVertexAttribArray(0);
+      gl.deleteFramebuffer(fb); gl.deleteTexture(tex); gl.deleteBuffer(vb); gl.deleteProgram(pr);
+      return ms;
+    } catch (e) { return -1; }
+  }
+  var benchMs = -1, simProg = null;
+  // Simular gama baja (?simular=gama-baja): cada cuadro gasta 4 ms de código y repite un cálculo pesado sobre la pantalla,
+  // como haría un teléfono con un procesador gráfico débil. Sirve para probar la resolución automática y los tirones.
+  function simLowLoad() {
+    var t0 = performance.now(); while (performance.now() - t0 < 4) {}
+    try {
+      if (!simProg) {
+        var sh = function (t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+        simProg = gl.createProgram();
+        gl.attachShader(simProg, sh(gl.VERTEX_SHADER, 'attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }'));
+        gl.attachShader(simProg, sh(gl.FRAGMENT_SHADER, 'precision mediump float; void main(){ float a=0.; vec2 p=gl_FragCoord.xy; for(int k=0;k<60;k++){ a=fract(sin(dot(p+a,vec2(12.9898,78.233)))*43758.5); } gl_FragColor=vec4(0.,0.,0.,a*0.0); }'));
+        gl.bindAttribLocation(simProg, 0, 'p'); gl.linkProgram(simProg);
+        simProg.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, simProg.vb);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(simProg); gl.bindBuffer(gl.ARRAY_BUFFER, simProg.vb);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disable(gl.BLEND);
+    } catch (e) {}
+  }
   function defaultQuality() {
-    var lowMem = navigator.deviceMemory && navigator.deviceMemory < 4;
-    if (maxTex >= 4096 && !lowMem) return 'alta';
-    return 'media';
+    if (SIM_LOW) { benchMs = 999; return 'baja'; }
+    var saved = load('qbench1', '');
+    benchMs = saved ? parseFloat(saved) : gpuBench();
+    if (!saved && benchMs > 0) save('qbench1', benchMs.toFixed(1));
+    var mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8;
+    // Límites aproximados (se ajustarán con más teléfonos): menos de 15 ms = ALTA, menos de 45 ms = MEDIA, más = BAJA
+    var q = benchMs < 0 ? 'media' : benchMs < 15 ? 'alta' : benchMs < 45 ? 'media' : 'baja';
+    if (mem <= 2 || maxTex < 4096) q = 'baja';
+    else if ((mem < 4 || cores <= 4) && q === 'alta') q = 'media';
+    return q;
   }
   function texSize() {
     var s = settings.quality === 'alta' ? 4096 : settings.quality === 'media' ? 2048 : 1024;
@@ -81,7 +150,7 @@
   function renderScale() {
     var dpr = window.devicePixelRatio || 1;
     var cap = settings.quality === 'alta' ? 2 : settings.quality === 'media' ? 1.5 : 1;
-    return Math.min(dpr, cap) * scaleMul;
+    return Math.min(dpr, cap) * scaleMul * (screenName === 'game' ? autoRes : 1);
   }
 
   var baking = true, bakeStart = 0;
@@ -94,6 +163,19 @@
 
   // ---------- Tamaño y posición del planeta según la pantalla ----------
   var W = 0, H = 0, scale = 1, scaleMul = 1;
+  // Resolución automática: si el juego va lento (menos de ~40 FPS) baja la resolución por pasos; si sobra, la sube.
+  var autoRes = 1, arAcc = 0, arN = 0, arT = 0, arGood = 0;
+  function autoResTick(dtMs, now) {
+    if (settings.autores === 'off') { if (autoRes !== 1) { autoRes = 1; resize(); } return; }
+    arAcc += Math.min(dtMs, 100); arN++;
+    if (now - arT < 2500) return;
+    var avg = arAcc / Math.max(1, arN); arAcc = 0; arN = 0; arT = now;
+    if (game && game.isPaused && game.isPaused()) return;
+    if (avg > 25 && autoRes > 0.55) { autoRes = Math.max(0.55, Math.round((autoRes - 0.15) * 100) / 100); arGood = 0; resize(); }
+    else if (avg < 15 && autoRes < 1) { if (++arGood >= 4) { autoRes = Math.min(1, Math.round((autoRes + 0.1) * 100) / 100); arGood = 0; resize(); } }
+    else arGood = 0;
+  }
+  window.exorAutoRes = function () { return autoRes; };
   function setScaleMul(k) { scaleMul = k; resize(); }
   function resize() {
     W = window.innerWidth; H = window.innerHeight;
@@ -184,8 +266,10 @@
       var capMs = settings.fpsmax === '60' ? 16.7 : settings.fpsmax === '120' ? 8.33 : 0;
       if (capMs && rawI < capMs * 0.57 && now - lastDraw < capMs - rawI * 0.6) { last = lastDraw; return; }
       dt = Math.min((now - lastDraw) / 1000, 0.1); lastDraw = now;
+      if (SIM_LOW) simLowLoad();
       game.frame(dt, W, H, scale);
       fpsCount(dt, now);
+      autoResTick(dt * 1000, now);
       return;
     }
 
@@ -222,7 +306,7 @@
     if (settings.fps !== 'on') return;
     fpsAcc += dt; fpsN++;
     // además del promedio, el cuadro más lento del último medio segundo (eso es lo que se siente como tirón)
-    if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS · peor ' + Math.round(fpsWorst) + ' ms' + (screenName === 'game' && game && game.stat ? ' · ' + game.stat() : ''); fpsAcc = 0; fpsN = 0; fpsT = now; fpsWorst = 0; }
+    if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS · peor ' + Math.round(fpsWorst) + ' ms' + (screenName === 'game' && autoRes < 1 ? ' · res ' + Math.round(autoRes * 100) + '%' : '') + (screenName === 'game' && game && game.stat ? ' · ' + game.stat() : ''); fpsAcc = 0; fpsN = 0; fpsT = now; fpsWorst = 0; }
   }
 
   // ---------- Sonido (todo sintetizado) ----------
@@ -325,6 +409,7 @@
     screenName = name;
     $(name).classList.add('active');
     document.body.classList.toggle('ingame', name === 'game');
+    if (autoRes !== 1) resize();
     if (name !== 'factions') setAtmo(null);
     else setAtmo(selected);
     setTimeout(focusFirst, 60);
@@ -393,7 +478,7 @@
     if (!game) {
       try {
         game = window.ExorGame.create({
-          gl: gl, faction: f, quality: settings.quality, touch: isTouch, audio: audio, load: load, save: save, fx: fxFlags(),
+          gl: gl, faction: f, quality: settings.quality, bench: benchMs, touch: isTouch, audio: audio, load: load, save: save, fx: fxFlags(),
           onExit: exitWorld, setScaleMul: setScaleMul, toast: toast
         });
       } catch (err) {
@@ -431,6 +516,7 @@
     }
     $('bSound').classList.toggle('off', settings.sound !== 'on');
     $('fps').style.display = settings.fps === 'on' ? 'block' : 'none';
+    var qa = $('qAuto'); if (qa) qa.textContent = load('quality', '') ? '' : '(elegida sola' + (SIM_LOW ? ', simulando gama baja' : '') + ')';
   }
   function setSetting(key, v) {
     if (settings[key] === v) return;

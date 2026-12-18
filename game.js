@@ -16,6 +16,8 @@
       hiCap: o.quality === 'alta' ? (touch ? 16 : 28) : o.quality === 'media' ? 28 : 40,
       tilesPerFrame: touch ? 1 : 2,
       touch: touch,
+      // BAJA: menos pasto, sin sombras de árboles y rocas, el suelo HD en franjas aún más chicas
+      low: o.quality === 'baja',
       // la generación del mundo corre en un hilo aparte (no traba el juego)
       workerUrl: (function () { var sc = document.querySelector('script[src*="worldgen.js"]'); var q = sc ? (sc.getAttribute('src').split('?')[1] || '') : ''; return 'genworker.js' + (q ? '?' + q : ''); })()
     });
@@ -159,6 +161,8 @@
         html += '<p class="dnote">Tirón = un cuadro de más de ' + Math.round(r.thr) + ' ms. Cuadro normal: ' + fmt(r.med) + ' ms. Mundo en hilo aparte: ' + (r.worker ? 'sí' : 'no') + '.</p>';
         html += '<table class="dtab"><tr><th>Apagado</th><th>FPS</th><th>p95 ms</th><th>peor ms</th><th>tirones /10 s</th></tr>';
         txt += 'cuadro normal ' + fmt(r.med) + ' ms, tirón > ' + Math.round(r.thr) + ' ms, hilo ' + (r.worker ? 'sí' : 'no') + '\n';
+        var ql = 'Calidad ' + (o.quality || '?').toUpperCase() + (o.bench > 0 ? ', prueba gráfica ' + fmt(o.bench) + ' ms' : '') + (root.exorAutoRes && root.exorAutoRes() < 1 ? ', resolución automática ' + Math.round(root.exorAutoRes() * 100) + '%' : '') + '.';
+        html += '<p class="dnote">' + ql + '</p>'; txt += ql + '\n';
         var hz = root.exorHz;
         if (hz) {
           var hzl = 'Pantalla: el navegador da ' + Math.round(hz.now) + ' Hz ahora (máximo visto ' + Math.round(hz.max) + ' Hz); límite del juego: ' + (hz.cap === 'max' ? 'sin límite' : hz.cap) + '.';

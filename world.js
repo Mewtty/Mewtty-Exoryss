@@ -697,7 +697,7 @@
     var useMips = opts.mips !== false;
     var anisoExt = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     var errors = 0, lastError = '';
-    var touchDev = !!opts.touch, STRIPS = opts.strips || (touchDev ? 8 : 1);
+    var touchDev = !!opts.touch, LOW = !!opts.low, STRIPS = opts.strips || (touchDev ? 8 : LOW ? 4 : 1);
     // Interruptores para el menú de desarrollador (medir qué causa los tirones)
     var dbg = { sprites: true, grass: true, gen: true, bake: true, thumbs: true, weather: true };
 
@@ -839,7 +839,7 @@
         var G = GRASS[d.biome[q]]; if (!G) continue;
         var wx = ox + i, wy = oy + j;
         var patch = 0.45 + 1.1 * (W.noise(wx / 7, wy / 7, S) + 0.5);
-        var nn = G[0] * patch, cnt = Math.floor(nn), fr = nn - cnt;
+        var nn = G[0] * patch * (LOW ? 0.45 : 1), cnt = Math.floor(nn), fr = nn - cnt;
         if (W.hash(wx, wy, S + 1) / 4294967296 < fr) cnt++;
         for (var k = 0; k < cnt && list.length < MAXQ; k++) {
           var r1 = W.hash(wx, wy, S + 10 + k) / 4294967296, r2 = W.hash(wx, wy, S + 20 + k) / 4294967296, r3 = W.hash(wx, wy, S + 30 + k) / 4294967296;
@@ -1290,7 +1290,7 @@
         });
         return drawn;
       }
-      if (dbg.sprites && cloudsOn && L.shA > 0.01) spritePass(true);
+      if (dbg.sprites && cloudsOn && !LOW && L.shA > 0.01) spritePass(true);
       var drawnObj = dbg.sprites ? spritePass(false) : 0;
 
       // ---- drones: el tuyo y los de los demás jugadores (cada uno con el color de su facción) ----
