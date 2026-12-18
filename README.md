@@ -50,6 +50,7 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   La resolución automática ignora los primeros 8 s y vuelve a 100% en pantallas de 60 Hz. Límites de la prueba gráfica ajustados con un Mali-G615 MC2.
 
 - **V0.3.15:** el suelo HD puede leer su ruido de una textura de 256×256 pintada una sola vez al cargar, en vez de calcular cientos de números al azar por píxel. Se ve igual (diferencia media 0,1 de 255). Como en algunas tarjetas gráficas leer textura es más lento que calcular, el juego mide las dos formas la primera vez bajo la pantalla de carga, se queda con la más rápida y lo recuerda. En BAJA el ruido fino usa 2 capas en vez de 3. La prueba de rendimiento muestra cuál usa y cuánto tarda cada una.
+- **V0.3.16:** las mallas de árboles, rocas y pasto se arman en el hilo aparte (genworker.js con mesh.js) y el hilo principal solo las sube; menos basura de memoria por cuadro (32 → 18 limpiezas en 3000 cuadros). Arreglo de las franjas oscuras en teléfono: el suelo HD se pinta por franjas en una textura aparte y se copia, porque recortar el pintado perdía el canal del agua en algunas tarjetas Mali. Los biomas ya no aparecen como línea delgada en el borde entre otros dos (el clima cambia de golpe entre regiones y la mezcla se calcula por punto). El suelo HD se adelanta hacia donde vas y lo ya pintado se guarda hasta llenar el cupo.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

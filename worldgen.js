@@ -146,13 +146,16 @@
     var rA = ca.fer > 0 ? Math.max(rock, 0.66) : ca.fer < 0 ? Math.min(rock, 0.46) : rock;
     var rB = cb.fer > 0 ? Math.max(rock, 0.66) : cb.fer < 0 ? Math.min(rock, 0.46) : rock;
     out = out || {};
-    out.h = clamp(h, -1, 1); out.t = tA * wA + tB * (1 - wA); out.m = mA * wA + mB * (1 - wA);
+    out.h = clamp(h, -1, 1);
+    // V0.3.16: cada punto usa el clima de SU región (antes se mezclaba y en el borde salía un tercer bioma
+    // como una línea). La transición suave la hace la tarjeta gráfica mezclando biomas, no climas.
+    out.t = wA >= 0.5 ? tA : tB; out.m = wA >= 0.5 ? mA : mB;
     out.river = river; out.lake = lake;
-    var land2 = smooth(0.0, 0.03, h);
-    out.volc = (ca.v * wA + cb.v * (1 - wA)) * land2; out.crys = (ca.c * wA + cb.c * (1 - wA)) * land2;
+    // sin multiplicar por la cercanía al mar: así la costa de Pyraxis/Lumivar no queda como una línea de otro bioma
+    out.volc = ca.v * wA + cb.v * (1 - wA); out.crys = ca.c * wA + cb.c * (1 - wA);
     out.lake = lake * (1 - smooth(0.2, 0.6, ca.v * wH + cb.v * (1 - wH)));  // sin lagos sobre la lava
     out.kh = (ca.k * wA + cb.k * (1 - wA));
-    out.rock = rA * wA + rB * (1 - wA); out.rv = rv / rw;
+    out.rock = wA >= 0.5 ? rA : rB; out.rv = rv / rw;
     return out;
   };
 
