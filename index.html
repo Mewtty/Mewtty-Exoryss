@@ -245,6 +245,19 @@
   .gpause, .gbig { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2,4,10,.6);
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 6; }
   .gpause.on, .gbig.on { display: flex; }
+  .devonly { display: none; } body.dev .devonly { display: block; }
+  .gdev { z-index: 6; }
+  .dnote { font-size: 12px; line-height: 1.45; color: var(--dim); margin: 2px 0 4px; }
+  .dres { font-size: 13px; line-height: 1.45; margin: 4px 0; }
+  .dres b { color: var(--accent); }
+  .dtab { width: 100%; border-collapse: collapse; font: 11px monospace; margin: 4px 0 6px; }
+  .dtab th, .dtab td { padding: 3px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+  .dtab th:first-child, .dtab td:first-child { text-align: left; }
+  .dtab tr.best td { color: var(--accent); font-weight: 700; }
+  .gdevrun { position: absolute; left: 50%; top: calc(14px + var(--sat)); transform: translateX(-50%); display: none; align-items: center; gap: 10px;
+    padding: 8px 10px 8px 14px; background: rgba(5,9,18,.82); border: 1px solid var(--line); font: 11px monospace; color: var(--accent); z-index: 7; white-space: nowrap; }
+  .gdevrun.on { display: flex; }
+  .gdevrun button { font: inherit; color: #fff; background: rgba(255,255,255,.08); border: 1px solid var(--line); padding: 5px 8px; cursor: pointer; }
   .gpause .panel { display: flex; flex-direction: column; gap: 10px; }
   .gbig { flex-direction: column; gap: 12px; }
   .gbig canvas { border: 1px solid rgba(255,255,255,.2); image-rendering: pixelated; }
@@ -336,7 +349,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.1</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -438,7 +451,7 @@
       <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · M MAPA · ESC MENÚ</div>
     </div>
     <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
-    <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button>
+    <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button><button class="sbtn devonly" id="gDevOpen">MENÚ DE DESARROLLADOR</button>
       <h4 class="sub">EFECTOS DEL TERRENO</h4>
       <div class="row inl"><label>Clima (nieve, lluvia, arena…)</label>
         <div class="seg" data-setting="fxClima"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
@@ -453,19 +466,27 @@
       <div class="row inl"><label>Detalle fino del suelo</label>
         <div class="seg" data-setting="fxDetalle"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
     </div></div>
+    <div class="gpause gdev" id="gDev"><div class="panel"><h3>DESARROLLADOR</h3>
+      <p class="dnote">Buscar optimización: el dron vuela solo en círculo durante 70 segundos y apaga una cosa a la vez. Mide cuánto tarda cada cuadro y cuenta los tirones para encontrar qué los causa. No toques nada mientras corre.</p>
+      <button class="sbtn" id="gDevGo">BUSCAR OPTIMIZACIÓN</button>
+      <div id="gDevOut"></div>
+      <button class="sbtn" id="gDevCopy" style="display:none">COPIAR RESULTADOS</button>
+      <button class="sbtn" id="gDevClose">CERRAR</button>
+    </div></div>
+    <div class="gdevrun" id="gDevRun"><span id="gDevRunT"></span><button id="gDevStop">CANCELAR</button></div>
     <div class="gbig" id="gBig"><canvas id="gBigC"></canvas><div class="gbigh">MAPA EXPLORADO · TOCA PARA CERRAR</div></div>
   </section>
 
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.0"></script>
-<script src="planet.js?v=0.3.0"></script>
-<script src="worldgen.js?v=0.3.0"></script>
-<script src="sprites.js?v=0.3.0"></script>
-<script src="world.js?v=0.3.0"></script>
-<script src="game.js?v=0.3.0"></script>
-<script src="auth.js?v=0.3.0"></script>
-<script src="main.js?v=0.3.0"></script>
+<script src="shaders.js?v=0.3.1"></script>
+<script src="planet.js?v=0.3.1"></script>
+<script src="worldgen.js?v=0.3.1"></script>
+<script src="sprites.js?v=0.3.1"></script>
+<script src="world.js?v=0.3.1"></script>
+<script src="game.js?v=0.3.1"></script>
+<script src="auth.js?v=0.3.1"></script>
+<script src="main.js?v=0.3.1"></script>
 </body>
 </html>

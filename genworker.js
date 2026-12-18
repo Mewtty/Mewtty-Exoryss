@@ -1,0 +1,18 @@
+// Genera los datos de los chunks en un hilo aparte, así el juego no se traba mientras exploras.
+var V = (self.location && self.location.search) || '';
+importScripts('worldgen.js' + V);
+var worlds = {};
+self.onmessage = function (e) {
+  var m = e.data, w = worlds[m.seed] || (worlds[m.seed] = new ExorWorld.World(m.seed));
+  try {
+    if (m.t === 'c') {
+      var d = w.chunk(m.cx, m.cy);
+      self.postMessage({ t: 'c', cx: m.cx, cy: m.cy, d: d }, [d.d1.buffer, d.d2.buffer, d.d3.buffer, d.aux.buffer, d.biome.buffer, d.water.buffer, d.height.buffer]);
+    } else if (m.t === 't') {
+      var r = w.thumbFields(m.cx, m.cy);
+      self.postMessage({ t: 't', cx: m.cx, cy: m.cy, d: r }, [r.biome.buffer, r.water.buffer, r.height.buffer]);
+    }
+  } catch (err) {
+    self.postMessage({ t: 'e', k: m.t, cx: m.cx, cy: m.cy, err: String(err && err.message || err) });
+  }
+};

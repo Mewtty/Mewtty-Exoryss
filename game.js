@@ -14,7 +14,10 @@
       tile: o.quality === 'baja' ? 256 : 512,
       sub: o.quality === 'alta' ? 2 : 1,
       hiCap: o.quality === 'alta' ? (touch ? 16 : 28) : o.quality === 'media' ? 28 : 40,
-      tilesPerFrame: touch ? 1 : 2
+      tilesPerFrame: touch ? 1 : 2,
+      touch: touch,
+      // la generación del mundo corre en un hilo aparte (no traba el juego)
+      workerUrl: (function () { var sc = document.querySelector('script[src*="worldgen.js"]'); var q = sc ? (sc.getAttribute('src').split('?')[1] || '') : ''; return 'genworker.js' + (q ? '?' + q : ''); })()
     });
     var fx = o.fx || {};
     var dayT = +(o.load('day', '0.30')); if (!isFinite(dayT)) dayT = 0.30;
@@ -45,7 +48,7 @@
       if (down) {
         if (k === 'Escape' || (k === 'p' && !paused)) { togglePause(); e.preventDefault(); return; }
         if (paused) {
-          if (k === 'Enter' || k === ' ') { var a = document.activeElement; if (a && a.closest && a.closest('#gPause')) a.click(); else togglePause(); e.preventDefault(); }
+          if (k === 'Enter' || k === ' ') { var a = document.activeElement; if (a && a.closest && a.closest('#gPause, #gDev')) a.click(); else togglePause(); e.preventDefault(); }
           if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'w' || k === 's' || k === 'Tab') { cyclePause(); e.preventDefault(); }
           return;
         }
@@ -122,8 +125,47 @@
     on($('gMapBox'), 'click', function () { toggleBig(); });
     on($('gBig'), 'click', function () { toggleBig(); });
 
+    // Menú de desarrollador (solo aparece si se desbloqueó con el código)
+    var devUI = (function () {
+      var panel = $('gDev'), run = $('gDevRun'), out = $('gDevOut'), lastText = '';
+      function show(on) { panel.classList.toggle('on', on); if (on) setTimeout(function () { $('gDevGo').focus(); }, 30); }
+      function fmt(v) { return v.toFixed(1); }
+      function render(r) {
+        if (!r) { out.innerHTML = '<p class="dnote">Prueba cancelada.</p>'; return; }
+        var html = '', txt = 'Exoryss · Buscar optimización\n';
+        if (r.noStutter) html += '<p class="dres">Casi no hubo tirones en esta prueba (' + fmt(r.baseTir) + ' cada 10 s).</p>';
+        else html += '<p class="dres">Lo que más tirones causa: <b>' + r.culprit.name + '</b>' + (r.second && r.second.gain > 0.15 ? ', y después <b>' + r.second.name + '</b>' : '') + '.</p>';
+        html += '<p class="dnote">Tirón = un cuadro de más de ' + Math.round(r.thr) + ' ms. Cuadro normal: ' + fmt(r.med) + ' ms. Mundo en hilo aparte: ' + (r.worker ? 'sí' : 'no') + '.</p>';
+        html += '<table class="dtab"><tr><th>Apagado</th><th>FPS</th><th>p95 ms</th><th>peor ms</th><th>tirones /10 s</th></tr>';
+        txt += 'cuadro normal ' + fmt(r.med) + ' ms, tirón > ' + Math.round(r.thr) + ' ms, hilo ' + (r.worker ? 'sí' : 'no') + '\n';
+        r.rows.forEach(function (w) {
+          var best = !r.noStutter && w === r.culprit;
+          html += '<tr' + (best ? ' class="best"' : '') + '><td>' + w.name + '</td><td>' + Math.round(w.fps) + '</td><td>' + fmt(w.p95) + '</td><td>' + Math.round(w.max) + '</td><td>' + fmt(w.tir) + '</td></tr>';
+          txt += w.name + ': ' + Math.round(w.fps) + ' fps, p95 ' + fmt(w.p95) + ', peor ' + Math.round(w.max) + ', tirones ' + fmt(w.tir) + ', js ' + fmt(w.work) + ' ms\n';
+        });
+        html += '</table>';
+        out.innerHTML = html; lastText = txt;
+        $('gDevCopy').style.display = '';
+      }
+      function progress(name, i, n) { run.classList.add('on'); $('gDevRunT').textContent = 'Buscando optimización · ' + name + ' (' + i + '/' + n + ')'; }
+      function done(r) { run.classList.remove('on'); render(r); if (!paused) togglePause(); show(true); }
+      function cancelled() { run.classList.remove('on'); }
+      on($('gDevOpen'), 'click', function () { show(true); o.audio.blip('click'); });
+      on($('gDevClose'), 'click', function () { show(false); o.audio.blip('back'); setTimeout(function () { $('gResume').focus(); }, 30); });
+      on($('gDevGo'), 'click', function () {
+        show(false); out.innerHTML = ''; $('gDevCopy').style.display = 'none';
+        devStart(progress, done);
+      });
+      on($('gDevStop'), 'click', function () { if (test) { devCancel(); cancelled(); done(null); } });
+      on($('gDevCopy'), 'click', function () {
+        try { navigator.clipboard.writeText(lastText).then(function () { o.toast && o.toast('Resultados copiados'); }); } catch (e) {}
+      });
+      return { cancelled: cancelled, show: show };
+    })();
+
     function togglePause() {
       if (!landed) return;
+      if (test) { var cb = test.onDone; devCancel(); devUI.cancelled(); if (cb) cb(null); return; }
       paused = !paused;
       $('gPause').classList.toggle('on', paused);
       o.audio.blip(paused ? 'click' : 'back');
@@ -132,7 +174,8 @@
     }
     function cyclePause() {
       var a = document.activeElement;
-      (a === $('gResume') ? $('gExit') : $('gResume')).focus();
+      var bs = Array.prototype.filter.call(document.querySelectorAll(($('gDev').classList.contains('on') ? '#gDev' : '#gPause') + ' .sbtn'), function (b) { return b.offsetParent !== null; });
+      var ix = bs.indexOf(a); (bs[(ix + 1) % bs.length] || $('gResume')).focus();
       o.audio.blip('hover');
     }
     var bigOn = false;
@@ -163,7 +206,7 @@
         padTurbo = b(7) || b(0);
         var now = { start: b(9), bb: b(1), lb: b(4), rb: b(5), y: b(3), sel: b(8), a: b(0) };
         if ((now.start && !padPrev.start) || (now.bb && !padPrev.bb && (paused || bigOn))) { if (bigOn) toggleBig(); else togglePause(); }
-        if (paused && now.a && !padPrev.a) { var a = document.activeElement; if (a && a.closest && a.closest('#gPause')) a.click(); }
+        if (paused && now.a && !padPrev.a) { var a = document.activeElement; if (a && a.closest && a.closest('#gPause, #gDev')) a.click(); }
         if (paused && (b(12) || b(13)) && !padPrev.dpad) cyclePause();
         if (!paused) {
           if (now.lb && !padPrev.lb) zoomBy(1 / 1.25);
@@ -178,26 +221,45 @@
 
     // ---------- HUD ----------
     var hudT = 0, mapT = 0, saveT = 0, curBiome = -1, pendBiome = -1, pendT = 0, bannerT = 0;
-    var thumbsID = new Map();
-    function thumbData(key) {
-      var id = thumbsID.get(key);
-      if (id) return id;
-      var px = R.thumbs.get(key); if (!px) return null;
-      if (thumbsID.size > 9000) thumbsID.clear();
-      id = new ImageData(px, 16, 16); thumbsID.set(key, id);
-      return id;
+    // Minimapa: las miniaturas se pintan UNA vez en un lienzo grande; cada vez solo se copia la parte visible.
+    var MAPN = 80, mapA = null, mapFill = new Uint8Array(MAPN * MAPN);
+    var mapCan = document.createElement('canvas'), mapTmp = document.createElement('canvas');
+    mapCan.width = mapCan.height = mapTmp.width = mapTmp.height = MAPN * 16;
+    var mapCtx = mapCan.getContext('2d'), tmpCtx = mapTmp.getContext('2d');
+    mapCtx.fillStyle = '#05080e'; mapCtx.fillRect(0, 0, MAPN * 16, MAPN * 16);
+    function mapSync(rad) {
+      var bx = Math.floor(pos.x / CS), by = Math.floor(pos.y / CS), H = MAPN >> 1;
+      if (!mapA) mapA = { x: bx, y: by };
+      var sx = bx - mapA.x, sy = by - mapA.y;
+      if (Math.abs(sx) > 6 || Math.abs(sy) > 6) {
+        // mover el lienzo con el dron (una sola copia)
+        tmpCtx.fillStyle = '#05080e'; tmpCtx.fillRect(0, 0, MAPN * 16, MAPN * 16);
+        tmpCtx.drawImage(mapCan, -sx * 16, -sy * 16);
+        var t = mapCan; mapCan = mapTmp; mapTmp = t; t = mapCtx; mapCtx = tmpCtx; tmpCtx = t;
+        var nf = new Uint8Array(MAPN * MAPN);
+        for (var j = 0; j < MAPN; j++) for (var i = 0; i < MAPN; i++) {
+          var oi = i + sx, oj = j + sy;
+          if (oi >= 0 && oj >= 0 && oi < MAPN && oj < MAPN) nf[j * MAPN + i] = mapFill[oj * MAPN + oi];
+        }
+        mapFill = nf; mapA.x = bx; mapA.y = by;
+      }
+      var put = 0;
+      for (var r = 0; r <= rad && put < 160; r++) for (var yy = -r; yy <= r; yy++) for (var xx = -r; xx <= r; xx++) {
+        if (Math.max(Math.abs(xx), Math.abs(yy)) !== r) continue;
+        var ci = bx + xx - mapA.x + H, cj = by + yy - mapA.y + H;
+        if (ci < 0 || cj < 0 || ci >= MAPN || cj >= MAPN || mapFill[cj * MAPN + ci]) continue;
+        var px = R.thumbs.get((bx + xx) + ',' + (by + yy)); if (!px) continue;
+        mapCtx.putImageData(new ImageData(px, 16, 16), ci * 16, cj * 16);
+        mapFill[cj * MAPN + ci] = 1; put++;
+      }
     }
     var mini = $('gMini'), mctx = mini.getContext('2d');
-    function drawMap(ctx, cw, ch, scaleChunk, showGrid) {
+    function drawMap(ctx, cw, ch) {
+      ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#05080e'; ctx.fillRect(0, 0, cw, ch);
-      var px = pos.x / CS, py = pos.y / CS;
-      var nx = Math.ceil(cw / 16 / 2) + 1, ny = Math.ceil(ch / 16 / 2) + 1;
-      var bx = Math.floor(px), by = Math.floor(py);
-      for (var j = -ny; j <= ny; j++) for (var i = -nx; i <= nx; i++) {
-        var cx = bx + i, cy = by + j, id = thumbData(cx + ',' + cy);
-        if (!id) continue;
-        var x = Math.round(cw / 2 + (cx - px) * 16), y = Math.round(ch / 2 + (cy - py) * 16);
-        ctx.putImageData(id, x, y);
+      if (mapA) {
+        var ox = (pos.x / CS - (mapA.x - (MAPN >> 1))) * 16 - cw / 2, oy = (pos.y / CS - (mapA.y - (MAPN >> 1))) * 16 - ch / 2;
+        ctx.drawImage(mapCan, Math.round(-ox), Math.round(-oy));
       }
       // jugador
       ctx.save(); ctx.translate(cw / 2, ch / 2); ctx.rotate(ang);
@@ -208,10 +270,10 @@
     function drawBig() {
       var c = $('gBigC'), s = Math.min(innerWidth, innerHeight) * 0.86;
       var n = Math.min(1024, Math.round(s / 16) * 16);
-      c.width = n; c.height = n; c.style.width = s + 'px'; c.style.height = s + 'px';
-      var ctx = c.getContext('2d');
-      ctx.imageSmoothingEnabled = false;
-      drawMap(ctx, n, n, 16);
+      if (c.width !== n) { c.width = n; c.height = n; }
+      c.style.width = s + 'px'; c.style.height = s + 'px';
+      mapSync(Math.ceil(n / 32) + 1);
+      drawMap(c.getContext('2d'), n, n);
     }
     function setBiome(b) {
       var B = BIOMES[b];
@@ -229,9 +291,75 @@
     }
     function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + WORLD_SEED); o.save('day', dayT.toFixed(4)); }
 
+    // ---------- Menú de desarrollador: "Buscar optimización" ----------
+    // Vuela solo en círculo y apaga una cosa a la vez. Mide el tiempo entre cuadros (no el FPS promedio)
+    // y cuenta los tirones, para encontrar qué los causa.
+    var devMap = true, devHud = true, fxOv = {}, test = null, lastNow = 0;
+    var PHASES = [
+      { id: 'base', name: 'Todo activado' },
+      { id: 'pasto', name: 'Pasto', fx: 'pasto' },
+      { id: 'obj', name: 'Árboles, rocas y sombras', on: function () { R.dbg.sprites = false; }, off: function () { R.dbg.sprites = true; } },
+      { id: 'clima', name: 'Clima (lluvia, nieve, arena)', fx: 'clima' },
+      { id: 'agua', name: 'Agua animada', fx: 'agua' },
+      { id: 'sombras', name: 'Sombras de nubes', fx: 'sombras' },
+      { id: 'dia', name: 'Día y noche', fx: 'dia' },
+      { id: 'detalle', name: 'Detalle fino del suelo', fx: 'detalle' },
+      { id: 'gen', name: 'Generar terreno nuevo', on: function () { R.dbg.gen = false; }, off: function () { R.dbg.gen = true; } },
+      { id: 'bake', name: 'Pintar suelo en HD', on: function () { R.dbg.bake = false; }, off: function () { R.dbg.bake = true; } },
+      { id: 'mapa', name: 'Minimapa', on: function () { devMap = false; R.dbg.thumbs = false; }, off: function () { devMap = true; R.dbg.thumbs = true; } },
+      { id: 'hud', name: 'Textos en pantalla', on: function () { devHud = false; $('ghud').style.visibility = 'hidden'; }, off: function () { devHud = true; $('ghud').style.visibility = ''; } },
+      { id: 'res', name: 'Resolución al 60%', on: function () { o.setScaleMul && o.setScaleMul(0.6); }, off: function () { o.setScaleMul && o.setScaleMul(1); } },
+      { id: 'base2', name: 'Todo activado (otra vez)' }
+    ];
+    var PH_LEN = root.EXOR_DEV_PH || 5.0, PH_WARM = Math.min(1.2, PH_LEN * 0.3);
+    function phaseOn(p) { if (p.fx) fxOv[p.fx] = false; if (p.on) p.on(); }
+    function phaseOff(p) { if (p.fx) delete fxOv[p.fx]; if (p.off) p.off(); }
+    function devStart(onProgress, onDone) {
+      if (test) return;
+      if (paused) togglePause();
+      if (bigOn) toggleBig();
+      test = { i: 0, t: 0, iv: [], work: [], res: [], center: { x: pos.x - 150, y: pos.y }, onProgress: onProgress, onDone: onDone };
+      phaseOn(PHASES[0]); onProgress && onProgress(PHASES[0].name, 1, PHASES.length);
+    }
+    function devCancel() {
+      if (!test) return;
+      phaseOff(PHASES[test.i]); test = null; fxOv = {};
+    }
+    function pct(a, p) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.floor(b.length * p))]; }
+    function devTick(rawMs, workMs, dt) {
+      if (!test) return;
+      test.t += dt;
+      if (test.t > PH_WARM) { test.iv.push(rawMs); test.work.push(workMs); }
+      if (test.t < PH_LEN) return;
+      var p = PHASES[test.i];
+      test.res.push({ id: p.id, name: p.name, iv: test.iv, work: test.work, time: test.t - PH_WARM });
+      phaseOff(p);
+      test.i++; test.t = 0; test.iv = []; test.work = [];
+      if (test.i >= PHASES.length) { var r = devReport(test.res), done = test.onDone; test = null; fxOv = {}; done && done(r); return; }
+      phaseOn(PHASES[test.i]); test.onProgress && test.onProgress(PHASES[test.i].name, test.i + 1, PHASES.length);
+    }
+    function devReport(res) {
+      var base = res[0].iv.concat(res[res.length - 1].iv);
+      var med = pct(base, 0.5) || 16.7, thr = Math.max(25, med * 2.2);
+      var rows = res.map(function (r) {
+        var n = r.iv.length, sum = 0, mx = 0, tir = 0, ws = 0;
+        for (var i = 0; i < n; i++) { sum += r.iv[i]; if (r.iv[i] > mx) mx = r.iv[i]; if (r.iv[i] > thr) tir++; ws += r.work[i]; }
+        return { id: r.id, name: r.name, avg: n ? sum / n : 0, p95: pct(r.iv, 0.95), max: mx, tir: tir / Math.max(r.time, 0.1) * 10, work: n ? ws / n : 0, fps: n ? 1000 / (sum / n) : 0 };
+      });
+      var b0 = rows[0], b1 = rows[rows.length - 1];
+      var bTir = (b0.tir + b1.tir) / 2, bP95 = (b0.p95 + b1.p95) / 2, bAvg = (b0.avg + b1.avg) / 2;
+      rows.forEach(function (r) {
+        r.gain = bTir > 0.4 ? (bTir - r.tir) / bTir : (bP95 - r.p95) / Math.max(bP95, 1);
+        r.gainAvg = (bAvg - r.avg) / Math.max(bAvg, 1);
+      });
+      var cands = rows.slice(1, -1).sort(function (a, b) { return b.gain - a.gain; });
+      return { rows: rows, med: med, thr: thr, baseTir: bTir, culprit: cands[0], second: cands[1], noStutter: bTir <= 0.4, worker: R.usesWorker() };
+    }
+
     // ---------- Cuadro ----------
     function frame(dt, Wc, Hc, scale) {
       if (!running) return;
+      var tStart = performance.now(), rawMs = lastNow ? tStart - lastNow : 16.7; lastNow = tStart;
       time += dt;
       pollPad();
       if (!zoom) { zoomT = clampZoom(Math.min(Wc, Hc) / (touch ? 13 : 17), Wc, Hc); zoom = zoomT; }
@@ -245,8 +373,13 @@
         if (keys.a || keys.ArrowLeft) mx -= 1; if (keys.d || keys.ArrowRight) mx += 1;
         mx += joy.x + padMove.x; my += joy.y + padMove.y;
       }
+      if (test && landed) {
+        // piloto automático: un círculo grande para que siempre aparezca terreno nuevo
+        var rx = pos.x - test.center.x, ry = pos.y - test.center.y, rl = Math.hypot(rx, ry) || 1;
+        mx = -ry / rl + (rx / rl) * (150 - rl) / 60; my = rx / rl + (ry / rl) * (150 - rl) / 60;
+      }
       var L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; L = 1; }
-      var turbo = keys.Shift || padTurbo || touchTurbo;
+      var turbo = keys.Shift || padTurbo || touchTurbo || !!test;
       var sp = turbo ? TURBO : SPEED;
       var k = 1 - Math.pow(0.004, dt);
       vel.x += (mx * sp - vel.x) * k; vel.y += (my * sp - vel.y) * k;
@@ -281,12 +414,12 @@
       var bob = 1 + Math.sin(time * 2.1) * 0.04;
       if (landed && !paused) dayT = (dayT + dt / DAY_LEN) % 1;
       R.draw(cam, zd, W, H, time, { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
-        { fx: fx, day: dayT, biome: landed ? curBiome : -1, dt: dt });
+        { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt });
 
       // HUD
       hudT -= dt; mapT -= dt; saveT -= dt;
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('gBanner').classList.remove('on'); }
-      if (landed && hudT <= 0) {
+      if (landed && hudT <= 0 && devHud) {
         hudT = 0.2;
         var ti = world.tileInfo(pos.x, pos.y);
         $('gCoord').textContent = 'X ' + Math.floor(pos.x) + '  ·  Y ' + Math.floor(-pos.y);
@@ -296,9 +429,11 @@
           if (pendT >= 0.8) { curBiome = ti.biome; setBiome(curBiome); banner(curBiome); }
         } else pendBiome = -1;
       }
-      if (landed && mapT <= 0) { mapT = 0.25; drawMap(mctx, mini.width, mini.height); if (bigOn) drawBig(); }
+      if (landed && mapT <= 0 && devMap) { mapT = 0.25; mapSync(7); drawMap(mctx, mini.width, mini.height); if (bigOn) drawBig(); }
       if (landed && saveT <= 0) { saveT = 3; savePos(); }
+      devTick(rawMs, performance.now() - tStart, dt);
     }
+    function fxMerged() { var m = {}; for (var k in fx) m[k] = fx[k]; for (k in fxOv) m[k] = fxOv[k]; return m; }
 
     function start() {
       running = true; paused = false; keys = {};
@@ -307,7 +442,7 @@
       $('gBtns').style.display = touch ? '' : 'none';
       $('gHelp').style.display = touch ? 'none' : '';
     }
-    function stop() { running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
+    function stop() { devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
     function dispose() {
       stop();
       listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
@@ -315,10 +450,11 @@
     }
     function stat() {
       var st = R.stats();
-      return 'suelo ' + (st.visHi + st.visLod) + '/' + st.want + ' · HD ' + st.visHi + (st.err ? ' · errores ' + st.err : '');
+      return (test ? 'PRUEBA · ' : '') + 'suelo ' + (st.visHi + st.visLod) + '/' + st.want + ' · HD ' + st.visHi + (st.err ? ' · errores ' + st.err : '');
     }
     function setFx(f) { fx = f || {}; }
-    return { start: start, stop: stop, frame: frame, dispose: dispose, faction: o.faction.id, quality: o.quality, isPaused: function () { return paused; }, stat: stat, setFx: setFx };
+    return { start: start, stop: stop, frame: frame, dispose: dispose, faction: o.faction.id, quality: o.quality, isPaused: function () { return paused; }, stat: stat, setFx: setFx,
+      devStart: devStart, devCancel: devCancel, devRunning: function () { return !!test; }, isLanded: function () { return landed; } };
   }
 
   root.ExorGame = { create: create, SEED: WORLD_SEED };

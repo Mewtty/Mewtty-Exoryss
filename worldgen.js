@@ -131,9 +131,8 @@
       g = j * N + i; k = g * 4;
       var il = i > 0 ? g - 1 : g, ir = i < N - 1 ? g + 1 : g, iu = j > 0 ? g - N : g, id = j < N - 1 ? g + N : g;
       var gx = RV[ir] - RV[il], gy = RV[id] - RV[iu];
-      var hx = HH[ir] - HH[il], hy = HH[id] - HH[iu];
       var ax = -gy, ay = gx, L = Math.hypot(ax, ay) || 1; ax /= L; ay /= L;
-      if (ax * -hx + ay * -hy < 0) { ax = -ax; ay = -ay; }
+      // Sentido fijo respecto al campo del río: el mismo en todo el ancho, así el agua corre en un solo sentido.
       var st = clamp(RIV[g] * 1.4, 0, 1);
       aux[k] = Math.round(128 + ax * st * 120); aux[k + 1] = Math.round(128 + ay * st * 120);
       var dep = HH[g] < 0 ? clamp(-HH[g] / 0.32, 0, 1) * 0.85 + 0.15 : W36[g] ? 0.15 + smooth(0.5, 1, IW[g]) * 0.45 : 0;

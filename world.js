@@ -319,13 +319,20 @@
     '  ice = mix(vec3(0.42,0.60,0.76), ice, ss(0.0,0.04,vi.y));',
     '  ice *= 0.9 + 0.1*ss(0.0,0.03,vi2.y);',
     '  ice += step(0.985, hash(floor(P*8.)+vec2(3.,3.)))*0.08*(1.-uLod);',
-    '  vec3 inl = mix(rw*(0.92+0.12*vn(P*2.)), ice, frozen);',
+    // fondo visible bajo el agua poco profunda (orillas cristalinas)
+    '  vec3 bed = c*vec3(0.70,0.86,0.84) + vec3(0.0,0.03,0.04);',
+    '  float clr = 1. - ss(0.5, 0.98, iw); clr = sqrt(clr);',
+    '  vec3 rwC = mix(rw*(0.95+0.08*vn(P*2.)), bed, clr*0.74*(1.-wMir*0.6));',
+    '  rwC = mix(rwC, rwC*1.12 + vec3(0.02,0.05,0.05), clr*0.5);',
+    '  vec3 inl = mix(rwC, ice, frozen);',
     '  c = mix(c, inl, wr);',
     // ---- mar ----
     '  float d = clamp(-h/0.32, 0., 1.);',
     '  vec3 sea = mix(vec3(0.14,0.50,0.55), vec3(0.06,0.27,0.42), ss(0.0,0.25,d));',
     '  sea = mix(sea, vec3(0.025,0.11,0.24), ss(0.2,1.0,d));',
-    '  sea *= 0.93 + 0.12*fb3(P*0.25);',
+    '  sea *= 0.95 + 0.08*fb3(P*0.25);',
+    '  float sclr = 1. - ss(0.0, 0.16, d);',
+    '  sea = mix(sea, c*vec3(0.70,0.86,0.84) + vec3(0.0,0.03,0.04), sclr*0.7);',
     '  sea = mix(sea, mix(vec3(0.60,0.76,0.88), ice, 0.6), frozen*(1.-ss(0.03,0.08,d))*0.85);',
     '  c = mix(sea, c, land);',
     '  float water = max(1.-land, wr)*(1.-frozen*(1.-ss(0.03,0.08,d)*(1.-land)));',
@@ -388,6 +395,7 @@
     '  if(w > 0.002){',
     '    vec4 ax = texture2D(uAux, (vL + ' + (BORDER + 0.5).toFixed(1) + ')/' + DT.toFixed(1) + ');',
     '    vec2 fl = (ax.rg - 0.5)*2.1; float fs = length(fl); float depth = ax.b;',
+    '    float shal = 1. - ss(0.16, 0.42, depth);',
     '    vec2 n2 = vec2(0.);',
     '    if(uFx.y > 0.5){',
     '      n2 = gW(vDet*0.125 + uTime*vec2(0.010,0.006)) + gW(vDet*0.1875 + uTime*vec2(-0.008,0.011))*0.8;',
@@ -395,26 +403,29 @@
     '        float p0 = fract(uTime*0.30), p1 = fract(uTime*0.30 + 0.5), bw = abs(p0 - 0.5)*2.;',
     '        vec2 b = vDet*0.1875;',
     '        vec2 nf = mix(gW(b - fl*p0*0.35), gW(b + vec2(0.5,0.25) - fl*p1*0.35), bw);',
-    '        n2 = mix(n2, nf*1.5, ss(0.05,0.4,fs));',
+    '        n2 = mix(n2, nf*1.15, ss(0.05,0.4,fs));',
     '      }',
     '    }',
-    '    vec3 n = normalize(vec3(-n2*1.9, 1.));',
+    '    n2 *= 1. - shal*0.6;',
+    '    vec3 n = normalize(vec3(-n2*1.55, 1.));',
     '    vec3 L = normalize(vec3(uSunXY, 0.75));',
     '    vec3 rv = reflect(vec3(0.,0.,-1.), n);',
-    '    float sp = ss(0.84, 0.98, dot(rv, L))*(1.-uEnv.x*0.85);',
+    '    float sp = ss(0.86, 0.99, dot(rv, L))*(1.-uEnv.x*0.85);',
     '    float fres = 0.10 + 0.55*(1.-n.z)*4.;',
     '    float clR = cloudAt(uDet, vCloud + n.xy*0.01);',
     '    vec3 refl = mix(uSky, vec3(0.95,0.97,1.0)*max(uLight, vec3(0.3)), clR*uEnv.w);',
-    '    vec3 wc = g.rgb*(0.92 + 0.08*(n2.x+n2.y)*2.) ;',
-    '    wc = mix(wc, refl, clamp(fres, 0., 0.5)*(0.35 + 0.65*(1.-depth*0.5)));',
+    '    vec3 wc = g.rgb*(0.95 + 0.07*(n2.x+n2.y));',
+    '    wc = mix(wc, refl, clamp(fres, 0., 0.5)*(0.30 + 0.55*(1.-depth*0.5))*(1.-shal*0.65));',
+    '    if(uFx.y > 0.5){ float cz = texture2D(uDet, vDet*0.3125 + uTime*vec2(0.006,0.004) - fl*uTime*0.02).b + texture2D(uDet, vDet*0.25 - uTime*vec2(0.005,0.007)).b;',
+    '      wc += vec3(0.75,0.92,0.90)*ss(1.12, 1.42, cz)*shal*0.16*max(uLight.g, 0.2); }',
     '    float shore = (1. - ss(0.12, 0.30, depth))*step(0.001, depth);',
     '    float fz = texture2D(uDet, vDet*0.25 + uTime*vec2(0.004,0.0)).g;',
-    '    float band = ss(0.55, 0.95, sin(depth*46. - uTime*1.6 + fz*7.)*0.5+0.5)*shore;',
-    '    float rap = ss(0.6, 1.0, fs)*ss(0.55,0.8, texture2D(uDet, vDet*0.5 - fl*uTime*0.15).g);',
-    '    float foam = clamp(band*0.75 + shore*0.12 + rap*0.6, 0., 1.)*uFx.y;',
+    '    float band = ss(0.70, 0.97, sin(depth*46. - uTime*1.6 + fz*7.)*0.5+0.5)*shore;',
+    '    float rap = ss(0.9, 1.05, fs)*ss(0.62,0.85, texture2D(uDet, vDet*0.5 - fl*uTime*0.15).g);',
+    '    float foam = clamp(band*0.55 + shore*0.08 + rap*0.25, 0., 1.)*uFx.y;',
     '    wc = mix(wc, vec3(0.86,0.92,0.95)*max(uLight, vec3(0.35)), foam*0.8);',
     '    c = mix(c, wc, w);',
-    '    spec = sp*w*0.24;',
+    '    spec = sp*w*0.12*(1.-shal*0.5);',
     '  }',
     '  if(wet > 0.01){',
     '    vec2 nw = (vec2(texture2D(uDet, vDet*2.).g, texture2D(uDet, vDet*2.+0.5).g) - 0.5)*0.6;',
@@ -501,15 +512,16 @@
   // ----- Clima: partículas -----
   var WEATHER_VS = [
     'attribute vec2 aCorner; attribute vec3 aSeed;',
-    'uniform vec2 uCam, uBox, uScale, uVel;',
+    'uniform vec2 uCam, uBox, uScale, uVel, uOff;',
     'uniform float uTime, uSize, uStreak, uCount, uWiggle, uTwinkle, uRise;',
     'varying vec2 vC; varying float vA;',
     'void main(){',
     '  if(aSeed.z > uCount){ gl_Position = vec4(2.,2.,2.,1.); vA = 0.; vC = vec2(0.); return; }',
-    '  float sp = 0.65 + 0.7*fract(aSeed.z*7.13);',
+    // velocidad por partícula en octavos: así el desplazamiento acumulado (uOff, en ciclos de 8192) no salta
+    '  float sp = (5. + floor(fract(aSeed.z*7.13)*6.))/8.;',
     '  vec2 v = uVel*sp;',
     '  vec2 wig = vec2(sin(uTime*1.7 + aSeed.x*40.), cos(uTime*1.3 + aSeed.y*40.))*uWiggle;',
-    '  vec2 p = mod(aSeed.xy*uBox + v*uTime + wig - uCam, uBox) - uBox*0.5;',
+    '  vec2 p = mod(aSeed.xy*uBox + uOff*sp + wig - uCam, uBox) - uBox*0.5;',
     '  float L = length(v); vec2 dir = L > 0.001 ? v/L : vec2(0.,1.); vec2 side = vec2(-dir.y, dir.x);',
     '  float sz = uSize*(0.6 + 0.8*fract(aSeed.x*13.7));',
     '  float life = fract(uTime*0.25*uRise + aSeed.y*3.1);',
@@ -658,6 +670,28 @@
     var useMips = opts.mips !== false;
     var anisoExt = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     var errors = 0, lastError = '';
+    var touchDev = !!opts.touch;
+    // Interruptores para el menú de desarrollador (medir qué causa los tirones)
+    var dbg = { sprites: true, grass: true, gen: true, bake: true, thumbs: true, weather: true };
+
+    // ----- Generación en un hilo aparte (Web Worker) -----
+    var worker = null, pend = new Map(), pendT = new Map(), inbox = [], workerOk = false;
+    if (opts.workerUrl && typeof Worker !== 'undefined') {
+      try {
+        worker = new Worker(opts.workerUrl);
+        worker.onmessage = function (e) {
+          var m = e.data; workerOk = true;
+          if (m.t === 'c') inbox.push(m);
+          else if (m.t === 't') { pendT.delete(m.cx + ',' + m.cy); putThumb(m.cx + ',' + m.cy, thumbFrom(m.d.biome, m.d.water, m.d.height, 1, 16)); }
+          else if (m.t === 'e') { errors++; lastError = m.err; if (m.k === 'c') pend.delete(m.cx + ',' + m.cy); else pendT.delete(m.cx + ',' + m.cy); }
+        };
+        worker.onerror = function () { killWorker(); };
+      } catch (e) { worker = null; }
+    }
+    function killWorker() {
+      if (worker) { try { worker.terminate(); } catch (e) {} }
+      worker = null; pend.clear(); pendT.clear(); inbox.length = 0;
+    }
 
     var progBake = program(gl, QUAD_VS, GROUND_BAKE);
     var progGround = program(gl, GROUND_VS, GROUND_FS);
@@ -704,12 +738,16 @@
     var QUADK = 1.38;
 
     // ----- partículas de clima -----
-    var NP = 1600;
+    var NP = 4096;
     var wData = new Float32Array(NP * 4 * 5);
     (function () {
       var cs = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      // ordenadas por su número: así solo se dibujan las que se usan
+      var seeds = [];
+      for (var q = 0; q < NP; q++) seeds.push([W.hash(q, 1, 77) / 4294967296, W.hash(q, 2, 77) / 4294967296, W.hash(q, 3, 77) / 4294967296]);
+      seeds.sort(function (x, y) { return x[2] - y[2]; });
       for (var p = 0; p < NP; p++) {
-        var s1 = W.hash(p, 1, 77) / 4294967296, s2 = W.hash(p, 2, 77) / 4294967296, s3 = W.hash(p, 3, 77) / 4294967296;
+        var s1 = seeds[p][0], s2 = seeds[p][1], s3 = seeds[p][2];
         for (var k = 0; k < 4; k++) { var b = (p * 4 + k) * 5; wData[b] = cs[k][0]; wData[b + 1] = cs[k][1]; wData[b + 2] = s1; wData[b + 3] = s2; wData[b + 4] = s3; }
       }
     })();
@@ -800,10 +838,10 @@
       return t;
     }
 
-    function genChunk(cx, cy) {
+    function genChunk(cx, cy, data) {
       var key = cx + ',' + cy, ch = chunks.get(key);
       if (!ch) { ch = { cx: cx, cy: cy, key: key, used: 0, fail: 0 }; chunks.set(key, ch); }
-      ch.data = world.chunk(cx, cy);
+      ch.data = data || world.chunk(cx, cy);
       putThumb(key, thumbFrom(ch.data.biome, ch.data.water, ch.data.height, 2, CS));
       ch.aux = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, ch.aux);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, DT, DT, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -885,6 +923,8 @@
     }
     function hiReady(ch) { return ch.hi && ch.hiDone >= SUB * SUB; }
 
+    var lastHi = 0, thumbScanKey = '', listBuf = [], listPool = [];
+    function byD(a, b) { return a.d - b.d; }
     var frameNo = 0, stat = { vis: 0, want: 0, visHi: 0, visLod: 0 };
     function now() { return (root.performance && performance.now) ? performance.now() : Date.now(); }
     function fail(ch, e) { errors++; lastError = String(e && e.message || e); ch.fail = frameNo + 90; if (root.console) console.warn('Exoryss chunk', ch.key, e); }
@@ -896,29 +936,51 @@
       var t0 = now();
       var vx0 = Math.floor((cam.x - hw) / CS), vx1 = Math.floor((cam.x + hw) / CS);
       var vy0 = Math.floor((cam.y - hh) / CS), vy1 = Math.floor((cam.y + hh) / CS);
-      var M = 1, list = [], total = 0, ready = 0;
+      var M = 1, list = listBuf, total = 0, ready = 0, li = 0;
       for (var cy = vy0 - M; cy <= vy1 + M; cy++) for (var cx = vx0 - M; cx <= vx1 + M; cx++) {
         var key = cx + ',' + cy, ch = chunks.get(key);
         var vis = cx >= vx0 && cx <= vx1 && cy >= vy0 && cy <= vy1;
         var dx = (cx + 0.5) * CS - cam.x, dy = (cy + 0.5) * CS - cam.y;
         if (ch) ch.used = frameNo;
         if (vis) { total++; if (ch && (ch.lodReady || hiReady(ch))) ready++; }
-        list.push({ cx: cx, cy: cy, key: key, d: dx * dx + dy * dy - (vis ? 1e8 : 0), ch: ch, vis: vis });
+        var it0 = listPool[li] || (listPool[li] = {});
+        it0.cx = cx; it0.cy = cy; it0.key = key; it0.d = dx * dx + dy * dy - (vis ? 1e8 : 0); it0.ch = ch; it0.vis = vis;
+        list[li++] = it0;
       }
-      list.sort(function (a, b) { return a.d - b.d; });
-      // 1) datos (CPU): al menos uno por cuadro, y más si queda tiempo
-      var gen = 0;
-      for (var n = 0; n < list.length; n++) {
-        var it = list[n];
-        if (it.ch && it.ch.data) continue;
-        if (it.ch && it.ch.fail > frameNo) continue;
-        if (gen >= 1 && now() - t0 > 5) break;
-        try { it.ch = genChunk(it.cx, it.cy); it.ch.used = frameNo; } catch (e) { var tmp = chunks.get(it.key); if (!tmp) { tmp = { cx: it.cx, cy: it.cy, key: it.key, used: frameNo }; chunks.set(it.key, tmp); } tmp.data = null; fail(tmp, e); }
-        gen++;
+      list.length = li;
+      list.sort(byD);
+      // 1) datos (CPU). Con el hilo aparte: se piden y llegan solos; sin él, uno por cuadro.
+      var gen = 0, n;
+      if (dbg.gen) {
+        // recibir lo que ya generó el hilo (subirlo es barato)
+        var got = 0;
+        while (inbox.length && got < 4) {
+          var m = inbox.shift(), mk = m.cx + ',' + m.cy; pend.delete(mk); got++;
+          var ex = chunks.get(mk); if (ex && ex.data) continue;
+          try { var nc = genChunk(m.cx, m.cy, m.d); nc.used = frameNo; } catch (e) { var tq = chunks.get(mk); if (tq) { tq.data = null; fail(tq, e); } }
+        }
+        for (n = 0; n < list.length; n++) {
+          var it = list[n];
+          it.ch = chunks.get(it.key);
+          if (it.ch && it.ch.data) continue;
+          if (it.ch && it.ch.fail > frameNo) continue;
+          if (worker) {
+            var pa = pend.get(it.key);
+            if (pa === undefined) { if (pend.size < 6) { pend.set(it.key, frameNo); worker.postMessage({ t: 'c', seed: world.seed, cx: it.cx, cy: it.cy }); } continue; }
+            // si el hilo no responde a tiempo, generarlo aquí (solo lo que se ve)
+            if (!(it.vis && frameNo - pa > (workerOk ? 90 : 30))) continue;
+            pend.delete(it.key);
+          }
+          if (gen >= 1 && now() - t0 > 5) break;
+          try { it.ch = genChunk(it.cx, it.cy); it.ch.used = frameNo; } catch (e) { var tmp = chunks.get(it.key); if (!tmp) { tmp = { cx: it.cx, cy: it.cy, key: it.key, used: frameNo }; chunks.set(it.key, tmp); } tmp.data = null; fail(tmp, e); }
+          gen++;
+        }
+        // olvidar pedidos viejos que ya no hacen falta
+        if (pend.size) pend.forEach(function (f, k) { if (frameNo - f > 240) pend.delete(k); });
       }
-      // 2) suelo lejano (barato): hasta 4 por cuadro
-      var lodN = 0;
-      for (n = 0; n < list.length && lodN < 4; n++) {
+      // 2) suelo lejano (barato): pocos por cuadro para no trabar la tarjeta gráfica
+      var lodN = 0, lodMax = dbg.bake ? (touchDev ? 2 : 4) : 0;
+      for (n = 0; n < list.length && lodN < lodMax; n++) {
         var c = list[n].ch;
         if (!c || !c.data || c.lodReady || c.fail > frameNo) continue;
         try { bakeLod(c); } catch (e) { fail(c, e); }
@@ -926,13 +988,15 @@
       }
       // 3) suelo de alta resolución: solo los más cercanos que quepan
       var hiWant = 0, done = 0;
+      // en teléfono: una pieza HD solo en cuadros sin otro trabajo de pintado, y como mucho cada 2 cuadros
+      var hiBudget = !dbg.bake ? 0 : touchDev ? ((lodN === 0 && gen === 0 && frameNo - lastHi >= 2) ? tilesPerFrame : 0) : tilesPerFrame;
       for (n = 0; n < list.length; n++) {
         var h = list[n].ch;
         if (!h || !h.data) continue;
         if (hiWant >= HICAP) { if (h.hi && !list[n].vis) freeHi(h); continue; }
         hiWant++;
         h.wantHi = frameNo;
-        if (hiReady(h) || done >= tilesPerFrame || h.fail > frameNo) continue;
+        if (hiReady(h) || done >= hiBudget || h.fail > frameNo) continue;
         if (!h.hi && hiOwners >= HICAP) {
           // liberar el que esté más lejos o no se use
           var worst = null, wd = -1;
@@ -944,11 +1008,11 @@
           var hd = ((h.cx + 0.5) * CS - cam.x) * ((h.cx + 0.5) * CS - cam.x) + ((h.cy + 0.5) * CS - cam.y) * ((h.cy + 0.5) * CS - cam.y);
           if (worst && wd > hd) freeHi(worst); else continue;
         }
-        while (done < tilesPerFrame && !hiReady(h)) { try { bakeHiTile(h); } catch (e) { fail(h, e); break; } done++; }
+        while (done < hiBudget && !hiReady(h)) { try { bakeHiTile(h); } catch (e) { fail(h, e); break; } done++; lastHi = frameNo; }
       }
       // 4) objetos y pasto solo cerca
       var built = 0;
-      for (n = 0; n < list.length && built < 3; n++) {
+      for (n = 0; n < list.length && built < (dbg.gen ? (touchDev ? 2 : 3) : 0); n++) {
         var s = list[n].ch;
         if (!s || !s.data || s.built) continue;
         s.built = true; built++;
@@ -956,18 +1020,33 @@
         try { buildGrass(s); } catch (e) { fail(s, e); s.gcount = 0; }
       }
       // 5) miniaturas baratas para el minimapa (alrededor del dron)
-      if (focus) {
+      if (focus && dbg.thumbs) {
         var R = mapRadius || 7, fx = Math.floor(focus.x / CS), fy = Math.floor(focus.y / CS), budget = mapRadius > 7 ? 6 : 2.5;
-        outer:
-        for (var r = 0; r <= R; r++) {
-          for (var yy = -r; yy <= r; yy++) for (var xx = -r; xx <= r; xx++) {
-            if (Math.max(Math.abs(xx), Math.abs(yy)) !== r) continue;
-            var tk = (fx + xx) + ',' + (fy + yy);
-            if (thumbs.has(tk)) continue;
-            if (now() - t0 > 4 + budget) break outer;
-            try { var tf = world.thumbFields(fx + xx, fy + yy); putThumb(tk, thumbFrom(tf.biome, tf.water, tf.height, 1, 16)); } catch (e) { errors++; }
+        // solo se revisa el anillo cuando el dron cambia de chunk o falta algo (evita trabajo y basura en cada cuadro)
+        var sk = fx + ',' + fy + ',' + R;
+        if (sk !== thumbScanKey) {
+          var complete = true, posted = 0;
+          outer:
+          for (var r = 0; r <= R; r++) {
+            for (var yy = -r; yy <= r; yy++) for (var xx = -r; xx <= r; xx++) {
+              if (Math.max(Math.abs(xx), Math.abs(yy)) !== r) continue;
+              var tk = (fx + xx) + ',' + (fy + yy);
+              if (thumbs.has(tk)) continue;
+              complete = false;
+              if (worker) {
+                if (pendT.has(tk)) continue;
+                if (pendT.size >= 12 || posted >= 6) break outer;
+                pendT.set(tk, frameNo); posted++;
+                worker.postMessage({ t: 't', seed: world.seed, cx: fx + xx, cy: fy + yy });
+                continue;
+              }
+              if (now() - t0 > 4 + budget) break outer;
+              try { var tf = world.thumbFields(fx + xx, fy + yy); putThumb(tk, thumbFrom(tf.biome, tf.water, tf.height, 1, 16)); } catch (e) { errors++; }
+            }
           }
+          if (complete) thumbScanKey = sk;
         }
+        if (pendT.size) pendT.forEach(function (f, k) { if (frameNo - f > 300) pendT.delete(k); });
       }
       // 6) liberar memoria de chunks viejos
       if (chunks.size > DATACAP) {
@@ -1003,7 +1082,9 @@
       return { light: c, night: nightK, sky: sky, sx: -Math.cos(ang), sy: -Math.sin(ang) * 0.9, shx: Math.cos(ang) * len, shy: Math.sin(ang) * len, shA: el > 0 ? 0.40 * smooth(0, 0.12, el) : 0.12 * nightK };
     }
 
-    var weatherState = { weights: {}, wind: [0.6, 0.15], gust: 0 };
+    var weatherState = { weights: {}, wind: [0.6, 0.15], gust: 0 }, WKEYS = Object.keys(WEATHER);
+    var cloudOff = [0, 0], fogOff = [0, 0], wBox = null, wBoxT = null, wFade = 1;
+    function pow2(v) { var p = 16; while (p < v && p < 256) p *= 2; return p; }
     // Dibuja el mundo. zoom = píxeles del lienzo por casilla. env = { fx, day (0-1), biome, dt }
     function draw(cam, zoom, Wpx, Hpx, time, drone, env) {
       if (gl.isContextLost()) return {};
@@ -1014,15 +1095,16 @@
       // clima: mezcla suave entre biomas
       var wsel = fx.clima === false ? -1 : (env.biome === undefined ? -1 : env.biome);
       var dt = Math.min(env.dt || 0.016, 0.1), wts = weatherState.weights, darkW = 0, windK = 0.45, fogC = [0, 0, 0, 0];
-      Object.keys(WEATHER).forEach(function (k) { if (!(k in wts)) wts[k] = 0; });
-      Object.keys(wts).forEach(function (k) {
+      for (var wi = 0; wi < WKEYS.length; wi++) {
+        var k = WKEYS[wi];
+        if (!(k in wts)) wts[k] = 0;
         var target = (+k === wsel) ? 1 : 0;
         wts[k] += (target - wts[k]) * Math.min(1, dt * 0.8);
         if (wts[k] < 0.002 && target === 0) wts[k] = 0;
-        var wd = WEATHER[k]; if (!wd || !wts[k]) return;
+        var wd = WEATHER[k]; if (!wd || !wts[k]) continue;
         darkW += wd.dark * wts[k]; windK += (wd.wind - 0.45) * wts[k];
-        fogC = [fogC[0] + wd.fog[0] * wd.fog[3] * wts[k], fogC[1] + wd.fog[1] * wd.fog[3] * wts[k], fogC[2] + wd.fog[2] * wd.fog[3] * wts[k], fogC[3] + wd.fog[3] * wts[k]];
-      });
+        fogC[0] += wd.fog[0] * wd.fog[3] * wts[k]; fogC[1] += wd.fog[1] * wd.fog[3] * wts[k]; fogC[2] += wd.fog[2] * wd.fog[3] * wts[k]; fogC[3] += wd.fog[3] * wts[k];
+      }
       weatherState.gust = 0.5 + 0.5 * Math.sin(tm * 0.37) * Math.sin(tm * 0.13 + 1.3);
       var wang = 0.35 + Math.sin(tm * 0.021) * 0.6;
       var wind = [Math.cos(wang) * windK, Math.sin(wang) * windK * 0.6];
@@ -1038,7 +1120,9 @@
       }
       var droneRel = drone ? [drone.x - cam.x, drone.y - cam.y] : [1e5, 1e5];
       var droneLight = drone ? L.night * 1.0 : 0;
-      var cloudMove = [tm * 0.0021 * Math.cos(wang), tm * 0.0013 * Math.sin(wang) + tm * 0.0006];
+      // movimiento acumulado cuadro a cuadro (antes era tiempo x viento: al cambiar el viento todo daba saltos)
+      cloudOff[0] = (cloudOff[0] + dt * 0.0021 * Math.cos(wang)) % 1; cloudOff[1] = (cloudOff[1] + dt * (0.0013 * Math.sin(wang) + 0.0006)) % 1;
+      var cloudMove = cloudOff;
       function setLight(p) {
         gl.uniform3f(p.u.uLight, light[0], light[1], light[2]);
         gl.uniform4f(p.u.uEnv, L.night, cloudsOn ? 1 : 0, tm, 1 - darkW * 2);
@@ -1101,7 +1185,7 @@
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tAtlas);
 
       // ---- pasto ----
-      var grassA = fx.pasto === false ? 0 : smooth(26, 44, zoom);
+      var grassA = (fx.pasto === false || !dbg.grass) ? 0 : smooth(26, 44, zoom);
       var grassN = 0;
       if (grassA > 0.01) {
         gl.useProgram(progGrass.p);
@@ -1148,8 +1232,8 @@
         });
         return drawn;
       }
-      if (cloudsOn && L.shA > 0.01) spritePass(true);
-      var drawnObj = spritePass(false);
+      if (dbg.sprites && cloudsOn && L.shA > 0.01) spritePass(true);
+      var drawnObj = dbg.sprites ? spritePass(false) : 0;
 
       // ---- dron ----
       if (drone) {
@@ -1178,35 +1262,46 @@
       gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
 
       // ---- clima ----
-      if (fx.clima !== false) {
-        var box = [Wpx / zoom + 6, Hpx / zoom + 6];
+      if (fx.clima !== false && dbg.weather) {
+        // Caja de partículas fija en el mundo (potencia de 2). Solo cambia de tamaño en saltos, con un fundido,
+        // así al acercar o alejar la cámara las partículas no se reordenan en cada cuadro.
+        var want = [pow2(Wpx / zoom + 6), pow2(Hpx / zoom + 6)];
+        if (!wBox) wBox = want.slice();
+        if (want[0] !== wBox[0] || want[1] !== wBox[1]) wBoxT = want;
+        if (wBoxT) { wFade -= dt * 6; if (wFade <= 0) { wFade = 0; wBox = wBoxT; wBoxT = null; } }
+        else wFade = Math.min(1, wFade + dt * 4);
+        var box = wBox;
         gl.useProgram(progWeather.p);
         gl.bindBuffer(gl.ARRAY_BUFFER, wBuf);
         gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wIbo);
-        gl.uniform2f(progWeather.u.uCam, mod(cam.x, box[0] * 64), mod(cam.y, box[1] * 64));
+        gl.uniform2f(progWeather.u.uCam, mod(cam.x, 1024), mod(cam.y, 1024));
         gl.uniform2f(progWeather.u.uBox, box[0], box[1]);
         gl.uniform2f(progWeather.u.uScale, sx, sy);
         gl.uniform1f(progWeather.u.uTime, tm);
-        var density = Math.min(1, (box[0] * box[1]) / 2600) * 0.6 + 0.4;
+        var density = (Math.min(1, (box[0] * box[1] * 0.36) / 2600) * 0.6 + 0.4) * 1600 / (NP * 0.36);
         var minSize = 1.6 / zoom;
-        Object.keys(wts).forEach(function (k) {
+        WKEYS.forEach(function (k) {
           var wv = wts[k], wd = WEATHER[k]; if (!wv || !wd) return;
           wd.layers.forEach(function (ly) {
             if (ly.add) gl.blendFunc(gl.ONE, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
             var gx = ly.vel[0] + wind[0] * 2 * (ly.vel[0] > 3 ? 0.4 : 1), gy = ly.vel[1] + wind[1];
             gl.uniform2f(progWeather.u.uVel, gx, gy);
+            if (!ly.off) ly.off = [0, 0];
+            ly.off[0] = (ly.off[0] + gx * dt) % 8192; ly.off[1] = (ly.off[1] + gy * dt) % 8192;
+            gl.uniform2f(progWeather.u.uOff, ly.off[0], ly.off[1]);
             gl.uniform1f(progWeather.u.uSize, Math.max(ly.size, minSize));
             gl.uniform1f(progWeather.u.uStreak, ly.streak);
-            gl.uniform1f(progWeather.u.uCount, ly.n * wv * density);
+            gl.uniform1f(progWeather.u.uCount, Math.min(1, ly.n * wv * density));
             gl.uniform1f(progWeather.u.uWiggle, ly.wig || 0);
             gl.uniform1f(progWeather.u.uTwinkle, ly.tw || 0);
             gl.uniform1f(progWeather.u.uRise, ly.rise || 0);
             var nl = ly.add ? 1 : Math.max(light[0], 0.35);
-            gl.uniform4f(progWeather.u.uCol, ly.col[0] * nl, ly.col[1] * nl, ly.col[2] * nl, ly.col[3] * Math.min(1, wv * 1.4));
-            gl.drawElements(gl.TRIANGLES, NP * 6, gl.UNSIGNED_SHORT, 0);
+            gl.uniform4f(progWeather.u.uCol, ly.col[0] * nl, ly.col[1] * nl, ly.col[2] * nl, ly.col[3] * Math.min(1, wv * 1.4) * wFade);
+            var cnt = Math.min(NP, Math.ceil(Math.min(1, ly.n * wv * density) * NP) + 1);
+            gl.drawElements(gl.TRIANGLES, cnt * 6, gl.UNSIGNED_SHORT, 0);
           });
         });
         gl.disableVertexAttribArray(1);
@@ -1219,7 +1314,8 @@
           gl.uniform2f(progFog.u.uHalf, hw, hh);
           var fa = fogC[3];
           gl.uniform4f(progFog.u.uFogCol, fogC[0] / fa * Math.max(light[0], 0.3), fogC[1] / fa * Math.max(light[1], 0.3), fogC[2] / fa * Math.max(light[2], 0.3), Math.min(fa, 0.4));
-          gl.uniform2f(progFog.u.uFogMove, tm * 0.004 * windK * Math.cos(wang) * 2, tm * 0.004 * windK * Math.sin(wang));
+          fogOff[0] = (fogOff[0] + dt * 0.008 * windK * Math.cos(wang)) % 1; fogOff[1] = (fogOff[1] + dt * 0.004 * windK * Math.sin(wang)) % 1;
+          gl.uniform2f(progFog.u.uFogMove, fogOff[0], fogOff[1]);
           gl.uniform1f(progFog.u.uVig, fa * 0.5);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         }
@@ -1230,6 +1326,7 @@
     }
 
     function dispose() {
+      killWorker();
       chunks.forEach(function (c) { freeChunk(c); });
       chunks.clear();
       hiPool.concat(lodPool).forEach(function (t) { gl.deleteTexture(t); }); hiPool.length = 0; lodPool.length = 0;
@@ -1240,7 +1337,8 @@
     }
 
     return {
-      world: world, update: update, draw: draw, dispose: dispose, thumbs: thumbs, tile: TILE, sub: SUB,
+      world: world, update: update, draw: draw, dispose: dispose, thumbs: thumbs, tile: TILE, sub: SUB, dbg: dbg,
+      usesWorker: function () { return !!worker; },
       stats: function () { return { chunks: chunks.size, hi: hiOwners, hiTex: hiCount, lod: lodCount, vis: stat.vis, want: stat.want, visHi: stat.visHi, visLod: stat.visLod, err: errors, lastError: lastError }; }
     };
   }

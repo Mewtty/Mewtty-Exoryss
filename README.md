@@ -11,12 +11,16 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   colinas y acantilados con luz y sombra; pasto que se mueve con el viento y se aparta al pasar el dron;
   agua con olas, reflejos, corriente y espuma; clima por bioma (nieve, ventisca, tormenta de arena,
   lluvia, ceniza, destellos); sombras de nubes y ciclo de día y noche. Cada efecto se apaga en Ajustes o en Pausa.
+- **V0.3.1**: el mundo se genera en un hilo aparte (`genworker.js`) para que el juego no vaya a tirones; ríos que
+  corren en un solo sentido; agua cristalina en las orillas; partículas de clima estables al hacer zoom;
+  el contador de FPS muestra también el cuadro más lento. Menú de desarrollador oculto con "Buscar optimización".
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
 - `index.html`: menú, HUD, estilos y pantallas.
 - `shaders.js` / `planet.js`: el planeta del menú.
 - `worldgen.js`: generación del mundo (ruido propio, biomas, vegetación) por chunks.
+- `genworker.js`: corre `worldgen.js` en un hilo aparte.
 - `sprites.js`: árboles, rocas, cristales y el dron dibujados con canvas.
 - `world.js`: dibujo del mundo con WebGL. El suelo de cada chunk se pinta una vez, de una sola pasada,
   en piezas de alta resolución (cerca) y en una versión chica (lejos), así nunca queda negro.

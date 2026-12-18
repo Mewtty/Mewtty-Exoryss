@@ -78,7 +78,7 @@
   function renderScale() {
     var dpr = window.devicePixelRatio || 1;
     var cap = settings.quality === 'alta' ? 2 : settings.quality === 'media' ? 1.5 : 1;
-    return Math.min(dpr, cap);
+    return Math.min(dpr, cap) * scaleMul;
   }
 
   var baking = true, bakeStart = 0;
@@ -90,7 +90,8 @@
   }
 
   // ---------- Tamaño y posición del planeta según la pantalla ----------
-  var W = 0, H = 0, scale = 1;
+  var W = 0, H = 0, scale = 1, scaleMul = 1;
+  function setScaleMul(k) { scaleMul = k; resize(); }
   function resize() {
     W = window.innerWidth; H = window.innerHeight;
     scale = renderScale();
@@ -146,10 +147,11 @@
   canvas.addEventListener('pointercancel', endDrag);
 
   // ---------- Bucle ----------
-  var last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
+  var last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0, fpsWorst = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = Math.min((now - last) / 1000, 0.1);
+    if (now - last > fpsWorst) fpsWorst = now - last;
     last = now;
     if (!gl || !renderer || gl.isContextLost()) return;
 
@@ -208,7 +210,8 @@
   function fpsCount(dt, now) {
     if (settings.fps !== 'on') return;
     fpsAcc += dt; fpsN++;
-    if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS' + (screenName === 'game' && game && game.stat ? ' · ' + game.stat() : ''); fpsAcc = 0; fpsN = 0; fpsT = now; }
+    // además del promedio, el cuadro más lento del último medio segundo (eso es lo que se siente como tirón)
+    if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS · peor ' + Math.round(fpsWorst) + ' ms' + (screenName === 'game' && game && game.stat ? ' · ' + game.stat() : ''); fpsAcc = 0; fpsN = 0; fpsT = now; fpsWorst = 0; }
   }
 
   // ---------- Sonido (todo sintetizado) ----------
@@ -380,7 +383,7 @@
       try {
         game = window.ExorGame.create({
           gl: gl, faction: f, quality: settings.quality, touch: isTouch, audio: audio, load: load, save: save, fx: fxFlags(),
-          onExit: exitWorld
+          onExit: exitWorld, setScaleMul: setScaleMul, toast: toast
         });
       } catch (err) {
         console.error(err);
@@ -582,6 +585,34 @@
 
   // ---------- Inicio ----------
   buildCards();
+  // ---------- Menú de desarrollador (oculto) ----------
+  // Se desbloquea tocando 5 veces "EXORYSS · V0.x" en el menú principal y escribiendo el código,
+  // o escribiendo el código con el teclado en el menú principal.
+  var DEV_CODE = 'mewtty';
+  function devOn() { return load('dev', '') === '1'; }
+  function setDev(v) { save('dev', v ? '1' : ''); document.body.classList.toggle('dev', v); }
+  setDev(devOn());
+  (function () {
+    var taps = [], typed = '';
+    var ver = document.querySelector('#topbar .ver');
+    if (ver) {
+      ver.addEventListener('click', function () {
+        var t = performance.now(); taps.push(t); taps = taps.filter(function (x) { return t - x < 4000; });
+        if (taps.length < 5) return;
+        taps = [];
+        if (devOn()) { if (confirm('¿Ocultar el menú de desarrollador?')) { setDev(false); toast('Menú de desarrollador oculto'); } return; }
+        var c = prompt('Código de desarrollador');
+        if (c && c.trim().toLowerCase() === DEV_CODE) { setDev(true); toast('Menú de desarrollador activado. Está en la pausa del juego.'); }
+        else if (c !== null) toast('Código incorrecto');
+      });
+    }
+    window.addEventListener('keydown', function (e) {
+      if (screenName === 'game' || !e.key || e.key.length !== 1) return;
+      typed = (typed + e.key.toLowerCase()).slice(-DEV_CODE.length);
+      if (typed === DEV_CODE && !devOn()) { setDev(true); toast('Menú de desarrollador activado. Está en la pausa del juego.'); }
+    });
+  })();
+
   updateChosen();
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
