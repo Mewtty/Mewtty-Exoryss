@@ -647,77 +647,180 @@
     g.addColorStop(0, hsl(215, 10, l + 22)); g.addColorStop(0.5, hsl(215, 9, l + 6)); g.addColorStop(1, hsl(215, 12, l - 10));
     return g;
   }
+  function rrect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  }
+  function chamfer(c, x, y, w, h, k) {
+    c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + w - k, y); c.lineTo(x + w, y + k); c.lineTo(x + w, y + h - k); c.lineTo(x + w - k, y + h);
+    c.lineTo(x + k, y + h); c.lineTo(x, y + h - k); c.lineTo(x, y + k); c.closePath();
+  }
+  function bolts(c, pts) { c.fillStyle = 'rgba(230,236,245,0.55)'; pts.forEach(function (p) { c.fillRect(p[0] - 1, p[1] - 1, 2, 2); }); }
+  function hazard(c, x, y, w, h) {
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    c.fillStyle = '#1a1c20'; c.fillRect(x, y, w, h); c.fillStyle = '#e6b422';
+    for (var i = -h; i < w + h; i += 10) { c.beginPath(); c.moveTo(x + i, y + h); c.lineTo(x + i + h, y); c.lineTo(x + i + h + 5, y); c.lineTo(x + i + 5, y + h); c.closePath(); c.fill(); }
+    c.restore();
+  }
+  // Núcleo: módulo humano de acero, cuadrado con esquinas cortadas, escotilla, rejillas y luces de la facción.
   function core(c, color) {
-    var cx = 64, cy = 64, i, a;
-    // patas de anclaje
-    c.lineCap = 'round';
-    for (i = 0; i < 4; i++) {
-      a = i / 4 * 6.283 + 0.785;
-      c.strokeStyle = '#20262f'; c.lineWidth = 9; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * 54, cy + Math.sin(a) * 54); c.stroke();
-      c.strokeStyle = '#5d6878'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20); c.lineTo(cx + Math.cos(a) * 52, cy + Math.sin(a) * 52); c.stroke();
-      ball(c, cx + Math.cos(a) * 54, cy + Math.sin(a) * 54, 6, 215, 10, 26);
-    }
-    // casco octogonal
-    c.beginPath();
-    for (i = 0; i < 8; i++) { a = i / 8 * 6.283 + 0.39; c.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); }
-    c.closePath(); c.fillStyle = metal(c, cx - 40, cy - 40, cx + 40, cy + 40, 34); c.fill();
-    c.strokeStyle = '#151a21'; c.lineWidth = 2.5; c.stroke();
-    // placas
-    for (i = 0; i < 8; i++) {
-      a = i / 8 * 6.283 + 0.39;
-      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 25, cy + Math.sin(a) * 25); c.lineTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40); c.stroke();
-      c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(cx + Math.cos(a + 0.39) * 34, cy + Math.sin(a + 0.39) * 34, 1.6, 0, 7); c.fill();
-    }
-    // anillo con luces de la facción
-    c.strokeStyle = mixHex('#1d232c', color, 0.35); c.lineWidth = 6; c.beginPath(); c.arc(cx, cy, 25, 0, 7); c.stroke();
-    c.shadowColor = color; c.shadowBlur = 8; c.fillStyle = color;
-    for (i = 0; i < 12; i++) { a = i / 12 * 6.283; c.beginPath(); c.arc(cx + Math.cos(a) * 25, cy + Math.sin(a) * 25, 1.9, 0, 7); c.fill(); }
+    var x = 14, y = 14, w = 100, h = 100;
+    // patas de anclaje (placas en las esquinas)
+    c.fillStyle = '#1b1f26';
+    [[6, 6], [100, 6], [6, 100], [100, 100]].forEach(function (p) { c.fillRect(p[0], p[1], 22, 22); });
+    c.fillStyle = '#4b5462'; [[8, 8], [102, 8], [8, 102], [102, 102]].forEach(function (p) { c.fillRect(p[0], p[1], 18, 18); });
+    hazard(c, 10, 10, 14, 4); hazard(c, 104, 10, 14, 4); hazard(c, 10, 114, 14, 4); hazard(c, 104, 114, 14, 4);
+    // casco
+    chamfer(c, x, y, w, h, 18); c.fillStyle = '#161a20'; c.fill();
+    chamfer(c, x + 3, y + 3, w - 6, h - 6, 16); c.fillStyle = metal(c, x, y, x + w, y + h, 44); c.fill();
+    // placas del techo
+    c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(x + 8, y + 8, 38, 30); c.fillRect(x + 54, y + 62, 38, 30);
+    c.strokeStyle = 'rgba(10,14,20,0.45)'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(x + 3, y + 46); c.lineTo(x + w - 3, y + 46); c.moveTo(x + 3, y + 56); c.lineTo(x + w - 3, y + 56);
+    c.moveTo(x + 46, y + 3); c.lineTo(x + 46, y + 46); c.moveTo(x + 54, y + 56); c.lineTo(x + 54, y + h - 3); c.stroke();
+    // rejillas de ventilación
+    c.fillStyle = '#1e232b'; c.fillRect(x + 10, y + 64, 30, 26);
+    c.fillStyle = '#5d6674'; for (var k = 0; k < 6; k++) c.fillRect(x + 11, y + 66 + k * 4, 28, 1.6);
+    c.fillStyle = '#1e232b'; c.fillRect(x + 60, y + 10, 30, 26);
+    c.fillStyle = '#5d6674'; for (k = 0; k < 7; k++) c.fillRect(x + 62 + k * 4, y + 11, 1.6, 24);
+    // franja de peligro y conector del panel (lado derecho)
+    hazard(c, x + 20, y + h - 9, 60, 5);
+    c.fillStyle = '#20252d'; c.fillRect(x + w - 8, y + 36, 10, 28); c.fillStyle = '#7a8492'; c.fillRect(x + w - 6, y + 40, 6, 20);
+    // escotilla central con ventana del reactor
+    c.fillStyle = '#12161c'; rrect(c, x + 30, y + 30, 40, 40, 5); c.fill();
+    c.fillStyle = metal(c, x + 32, y + 32, x + 68, y + 68, 30); rrect(c, x + 33, y + 33, 34, 34, 4); c.fill();
+    c.shadowColor = color; c.shadowBlur = 10;
+    var g = c.createLinearGradient(0, y + 40, 0, y + 60); g.addColorStop(0, mixHex('#ffffff', color, 0.45)); g.addColorStop(1, mixHex('#0c1015', color, 0.7));
+    c.fillStyle = g; c.fillRect(x + 38, y + 40, 24, 20); c.shadowBlur = 0;
+    c.fillStyle = 'rgba(10,14,20,0.55)'; for (k = 0; k < 3; k++) c.fillRect(x + 38, y + 44 + k * 6, 24, 1.5);
+    // luces de la facción en los bordes cortados
+    c.shadowColor = color; c.shadowBlur = 7; c.strokeStyle = color; c.lineWidth = 2.4; c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(x + 6, y + 18); c.lineTo(x + 18, y + 6); c.moveTo(x + w - 18, y + 6); c.lineTo(x + w - 6, y + 18);
+    c.moveTo(x + 6, y + h - 18); c.lineTo(x + 18, y + h - 6); c.moveTo(x + w - 18, y + h - 6); c.lineTo(x + w - 6, y + h - 18); c.stroke();
     c.shadowBlur = 0;
-    // centro: cúpula de energía
-    var g = c.createRadialGradient(cx - 5, cy - 5, 2, cx, cy, 18);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, mixHex('#ffffff', color, 0.6)); g.addColorStop(1, mixHex('#10141a', color, 0.55));
-    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 18, 0, 7); c.fill();
-    c.strokeStyle = '#0f1318'; c.lineWidth = 2; c.stroke();
+    // antena
+    c.fillStyle = '#2a3039'; c.fillRect(x + 14, y + 14, 12, 12); c.fillStyle = '#aab3bf'; c.fillRect(x + 18, y + 4, 3, 14);
+    c.fillStyle = '#ff5a4a'; c.fillRect(x + 17, y + 3, 5, 3);
+    bolts(c, [[x + 8, y + 30], [x + 8, y + 40], [x + w - 8, y + 70], [x + w - 8, y + 80], [x + 30, y + 8], [x + 40, y + 8], [x + 60, y + h - 14], [x + 70, y + h - 14]]);
   }
-  function solarPanel(c) {
-    var x0 = 14, y0 = 30, w = 100, h = 68;
-    c.fillStyle = '#2a313b'; c.fillRect(56, 60, 16, 50);
-    c.fillStyle = metal(c, x0, y0, x0 + w, y0 + h, 40); c.fillRect(x0 - 4, y0 - 4, w + 8, h + 8);
-    for (var j = 0; j < 4; j++) for (var i = 0; i < 6; i++) {
-      var x = x0 + i * (w / 6) + 1.5, y = y0 + j * (h / 4) + 1.5, cw = w / 6 - 3, chh = h / 4 - 3;
-      var g = c.createLinearGradient(x, y, x + cw, y + chh);
-      g.addColorStop(0, '#3f63a8'); g.addColorStop(0.45, '#1a2d5c'); g.addColorStop(1, '#0d1838');
-      c.fillStyle = g; c.fillRect(x, y, cw, chh);
-      c.strokeStyle = 'rgba(160,190,255,0.25)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x + cw / 2, y); c.lineTo(x + cw / 2, y + chh); c.stroke();
+  // una hoja del panel solar (se despliegan en acordeón al costado del núcleo)
+  function panelLeaf(c) {
+    var x = 5, y = 5, w = 118, h = 118;
+    c.fillStyle = '#20252d'; c.fillRect(x - 4, y - 4, w + 8, h + 8);
+    c.fillStyle = metal(c, x, y, x + w, y + h, 40); c.fillRect(x, y, w, h);
+    for (var j = 0; j < 5; j++) for (var i = 0; i < 2; i++) {
+      var cx = x + 4 + i * 56, cy = y + 4 + j * 22.4, cw = 54, chh = 20.4;
+      var g = c.createLinearGradient(cx, cy, cx + cw, cy + chh);
+      g.addColorStop(0, '#4a6fb8'); g.addColorStop(0.45, '#1b2f60'); g.addColorStop(1, '#0d1838');
+      c.fillStyle = g; c.fillRect(cx, cy, cw, chh);
+      c.strokeStyle = 'rgba(160,190,255,0.25)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(cx + cw / 2, cy); c.lineTo(cx + cw / 2, cy + chh); c.stroke();
     }
-    c.fillStyle = 'rgba(255,255,255,0.16)'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + w * 0.45, y0); c.lineTo(x0, y0 + h * 0.7); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.13)'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + w * 0.6, y); c.lineTo(x, y + h * 0.45); c.closePath(); c.fill();
   }
+  // Máquina minera: cuerpo redondeado naranja de 8 ruedas (vista desde arriba, el frente hacia arriba).
+  // Las ruedas, el taladro y el brazo se dibujan aparte para poder animarlos.
   function miner(c, color) {
-    var cx = 64, cy = 64;
-    // orugas
-    [[-1], [1]].forEach(function (d) {
-      var x = cx + d[0] * 30 - 9;
-      c.fillStyle = '#1b1f25'; c.fillRect(x, 22, 18, 84);
-      c.fillStyle = '#3a414b'; for (var k = 0; k < 14; k++) c.fillRect(x + 1, 24 + k * 6, 16, 3);
+    // chasis oscuro entre las ruedas
+    c.fillStyle = '#1a1d22'; rrect(c, 34, 22, 60, 92, 8); c.fill();
+    c.fillStyle = '#2c3138'; for (var k = 0; k < 4; k++) c.fillRect(30, 28 + k * 22, 68, 6);
+    // carrocería
+    var g = c.createLinearGradient(42, 0, 86, 0);
+    g.addColorStop(0, '#9a4a10'); g.addColorStop(0.3, '#f39a32'); g.addColorStop(0.62, '#e2801f'); g.addColorStop(1, '#8c400c');
+    c.fillStyle = '#3a1e08'; rrect(c, 39, 16, 50, 98, 22); c.fill();
+    c.fillStyle = g; rrect(c, 41, 18, 46, 94, 20); c.fill();
+    // costillas del techo
+    c.strokeStyle = 'rgba(60,25,5,0.55)'; c.lineWidth = 2;
+    for (k = 0; k < 5; k++) { c.beginPath(); c.moveTo(43, 50 + k * 10); c.lineTo(85, 50 + k * 10); c.stroke(); }
+    // lomo con la franja de la facción
+    c.fillStyle = '#2a2f36'; c.fillRect(60, 46, 8, 50); c.fillStyle = color; c.fillRect(61, 48, 6, 46);
+    // cabina (frente izquierdo)
+    c.fillStyle = '#14181e'; rrect(c, 45, 22, 22, 20, 6); c.fill();
+    var gl = c.createLinearGradient(46, 23, 66, 41); gl.addColorStop(0, 'rgba(170,220,255,0.85)'); gl.addColorStop(1, 'rgba(40,70,110,0.9)');
+    c.fillStyle = gl; rrect(c, 47, 24, 18, 15, 5); c.fill();
+    // escape y luces
+    c.fillStyle = '#2b3036'; c.fillRect(74, 26, 8, 12); c.fillStyle = '#111'; c.fillRect(76, 28, 4, 4);
+    c.fillStyle = '#fff6d0'; c.fillRect(42, 18, 7, 4); c.fillRect(79, 18, 7, 4);
+    // trasera: peligro y base del brazo
+    hazard(c, 46, 104, 36, 5);
+    c.fillStyle = '#23272e'; rrect(c, 52, 90, 24, 16, 4); c.fill();
+    // collar del taladro
+    c.fillStyle = '#23272e'; c.fillRect(46, 12, 36, 8); c.fillStyle = '#5c6470'; c.fillRect(48, 13, 32, 3);
+    bolts(c, [[45, 48], [83, 48], [45, 96], [83, 96]]);
+  }
+  // rueda vista desde arriba; f mueve el dibujo de la banda para que parezca que gira
+  function wheel(c, f) {
+    var x = 40, y = 20, w = 48, h = 88;
+    c.fillStyle = '#0e1013'; rrect(c, x, y, w, h, 14); c.fill();
+    c.save(); rrect(c, x + 2, y + 2, w - 4, h - 4, 12); c.clip();
+    var g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#15181c'); g.addColorStop(0.5, '#3b4048'); g.addColorStop(1, '#15181c');
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+    c.fillStyle = '#0b0d10';
+    for (var k = -1; k < 9; k++) { var yy = y + k * 11 + f * 11 / 3; c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w / 2, yy + 4); c.lineTo(x + w, yy); c.lineTo(x + w, yy + 4); c.lineTo(x + w / 2, yy + 8); c.lineTo(x, yy + 4); c.closePath(); c.fill(); }
+    c.restore();
+    c.fillStyle = '#e2801f'; c.fillRect(x + w / 2 - 5, y + 20, 10, h - 40);
+    c.fillStyle = '#3a1e08'; c.fillRect(x + w / 2 - 2, y + 26, 4, h - 52);
+  }
+  // taladro cónico; f gira la espiral
+  function drill(c, f) {
+    c.save();
+    c.beginPath(); c.moveTo(64, 6); c.bezierCurveTo(84, 30, 110, 80, 112, 118); c.lineTo(16, 118); c.bezierCurveTo(18, 80, 44, 30, 64, 6); c.closePath();
+    c.fillStyle = '#20242a'; c.fill(); c.clip();
+    var g = c.createLinearGradient(16, 0, 112, 0); g.addColorStop(0, '#5b626c'); g.addColorStop(0.35, '#e8ecf0'); g.addColorStop(0.6, '#a7aeb7'); g.addColorStop(1, '#3d434b');
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = 'rgba(20,24,30,0.75)'; c.lineWidth = 6;
+    for (var k = -2; k < 10; k++) { var yy = k * 16 + f * 16 / 3; c.beginPath(); c.moveTo(0, yy + 30); c.quadraticCurveTo(64, yy - 6, 128, yy + 30); c.stroke(); }
+    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2;
+    for (k = -2; k < 10; k++) { yy = k * 16 + f * 16 / 3 + 5; c.beginPath(); c.moveTo(0, yy + 30); c.quadraticCurveTo(64, yy - 6, 128, yy + 30); c.stroke(); }
+    c.restore();
+  }
+  // tramo del brazo mecánico (a lo largo de x)
+  function armSeg(c) {
+    c.fillStyle = '#1b1f25'; rrect(c, 2, 46, 124, 36, 14); c.fill();
+    var g = c.createLinearGradient(0, 48, 0, 80); g.addColorStop(0, '#f39a32'); g.addColorStop(0.55, '#c9681a'); g.addColorStop(1, '#7a3a0c');
+    c.fillStyle = g; rrect(c, 6, 50, 116, 28, 11); c.fill();
+    c.fillStyle = '#2a2f36'; c.fillRect(22, 59, 84, 9); c.fillStyle = '#b8c0ca'; c.fillRect(26, 61, 60, 4);
+  }
+  // garra (apunta a +x); cerrada si shut
+  function claw(c, shut) {
+    var o = shut ? 6 : 18;
+    c.lineCap = 'round';
+    c.fillStyle = '#2a2f36'; rrect(c, 18, 48, 34, 32, 8); c.fill();
+    c.fillStyle = '#e2801f'; c.fillRect(22, 54, 22, 20);
+    [-1, 1].forEach(function (s) {
+      c.strokeStyle = '#15181c'; c.lineWidth = 11; c.beginPath(); c.moveTo(48, 64 + s * 8); c.quadraticCurveTo(90, 64 + s * (o + 22), 112, 64 + s * o); c.stroke();
+      c.strokeStyle = '#9aa3ae'; c.lineWidth = 5; c.beginPath(); c.moveTo(50, 64 + s * 8); c.quadraticCurveTo(90, 64 + s * (o + 22), 110, 64 + s * o); c.stroke();
     });
-    // cuerpo
-    c.fillStyle = metal(c, cx - 22, 30, cx + 22, 100, 36); c.fillRect(cx - 22, 34, 44, 64);
-    c.strokeStyle = '#13171d'; c.lineWidth = 2; c.strokeRect(cx - 22, 34, 44, 64);
-    // franja de la facción y cabina
-    c.fillStyle = color; c.fillRect(cx - 22, 74, 44, 5);
-    c.fillStyle = '#1c2a3c'; c.fillRect(cx - 12, 40, 24, 16);
-    c.fillStyle = 'rgba(160,210,255,0.5)'; c.fillRect(cx - 10, 42, 20, 5);
-    // batería
-    c.fillStyle = '#2b3240'; c.fillRect(cx - 14, 82, 28, 12);
-    c.fillStyle = '#7dd8ff'; c.fillRect(cx - 12, 85, 8, 6); c.fillRect(cx - 2, 85, 8, 6);
-    // brazo con garra hacia adelante
-    c.strokeStyle = '#4d5664'; c.lineWidth = 7; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(cx, 40); c.lineTo(cx, 16); c.stroke();
-    c.strokeStyle = '#8a93a0'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, 38); c.lineTo(cx, 18); c.stroke();
-    c.strokeStyle = '#2a2f37'; c.lineWidth = 5;
-    c.beginPath(); c.moveTo(cx - 3, 16); c.quadraticCurveTo(cx - 16, 10, cx - 10, 2); c.stroke();
-    c.beginPath(); c.moveTo(cx + 3, 16); c.quadraticCurveTo(cx + 16, 10, cx + 10, 2); c.stroke();
-    ball(c, cx, 16, 5, 215, 10, 40);
+  }
+  function turret(c) {
+    c.fillStyle = '#15181c'; rrect(c, 24, 24, 80, 80, 16); c.fill();
+    c.fillStyle = metal(c, 26, 26, 102, 102, 34); rrect(c, 28, 28, 72, 72, 14); c.fill();
+    c.fillStyle = '#e2801f'; c.fillRect(56, 34, 16, 60);
+    c.fillStyle = '#1b1f25'; rrect(c, 50, 50, 28, 28, 6); c.fill();
+  }
+  // íconos del menú de construcción
+  function probeIcon(c) {
+    c.fillStyle = '#20252d'; c.fillRect(54, 18, 20, 70);
+    c.fillStyle = metal(c, 56, 18, 72, 88, 40); c.fillRect(56, 20, 16, 66);
+    c.fillStyle = '#7dd8ff'; c.fillRect(58, 30, 12, 6);
+    c.beginPath(); c.moveTo(50, 88); c.lineTo(78, 88); c.lineTo(64, 116); c.closePath(); c.fillStyle = '#c9d1db'; c.fill();
+    c.strokeStyle = 'rgba(125,216,255,0.8)'; c.lineWidth = 3;
+    for (var r = 0; r < 3; r++) { c.beginPath(); c.ellipse(64, 112, 18 + r * 14, 6 + r * 4, 0, 0, 7); c.stroke(); }
+  }
+  function axeIcon(c) {
+    c.fillStyle = '#6e4526'; c.save(); c.translate(64, 64); c.rotate(-0.7);
+    c.fillRect(-6, -48, 12, 100);
+    c.fillStyle = '#9aa3ae'; c.beginPath(); c.moveTo(6, -46); c.quadraticCurveTo(46, -40, 40, -6); c.lineTo(6, -14); c.closePath(); c.fill();
+    c.restore();
+    c.fillStyle = '#3f8a3a'; c.beginPath(); c.moveTo(30, 100); c.lineTo(46, 70); c.lineTo(62, 100); c.closePath(); c.fill();
+  }
+  function minerIcon(c, color) {
+    c.save(); c.translate(64, 64); c.scale(0.95, 0.95); c.translate(-64, -64);
+    [[-1, 30], [1, 30], [-1, 54], [1, 54], [-1, 78], [1, 78], [-1, 100], [1, 100]].forEach(function (p) {
+      c.save(); c.translate(64 + p[0] * 34, p[1]); c.scale(0.34, 0.25); c.translate(-64, -64); wheel(c, 0); c.restore();
+    });
+    miner(c, color);
+    c.save(); c.translate(64, 12); c.scale(0.38, 0.22); c.translate(-64, -64); drill(c, 0); c.restore();
+    c.restore();
   }
   function logSprite(c) {
     var y = 64, h = 26;
@@ -745,7 +848,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 8, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 20, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -771,7 +874,12 @@
     place('nucleo', function (cc) { core(cc, factionColor || '#8dff9e'); });
     FC.forEach(function (col, i) { place('nucleo_' + i, function (cc) { core(cc, col); }); });
     place('minera', function (cc) { miner(cc, factionColor || '#8dff9e'); });
-    place('panel', solarPanel);
+    place('panelHoja', panelLeaf);
+    for (var f = 0; f < 3; f++) (function (f) { place('rueda' + f, function (cc) { wheel(cc, f); }); place('taladro' + f, function (cc) { drill(cc, f); }); })(f);
+    place('brazo', armSeg);
+    place('garra0', function (cc) { claw(cc, false); });
+    place('garra1', function (cc) { claw(cc, true); });
+    place('torreta', turret);
     place('tronco', logSprite);
     place('gancho', hook);
     place('brillo', glow);
@@ -779,5 +887,13 @@
     return { canvas: cv, map: map };
   }
 
-  root.ExorSprites = { build: build, CELL: CELL };
+  // un ícono suelto (para el menú de construcción)
+  var ICONS = { nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon };
+  function icon(key, color, size) {
+    var cv = document.createElement('canvas'); cv.width = cv.height = size || 96;
+    var c = cv.getContext('2d'); c.scale(cv.width / CELL, cv.height / CELL);
+    if (ICONS[key]) ICONS[key](c, color || '#8dff9e');
+    return cv;
+  }
+  root.ExorSprites = { build: build, CELL: CELL, icon: icon };
 })(typeof window !== 'undefined' ? window : globalThis);

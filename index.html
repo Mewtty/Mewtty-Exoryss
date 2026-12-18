@@ -219,10 +219,16 @@
   .gvig { position: absolute; inset: 0; pointer-events: none !important; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.42) 100%); }
   .gmenu { left: calc(16px + var(--sal)); top: calc(14px + var(--sat)); pointer-events: auto; }
   .gmenu svg { stroke-width: 2; }
-  .gbiome { left: 50%; top: calc(14px + var(--sat)); transform: translateX(-50%); text-align: center; padding: 8px 18px 9px; pointer-events: none;
-    background: rgba(5, 9, 18, .55); border: 1px solid var(--line); border-bottom: 2px solid var(--bc, var(--accent)); max-width: min(460px, 56vw); }
-  .gbn { font-size: 13px; letter-spacing: .32em; font-weight: 600; }
-  .gbd { font-size: 11px; color: var(--dim); margin-top: 3px; letter-spacing: .03em; line-height: 1.35; }
+  /* consejos e instrucciones: arriba al centro, solo cuando hay algo que decir */
+  .ghint { left: 50%; top: calc(14px + var(--sat)); transform: translate(-50%, -6px); text-align: center; padding: 7px 16px 8px; pointer-events: none;
+    background: rgba(5, 9, 18, .62); border: 1px solid var(--line); border-bottom: 2px solid var(--accent); max-width: min(460px, 56vw);
+    opacity: 0; transition: opacity .25s, transform .25s; }
+  .ghint.on { opacity: 1; transform: translate(-50%, 0); }
+  .ghn { font-size: 10px; letter-spacing: .28em; font-weight: 600; color: var(--accent); }
+  .ghn:empty { display: none; }
+  .ghd { font-size: 12px; color: var(--text); margin-top: 2px; letter-spacing: .02em; line-height: 1.4; }
+  .gbio { margin-top: 7px; font-size: 10px; letter-spacing: .22em; font-weight: 600; color: var(--text); text-shadow: 0 1px 3px #000; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .gbio i { width: 7px; height: 7px; border-radius: 50%; background: var(--bc, var(--accent)); box-shadow: 0 0 6px var(--bc, var(--accent)); }
   .gmap { right: calc(16px + var(--sar)); top: calc(64px + var(--sat)); pointer-events: auto; cursor: pointer; text-align: center; }
   .gmap canvas { width: 150px; height: 150px; display: block; border: 1px solid rgba(255,255,255,.22); border-radius: 50%;
     box-shadow: 0 0 0 4px rgba(5,9,18,.5), 0 6px 24px rgba(0,0,0,.5); image-rendering: pixelated; }
@@ -256,29 +262,39 @@
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 6; }
   .gpause.on, .gbig.on { display: flex; }
   .devonly { display: none; } body.dev .devonly { display: block; }
-  /* ---- Modos y base ---- */
-  .gmode { left: calc(16px + var(--sal)); bottom: calc(22px + var(--sab)); display: flex; flex-direction: column; gap: 6px; pointer-events: auto; z-index: 3; }
-  .gmode button, .gbuild button, .gcard button { height: 34px; padding: 0 14px; border: 1px solid var(--line); background: rgba(5,9,18,.62); color: var(--text);
-    font-size: 11px; letter-spacing: .18em; font-weight: 600; border-radius: 17px; text-align: left; }
-  .gmode button.on { background: rgba(var(--accent-rgb), .3); border-color: rgba(var(--accent-rgb), .85); color: #fff; }
-  .gbuild { left: 50%; bottom: calc(22px + var(--sab)); transform: translateX(-50%); display: none; gap: 8px; pointer-events: auto; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 330px); z-index: 3; }
+  /* ---- Modos y base: todo junto abajo a la derecha (como en Mindustry) ---- */
+  #ghud > .gdock { right: calc(14px + var(--sar)); bottom: calc(18px + var(--sab)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; z-index: 3; max-width: calc(100vw - 28px); }
+  .gdock > * { pointer-events: auto; }
+  .gdock .gbtns { position: static; }
+  .gmode { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: rgba(5,9,18,.55); }
+  .gmode button { height: 28px; padding: 0 11px; border: 0; background: transparent; color: var(--dim); font-size: 9.5px; letter-spacing: .16em; font-weight: 600; }
+  .gmode button + button { border-left: 1px solid var(--line); }
+  .gmode button.on { background: rgba(var(--accent-rgb), .28); color: #fff; }
+  .gcard button { height: 30px; padding: 0 12px; border: 1px solid var(--line); background: rgba(5,9,18,.62); color: var(--text);
+    font-size: 10px; letter-spacing: .16em; font-weight: 600; border-radius: 15px; }
+  .gcard button.prim { border-color: rgba(var(--accent-rgb), .85); color: var(--accent); }
+  .gcard button[disabled] { opacity: .4; }
+  .gbuild { display: none; flex-direction: column; gap: 6px; width: 232px; background: rgba(5,9,18,.62); border: 1px solid var(--line); padding: 7px; }
   body.m-construir .gbuild { display: flex; }
-  .gbuild button.on { background: rgba(var(--accent-rgb), .3); border-color: rgba(var(--accent-rgb), .85); }
-  .gbuild button.prim, .gcard button.prim { border-color: rgba(var(--accent-rgb), .85); color: var(--accent); }
-  .gbuild button[disabled], .gcard button[disabled] { opacity: .4; }
-  .ginv { left: calc(16px + var(--sal)); bottom: calc(150px + var(--sab)); display: none; flex-direction: column; gap: 3px; font-size: 11px; letter-spacing: .06em;
-    text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.7); pointer-events: none; }
-  body.m-construir .ginv, body.m-comando .ginv { display: flex; }
-  .ginv b { color: var(--accent); font-weight: 600; } .ginv .hold { color: var(--dim); margin-top: 2px; }
-  .ginv i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+  .gbinv { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 10px; letter-spacing: .05em; color: var(--dim); }
+  .gbinv b { color: var(--text); font-weight: 600; } .gbinv i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 4px; }
+  .gbsel { font-size: 10px; letter-spacing: .16em; color: var(--accent); font-weight: 600; min-height: 12px; }
+  .gbsel span { color: var(--dim); letter-spacing: .04em; font-weight: 400; }
+  .gbgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .btile { height: 54px; padding: 3px 0 2px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    font-size: 8px; letter-spacing: .12em; font-weight: 600; cursor: pointer; }
+  .btile .bico { width: 34px; height: 34px; display: block; }
+  .btile.on { border-color: rgba(var(--accent-rgb), .95); background: rgba(var(--accent-rgb), .22); }
+  .btile.prim { border-color: rgba(var(--accent-rgb), .75); box-shadow: 0 0 10px rgba(var(--accent-rgb), .35); }
+  .btile[disabled] { opacity: .35; }
+  .ginv { display: none !important; }
   .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; }
-  .gcard { left: 50%; bottom: calc(66px + var(--sab)); transform: translateX(-50%); width: min(380px, calc(100vw - 330px)); min-width: 240px; display: none;
-    background: rgba(5,9,18,.78); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 10px 14px 12px; pointer-events: auto; z-index: 3; }
+  .gcard { display: none; width: 232px; background: rgba(5,9,18,.78); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 8px 10px 10px; }
   .gcard.on { display: block; }
-  .gct { font-size: 11px; letter-spacing: .26em; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
-  .gcl { font-size: 12px; line-height: 1.45; color: var(--text); }
-  .gca { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  @media (max-width: 700px) { .gbuild, .gcard { max-width: calc(100vw - 150px); width: auto; } .gcard { bottom: calc(110px + var(--sab)); } }
+  .gct { font-size: 10px; letter-spacing: .24em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+  .gcl { font-size: 11px; line-height: 1.4; color: var(--text); }
+  .gca { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  body.m-construir .gdock .gbtns { flex-direction: row; } body.m-construir #gTurbo { display: none; }
   /* ---- Chat ---- */
   #ghud > .chat { left: calc(16px + var(--sal)); top: calc(86px + var(--sat)); width: min(330px, calc(100vw - 32px - var(--sal) - var(--sar)));
     display: none; flex-direction: column; pointer-events: none; z-index: 4; }
@@ -369,8 +385,8 @@
   .gbig canvas { border: 1px solid rgba(255,255,255,.2); image-rendering: pixelated; }
   .gbigh { font-size: 11px; letter-spacing: .3em; color: var(--dim); }
   @media (max-aspect-ratio: 1/1) {
-    .gbiome { left: calc(68px + var(--sal)); right: calc(16px + var(--sar)); transform: none; max-width: none; text-align: left; top: calc(14px + var(--sat)); padding: 6px 12px 7px; }
-    .gbd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ghint { left: calc(68px + var(--sal)); right: calc(16px + var(--sar)); transform: translateY(-6px); max-width: none; text-align: left; top: calc(14px + var(--sat)); padding: 6px 12px 7px; }
+    .ghint.on { transform: none; }
     .gmap { top: auto; bottom: calc(22px + var(--sab)); left: calc(16px + var(--sal)); right: auto; }
     .gmap canvas { width: 116px; height: 116px; }
     .gbanner { top: 30%; }
@@ -456,7 +472,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.17</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.18</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -552,8 +568,8 @@
     <div id="ghud">
       <div class="gvig"></div>
       <button class="ibtn gmenu" id="gMenu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
-      <div class="gbiome" id="gBiome"><div class="gbn" id="gBiomeName"></div><div class="gbd" id="gBiomeDesc"></div></div>
-      <div class="gmap" id="gMapBox"><canvas id="gMini" width="176" height="176"></canvas><div class="gcoord" id="gCoord"></div><div class="gtime"><b id="gHora">--:--</b><span id="gClima"></span></div></div>
+      <div class="ghint" id="gHint"><div class="ghn" id="gHintT"></div><div class="ghd" id="gHintD"></div></div>
+      <div class="gmap" id="gMapBox"><canvas id="gMini" width="176" height="176"></canvas><div class="gbio" id="gBio"><i id="gBioDot"></i><span id="gBiomeName"></span></div><div class="gcoord" id="gCoord"></div><div class="gtime"><b id="gHora">--:--</b><span id="gClima"></span></div></div>
       <div class="gbanner" id="gBanner"><div class="gk">ENTRANDO EN</div><div class="gt" id="gBannerT"></div><div class="gd" id="gBannerD"></div></div>
       <div class="gpeers" id="gPeers"></div>
       <div class="chat" id="chat">
@@ -562,12 +578,14 @@
         <form class="chbar" id="chForm" autocomplete="off" action="#"><input id="chIn" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribe un mensaje…"><button id="chSend" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
         <button class="chopen" id="chOpen" aria-label="Abrir chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>CHAT</span><i id="chN" style="display:none"></i></button>
       </div>
-      <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando">COMANDO</button></div>
       <div class="ginv" id="gInv"></div>
-      <div class="gcard" id="gCard"></div>
-      <div class="gbuild" id="gBuild"></div>
       <div class="gjoy" id="gJoy"><i></i></div>
-      <div class="gbtns" id="gBtns"><button id="gZin" aria-label="Acercar">+</button><button id="gZout" aria-label="Alejar">−</button><button id="gTurbo">TURBO</button></div>
+      <div class="gdock" id="gDock">
+        <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando">COMANDO</button></div>
+        <div class="gcard" id="gCard"></div>
+        <div class="gbuild" id="gBuild"></div>
+        <div class="gbtns" id="gBtns"><button id="gZin" aria-label="Acercar">+</button><button id="gZout" aria-label="Alejar">−</button><button id="gTurbo">TURBO</button></div>
+      </div>
       <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · 1/2/3 MODOS · M MAPA · ESC MENÚ</div>
     </div>
     <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext" id="gLoadT">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
@@ -604,16 +622,16 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.17"></script>
-<script src="planet.js?v=0.3.17"></script>
-<script src="worldgen.js?v=0.3.17"></script>
-<script src="sprites.js?v=0.3.17"></script>
-<script src="mesh.js?v=0.3.17"></script>
-<script src="world.js?v=0.3.17"></script>
-<script src="base.js?v=0.3.17"></script>
-<script src="game.js?v=0.3.17"></script>
-<script src="auth.js?v=0.3.17"></script>
-<script src="net.js?v=0.3.17"></script>
-<script src="main.js?v=0.3.17"></script>
+<script src="shaders.js?v=0.3.18"></script>
+<script src="planet.js?v=0.3.18"></script>
+<script src="worldgen.js?v=0.3.18"></script>
+<script src="sprites.js?v=0.3.18"></script>
+<script src="mesh.js?v=0.3.18"></script>
+<script src="world.js?v=0.3.18"></script>
+<script src="base.js?v=0.3.18"></script>
+<script src="game.js?v=0.3.18"></script>
+<script src="auth.js?v=0.3.18"></script>
+<script src="net.js?v=0.3.18"></script>
+<script src="main.js?v=0.3.18"></script>
 </body>
 </html>

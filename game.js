@@ -50,7 +50,7 @@
     var world = R.world, BIOMES = root.ExorWorld.BIOMES, CS = root.ExorWorld.CS;
     // tu base: núcleo, zona de construcción, talar, sonda y máquinas (base.js)
     var facI = Math.max(0, (root.ExorFactions || []).findIndex(function (f) { return f.id === o.faction.id; }));
-    var base = root.ExorBase ? root.ExorBase.create({ R: R, world: world, color: o.faction.color, fi: facI, net: Net, audio: o.audio, toast: function (t) { if (o.toast) o.toast(String(t).replace(/</g, '&lt;')); } }) : null;
+    var base = root.ExorBase ? root.ExorBase.create({ R: R, world: world, color: o.faction.color, fi: facI, net: Net, audio: o.audio, q: o.quality }) : null;
 
     var pos = null;
     var saved = (o.load('pos', '') || '').split(',');
@@ -167,7 +167,7 @@
       on(b, 'click', function (e) { e.stopPropagation(); if (base) base.setMode(b.getAttribute('data-m')); o.audio.blip('click'); });
       on(b, 'pointerdown', function (e) { e.stopPropagation(); });
     });
-    ['gBuild', 'gCard', 'gInv'].forEach(function (id) { on($(id), 'pointerdown', function (e) { e.stopPropagation(); }); });
+    ['gBuild', 'gCard', 'gInv', 'gMode'].forEach(function (id) { on($(id), 'pointerdown', function (e) { e.stopPropagation(); }); });
 
     // Menú de desarrollador (solo aparece si se desbloqueó con el código)
     var devUI = (function () {
@@ -431,8 +431,7 @@
     function setBiome(b) {
       var B = BIOMES[b];
       $('gBiomeName').textContent = B.name.toUpperCase();
-      $('gBiomeDesc').textContent = B.desc;
-      $('gBiome').style.setProperty('--bc', B.map);
+      $('gBio').style.setProperty('--bc', B.map); $('gBio').title = B.desc;
     }
     function banner(b) {
       var B = BIOMES[b];

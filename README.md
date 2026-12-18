@@ -58,6 +58,10 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   Piedras con óxido avisan que abajo hay hierro; SONDA muestra las capas (tierra, piedra, piedra oscura), el hierro y el litio.
   MÁQUINA MINERA: plano azul (rojo si no se puede), el dron la arma con su proyector; en COMANDO se mueve y va a cargar al panel.
   Se guarda en Firebase (reglas v70: `exo/base`, `exo/core`, `exo/cut`).
+- **V0.3.18:** interfaz más simple: los consejos salen arriba (donde iba el nombre del bioma, que ahora está bajo el minimapa);
+  modos, menú de construcción (íconos, como en Mindustry), tarjetas y botones juntos abajo a la derecha. Máquina minera nueva:
+  8 ruedas que giran y levantan tierra, taladro al frente que gira y brazo mecánico atrás que llega a cualquier dirección (orden BRAZO).
+  Núcleo nuevo más tecnológico, mismo tamaño colgando y en el suelo, con un panel solar pegado que se despliega al bajarlo.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
