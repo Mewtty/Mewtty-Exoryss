@@ -165,6 +165,12 @@
           txt += w.name + ': ' + Math.round(w.fps) + ' fps, p95 ' + fmt(w.p95) + ', peor ' + Math.round(w.max) + ', tirones ' + fmt(w.tir) + ', js ' + fmt(w.work) + ' ms\n';
         });
         html += '</table>';
+        var ck = Object.keys(r.causes || {}).sort(function (a, b) { return r.causes[b] - r.causes[a]; });
+        if (ck.length) {
+          var cl = ck.map(function (k) { return k + ' ' + r.causes[k]; }).join(', ');
+          html += '<p class="dnote">En los cuadros con tirón el juego estaba haciendo: ' + cl + '.</p>';
+          txt += 'Tirones por lo que se hacía: ' + cl + '\n';
+        }
         out.innerHTML = html; lastText = txt;
         $('gDevCopy').style.display = '';
       }
@@ -408,7 +414,7 @@
       if (test) return;
       if (paused) togglePause();
       if (bigOn) toggleBig();
-      test = { i: 0, t: 0, iv: [], work: [], res: [], center: { x: pos.x - 150, y: pos.y }, onProgress: onProgress, onDone: onDone };
+      test = { i: 0, t: 0, iv: [], work: [], res: [], causes: {}, center: { x: pos.x - 150, y: pos.y }, onProgress: onProgress, onDone: onDone };
       phaseOn(PHASES[0]); onProgress && onProgress(PHASES[0].name, 1, PHASES.length);
     }
     function devCancel() {
@@ -425,7 +431,7 @@
       test.res.push({ id: p.id, name: p.name, iv: test.iv, work: test.work, time: test.t - PH_WARM });
       phaseOff(p);
       test.i++; test.t = 0; test.iv = []; test.work = [];
-      if (test.i >= PHASES.length) { var r = devReport(test.res), done = test.onDone; test = null; fxOv = {}; done && done(r); return; }
+      if (test.i >= PHASES.length) { var r = devReport(test.res), done = test.onDone; r.causes = test.causes; test = null; fxOv = {}; done && done(r); return; }
       phaseOn(PHASES[test.i]); test.onProgress && test.onProgress(PHASES[test.i].name, test.i + 1, PHASES.length);
     }
     function devReport(res) {
@@ -480,9 +486,30 @@
     };
 
     // ---------- Cuadro ----------
+    // ---------- Qué hizo el juego en los cuadros que dieron tirón ----------
+    var wk1 = null, wk2 = null, hitchLog = [];
+    function hitchCauses() {
+      var c = [], a = wk1 || {}, b = wk2 || {};
+      if (a.hi || b.hi) c.push('suelo HD');
+      if (a.lod || b.lod) c.push('suelo lejano');
+      if (a.apply || b.apply) c.push('terreno nuevo');
+      if (a.build || b.build) c.push('árboles');
+      if (a.alloc || b.alloc) c.push('memoria gráfica');
+      if (a.thumb || b.thumb) c.push('minimapa');
+      if ((a.js || 0) > 12) c.push('código');
+      if (!c.length) c.push('nada del juego');
+      return c;
+    }
+    function noteHitch(rawMs, t) {
+      if (rawMs < 32 || rawMs > 1000 || paused) return;
+      var c = hitchCauses();
+      hitchLog.push({ t: t, c: c }); if (hitchLog.length > 200) hitchLog.shift();
+      if (test && test.t > PH_WARM) c.forEach(function (k) { test.causes[k] = (test.causes[k] || 0) + 1; });
+    }
     function frame(dt, Wc, Hc, scale) {
       if (!running) return;
       var tStart = performance.now(), rawMs = lastNow ? tStart - lastNow : 16.7; lastNow = tStart;
+      if (landed) noteHitch(rawMs, tStart);
       time += dt;
       pollPad();
       if (!zoom) { zoomT = clampZoom(Math.min(Wc, Hc) / (touch ? 13 : 17), Wc, Hc); zoom = zoomT; }
@@ -521,7 +548,9 @@
 
       // mundo
       var W = Math.round(Wc * scale), H = Math.round(Hc * scale), zd = zoom * scale;
-      var prog = R.update(cam, W / zd / 2, H / zd / 2, pos, bigOn ? 32 : 7);
+      var zMin = zoomLimits(Wc, Hc)[0];
+      var prog = R.update(cam, W / zd / 2, H / zd / 2, pos, bigOn ? 32 : 7, Wc / zMin / 2 + 2, Hc / zMin / 2 + 2);
+      wk2 = wk1; wk1 = R.work(); wk1.js = 0;
       if (!landed) {
         $('gLbar').style.width = Math.round(prog * 100) + '%';
         if (prog >= 1) {
@@ -558,7 +587,8 @@
       }
       if (landed && mapT <= 0 && devMap) { mapT = 0.25; mapSync(7); drawMap(mctx, mini.width, mini.height); if (bigOn) drawBig(); }
       if (landed && saveT <= 0) { saveT = 3; savePos(); }
-      devTick(rawMs, performance.now() - tStart, dt);
+      wk1.js = performance.now() - tStart;
+      devTick(rawMs, wk1.js, dt);
     }
     function fxMerged() { var m = {}; for (var k in fx) m[k] = fx[k]; for (k in fxOv) m[k] = fxOv[k]; return m; }
 
@@ -577,8 +607,14 @@
       R.dispose();
     }
     function stat() {
-      var st = R.stats();
-      return (test ? 'PRUEBA · ' : '') + 'suelo ' + (st.visHi + st.visLod) + '/' + st.want + ' · HD ' + st.visHi + (st.err ? ' · errores ' + st.err : '');
+      var st = R.stats(), nowT = performance.now();
+      while (hitchLog.length && nowT - hitchLog[0].t > 20000) hitchLog.shift();
+      var hs = '';
+      if (hitchLog.length) {
+        var c = {}; hitchLog.forEach(function (h) { h.c.forEach(function (k) { c[k] = (c[k] || 0) + 1; }); });
+        hs = ' · tirones 20 s: ' + hitchLog.length + ' (' + Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).map(function (k) { return k + ' ' + c[k]; }).join(', ') + ')';
+      }
+      return (test ? 'PRUEBA · ' : '') + 'suelo ' + (st.visHi + st.visLod) + '/' + st.want + ' · HD ' + st.visHi + (st.err ? ' · errores ' + st.err : '') + hs;
     }
     function setFx(f) { fx = f || {}; }
     return { start: start, stop: stop, frame: frame, dispose: dispose, faction: o.faction.id, quality: o.quality, isPaused: function () { return paused; }, stat: stat, setFx: setFx,

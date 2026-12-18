@@ -693,7 +693,7 @@
           var m = e.data; workerOk = true;
           if (m.t === 'c') inbox.push(m);
           else if (m.t === 'f') { var cb = finds[m.id]; delete finds[m.id]; if (cb) cb(m.r); }
-          else if (m.t === 't') { pendT.delete(m.cx + ',' + m.cy); putThumb(m.cx + ',' + m.cy, thumbFrom(m.d.biome, m.d.water, m.d.height, 1, 16)); }
+          else if (m.t === 't') { work.thumb++; pendT.delete(m.cx + ',' + m.cy); putThumb(m.cx + ',' + m.cy, thumbFrom(m.d.biome, m.d.water, m.d.height, 1, 16)); }
           else if (m.t === 'e') { errors++; lastError = m.err; if (m.k === 'c') pend.delete(m.cx + ',' + m.cy); else pendT.delete(m.cx + ',' + m.cy); }
         };
         worker.onerror = function () { killWorker(); };
@@ -905,7 +905,7 @@
     function bakeLod(ch) {
       if (!ch.lod) {
         var t = lodPool.pop();
-        if (!t) { t = texFor(LODRES); if (!useMips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); lodCount++; }
+        if (!t) { t = texFor(LODRES); work.alloc++; if (!useMips) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); lodCount++; }
         ch.lod = t;
       }
       bakeInto(ch, ch.lod, LODRES, 0, 0, CS, true);
@@ -916,7 +916,7 @@
       var k = ch.hiDone, t = ch.hi[k];
       if (!t) {
         t = hiPool.pop();
-        if (!t) { t = texFor(TILE); hiCount++; if (gl.getError() === gl.OUT_OF_MEMORY) { HICAP = Math.max(4, hiOwners - 1); } }
+        if (!t) { t = texFor(TILE); hiCount++; work.alloc++; if (gl.getError() === gl.OUT_OF_MEMORY) { HICAP = Math.max(4, hiOwners - 1); } }
         ch.hi[k] = t; ch.hiStrip = 0;
       }
       var tx = k % SUB, ty = Math.floor(k / SUB), w = CS / SUB;
@@ -953,21 +953,30 @@
     function fail(ch, e) { errors++; lastError = String(e && e.message || e); ch.fail = frameNo + 90; if (root.console) console.warn('Exoryss chunk', ch.key, e); }
 
     // Prepara los chunks: llamar una vez por cuadro. focus = posición del dron (para el mapa).
-    function update(cam, hw, hh, focus, mapRadius) {
+    // Trabajo hecho en el último cuadro (para saber qué causa cada tirón)
+    var work = { apply: 0, lod: 0, hi: 0, build: 0, alloc: 0, thumb: 0, ms: 0 };
+    // hwMax/hhMax: lo que se ve con la cámara lo más alejada posible. Ahí se preparan solo los datos y el suelo
+    // barato (así al alejar no hay franjas negras); el suelo HD, los árboles y el pasto, solo cerca de la pantalla.
+    function update(cam, hw, hh, focus, mapRadius, hwMax, hhMax) {
       if (gl.isContextLost()) return 0;
       frameNo++;
       var t0 = now();
+      work.apply = work.lod = work.hi = work.build = work.alloc = 0;
       var vx0 = Math.floor((cam.x - hw) / CS), vx1 = Math.floor((cam.x + hw) / CS);
       var vy0 = Math.floor((cam.y - hh) / CS), vy1 = Math.floor((cam.y + hh) / CS);
+      var ew = Math.max(hw, hwMax || 0), eh = Math.max(hh, hhMax || 0);
+      var ex0 = Math.floor((cam.x - ew) / CS), ex1 = Math.floor((cam.x + ew) / CS);
+      var ey0 = Math.floor((cam.y - eh) / CS), ey1 = Math.floor((cam.y + eh) / CS);
       var M = 1, list = listBuf, total = 0, ready = 0, li = 0;
-      for (var cy = vy0 - M; cy <= vy1 + M; cy++) for (var cx = vx0 - M; cx <= vx1 + M; cx++) {
+      for (var cy = ey0 - M; cy <= ey1 + M; cy++) for (var cx = ex0 - M; cx <= ex1 + M; cx++) {
         var key = cx + ',' + cy, ch = chunks.get(key);
         var vis = cx >= vx0 && cx <= vx1 && cy >= vy0 && cy <= vy1;
+        var near = cx >= vx0 - 1 && cx <= vx1 + 1 && cy >= vy0 - 1 && cy <= vy1 + 1;
         var dx = (cx + 0.5) * CS - cam.x, dy = (cy + 0.5) * CS - cam.y;
         if (ch) ch.used = frameNo;
         if (vis) { total++; if (ch && (ch.lodReady || hiReady(ch))) ready++; }
         var it0 = listPool[li] || (listPool[li] = {});
-        it0.cx = cx; it0.cy = cy; it0.key = key; it0.d = dx * dx + dy * dy - (vis ? 1e8 : 0); it0.ch = ch; it0.vis = vis;
+        it0.cx = cx; it0.cy = cy; it0.key = key; it0.d = dx * dx + dy * dy - (vis ? 1e8 : 0); it0.ch = ch; it0.vis = vis; it0.near = near;
         list[li++] = it0;
       }
       list.length = li;
@@ -980,6 +989,7 @@
         while (inbox.length && got < (touchDev ? 2 : 4) && (got === 0 || now() - t0 < 3)) {
           var m = inbox.shift(), mk = m.cx + ',' + m.cy; pend.delete(mk); got++;
           var ex = chunks.get(mk); if (ex && ex.data) continue;
+          work.apply++;
           try { var nc = genChunk(m.cx, m.cy, m.d); nc.used = frameNo; } catch (e) { var tq = chunks.get(mk); if (tq) { tq.data = null; fail(tq, e); } }
         }
         for (n = 0; n < list.length; n++) {
@@ -989,7 +999,7 @@
           if (it.ch && it.ch.fail > frameNo) continue;
           if (worker) {
             var pa = pend.get(it.key);
-            if (pa === undefined) { if (pend.size < 6) { pend.set(it.key, frameNo); worker.postMessage({ t: 'c', seed: world.seed, cx: it.cx, cy: it.cy }); } continue; }
+            if (pa === undefined) { if (pend.size < 8) { pend.set(it.key, frameNo); worker.postMessage({ t: 'c', seed: world.seed, cx: it.cx, cy: it.cy }); } continue; }
             // si el hilo no responde a tiempo, generarlo aquí (solo lo que se ve)
             if (!(it.vis && frameNo - pa > (workerOk ? 90 : 30))) continue;
             pend.delete(it.key);
@@ -1007,7 +1017,7 @@
         var c = list[n].ch;
         if (!c || !c.data || c.lodReady || c.fail > frameNo) continue;
         try { bakeLod(c); } catch (e) { fail(c, e); }
-        lodN++;
+        lodN++; work.lod++;
       }
       // 3) suelo de alta resolución: solo los más cercanos que quepan
       var hiWant = 0, done = 0;
@@ -1016,6 +1026,7 @@
       for (n = 0; n < list.length; n++) {
         var h = list[n].ch;
         if (!h || !h.data) continue;
+        if (!list[n].near) continue;
         if (hiWant >= HICAP) { if (h.hi && !list[n].vis) freeHi(h); continue; }
         hiWant++;
         h.wantHi = frameNo;
@@ -1031,14 +1042,14 @@
           var hd = ((h.cx + 0.5) * CS - cam.x) * ((h.cx + 0.5) * CS - cam.x) + ((h.cy + 0.5) * CS - cam.y) * ((h.cy + 0.5) * CS - cam.y);
           if (worst && wd > hd) freeHi(worst); else continue;
         }
-        while (done < hiBudget && !hiReady(h)) { try { bakeHiTile(h); } catch (e) { fail(h, e); break; } done++; lastHi = frameNo; }
+        while (done < hiBudget && !hiReady(h)) { try { bakeHiTile(h); } catch (e) { fail(h, e); break; } done++; lastHi = frameNo; work.hi++; }
       }
       // 4) objetos y pasto solo cerca
       var built = 0;
       for (n = 0; n < list.length && built < (dbg.gen ? (touchDev ? 2 : 3) : 0); n++) {
         var s = list[n].ch;
-        if (!s || !s.data || s.built) continue;
-        s.built = true; built++;
+        if (!s || !s.data || s.built || !list[n].near) continue;
+        s.built = true; built++; work.build++;
         try { buildSprites(s); } catch (e) { fail(s, e); s.count = 0; }
         try { buildGrass(s); } catch (e) { fail(s, e); s.gcount = 0; }
       }
@@ -1078,6 +1089,7 @@
         for (var k = 0; k < arr.length && chunks.size > DATACAP; k++) freeChunk(arr[k]);
       }
       if (lodPool.length > 40) { while (lodPool.length > 40) { gl.deleteTexture(lodPool.pop()); lodCount--; } }
+      work.ms = now() - t0;
       return total ? ready / total : 1;
     }
 
@@ -1371,6 +1383,7 @@
     return {
       world: world, update: update, draw: draw, dispose: dispose, thumbs: thumbs, tile: TILE, sub: SUB, dbg: dbg,
       usesWorker: function () { return !!worker; }, findBiome: findBiome,
+      work: function () { var w = { apply: work.apply, lod: work.lod, hi: work.hi, build: work.build, alloc: work.alloc, thumb: work.thumb, ms: work.ms }; work.thumb = 0; return w; },
       stats: function () { return { chunks: chunks.size, hi: hiOwners, hiTex: hiCount, lod: lodCount, vis: stat.vis, want: stat.want, visHi: stat.visHi, visLod: stat.visLod, err: errors, lastError: lastError }; }
     };
   }

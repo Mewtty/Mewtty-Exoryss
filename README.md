@@ -35,6 +35,9 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
+- **V0.3.9**: sin franjas negras al alejar la cámara: el suelo lejano se prepara para todo lo que verías con el zoom al mínimo,
+  y el suelo HD, árboles y pasto solo cerca de la pantalla. El contador de FPS cuenta los tirones de los últimos 20 s y qué estaba
+  haciendo el juego en esos cuadros; `/opt` lo resume al final.
 - `index.html`: menú, HUD, estilos y pantallas.
 - `shaders.js` / `planet.js`: el planeta del menú.
 - `worldgen.js`: generación del mundo (ruido propio, biomas, vegetación) por chunks.
