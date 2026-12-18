@@ -6,7 +6,11 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   inicio de sesión con Google (mismo proyecto de Firebase que el juego de los Backrooms).
 - **Facciones**: Zyrkat y dos con nombre pendiente. ATERRIZAR lleva al mundo.
 - **Mundo**: casi infinito, sale de una semilla y se genera por chunks de 32 x 32 casillas mientras exploras.
-  14 biomas con nombres inventados, ríos, lagos, mar, árboles, arbustos, rocas y cristales.
+  14 biomas enormes con nombres inventados, ríos, lagos, mar, árboles, arbustos, rocas y cristales.
+- **Terreno (V0.3)**: suelo con tierra, barro, charcos, grava y arena en las orillas, piedras sueltas,
+  colinas y acantilados con luz y sombra; pasto que se mueve con el viento y se aparta al pasar el dron;
+  agua con olas, reflejos, corriente y espuma; clima por bioma (nieve, ventisca, tormenta de arena,
+  lluvia, ceniza, destellos); sombras de nubes y ciclo de día y noche. Cada efecto se apaga en Ajustes o en Pausa.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
@@ -14,7 +18,8 @@ Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con có
 - `shaders.js` / `planet.js`: el planeta del menú.
 - `worldgen.js`: generación del mundo (ruido propio, biomas, vegetación) por chunks.
 - `sprites.js`: árboles, rocas, cristales y el dron dibujados con canvas.
-- `world.js`: dibujo del mundo con WebGL (el suelo de cada chunk se pinta una vez en una textura).
+- `world.js`: dibujo del mundo con WebGL. El suelo de cada chunk se pinta una vez, de una sola pasada,
+  en piezas de alta resolución (cerca) y en una versión chica (lejos), así nunca queda negro.
 - `game.js`: dron, cámara, controles, minimapa y biomas en pantalla.
 - `auth.js`: cuenta con Google.
 - `main.js`: menú, facciones, ajustes, sonido, teclado y mando.

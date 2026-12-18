@@ -57,32 +57,34 @@
   function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
   // ---------- Campos del mundo en una casilla ----------
+  // Escala de los biomas: más grande = biomas más enormes (2.5 veces la versión 0.2).
+  var BIG = 2.5;
   function World(seed) {
     this.seed = seed | 0;
   }
   World.prototype.fields = function (x, y, out) {
-    var S = this.seed;
-    var wx = fbm(x / 900, y / 900, 3, S + 1) * 260, wy = fbm(x / 900 + 50.3, y / 900 - 21.7, 3, S + 2) * 260;
+    var S = this.seed, K = BIG;
+    var wx = fbm(x / (900 * K), y / (900 * K), 3, S + 1) * 260 * K + fbm(x / 160, y / 160, 2, S + 21) * 40, wy = fbm(x / (900 * K) + 50.3, y / (900 * K) - 21.7, 3, S + 2) * 260 * K + fbm(x / 160 + 7.7, y / 160, 2, S + 22) * 40;
     var X = x + wx, Y = y + wy;
-    var cont = fbm(X / 2600, Y / 2600, 5, S + 3);
+    var cont = fbm(X / (2600 * K), Y / (2600 * K), 6, S + 3);
     var h = cont * 1.55 + 0.16;
-    var range = smooth(0.02, 0.15, fbm(X / 1500, Y / 1500, 2, S + 5));
-    var mnt = ridged(X / 480, Y / 480, 4, S + 4);
+    var range = smooth(0.02, 0.15, fbm(X / (1500 * K), Y / (1500 * K), 2, S + 5));
+    var mnt = ridged(X / (480 * 1.8), Y / (480 * 1.8), 5, S + 4);
     h += mnt * mnt * 1.05 * smooth(0.04, 0.3, h) * range;
     h += fbm(X / 90, Y / 90, 2, S + 13) * 0.06;
-    var t = clamp(0.5 + fbm(X / 2600 + 11.1, Y / 2600, 3, S + 6) * 2.5 - Math.max(h - 0.5, 0) * 0.45, 0, 1);
-    var m = clamp(0.5 + fbm(X / 2100 + 90.7, Y / 2100, 3, S + 7) * 2.5, 0, 1);
-    var rv = fbm(X / 640, Y / 640, 4, S + 8);
-    var rw = 0.007 + m * 0.010;
+    var t = clamp(0.5 + fbm(X / (2600 * K) + 11.1, Y / (2600 * K), 4, S + 6) * 2.5 - Math.max(h - 0.5, 0) * 0.45, 0, 1);
+    var m = clamp(0.5 + fbm(X / (2100 * K) + 90.7, Y / (2100 * K), 4, S + 7) * 2.5, 0, 1);
+    var rv = fbm(X / 1100, Y / 1100, 5, S + 8);
+    var rw = 0.0045 + m * 0.0065;
     var river = (1 - smooth(rw * 0.55, rw * 1.6, Math.abs(rv))) * smooth(0.0, 0.03, h) * (1 - smooth(0.42, 0.56, h));
-    var lk = fbm(X / 230, Y / 230, 3, S + 9);
+    var lk = fbm(X / 340, Y / 340, 3, S + 9);
     var lake = smooth(0.165, 0.19, lk - (1 - m) * 0.08) * smooth(0.03, 0.08, h) * (1 - smooth(0.36, 0.46, h));
-    var volc = smooth(0.19, 0.22, fbm(X / 1300, Y / 1300, 3, S + 10)) * smooth(0.5, 0.58, t) * smooth(0.02, 0.06, h);
-    var crys = smooth(0.20, 0.23, fbm(X / 1200 - 40, Y / 1200, 3, S + 11)) * (1 - volc) * smooth(0.02, 0.06, h);
-    var rock = clamp(0.5 + fbm(X / 380, Y / 380, 3, S + 12) * 2.6, 0, 1);
+    var volc = smooth(0.19, 0.22, fbm(X / (1300 * K), Y / (1300 * K), 3, S + 10)) * smooth(0.5, 0.58, t) * smooth(0.02, 0.06, h);
+    var crys = smooth(0.20, 0.23, fbm(X / (1200 * K) - 40, Y / (1200 * K), 3, S + 11)) * (1 - volc) * smooth(0.02, 0.06, h);
+    var rock = clamp(0.5 + fbm(X / 900, Y / 900, 3, S + 12) * 2.6, 0, 1);
     out = out || {};
     out.h = clamp(h, -1, 1); out.t = t; out.m = m; out.river = river; out.lake = lake;
-    out.volc = volc; out.crys = crys; out.rock = rock;
+    out.volc = volc; out.crys = crys; out.rock = rock; out.rv = rv / rw;
     return out;
   };
 
@@ -103,26 +105,61 @@
 
   // ---------- Datos de un chunk ----------
   // data1: altura, temperatura, humedad, río.  data2: volcán, cristal, lago, roca.  data3: altura precisa (16 bits).  (36 x 36, con 2 casillas de borde)
-  var BORDER = 2, DN = CS + BORDER * 2;
+  var BORDER = 4, DN = CS + BORDER * 2;
   World.prototype.chunk = function (cx, cy) {
-    var N = DN, d1 = new Uint8Array(N * N * 4), d2 = new Uint8Array(N * N * 4), d3 = new Uint8Array(N * N * 4);
+    var N = DN, d1 = new Uint8Array(N * N * 4), d2 = new Uint8Array(N * N * 4), d3 = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 4);
     var biome = new Uint8Array(CS * CS), water = new Uint8Array(CS * CS), height = new Float32Array(CS * CS);
+    var W36 = new Uint8Array(N * N), RV = new Float32Array(N * N), HH = new Float32Array(N * N), RIV = new Float32Array(N * N), IW = new Float32Array(N * N);
     var f = {}, x0 = cx * CS - BORDER, y0 = cy * CS - BORDER;
     for (var j = 0; j < N; j++) {
       for (var i = 0; i < N; i++) {
         this.fields(x0 + i, y0 + j, f);
-        var k = (j * N + i) * 4;
+        var k = (j * N + i) * 4, g = j * N + i;
         d1[k] = Math.round((f.h * 0.5 + 0.5) * 255); d1[k + 1] = Math.round(f.t * 255); d1[k + 2] = Math.round(f.m * 255); d1[k + 3] = Math.round(f.river * 255);
         var h16 = Math.round(Math.min(Math.max(f.h * 0.5 + 0.5, 0), 1) * 65535);
         d3[k] = h16 >> 8; d3[k + 1] = h16 & 255; d3[k + 3] = 255;
         d2[k] = Math.round(f.volc * 255); d2[k + 1] = Math.round(f.crys * 255); d2[k + 2] = Math.round(f.lake * 255); d2[k + 3] = Math.round(f.rock * 255);
+        W36[g] = isWater(f) ? 1 : 0; RV[g] = f.rv; HH[g] = f.h; RIV[g] = f.river; IW[g] = Math.max(f.river, f.lake);
         if (i >= BORDER && j >= BORDER && i < CS + BORDER && j < CS + BORDER) {
           var q = (j - BORDER) * CS + (i - BORDER);
           biome[q] = biomeOf(f); water[q] = isWater(f) ? (f.t < 0.22 && f.h > -0.0176 ? 2 : 1) : 0; height[q] = f.h;
         }
       }
     }
-    return { cx: cx, cy: cy, d1: d1, d2: d2, d3: d3, biome: biome, water: water, height: height, objects: this.objects(cx, cy, biome, water, height) };
+    // aux: dirección de la corriente del río (r, g), profundidad del agua (b), cercanía al agua (a)
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+      g = j * N + i; k = g * 4;
+      var il = i > 0 ? g - 1 : g, ir = i < N - 1 ? g + 1 : g, iu = j > 0 ? g - N : g, id = j < N - 1 ? g + N : g;
+      var gx = RV[ir] - RV[il], gy = RV[id] - RV[iu];
+      var hx = HH[ir] - HH[il], hy = HH[id] - HH[iu];
+      var ax = -gy, ay = gx, L = Math.hypot(ax, ay) || 1; ax /= L; ay /= L;
+      if (ax * -hx + ay * -hy < 0) { ax = -ax; ay = -ay; }
+      var st = clamp(RIV[g] * 1.4, 0, 1);
+      aux[k] = Math.round(128 + ax * st * 120); aux[k + 1] = Math.round(128 + ay * st * 120);
+      var dep = HH[g] < 0 ? clamp(-HH[g] / 0.32, 0, 1) * 0.85 + 0.15 : W36[g] ? 0.15 + smooth(0.5, 1, IW[g]) * 0.45 : 0;
+      aux[k + 2] = Math.round(dep * 255);
+      // cercanía al agua: 1 en la orilla, baja a 0 a 3 casillas
+      var near = 0;
+      if (!W36[g]) {
+        for (var dj = -3; dj <= 3 && near < 1; dj++) for (var di = -3; di <= 3; di++) {
+          var ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
+          if (W36[jj * N + ii]) { var dd = Math.sqrt(di * di + dj * dj); near = Math.max(near, clamp(1.25 - dd * 0.33, 0, 1)); }
+        }
+      } else near = 1;
+      aux[k + 3] = Math.round(near * 255);
+    }
+    return { cx: cx, cy: cy, d1: d1, d2: d2, d3: d3, aux: aux, biome: biome, water: water, height: height, objects: this.objects(cx, cy, biome, water, height, aux) };
+  };
+
+  // Miniatura barata para el mapa (16 x 16, una muestra cada 2 casillas): solo bioma, agua y altura.
+  World.prototype.thumbFields = function (cx, cy) {
+    var out = { biome: new Uint8Array(256), water: new Uint8Array(256), height: new Float32Array(256) }, f = {};
+    for (var j = 0; j < 16; j++) for (var i = 0; i < 16; i++) {
+      this.fields(cx * CS + i * 2, cy * CS + j * 2, f);
+      var q = j * 16 + i;
+      out.biome[q] = biomeOf(f); out.water[q] = isWater(f) ? (f.t < 0.22 && f.h > -0.0176 ? 2 : 1) : 0; out.height[q] = f.h;
+    }
+    return out;
   };
 
   // ---------- Vegetación y rocas ----------
@@ -148,10 +185,25 @@
     palmera: [2.4, 3.2], ceiba: [3.0, 4.2], arbolMuerto: [1.6, 2.3], cactus: [0.9, 1.4],
     arbusto: [0.9, 1.4], arbustoNieve: [0.9, 1.3], arbustoSeco: [0.8, 1.2], helecho: [0.9, 1.3], flores: [0.8, 1.2], juncos: [0.8, 1.2],
     roca: [1.4, 2.6], rocaNieve: [1.4, 2.6], rocaRoja: [1.5, 3.0], rocaArena: [1.2, 2.2], rocaVolcan: [1.3, 2.5],
-    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], nenufar: [0.6, 0.9]
+    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], nenufar: [0.6, 0.9], guijarros: [0.7, 1.2]
   };
 
-  World.prototype.objects = function (cx, cy, biome, water, height) {
+  var SHORE = {};
+  SHORE[B.nivaria] = [['guijarros', 0.10], ['rocaNieve', 0.025]];
+  SHORE[B.cryhalis] = [['guijarros', 0.08], ['rocaNieve', 0.02]];
+  SHORE[B.velmora] = [['guijarros', 0.10], ['juncos', 0.10], ['roca', 0.025]];
+  SHORE[B.verdalis] = [['juncos', 0.12], ['guijarros', 0.08], ['roca', 0.015]];
+  SHORE[B.sylvaren] = [['juncos', 0.12], ['helecho', 0.06], ['guijarros', 0.06]];
+  SHORE[B.mirelos] = [['juncos', 0.25]];
+  SHORE[B.ocreth] = [['guijarros', 0.10], ['juncos', 0.06], ['rocaArena', 0.02]];
+  SHORE[B.askaran] = [['guijarros', 0.06], ['palmera', 0.03]];
+  SHORE[B.ferrumbra] = [['guijarros', 0.10], ['rocaRoja', 0.03]];
+  SHORE[B.thalumbra] = [['juncos', 0.14], ['helecho', 0.10], ['guijarros', 0.04]];
+  SHORE[B.kharnak] = [['guijarros', 0.14], ['roca', 0.04]];
+  SHORE[B.pyraxis] = [['guijarros', 0.06]];
+  SHORE[B.lumivar] = [['guijarros', 0.08], ['cristalChico', 0.06]];
+  SHORE[B.velun] = [];
+  World.prototype.objects = function (cx, cy, biome, water, height, aux) {
     var list = [], S = this.seed;
     for (var j = 0; j < CS; j++) {
       for (var i = 0; i < CS; i++) {
@@ -162,6 +214,13 @@
           continue;
         }
         if (water[q] === 2) { if (h1 < 0.01) list.push(obj('hielo', wx, wy, S)); continue; }
+        var near = aux ? aux[(((j + BORDER) * DN) + i + BORDER) * 4 + 3] / 255 : 0;
+        if (near > 0.5) {
+          var h2 = hash(wx, wy, S + 511) / 4294967296, sh = SHORE[biome[q]], a2 = 0;
+          var hit = false;
+          for (var z = 0; z < sh.length; z++) { a2 += sh[z][1] * (near - 0.3); if (h2 < a2) { list.push(obj(sh[z][0], wx, wy, S)); hit = true; break; } }
+          if (hit) continue;
+        }
         var fl = FLORA[biome[q]];
         // grupos: el bosque se agrupa en manchas
         var patch = 0.55 + 0.9 * (noise(wx / 18, wy / 18, S + 77) + 0.5);
@@ -189,7 +248,7 @@
   };
   World.prototype.findSpawn = function () {
     // busca tierra firme en espiral desde el centro
-    for (var r = 0; r < 4000; r += 24) {
+    for (var r = 0; r < 12000; r += 24) {
       for (var a = 0; a < 16; a++) {
         var ang = a / 16 * Math.PI * 2, x = Math.round(Math.cos(ang) * r), y = Math.round(Math.sin(ang) * r);
         var f = this.fields(x, y);

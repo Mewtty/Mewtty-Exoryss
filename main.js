@@ -37,8 +37,21 @@
     quality: load('quality', ''),
     spin: load('spin', 'normal'),
     sound: load('sound', 'on'),
-    fps: load('fps', 'off')
+    fps: load('fps', 'off'),
+    // efectos del terreno: todos encendidos por defecto
+    fxClima: load('fxClima', 'on'),
+    fxPasto: load('fxPasto', 'on'),
+    fxAgua: load('fxAgua', 'on'),
+    fxSombras: load('fxSombras', 'on'),
+    fxDia: load('fxDia', 'on'),
+    fxDetalle: load('fxDetalle', 'on')
   };
+  function fxFlags() {
+    return {
+      clima: settings.fxClima !== 'off', pasto: settings.fxPasto !== 'off', agua: settings.fxAgua !== 'off',
+      sombras: settings.fxSombras !== 'off', dia: settings.fxDia !== 'off', detalle: settings.fxDetalle !== 'off'
+    };
+  }
   var SPIN = { lento: 0.018, normal: 0.034, rapido: 0.075 };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -195,7 +208,7 @@
   function fpsCount(dt, now) {
     if (settings.fps !== 'on') return;
     fpsAcc += dt; fpsN++;
-    if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS'; fpsAcc = 0; fpsN = 0; fpsT = now; }
+    if (now - fpsT > 500) { $('fps').textContent = Math.round(fpsN / fpsAcc) + ' FPS' + (screenName === 'game' && game && game.stat ? ' · ' + game.stat() : ''); fpsAcc = 0; fpsN = 0; fpsT = now; }
   }
 
   // ---------- Sonido (todo sintetizado) ----------
@@ -366,7 +379,7 @@
     if (!game) {
       try {
         game = window.ExorGame.create({
-          gl: gl, faction: f, quality: settings.quality, touch: isTouch, audio: audio, load: load, save: save,
+          gl: gl, faction: f, quality: settings.quality, touch: isTouch, audio: audio, load: load, save: save, fx: fxFlags(),
           onExit: exitWorld
         });
       } catch (err) {
@@ -417,6 +430,7 @@
       }
     }
     if (key === 'sound') { audio.start(); audio.apply(); }
+    if (key.indexOf('fx') === 0 && game && game.setFx) game.setFx(fxFlags());
     refreshSettingsUI();
   }
   document.addEventListener('click', function (e) {

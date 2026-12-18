@@ -157,6 +157,12 @@
   .panel h3 { margin: 0 0 20px; font-weight: 300; letter-spacing: .3em; font-size: 22px; }
   .row { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; }
   .row label { font-size: 11px; letter-spacing: .26em; color: var(--dim); text-transform: uppercase; }
+  .panel { max-height: calc(100vh - 40px - var(--sat) - var(--sab)); overflow-y: auto; overscroll-behavior: contain; }
+  .panel h4.sub { margin: 22px 0 12px; font-weight: 400; font-size: 11px; letter-spacing: .3em; color: var(--accent); }
+  .row.inl { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .row.inl label { letter-spacing: .12em; font-size: 10.5px; line-height: 1.3; }
+  .row.inl .seg { flex: 0 0 118px; }
+  .row.inl .seg button { height: 34px; }
   .seg { display: flex; border: 1px solid var(--line); }
   .seg button { flex: 1; height: 40px; font-size: 12px; letter-spacing: .16em; color: var(--dim); transition: .2s; border-right: 1px solid var(--line); }
   .seg button:last-child { border-right: 0; }
@@ -330,7 +336,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.2</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -389,6 +395,19 @@
         <div class="seg" data-setting="sound"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <div class="row"><label>Mostrar FPS</label>
         <div class="seg" data-setting="fps"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <h4 class="sub">EFECTOS DEL TERRENO</h4>
+      <div class="row inl"><label>Clima (nieve, lluvia, arena…)</label>
+        <div class="seg" data-setting="fxClima"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Pasto y árboles con viento</label>
+        <div class="seg" data-setting="fxPasto"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Agua animada</label>
+        <div class="seg" data-setting="fxAgua"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Sombras y nubes</label>
+        <div class="seg" data-setting="fxSombras"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Ciclo de día y noche</label>
+        <div class="seg" data-setting="fxDia"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Detalle fino del suelo</label>
+        <div class="seg" data-setting="fxDetalle"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <button class="sbtn" data-back data-nav>VOLVER</button>
     </div>
   </section>
@@ -419,20 +438,34 @@
       <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · M MAPA · ESC MENÚ</div>
     </div>
     <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
-    <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button></div></div>
+    <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button>
+      <h4 class="sub">EFECTOS DEL TERRENO</h4>
+      <div class="row inl"><label>Clima (nieve, lluvia, arena…)</label>
+        <div class="seg" data-setting="fxClima"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Pasto y árboles con viento</label>
+        <div class="seg" data-setting="fxPasto"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Agua animada</label>
+        <div class="seg" data-setting="fxAgua"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Sombras y nubes</label>
+        <div class="seg" data-setting="fxSombras"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Ciclo de día y noche</label>
+        <div class="seg" data-setting="fxDia"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row inl"><label>Detalle fino del suelo</label>
+        <div class="seg" data-setting="fxDetalle"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+    </div></div>
     <div class="gbig" id="gBig"><canvas id="gBigC"></canvas><div class="gbigh">MAPA EXPLORADO · TOCA PARA CERRAR</div></div>
   </section>
 
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.2.0"></script>
-<script src="planet.js?v=0.2.0"></script>
-<script src="worldgen.js?v=0.2.0"></script>
-<script src="sprites.js?v=0.2.0"></script>
-<script src="world.js?v=0.2.0"></script>
-<script src="game.js?v=0.2.0"></script>
-<script src="auth.js?v=0.2.0"></script>
-<script src="main.js?v=0.2.0"></script>
+<script src="shaders.js?v=0.3.0"></script>
+<script src="planet.js?v=0.3.0"></script>
+<script src="worldgen.js?v=0.3.0"></script>
+<script src="sprites.js?v=0.3.0"></script>
+<script src="world.js?v=0.3.0"></script>
+<script src="game.js?v=0.3.0"></script>
+<script src="auth.js?v=0.3.0"></script>
+<script src="main.js?v=0.3.0"></script>
 </body>
 </html>

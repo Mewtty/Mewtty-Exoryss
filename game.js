@@ -10,10 +10,15 @@
     var touch = o.touch;
     var R = root.ExorRender.create(gl, {
       seed: WORLD_SEED, faction: o.faction.color,
-      res: o.quality === 'alta' ? 1024 : o.quality === 'media' ? 512 : 256,
-      cache: o.quality === 'alta' ? 30 : o.quality === 'media' ? 48 : 64,
-      bakeBudget: o.quality === 'alta' ? (touch ? 262144 : 1048576) : o.quality === 'media' ? 262144 : 131072
+      // alta: cada chunk en 4 piezas de 512 (más nítido); media: 1 pieza de 512; baja: 1 de 256
+      tile: o.quality === 'baja' ? 256 : 512,
+      sub: o.quality === 'alta' ? 2 : 1,
+      hiCap: o.quality === 'alta' ? (touch ? 16 : 28) : o.quality === 'media' ? 28 : 40,
+      tilesPerFrame: touch ? 1 : 2
     });
+    var fx = o.fx || {};
+    var dayT = +(o.load('day', '0.30')); if (!isFinite(dayT)) dayT = 0.30;
+    var DAY_LEN = 720; // segundos por día completo
     var world = R.world, BIOMES = root.ExorWorld.BIOMES, CS = root.ExorWorld.CS;
 
     var pos = null;
@@ -178,6 +183,7 @@
       var id = thumbsID.get(key);
       if (id) return id;
       var px = R.thumbs.get(key); if (!px) return null;
+      if (thumbsID.size > 9000) thumbsID.clear();
       id = new ImageData(px, 16, 16); thumbsID.set(key, id);
       return id;
     }
@@ -221,7 +227,7 @@
       bannerT = 4.2;
       o.audio.blip('hover');
     }
-    function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + WORLD_SEED); }
+    function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + WORLD_SEED); o.save('day', dayT.toFixed(4)); }
 
     // ---------- Cuadro ----------
     function frame(dt, Wc, Hc, scale) {
@@ -259,7 +265,7 @@
 
       // mundo
       var W = Math.round(Wc * scale), H = Math.round(Hc * scale), zd = zoom * scale;
-      var prog = R.update(cam, W / zd / 2, H / zd / 2);
+      var prog = R.update(cam, W / zd / 2, H / zd / 2, pos, bigOn ? 32 : 7);
       if (!landed) {
         $('gLbar').style.width = Math.round(prog * 100) + '%';
         if (prog >= 1) {
@@ -273,7 +279,9 @@
         }
       }
       var bob = 1 + Math.sin(time * 2.1) * 0.04;
-      R.draw(cam, zd, W, H, time, { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 });
+      if (landed && !paused) dayT = (dayT + dt / DAY_LEN) % 1;
+      R.draw(cam, zd, W, H, time, { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
+        { fx: fx, day: dayT, biome: landed ? curBiome : -1, dt: dt });
 
       // HUD
       hudT -= dt; mapT -= dt; saveT -= dt;
@@ -305,7 +313,12 @@
       listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
       R.dispose();
     }
-    return { start: start, stop: stop, frame: frame, dispose: dispose, faction: o.faction.id, quality: o.quality, isPaused: function () { return paused; } };
+    function stat() {
+      var st = R.stats();
+      return 'suelo ' + (st.visHi + st.visLod) + '/' + st.want + ' · HD ' + st.visHi + (st.err ? ' · errores ' + st.err : '');
+    }
+    function setFx(f) { fx = f || {}; }
+    return { start: start, stop: stop, frame: frame, dispose: dispose, faction: o.faction.id, quality: o.quality, isPaused: function () { return paused; }, stat: stat, setFx: setFx };
   }
 
   root.ExorGame = { create: create, SEED: WORLD_SEED };
