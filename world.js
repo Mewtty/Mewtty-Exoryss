@@ -960,7 +960,7 @@
       if (dbg.gen) {
         // recibir lo que ya generó el hilo (subirlo es barato)
         var got = 0;
-        while (inbox.length && got < 4) {
+        while (inbox.length && got < (touchDev ? 2 : 4) && (got === 0 || now() - t0 < 3)) {
           var m = inbox.shift(), mk = m.cx + ',' + m.cy; pend.delete(mk); got++;
           var ex = chunks.get(mk); if (ex && ex.data) continue;
           try { var nc = genChunk(m.cx, m.cy, m.d); nc.used = frameNo; } catch (e) { var tq = chunks.get(mk); if (tq) { tq.data = null; fail(tq, e); } }
@@ -1064,14 +1064,14 @@
       return total ? ready / total : 1;
     }
 
-    var droneBuf = gl.createBuffer(), droneData = new Float32Array(8 * 24);
+    var MAXD = 24, droneBuf = gl.createBuffer(), droneData = new Float32Array(MAXD * 6 * 24);
+    var QX = [-1, 1, -1, 1], QY = [-1, -1, 1, 1];
     function putQuad(arr, qi, cx, cy, size, ang, uv) {
       var c = Math.cos(ang), s = Math.sin(ang), h = size * 0.5, b = qi * 24;
-      var cs = [[-h, -h, uv[0], uv[1]], [h, -h, uv[2], uv[1]], [-h, h, uv[0], uv[3]], [h, h, uv[2], uv[3]]];
       for (var k = 0; k < 4; k++) {
-        var x = cs[k][0], y = cs[k][1];
-        arr[b + k * 6] = cx + x * c - y * s; arr[b + k * 6 + 1] = cy + x * s + y * c;
-        arr[b + k * 6 + 2] = cs[k][2]; arr[b + k * 6 + 3] = cs[k][3]; arr[b + k * 6 + 4] = 0; arr[b + k * 6 + 5] = 0;
+        var x = QX[k] * h, y = QY[k] * h, o = b + k * 6;
+        arr[o] = cx + x * c - y * s; arr[o + 1] = cy + x * s + y * c;
+        arr[o + 2] = QX[k] < 0 ? uv[0] : uv[2]; arr[o + 3] = QY[k] < 0 ? uv[1] : uv[3]; arr[o + 4] = 0; arr[o + 5] = 0;
       }
     }
 
@@ -1241,25 +1241,34 @@
       if (dbg.sprites && cloudsOn && L.shA > 0.01) spritePass(true);
       var drawnObj = dbg.sprites ? spritePass(false) : 0;
 
-      // ---- dron ----
-      if (drone) {
-        var dx = drone.x - cam.x, dy = drone.y - cam.y, alt = drone.alt || 1, sz = drone.size || 1.6, q = 0;
-        putQuad(droneData, q++, (0.4 + L.shx * 1.6) * alt, (0.5 + L.shy * 1.6) * alt, sz * 0.95, 0, AMAP.sombra);
-        putQuad(droneData, q++, 0, 0, sz, drone.ang, AMAP.drone);
-        var arm = sz * 34 / 128, rs = sz * 0.34;
-        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d, i) {
-          var c = Math.cos(drone.ang), s = Math.sin(drone.ang), px = d[0] * arm, py = d[1] * arm;
-          putQuad(droneData, q++, px * c - py * s, px * s + py * c, rs, drone.rot * (i % 2 ? -1 : 1) + i, AMAP.rotor);
-        });
+      // ---- drones: el tuyo y los de los demás jugadores (cada uno con el color de su facción) ----
+      var others = env.others, q = 0;
+      function addDrone(d, key) {
+        var dx = d.x - cam.x, dy = d.y - cam.y, alt = d.alt || 1, sz = d.size || 1.6;
+        putQuad(droneData, q++, dx + (0.4 + L.shx * 1.6) * alt, dy + (0.5 + L.shy * 1.6) * alt, sz * 0.95, 0, AMAP.sombra);
+        putQuad(droneData, q++, dx, dy, sz, d.ang || 0, AMAP[key] || AMAP.drone);
+        var arm = sz * 34 / 128, rs = sz * 0.34, c = Math.cos(d.ang || 0), s = Math.sin(d.ang || 0);
+        for (var i = 0; i < 4; i++) {
+          var px = (i % 2 ? 1 : -1) * arm, py = (i < 2 ? -1 : 1) * arm;
+          putQuad(droneData, q++, dx + px * c - py * s, dy + px * s + py * c, rs, (d.rot || 0) * (i % 2 ? -1 : 1) + i, AMAP.rotor);
+        }
+      }
+      if (others) for (var oi = 0; oi < others.length && q < (MAXD - 1) * 6; oi++) {
+        var od = others[oi];
+        if (Math.abs(od.x - cam.x) > hw + 4 || Math.abs(od.y - cam.y) > hh + 4) continue;
+        addDrone(od, 'drone_' + od.fi);
+      }
+      if (drone) addDrone(drone, 'drone');
+      if (q) {
         gl.bindBuffer(gl.ARRAY_BUFFER, droneBuf);
-        gl.bufferData(gl.ARRAY_BUFFER, droneData, gl.DYNAMIC_DRAW);
+        gl.bufferData(gl.ARRAY_BUFFER, droneData.subarray(0, q * 24), gl.DYNAMIC_DRAW);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
         gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 8);
         gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 24, 16);
         gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 24, 20);
         gl.uniform3f(progSprite.u.uShadow, 0, 0, 0);
         gl.uniform2f(progSprite.u.uShadowA, 0, 0);
-        gl.uniform4f(progSprite.u.uView, dx, dy, sx, sy);
+        gl.uniform4f(progSprite.u.uView, 0, 0, sx, sy);
         gl.uniform3f(progSprite.u.uLight, Math.max(light[0], 0.75), Math.max(light[1], 0.75), Math.max(light[2], 0.75));
         gl.uniform3f(progSprite.u.uDroneL, 0, 0, 0);
         gl.uniform4f(progSprite.u.uEnv, 0, 0, tm, 0);

@@ -128,7 +128,7 @@
     unsub.push(D.onChildAdded(q, function (s) { var v = s.val(); if (!v || typeof v.m !== 'string') return; v.id = s.key; push(v); }));
     unsub.push(D.onChildRemoved(q, function (s) { msgs = msgs.filter(function (m) { return m.id !== s.key; }); renderLog(); }));
     // jugadores en línea
-    unsub.push(D.onValue(R('exo/pres'), function (s) { players = s.val() || {}; if (api && api.onPlayers) api.onPlayers(); }));
+    unsub.push(D.onValue(R('exo/pres'), function (s) { players = s.val() || {}; syncRemote(); if (api && api.onPlayers) api.onPlayers(); }));
     // mi perfil (color del chat)
     D.get(R('exo/prof/' + me.id)).then(function (s) {
       var p = s.val() || {};
@@ -145,6 +145,54 @@
   function saveProfile() {
     var d = db(); if (!d || !me) return;
     d.D.set(d.D.ref(d.db, 'exo/prof/' + me.id), { n: me.name.slice(0, 24), p: (me.photo || '').slice(0, 500), c: myColor || COLORS[0], f: ((api && api.factionName) || (profiles[me.id] || {}).f || '').slice(0, 24) }).catch(function () {});
+  }
+  // Posición en línea: cada ~1 s mientras te mueves, cada 5 s quieto.
+  var lastPres = null;
+  var syncT = 0;
+  function presTick() {
+    if (++syncT % 10 === 0) syncRemote();
+    if (!api || !me) return;
+    var p = api.pos(), t = Date.now();
+    if (!lastPres || t - lastPres.t >= 5000 || (t - lastPres.t >= 1000 && Math.hypot(p.x - lastPres.x, p.y - lastPres.y) > 0.4)) {
+      lastPres = { x: p.x, y: p.y, t: t }; presence();
+    }
+  }
+  // ---------- Otros jugadores en el mundo ----------
+  // Cada jugador se mueve suave hacia su última posición conocida; el ángulo sale de hacia dónde va.
+  var remote = {}, remoteList = [];
+  function facIndex(name) {
+    var F = root.ExorFactions || [], a = norm(name);
+    for (var i = 0; i < F.length; i++) if (norm(F[i].name) === a) return i;
+    return 0;
+  }
+  function syncRemote() {
+    var t = now(), seen = {};
+    Object.keys(players).forEach(function (k) {
+      var p = players[k];
+      if (me && k === me.id) return;
+      if (!isOn(p) || typeof p.x !== 'number' || typeof p.y !== 'number') return;
+      seen[k] = 1;
+      var r = remote[k];
+      if (!r) r = remote[k] = { id: k, x: p.x, y: p.y, ang: 0, rot: Math.random() * 6, alt: 1, size: 2.0 };
+      if (Math.hypot(p.x - r.x, p.y - r.y) > 300) { r.x = p.x; r.y = p.y; }
+      r.tx = p.x; r.ty = p.y; r.n = p.n || 'Jugador'; r.p = p.p || ''; r.c = validColor(p.c) ? p.c : COLORS[0];
+      r.f = p.f || ''; r.fi = facIndex(p.f); r.b = p.b;
+      var F = (root.ExorFactions || [])[r.fi]; r.fc = F ? F.color : r.c;
+    });
+    Object.keys(remote).forEach(function (k) { if (!seen[k]) delete remote[k]; });
+    remoteList = Object.keys(remote).map(function (k) { return remote[k]; });
+  }
+  function others(dt) {
+    var k = 1 - Math.pow(0.08, dt);
+    for (var i = 0; i < remoteList.length; i++) {
+      var r = remoteList[i], dx = r.tx - r.x, dy = r.ty - r.y;
+      r.x += dx * k; r.y += dy * k;
+      var sp = Math.hypot(dx, dy);
+      if (sp > 0.15) { var da = Math.atan2(dy, dx) + Math.PI / 2 - r.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); r.ang += da * (1 - Math.pow(0.01, dt)); }
+      r.rot += dt * (28 + Math.min(sp, 20) * 2);
+      r.alt = 1 + Math.sin(r.rot * 0.07) * 0.04;
+    }
+    return remoteList;
   }
   function presence() {
     var d = db(); if (!d || !me || !api) return;
@@ -303,7 +351,7 @@
     $('chat').classList.add('on');
     renderLog();
     if (me) connect();
-    clearInterval(presT); presT = setInterval(presence, 2500);
+    clearInterval(presT); lastPres = null; presT = setInterval(presTick, 500);
   }
   function onUser(u) {
     var was = me && me.id;
@@ -318,12 +366,12 @@
     clearInterval(presT);
     var d = db(); if (d && me) d.D.remove(d.D.ref(d.db, 'exo/pres/' + me.id)).catch(function () {});
     unsub.forEach(function (f) { try { f(); } catch (e) {} }); unsub = [];
-    api = null; setOpen(false);
+    api = null; setOpen(false); remote = {}; remoteList = [];
     $('chat').classList.remove('on'); $('prof').classList.remove('on');
   }
   function typing() { var a = document.activeElement; return !!(a && a.id === 'chIn'); }
   function openChat(pre) { setOpen(true, true); if (pre) $('chIn').value = pre; }
 
-  root.ExorNet = { _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
+  root.ExorNet = { _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();

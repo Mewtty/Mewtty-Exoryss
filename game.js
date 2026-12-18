@@ -272,11 +272,71 @@
         var ox = (pos.x / CS - (mapA.x - (MAPN >> 1))) * 16 - cw / 2, oy = (pos.y / CS - (mapA.y - (MAPN >> 1))) * 16 - ch / 2;
         ctx.drawImage(mapCan, Math.round(-ox), Math.round(-oy));
       }
-      // jugador
+      // aliados y jugador
+      mapAllies(ctx, cw, ch);
       ctx.save(); ctx.translate(cw / 2, ch / 2); ctx.rotate(ang);
       ctx.fillStyle = o.faction.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5, 5); ctx.lineTo(0, 2.5); ctx.lineTo(-5, 5); ctx.closePath(); ctx.stroke(); ctx.fill();
       ctx.restore();
+    }
+    // ---------- Otros jugadores: nombre y foto sobre su dron, flechas hacia aliados fuera de la pantalla ----------
+    var peerEls = {}, peerBox = $('gPeers');
+    function peerEl(r) {
+      var e = peerEls[r.id];
+      if (!e) {
+        e = peerEls[r.id] = { root: document.createElement('div'), arrow: document.createElement('div'), n: '', p: null, c: '' };
+        e.root.className = 'peer'; e.arrow.className = 'parrow';
+        e.root.innerHTML = '<span class="pav"></span><b></b>';
+        e.arrow.innerHTML = '<i></i><span class="pav"></span><em></em>';
+        e.root.addEventListener('click', function () { if (Net) Net.showProfile(r.id); });
+        e.arrow.addEventListener('click', function () { if (Net) Net.showProfile(r.id); });
+        peerBox.appendChild(e.root); peerBox.appendChild(e.arrow);
+      }
+      if (e.n !== r.n) { e.n = r.n; e.root.querySelector('b').textContent = r.n; }
+      if (e.c !== r.fc) {
+        e.c = r.fc; e.root.style.setProperty('--fc', r.fc); e.arrow.style.setProperty('--fc', r.fc);
+      }
+      if (e.p !== r.p) {
+        e.p = r.p;
+        [e.root, e.arrow].forEach(function (el) {
+          var av = el.querySelector('.pav'); av.textContent = r.p ? '' : (r.n || '?').charAt(0).toUpperCase();
+          av.style.backgroundImage = r.p ? 'url("' + String(r.p).replace(/["\\]/g, '') + '")' : '';
+        });
+      }
+      return e;
+    }
+    function peersHud(list, cw, chh) {
+      var alive = {}, my = Net ? Net.myFaction() : 0;
+      if (list && devHud) for (var i = 0; i < list.length; i++) {
+        var r = list[i], e = peerEl(r); alive[r.id] = 1;
+        var sx = cw / 2 + (r.x - cam.x) * zoom, sy = chh / 2 + (r.y - cam.y) * zoom;
+        var onScr = sx > -40 && sx < cw + 40 && sy > -60 && sy < chh + 40;
+        e.root.style.display = onScr ? '' : 'none';
+        if (onScr) e.root.style.transform = 'translate(' + Math.round(sx) + 'px,' + Math.round(sy - zoom * 1.3) + 'px)';
+        var ally = r.fi === my;
+        var showA = ally && !onScr;
+        e.arrow.style.display = showA ? '' : 'none';
+        if (showA) {
+          var dx = sx - cw / 2, dy = sy - chh / 2, k = Math.min((cw / 2 - 34) / Math.abs(dx || 1e-6), (chh / 2 - 56) / Math.abs(dy || 1e-6));
+          var ax = cw / 2 + dx * k, ay = chh / 2 + dy * k, d = Math.round(Math.hypot(r.x - pos.x, r.y - pos.y));
+          e.arrow.style.transform = 'translate(' + Math.round(ax) + 'px,' + Math.round(ay) + 'px)';
+          e.arrow.firstChild.style.transform = 'rotate(' + Math.atan2(dy, dx).toFixed(2) + 'rad)';
+          var t = d >= 1000 ? (d / 1000).toFixed(1) + ' km' : d + ' m';
+          if (e.dist !== t) { e.dist = t; e.arrow.lastChild.textContent = t; }
+        }
+      }
+      for (var id in peerEls) if (!alive[id]) { peerEls[id].root.remove(); peerEls[id].arrow.remove(); delete peerEls[id]; }
+    }
+    function mapAllies(ctx, cw, ch) {
+      var list = Net ? Net.others(0) : null; if (!list) return;
+      var my = Net.myFaction(), R2 = Math.min(cw, ch) / 2 - 6;
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i]; if (r.fi !== my) continue;
+        var dx = (r.x - pos.x) * 0.5, dy = (r.y - pos.y) * 0.5, L = Math.hypot(dx, dy);
+        if (L > R2) { dx *= R2 / L; dy *= R2 / L; }
+        ctx.fillStyle = r.fc; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cw / 2 + dx, ch / 2 + dy, 4, 0, 7); ctx.fill(); ctx.stroke();
+      }
     }
     function drawBig() {
       var c = $('gBigC'), s = Math.min(innerWidth, innerHeight) * 0.86;
@@ -447,7 +507,7 @@
         $('gLbar').style.width = Math.round(prog * 100) + '%';
         if (prog >= 1) {
           landT += dt;
-          if (landT > 0.25) {
+          if (landT > 0.6) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders)
             landed = true; $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
             var info = world.tileInfo(pos.x, pos.y);
             curBiome = info.biome; setBiome(curBiome); banner(curBiome);
@@ -457,8 +517,10 @@
       }
       var bob = 1 + Math.sin(time * 2.1) * 0.04;
       if (landed && !paused) dayT = (dayT + dt / DAY_LEN) % 1;
+      var oth = Net && landed ? Net.others(dt) : null;
       R.draw(cam, zd, W, H, time, { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
-        { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt });
+        { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth });
+      peersHud(oth, Wc, Hc);
 
       // HUD
       hudT -= dt; mapT -= dt; saveT -= dt;

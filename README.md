@@ -24,6 +24,9 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   el teclado ya no cambia el tamaño del juego y el toque que abre un perfil no lo cierra al instante.
 - **V0.3.5**: el chat abierto ya recibe toques (una regla de estilo lo dejaba "transparente" a los dedos);
   tu perfil también se abre desde el menú principal (tu nombre o tu foto), con la lista de jugadores para ver sus perfiles.
+- **V0.3.6**: se ven los drones de los demás jugadores con el color de su facción (el tuyo también), con nombre y foto encima;
+  los aliados salen en el minimapa y con flechas en los bordes de la pantalla. Límite de 60 FPS por defecto (ritmo más parejo en pantallas de 120 Hz),
+  shaders calentados bajo la pantalla de carga y menos trabajo por cuadro al recibir terreno nuevo.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

@@ -10,6 +10,7 @@
     { id: 'f3', name: 'FACCIÓN III', tag: 'Nombre pendiente', color: '#78aaff', rgb: [120, 170, 255],
       desc: 'Historia, unidades y ventajas por definir.', emblem: 'star' }
   ];
+  window.ExorFactions = FACTIONS;
   var EMBLEMS = {
     claw: '<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linejoin="round">' +
       '<polygon points="50,4 90,27 90,73 50,96 10,73 10,27" stroke-width="2.5"/>' +
@@ -38,6 +39,8 @@
     spin: load('spin', 'lento'),
     sound: load('sound', 'on'),
     fps: load('fps', 'on'),
+    // límite de cuadros: 60 da un ritmo parejo en pantallas de 90/120/144 Hz que no alcanzan a mantener esa velocidad
+    fpsmax: load('fpsmax', '60'),
     // efectos del terreno: todos encendidos por defecto
     fxClima: load('fxClima', 'on'),
     fxPasto: load('fxPasto', 'on'),
@@ -147,9 +150,10 @@
   canvas.addEventListener('pointercancel', endDrag);
 
   // ---------- Bucle ----------
-  var last = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0, fpsWorst = 0;
+  var last = performance.now(), lastDraw = 0, lastRaw = 0, rawI = 16.7, fpsAcc = 0, fpsN = 0, fpsT = 0, fpsWorst = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    rawI += (Math.min(40, Math.max(4, now - lastRaw)) - rawI) * 0.05; lastRaw = now;
     var dt = Math.min((now - last) / 1000, 0.1);
     if (now - last > fpsWorst) fpsWorst = now - last;
     last = now;
@@ -173,6 +177,10 @@
     }
 
     if (screenName === 'game' && game) {
+      // Ritmo parejo: con límite de 60, en pantallas rápidas se dibuja uno de cada 2 (o 3) refrescos,
+      // así cada cuadro dura lo mismo en vez de alternar entre 8, 17 y 25 ms.
+      if (settings.fpsmax === '60' && rawI < 9.5 && now - lastDraw < 16.7 - rawI * 0.6) { last = lastDraw; return; }
+      dt = Math.min((now - lastDraw) / 1000, 0.1); lastDraw = now;
       game.frame(dt, W, H, scale);
       fpsCount(dt, now);
       return;

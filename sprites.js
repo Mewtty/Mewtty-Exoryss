@@ -324,6 +324,11 @@
   }
 
   // ---------- Dron explorador ----------
+  function mixHex(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), out = '#';
+    for (var k = 16; k >= 0; k -= 8) { var v = Math.round(((pa >> k) & 255) * (1 - t) + ((pb >> k) & 255) * t); out += (v < 16 ? '0' : '') + v.toString(16); }
+    return out;
+  }
   function drone(c, color) {
     var cx = 64, cy = 64;
     c.lineCap = 'round';
@@ -335,7 +340,8 @@
     c.beginPath();
     for (var i = 0; i < 6; i++) { var a = i / 6 * 6.283 + 0.52; c.lineTo(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20); }
     c.closePath();
-    var g = c.createLinearGradient(cx - 20, cy - 20, cx + 20, cy + 20); g.addColorStop(0, '#eef3f8'); g.addColorStop(1, '#7d8a9c');
+    // casco pintado con el color de la facción, con brillo metálico
+    var g = c.createLinearGradient(cx - 20, cy - 20, cx + 20, cy + 20); g.addColorStop(0, mixHex('#ffffff', color, 0.45)); g.addColorStop(0.55, mixHex('#a9b4c4', color, 0.6)); g.addColorStop(1, mixHex('#3a4352', color, 0.45));
     c.fillStyle = g; c.fill(); c.strokeStyle = '#1d232c'; c.lineWidth = 2; c.stroke();
     c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 10;
     c.beginPath(); c.arc(cx, cy - 6, 6, 0, 7); c.fill(); c.shadowBlur = 0;
@@ -620,7 +626,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), smallCount = names.length * 3 + 3, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -641,6 +647,7 @@
       for (var v = 0; v < 3; v++) place(n + v, function (cc) { DEFS[n](cc, rng(k * 911 + v * 137 + 3), v); });
     });
     place('drone', function (cc) { drone(cc, factionColor || '#8dff9e'); });
+    FC.forEach(function (col, i) { place('drone_' + i, function (cc) { drone(cc, col); }); });
     place('rotor', rotor);
     place('sombra', function (cc) { softShadow(cc, 64, 64, 58, 58, 0.55); });
     return { canvas: cv, map: map };

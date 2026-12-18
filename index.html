@@ -274,7 +274,7 @@
   .chat .chopen svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
   .chat .chopen i { font-style: normal; min-width: 17px; height: 17px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center;
     background: var(--accent); color: #02040a; font-size: 10px; letter-spacing: 0; border-radius: 9px; }
-  .chat.open { pointer-events: auto; background: rgba(5,9,18,.80); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .chat.open { pointer-events: auto; background: rgba(5,9,18,.92); border: 1px solid var(--line); }
   .chat.open::before { content: ""; position: absolute; left: 0; top: 0; width: 60px; height: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
   .chat.open .chopen { display: none; }
   .chat.open .chhead { display: flex; align-items: center; gap: 9px; padding: 8px 8px 6px 10px; border-bottom: 1px solid var(--line); }
@@ -291,6 +291,21 @@
   .chat #chSend { width: 44px; height: 40px; border: 1px solid rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .18); cursor: pointer;
     display: flex; align-items: center; justify-content: center; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
   .chat #chSend svg { width: 19px; height: 19px; fill: var(--accent); }
+  /* ---- Otros jugadores en el mundo ---- */
+  #ghud > .gpeers { inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+  .gpeers > div { position: absolute; left: 0; top: 0; will-change: transform; }
+  .peer { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -46px 0 0 -60px; width: 120px; pointer-events: auto; cursor: pointer; }
+  .peer b { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #fff; padding: 1px 7px; background: rgba(5,9,18,.62);
+    border-bottom: 2px solid var(--fc); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+  .pav { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--fc); background: #0b1220 center/cover; display: grid; place-items: center;
+    font-size: 12px; font-weight: 600; color: #fff; box-shadow: 0 0 8px rgba(0,0,0,.6); flex: none; }
+  .parrow { display: flex; align-items: center; gap: 4px; margin: -18px 0 0 -18px; pointer-events: auto; cursor: pointer; }
+  .parrow i { position: absolute; left: 0; top: 0; width: 36px; height: 36px; display: block; }
+  .parrow i::after { content: ""; position: absolute; right: -9px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left: 10px solid var(--fc);
+    filter: drop-shadow(0 0 4px var(--fc)); }
+  .parrow .pav { width: 36px; height: 36px; position: relative; }
+  .parrow em { position: absolute; top: 38px; left: 50%; transform: translateX(-50%); font: 10px monospace; font-style: normal; color: var(--fc);
+    text-shadow: 0 1px 2px #000; white-space: nowrap; }
   /* ---- Perfil ---- */
   #prof.gpause { position: fixed; z-index: 40; pointer-events: auto; }
   .prof .panel { max-height: calc(100vh - 40px - var(--sat) - var(--sab)); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
@@ -413,7 +428,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.5</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.6</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -472,6 +487,8 @@
         <div class="seg" data-setting="sound"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
       <div class="row"><label>Mostrar FPS</label>
         <div class="seg" data-setting="fps"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
+      <div class="row"><label>Límite de FPS (60 = más parejo)</label>
+        <div class="seg" data-setting="fpsmax"><button data-v="60" data-nav>60</button><button data-v="max" data-nav>SIN LÍMITE</button></div></div>
       <h4 class="sub">EFECTOS DEL TERRENO</h4>
       <div class="row inl"><label>Clima (nieve, lluvia, arena…)</label>
         <div class="seg" data-setting="fxClima"><button data-v="on" data-nav>SÍ</button><button data-v="off" data-nav>NO</button></div></div>
@@ -510,6 +527,7 @@
       <div class="gbiome" id="gBiome"><div class="gbn" id="gBiomeName"></div><div class="gbd" id="gBiomeDesc"></div></div>
       <div class="gmap" id="gMapBox"><canvas id="gMini" width="176" height="176"></canvas><div class="gcoord" id="gCoord"></div></div>
       <div class="gbanner" id="gBanner"><div class="gk">ENTRANDO EN</div><div class="gt" id="gBannerT"></div><div class="gd" id="gBannerD"></div></div>
+      <div class="gpeers" id="gPeers"></div>
       <div class="chat" id="chat">
         <div class="chhead"><button class="chme" id="chMe" aria-label="Mi perfil"></button><b>CHAT</b><button class="chx" id="chClose" aria-label="Cerrar chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="chlog" id="chLog"></div>
@@ -554,14 +572,14 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.5"></script>
-<script src="planet.js?v=0.3.5"></script>
-<script src="worldgen.js?v=0.3.5"></script>
-<script src="sprites.js?v=0.3.5"></script>
-<script src="world.js?v=0.3.5"></script>
-<script src="game.js?v=0.3.5"></script>
-<script src="auth.js?v=0.3.5"></script>
-<script src="net.js?v=0.3.5"></script>
-<script src="main.js?v=0.3.5"></script>
+<script src="shaders.js?v=0.3.6"></script>
+<script src="planet.js?v=0.3.6"></script>
+<script src="worldgen.js?v=0.3.6"></script>
+<script src="sprites.js?v=0.3.6"></script>
+<script src="world.js?v=0.3.6"></script>
+<script src="game.js?v=0.3.6"></script>
+<script src="auth.js?v=0.3.6"></script>
+<script src="net.js?v=0.3.6"></script>
+<script src="main.js?v=0.3.6"></script>
 </body>
 </html>
