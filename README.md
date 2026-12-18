@@ -88,6 +88,14 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   ordenan solas: la máquina arma la escalera y al final desarma las bajadas viejas que quedaron fuera (devuelve su mortero).
   Al AGRANDAR hacia la entrada, la bajada pasa al borde nuevo; si afuera hay un árbol o roca, busca otro lugar libre. Vista
   previa de la escalera al marcar, ver o agrandar una cantera. El pasto se quita en pasadas rectas de lado a lado.
+- **V0.4.0:** JUGAR lleva a elegir destino: PLANETA, HQ o CC (los dos últimos en el espacio). La facción se elige una sola vez
+  (CAMBIAR FACCIÓN en la pantalla de destinos). Menú y juego separados con pantalla de carga; el planeta del menú ya no se
+  agranda detrás de las facciones (eso bajaba los FPS). HQ: estación propia dibujada con código, con almacén que no se pierde y
+  mejoras (ampliar estación, almacén, exportación, recepción y Community Center, este último todavía sin usar). LANZADERA en la
+  base: cohetes que suben materiales al HQ y bajan otros a tu base. Community Center: lugar de todos con el taller de proyectos
+  bloqueado. Notificaciones con círculo rojo (novedades, avisos de admins con /aviso y avisos para ti). BORRAR: toca algo o
+  mantén apretado y arrastra un cuadrado; el dron lo desarma con un rayo rojo y devuelve todo lo que costó. Reglas de
+  Firebase solo de Exoryss v2 (`exo/hq`, `exo/news`, `exo/notif`).
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

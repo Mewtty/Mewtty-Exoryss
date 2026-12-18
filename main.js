@@ -193,9 +193,9 @@
   function target() {
     var portrait = W < H;
     var t;
-    if (screenName === 'factions') {
-      if (portrait) { var r = W * 1.15; t = { x: W * 0.5, y: H + r * 0.30, r: r }; }
-      else { var r2 = Math.max(W * 0.62, H * 1.0); t = { x: W * 0.5, y: H + r2 * 0.36, r: r2 }; }
+    if (screenName === 'factions' || screenName === 'dest') {
+      // planeta chico asomando abajo: antes era gigante y bajaba mucho los FPS en celular
+      var r3 = Math.min(W, H) * (portrait ? 0.42 : 0.36); t = { x: W * 0.5, y: H + r3 * 0.45, r: r3 };
     } else if (portrait) {
       var shortP = H < 640;
       t = { x: W * 0.5, y: H * (shortP ? 0.25 : 0.29), r: Math.min(W * 0.40, H * (shortP ? 0.18 : 0.21)) };
@@ -266,6 +266,7 @@
       }
     }
 
+    if (screenName === 'space' || screenName === 'trans') return; // menú y juego separados: aquí no se dibuja el planeta
     if (screenName === 'game' && game) {
       // Ritmo parejo: con límite de 60, en pantallas rápidas se dibuja uno de cada 2 (o 3) refrescos,
       // así cada cuadro dura lo mismo en vez de alternar entre 8, 17 y 25 ms.
@@ -415,9 +416,11 @@
     screenName = name;
     $(name).classList.add('active');
     document.body.classList.toggle('ingame', name === 'game');
+    document.body.classList.toggle('inspace', name === 'space');
     if (autoRes !== 1) resize();
-    if (name !== 'factions') setAtmo(null);
-    else setAtmo(selected);
+    if (name === 'factions') setAtmo(selected);
+    else if (name === 'dest') { var fz = factionById(load('faction', '')); setAtmo(fz ? fz.id : null); destHead(); }
+    else setAtmo(null);
     setTimeout(focusFirst, 60);
   }
   function back() {
@@ -470,11 +473,33 @@
   function confirmFaction() {
     if (!selected) return;
     var f = factionById(selected);
+    var was = load('faction', '');
     save('faction', f.id);
     audio.blip('confirm');
     updateChosen();
-    enterWorld(f);
+    if (was && was !== f.id) toast('Ahora eres de <b>' + f.name + '</b>.');
+    history = ['menu']; show('dest', true);
   }
+  // ---------- Destinos: planeta, HQ o Community Center ----------
+  function destHead() { var f = factionById(load('faction', '')); var k = $('destKick'); if (k && f) { k.textContent = f.name; k.style.color = f.color; } }
+  var space = null;
+  function trans(text, fn) {
+    $('transT').textContent = text; $('trans').classList.add('on');
+    var prev = screenName; var pe = $(prev); if (pe) pe.classList.remove('active'); screenName = 'trans';
+    // dos cuadros sin dibujar nada: el menú se suelta antes de cargar lo otro
+    requestAnimationFrame(function () { requestAnimationFrame(function () { screenName = prev; try { fn(); } finally { var ce = $(screenName); if (ce && !ce.classList.contains('active')) ce.classList.add('active'); setTimeout(function () { $('trans').classList.remove('on'); }, 350); } }); });
+  }
+  function go(where) {
+    var f = factionById(load('faction', '')); if (!f) { show('factions'); return; }
+    audio.blip('confirm');
+    if (where === 'planeta') { trans('Bajando a Exoryss', function () { enterWorld(f); }); return; }
+    trans(where === 'hq' ? 'Subiendo a tu HQ' : 'Viajando al Community Center', function () {
+      if (!space) space = window.ExorSpace.create({ canvas: $('spc'), panel: $('spanel'), faction: f, toast: toast, audio: audio, low: settings.quality === 'baja', onExit: function () { space.stop(); audio.blip('back'); history = ['menu']; show('dest', true); } });
+      show('space'); space.start(where);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.dcard'), function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
+  $('bChangeF').addEventListener('click', function () { audio.blip('click'); var cur = load('faction', ''); if (cur) select(cur); show('factions'); });
 
   // ---------- Mundo ----------
   var game = null;
@@ -498,8 +523,7 @@
   }
   function exitWorld() {
     if (game) game.stop();
-    history = [];
-    show('menu', true);
+    trans('Volviendo', function () { history = ['menu']; show('dest', true); });
   }
   function updateChosen() {
     var f = factionById(load('faction', ''));
@@ -547,7 +571,7 @@
   });
 
   // ---------- Botones ----------
-  $('bPlay').addEventListener('click', function () { audio.blip('click'); show('factions'); });
+  $('bPlay').addEventListener('click', function () { audio.blip('click'); show(factionById(load('faction', '')) ? 'dest' : 'factions'); });
   $('bSettings').addEventListener('click', function () { audio.blip('click'); show('settings'); });
   $('bCredits').addEventListener('click', function () { audio.blip('click'); show('credits'); });
   $('bBack').addEventListener('click', back);
@@ -687,6 +711,46 @@
       window.ExorAuth.signOut().then(function () { toast('Sesión cerrada.'); });
     });
   }
+
+  // ---------- Notificaciones (campana con círculo rojo) ----------
+  // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
+  var CHANGES = [
+    { id: '0.4.0', t: Date.UTC(2026, 11, 19, 2, 0), m: 'V0.4.0: JUGAR ahora te deja ir al planeta, a tu HQ en el espacio o al Community Center. La facción se elige una sola vez (la cambias en CAMBIAR FACCIÓN). Lanzadera y cohetes para guardar materiales en tu HQ.' },
+    { id: '0.3.23', t: Date.UTC(2026, 11, 19, 1, 0), m: 'V0.3.23: la máquina arma una escalera recta de bajadas, se recupera de canteras desordenadas y quita el pasto en pasadas rectas.' },
+    { id: '0.3.22', t: Date.UTC(2026, 11, 18, 23, 15), m: 'V0.3.22: máquina de 2 de ancho, camino real al núcleo y AGRANDAR canteras.' }
+  ];
+  var nNews = {}, nMine = {}, nOff = null, nOpen = false;
+  function nSeen() { try { return JSON.parse(load('nseen', '[]')) || []; } catch (e) { return []; } }
+  function nItems() {
+    var out = CHANGES.map(function (c) { return { id: 'u' + c.id, k: 'NOVEDAD', m: c.m, t: c.t }; });
+    Object.keys(nNews).forEach(function (k) { var v = nNews[k]; if (v && typeof v.m === 'string') out.push({ id: 'n' + k, k: 'AVISO DE LOS ADMINS', m: v.m, t: +v.t || 0 }); });
+    Object.keys(nMine).forEach(function (k) { var v = nMine[k]; if (v && typeof v.m === 'string') out.push({ id: 'p' + k, k: v.k === 'join' ? 'BASES' : v.k === 'amigo' ? 'AMISTAD' : v.k === 'proyecto' ? 'PROYECTO' : 'PARA TI', m: v.m, t: +v.t || 0, del: k }); });
+    return out.sort(function (a, b) { return b.t - a.t; });
+  }
+  function nRender() {
+    var items = nItems(), seen = nSeen(), unseen = items.filter(function (i) { return seen.indexOf(i.id) < 0; }).length, bd = $('nBadge');
+    bd.textContent = unseen > 9 ? '9+' : unseen; bd.classList.toggle('on', unseen > 0 && !nOpen);
+    if (!nOpen) return;
+    var L = $('nList'); L.innerHTML = '';
+    if (!items.length) L.innerHTML = '<div class="nitem">No hay notificaciones.</div>';
+    items.forEach(function (i) {
+      var d = document.createElement('div'); d.className = 'nitem' + (seen.indexOf(i.id) < 0 ? ' new' : '');
+      var when = i.t ? new Date(i.t).toLocaleDateString('es', { day: 'numeric', month: 'short' }) : '';
+      d.innerHTML = '<small>' + i.k + (when ? ' · ' + when : '') + '</small>';
+      if (i.del) { var x = document.createElement('button'); x.className = 'nx'; x.textContent = 'BORRAR'; x.addEventListener('click', function () { window.ExorNet.base.delNotif(i.del); }); d.appendChild(x); }
+      d.appendChild(document.createTextNode(i.m)); L.appendChild(d);
+    });
+    save('nseen', JSON.stringify(items.map(function (i) { return i.id; }).slice(0, 80)));
+  }
+  $('bBell').addEventListener('click', function () { audio.blip('click'); nOpen = !$('npanel').classList.contains('on'); $('npanel').classList.toggle('on', nOpen); nRender(); });
+  $('nClose').addEventListener('click', function () { nOpen = false; $('npanel').classList.remove('on'); nRender(); });
+  setInterval(function () {
+    var B = window.ExorNet && window.ExorNet.base; if (!B || !B.watchNotif) return;
+    var uid = B.uid();
+    if (uid && !nOff) nOff = { uid: uid, off: B.watchNotif(function (news, mine) { nNews = news; nMine = mine; nRender(); }) };
+    else if (nOff && nOff.uid !== uid) { nOff.off(); nOff = null; nNews = {}; nMine = {}; nRender(); }
+  }, 3000);
+  nRender();
 
   // ---------- Inicio ----------
   buildCards();

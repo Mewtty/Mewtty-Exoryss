@@ -233,9 +233,10 @@
       sys(on.length ? 'En línea: ' + on.map(function (p) { return p.n + ' (' + biomeName(p.b) + ')'; }).join(', ') : 'No hay nadie en línea.');
       return;
     }
+    if (cmd === 'aviso') { if (!arg.trim()) { sys('Escribe el aviso: /aviso texto (les llega a todos en la campana).'); return; } Base.postNews(arg.trim()); sys('Aviso enviado a la campana de todos.'); return; }
     if (cmd === 'biomas') { sys('Biomas: ' + root.ExorWorld.BIOMES.map(function (b) { return b.name; }).join(', ')); return; }
     if (cmd === 'opt' || cmd === 'optimizar') { setOpen(false); api && api.devTest(); return; }
-    sys('Comandos: /Mewtty (menú), /tp bioma o jugador, /jugadores, /biomas, /opt (buscar optimización).');
+    sys('Comandos: /Mewtty (menú), /tp bioma o jugador, /jugadores, /biomas, /aviso texto, /opt (buscar optimización).');
   }
   function biomeName(b) { var B = root.ExorWorld.BIOMES[b | 0]; return B ? B.name : '?'; }
   function goTo(arg) {
@@ -426,6 +427,7 @@
       var d = db(); if (!d || !me) return;
       d.D.set(bref('exo/ans/' + from + '/' + me.id), { ok: !!ok, t: d.D.serverTimestamp() }).catch(function () {});
       d.D.remove(bref('exo/req/' + me.id + '/' + from)).catch(function () {});
+      Base.notify(from, 'join', me.name.slice(0, 24) + (ok ? ' aceptó juntar sus bases.' : ' no aceptó juntar sus bases.'));
     },
     clearAnswer: function (from) { var d = db(); if (d && me) d.D.remove(bref('exo/ans/' + me.id + '/' + from)).catch(function () {}); },
     watchJoin: function (onReq, onAns) {
@@ -435,6 +437,23 @@
       ansUnsub = d.D.onValue(bref('exo/ans/' + me.id), function (s) { onAns(s.val() || {}); }, function () {});
     },
     serverNow: function () { return now(); },
+    // HQ espacial: exo/hq/<uid> { s: texto JSON, t } (solo tú lo lees y escribes)
+    hqLoad: function (cb) {
+      var d = db(); if (!d || !me) { cb(null); return; }
+      d.D.get(bref('exo/hq/' + me.id)).then(function (s) { var v = s.val(); cb(v && typeof v.s === 'string' ? v.s : ''); }, function () { cb(null); });
+    },
+    hqSave: function (str) { var d = db(); if (!d || !me) return; d.D.set(bref('exo/hq/' + me.id), { s: str.slice(0, 8000), t: d.D.serverTimestamp() }).catch(function () {}); },
+    // notificaciones: exo/news (las escriben los admins, las leen todos) y exo/notif/<uid> (avisos para ti)
+    watchNotif: function (cb) {
+      var d = db(); if (!d || !me) return function () {};
+      var news = {}, mine = {}, fire = function () { cb(news, mine); };
+      var a = d.D.onValue(d.D.query(bref('exo/news'), d.D.limitToLast(20)), function (s) { news = s.val() || {}; fire(); }, function () {});
+      var b = d.D.onValue(d.D.query(bref('exo/notif/' + me.id), d.D.limitToLast(30)), function (s) { mine = s.val() || {}; fire(); }, function () {});
+      return function () { try { a(); b(); } catch (e) {} };
+    },
+    notify: function (to, kind, msg) { var d = db(); if (!d || !me) return; d.D.push(bref('exo/notif/' + to), { k: kind, m: String(msg).slice(0, 200), f: me.id, t: d.D.serverTimestamp() }).catch(function () {}); },
+    delNotif: function (id) { var d = db(); if (d && me) d.D.remove(bref('exo/notif/' + me.id + '/' + id)).catch(function () {}); },
+    postNews: function (msg) { var d = db(); if (!d || !me || !admin) return; d.D.push(bref('exo/news'), { m: String(msg).slice(0, 300), t: d.D.serverTimestamp() }).catch(function () {}); },
     stop: function () { if (reqUnsub) { try { reqUnsub(); ansUnsub(); } catch (e) {} reqUnsub = ansUnsub = null; } cutWatch.forEach(function (off) { try { off(); } catch (e) {} }); cutWatch.clear(); if (coreUnsub) { try { coreUnsub(); } catch (e) {} coreUnsub = null; } coresVal = {}; }
   };
 

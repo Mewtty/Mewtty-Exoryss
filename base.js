@@ -12,7 +12,7 @@
   var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Piedra oscura', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas', mortero: 'Mortero' };
   var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero'];
   // etapa 2: costos y tiempos
-  var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 } };
+  var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 } };
   var QMAX = 12, QN = 4, WALLS = 200, PUMP_R = 7.5;
   // Tipos de máquina minera. Cada máquina nueva es una entrada más: la IA, los caminos y los efectos son los mismos.
   //  cap: carga máxima · speed: casillas por segundo · turn: giro (rad/s) · stripSpeed: velocidad al quitar pasto
@@ -64,7 +64,7 @@
     var pos = { x: 0, y: 0 }, view = { zoom: 30, zMin: 10 }, sun = 1, solarTxt = '';
 
     // ---------- guardar y cargar ----------
-    function fresh() { var inv = {}; RES.forEach(function (k) { inv[k] = KIT[k] || 0; }); return { v: 1, core: null, inv: inv, hold: { madera: 0, hojas: 0, agua: 0 }, bld: [], q: [], walls: [], br: [], j: [] }; }
+    function fresh() { var inv = {}; RES.forEach(function (k) { inv[k] = KIT[k] || 0; }); return { v: 1, core: null, inv: inv, hold: { madera: 0, hojas: 0, agua: 0 }, bld: [], q: [], walls: [], br: [], j: [], pad: null }; }
     function parse(txt) {
       try {
         var s = JSON.parse(txt); if (!s || s.v !== 1) return null;
@@ -78,6 +78,7 @@
           for (var k = 0; k < n2; k++) { sp[k] = sps.charAt(k) === '1' ? 1 : 0; rs[k] = Math.min(3, +rss.charAt(k) || 0); }
           return { x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, ln: Array.isArray(q.ln) && q.ln.length === 2 ? [q.ln[0] & 3, Math.max(0, q.ln[1] | 0)] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
         });
+        s.pad = s.pad && typeof s.pad.x === 'number' && typeof s.pad.y === 'number' ? { x: s.pad.x | 0, y: s.pad.y | 0, p: Math.min(1, Math.max(0, +s.pad.p || 0)) } : null;
         s.walls = (Array.isArray(s.walls) ? s.walls : []).slice(0, WALLS).filter(function (w) { return w && typeof w.x === 'number'; });
         s.br = (Array.isArray(s.br) ? s.br : []).slice(0, 12).filter(function (b) { return b && typeof b.x0 === 'number'; });
         s.j = (Array.isArray(s.j) ? s.j : []).filter(function (id) { return typeof id === 'string' && /^[A-Za-z0-9]{6,64}$/.test(id); }).slice(0, 8);
@@ -103,12 +104,14 @@
       st.q.forEach(function (q) { for (var i = 0; i < q.dd.length; i++) if (q.dd[i] || q.sp[i]) clearTile(q.x0 + i % q.w, q.y0 + ((i / q.w) | 0)); });
       rebuildBridges();
       if (st.core) makeZone();
+      if (st.pad) for (var pj = 0; pj < 2; pj++) for (var pi = 0; pi < 2; pi++) clearTile(st.pad.x + pi, st.pad.y + pj);
+      if (root.ExorHQ) { root.ExorHQ.setPad(!!(st.pad && st.pad.p >= 1)); root.ExorHQ.sync(); }
       hook.init = false; refreshUI(true);
     }
     function save() { dirty = true; }
     function flush() {
       if (!dirty || !st) return; dirty = false;
-      var copy = { v: 1, core: st.core, inv: st.inv, hold: st.hold, bld: st.bld.map(function (b) { return { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; }),
+      var copy = { v: 1, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { return { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; }),
         q: st.q.map(function (q) { return { x0: q.x0, y0: q.y0, w: q.w, h: q.h, d: Array.prototype.join.call(q.dd, ''), sp: Array.prototype.join.call(q.sp, ''), rs: Array.prototype.join.call(q.rs, ''), heap: q.heap || 0, ln: q.ln || null, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
         j: st.j || [], walls: st.walls.map(function (w) { return { x: w.x, y: w.y, p: +w.p.toFixed(3) }; }), br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3) }; }) };
       var txt = JSON.stringify(copy);
@@ -314,7 +317,7 @@
         }
         var best = null, bd = 2.2;
         st.bld.forEach(function (b) { var d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } });
-        sel = best; if (!best && st.core && Math.hypot(st.core.x - x, st.core.y - y) < 2.4) sel = 'core';
+        sel = best; if (!best && st.core && Math.hypot(st.core.x - x, st.core.y - y) < 2.4) sel = 'core'; if (!sel && onPad(x, y)) sel = 'pad';
         if (!sel) toast('Toca una de tus máquinas para darle órdenes.');
         refreshUI(true); return;
       }
@@ -346,10 +349,13 @@
       }
       if (tool === 'rampa') { placeRamp(tx, ty); refreshUI(true); return; }
       if (tool === 'muro') { tapWall(tx, ty); refreshUI(true); return; }
+      if (tool === 'lanzadera') { placePad(tx, ty); refreshUI(true); return; }
+      if (tool === 'borrar') { markAt(x, y); refreshUI(true); return; }
       if (tool === 'puente') { if (!brA || brP) { brA = [tx, ty]; brP = null; } else brP = [tx, ty]; refreshUI(true); return; }
       if (tool === 'agua') { tapWater(x, y); refreshUI(true); return; }
-      // sin herramienta: tocar el núcleo muestra su información
-      if (st.core && Math.hypot(st.core.x - x, st.core.y - y) < 2.4) { sel = 'core'; refreshUI(true); }
+      // sin herramienta: tocar el núcleo o la lanzadera muestra su información
+      if (st.core && Math.hypot(st.core.x - x, st.core.y - y) < 2.4) { sel = 'core'; refreshUI(true); return; }
+      if (onPad(x, y)) { sel = 'pad'; refreshUI(true); }
     }
 
     // ---------- plano de una máquina ----------
@@ -433,7 +439,8 @@
         if (f >= 1) landCore();
       }
       // canteras, rampas, muros y puentes; el proyector y la bomba de agua
-      drawStage2(AM, ctx); updJobs(dt); updPump(dt); joinTick();
+      drawStage2(AM, ctx); drawPad(AM); updRocket(dt, AM); updDel(dt); updJobs(dt);
+      if (delRect) { var ra = delRect.a, rb = delRect.b, rx0 = Math.floor(Math.min(ra.x, rb.x)), ry0 = Math.floor(Math.min(ra.y, rb.y)), rw = Math.floor(Math.max(ra.x, rb.x)) - rx0 + 1, rh = Math.floor(Math.max(ra.y, rb.y)) - ry0 + 1; quad(high, rx0 + rw / 2, ry0 + rh / 2, rw, rh, 0, null, 1, 0.25, 0.2, 0.18, 7); outlineRect({ x0: rx0, y0: ry0, w: rw, h: rh }, [1, 0.3, 0.25], 1, 0.12); } updPump(dt); joinTick();
       // máquinas
       st.bld.forEach(function (b) { updMachine(b, dt, AM); });
       // plano
@@ -721,15 +728,17 @@
       st.q.forEach(function (q) { q.mr.forEach(function (m) { if (m.p < 1) { var d = Math.hypot(q.x0 + m.i + 0.5 - pos.x, q.y0 + m.j + 0.5 - pos.y); if (d < bd) { bd = d; best = m; best.q = q; kind = 'rampa'; } } }); });
       st.walls.forEach(function (w) { if (w.p < 1) { var d = Math.hypot(w.x + 0.5 - pos.x, w.y + 0.5 - pos.y); if (d < bd) { bd = d; best = w; kind = 'muro'; } } });
       st.br.forEach(function (b) { if (b.p < 1) { var d = Math.hypot(b.x0 + 0.5 - pos.x, b.y0 + 0.5 - pos.y); if (d < bd) { bd = d; best = b; kind = 'puente'; } } });
+      if (st.pad && st.pad.p < 1) { var dp = Math.hypot(st.pad.x + 1 - pos.x, st.pad.y + 1 - pos.y); if (dp < bd) { bd = dp; best = st.pad; kind = 'lanzadera'; } }
       if (!best) return;
-      var T = kind === 'rampa' ? 4 : kind === 'muro' ? 1.5 : Math.max(3, lineTiles(best.x0, best.y0, best.x1, best.y1).length * 0.8);
+      var T = kind === 'lanzadera' ? 6 : kind === 'rampa' ? 4 : kind === 'muro' ? 1.5 : Math.max(3, lineTiles(best.x0, best.y0, best.x1, best.y1).length * 0.8);
       best.p = Math.min(1, best.p + dt / T);
       var tx, ty;
-      if (kind === 'puente') { var f = best.p; tx = best.x0 + 0.5 + (best.x1 - best.x0) * f; ty = best.y0 + 0.5 + (best.y1 - best.y0) * f; } else if (kind === 'rampa') { tx = best.q.x0 + best.i + 0.5; ty = best.q.y0 + best.j + 0.5; } else { tx = best.x + 0.5; ty = best.y + 0.5; }
+      if (kind === 'puente') { var f = best.p; tx = best.x0 + 0.5 + (best.x1 - best.x0) * f; ty = best.y0 + 0.5 + (best.y1 - best.y0) * f; } else if (kind === 'rampa') { tx = best.q.x0 + best.i + 0.5; ty = best.q.y0 + best.j + 0.5; } else if (kind === 'lanzadera') { tx = best.x + 1; ty = best.y + 1; } else { tx = best.x + 0.5; ty = best.y + 0.5; }
       seg(high, pos.x, pos.y, tx, ty, 0.12, null, FC[0], FC[1], FC[2], 0.85, 2);
       quad(high, tx, ty, 0.7, 0.7, 0, R.amap().brillo, FC[0], FC[1], FC[2], 0.9, 1);
       if (best.p >= 1) {
         if (kind === 'puente') { rebuildBridges(); if (st.core) makeZone(); toast('Puente listo: tu zona ahora cruza el río.'); }
+        else if (kind === 'lanzadera') { HQ() && HQ().setPad(true); toast('Lanzadera lista: tócala para mandar materiales a tu HQ en el espacio.'); }
         else if (kind === 'rampa') { var rq = best.q; rq.rs[best.j * rq.w + best.i] = 3; rq.mr.splice(rq.mr.indexOf(best), 1); delete best.q; toast('Rampa de mortero lista: las máquinas suben y bajan más rápido.'); }
         save(); refreshUI(true);
       }
@@ -759,6 +768,141 @@
       var m = 0.06, x0 = r.x0 - m, y0 = r.y0 - m, x1 = r.x0 + r.w + m, y1 = r.y0 + r.h + m, e = w / 2;
       seg(high, x0 - e, y0, x1 + e, y0, w, null, c[0], c[1], c[2], a, 3); seg(high, x0 - e, y1, x1 + e, y1, w, null, c[0], c[1], c[2], a, 3);
       seg(high, x0, y0 + e, x0, y1 - e, w, null, c[0], c[1], c[2], a, 3); seg(high, x1, y0 + e, x1, y1 - e, w, null, c[0], c[1], c[2], a, 3);
+    }
+    // ================= BORRAR: el dron desarma con un rayo rojo y devuelve todo lo que costó =================
+    var dels = [], delRect = null;
+    function delKey(d) { return d.k + ':' + (d.k === 'muro' ? d.r.x + ',' + d.r.y : d.k === 'rampa' ? d.q.x0 + d.i + ',' + (d.q.y0 + d.j) : d.k === 'mr' ? 'm' + (d.q.x0 + d.r.i) + ',' + (d.q.y0 + d.r.j) : st.bld.indexOf(d.r) + '|' + st.br.indexOf(d.r) + '|' + st.q.indexOf(d.r)); }
+    function delAt(x, y) {
+      var tx = Math.floor(x), ty = Math.floor(y), m = null, md = 1.4;
+      st.bld.forEach(function (b) { var dd = Math.hypot(b.x - x, b.y - y); if (dd < md) { md = dd; m = b; } }); if (m) return { k: 'maquina', r: m };
+      if (st.pad && onPad(x, y)) return { k: 'pad', r: st.pad };
+      var w = wallSet.get(tx + ',' + ty); if (w) return { k: 'muro', r: w };
+      for (var i = 0; i < st.br.length; i++) { var bb = st.br[i]; if (lineTiles(bb.x0, bb.y0, bb.x1, bb.y1).some(function (t) { return t[0] === tx && t[1] === ty; })) return { k: 'puente', r: bb }; }
+      var q = qAt(tx, ty);
+      if (q) {
+        var qi = tx - q.x0, qj = ty - q.y0;
+        for (var n = 0; n < q.mr.length; n++) if (q.mr[n].i === qi && q.mr[n].j === qj) return { k: 'mr', q: q, r: q.mr[n] };
+        if (q.rs[qj * q.w + qi] === 3) return { k: 'rampa', q: q, i: qi, j: qj };
+        return { k: 'cantera', r: q };
+      }
+      return null;
+    }
+    function markOne(d, quiet) {
+      if (!d) return false; var key = delKey(d);
+      for (var i = 0; i < dels.length; i++) if (delKey(dels[i]) === key) { if (!quiet) dels.splice(i, 1); return false; }
+      if (d.k === 'cantera' && dugAny(d.r)) { if (!quiet) toast('Una cantera ya cavada no se puede borrar (solo sus rampas de mortero).'); return false; }
+      d.p = 0; dels.push(d); return true;
+    }
+    function markAt(x, y) { var d = delAt(x, y); if (!d) { toast('Ahí no hay nada tuyo para borrar.'); return; } markOne(d); }
+    // cuadrado: todo lo que quede adentro, pieza por pieza
+    function markRect(a, b) {
+      var x0 = Math.floor(Math.min(a.x, b.x)), y0 = Math.floor(Math.min(a.y, b.y)), x1 = Math.floor(Math.max(a.x, b.x)), y1 = Math.floor(Math.max(a.y, b.y)), n = 0;
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 2500) { toast('El cuadrado es muy grande.'); return; }
+      for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) { var d = delAt(x + 0.5, y + 0.5); if (d && d.k === 'cantera') { var q = d.r; if (q.x0 < x0 || q.y0 < y0 || q.x0 + q.w - 1 > x1 || q.y0 + q.h - 1 > y1) continue; } if (markOne(d, true)) n++; }
+      toast(n ? 'Marcaste ' + n + ' para borrar.' : 'No hay nada tuyo para borrar adentro.');
+    }
+    function delPos(d) {
+      if (d.k === 'maquina') return { x: d.r.x, y: d.r.y }; if (d.k === 'pad') return { x: d.r.x + 1, y: d.r.y + 1 }; if (d.k === 'muro') return { x: d.r.x + 0.5, y: d.r.y + 0.5 };
+      if (d.k === 'puente') return { x: (d.r.x0 + d.r.x1) / 2 + 0.5, y: (d.r.y0 + d.r.y1) / 2 + 0.5 }; if (d.k === 'mr') return { x: d.q.x0 + d.r.i + 0.5, y: d.q.y0 + d.r.j + 0.5 };
+      if (d.k === 'rampa') return { x: d.q.x0 + d.i + 0.5, y: d.q.y0 + d.j + 0.5 }; return { x: d.r.x0 + d.r.w / 2, y: d.r.y0 + d.r.h / 2 };
+    }
+    function delTime(d) { return d.k === 'maquina' ? 3 : d.k === 'pad' ? 3 : d.k === 'puente' ? Math.max(1.5, lineTiles(d.r.x0, d.r.y0, d.r.x1, d.r.y1).length * 0.5) : d.k === 'cantera' ? 1 : d.k === 'muro' ? 0.7 : 1.2; }
+    function refund(c, n) { for (var k in c) st.inv[k] = (st.inv[k] || 0) + c[k] * (n || 1); }
+    function delDone(d) {
+      var what = '';
+      if (d.k === 'maquina') { var b = d.r, ix = st.bld.indexOf(b); if (ix < 0) return; if (drv === b) stopDrive(); if (sel === b) sel = null; for (var k in b.ld) st.inv[k] = (st.inv[k] || 0) + b.ld[k]; refund(COST.minera); st.bld.splice(ix, 1); what = 'la máquina (con su carga)'; }
+      else if (d.k === 'pad') { if (rocket) { toast('Espera que el cohete termine.'); d.p = 0.5; return; } refund(COST2.lanzadera); st.pad = null; HQ() && HQ().setPad(false); if (sel === 'pad') sel = null; what = 'la lanzadera'; }
+      else if (d.k === 'muro') { var w = d.r, wi = st.walls.indexOf(w); if (wi < 0) return; st.walls.splice(wi, 1); wallSet.delete(w.x + ',' + w.y); refund(COST2.muro); what = 'el muro'; }
+      else if (d.k === 'puente') { var bi = st.br.indexOf(d.r); if (bi < 0) return; refund(COST2.puenteTile, lineTiles(d.r.x0, d.r.y0, d.r.x1, d.r.y1).length); st.br.splice(bi, 1); rebuildBridges(); if (st.core) makeZone(); what = 'el puente'; }
+      else if (d.k === 'mr') { var mi = d.q.mr.indexOf(d.r); if (mi < 0) return; d.q.mr.splice(mi, 1); refund(COST2.rampa); what = 'la rampa'; }
+      else if (d.k === 'rampa') { var kk = d.j * d.q.w + d.i; if (d.q.rs[kk] !== 3) return; var lane = onLane(d.q, d.i, d.j); d.q.rs[kk] = lane ? (d.q.dd[kk] === 1 ? 1 : 2) : 0; st.inv.mortero += lane ? 2 : 4; what = lane ? 'el mortero de la bajada (queda de tierra)' : 'la rampa'; }
+      else if (d.k === 'cantera') { var qi = st.q.indexOf(d.r); if (qi < 0 || dugAny(d.r)) return; d.r.mr.forEach(function () { refund(COST2.rampa); }); st.q.splice(qi, 1); if (selQ === d.r) selQ = null; what = 'la cantera'; }
+      dust.push({ x: delPos(d).x, y: delPos(d).y, vx: 0, vy: 0, t: 0, life: 0.8, s: 1.4 });
+      toast('Borraste ' + what + ': te devolví lo que costó.'); save(); refreshUI(true);
+    }
+    function updDel(dt) {
+      if (!dels.length) return;
+      var best = null, bd = BUILD_RANGE;
+      dels.forEach(function (d) { var p = delPos(d), dd = Math.hypot(p.x - pos.x, p.y - pos.y); d.far = dd > BUILD_RANGE; if (dd < bd) { bd = dd; best = d; } });
+      dels.forEach(function (d) { var p = delPos(d); quad(high, p.x, p.y, d.k === 'cantera' ? d.r.w : d.k === 'pad' ? 2.2 : d.k === 'maquina' ? 2.4 : 1.1, d.k === 'cantera' ? d.r.h : d.k === 'pad' ? 2.2 : d.k === 'maquina' ? 2.4 : 1.1, 0, null, 1, 0.2, 0.15, 0.28 + 0.12 * Math.sin(time * 6), 7); });
+      if (!best) return;
+      best.p += dt / delTime(best);
+      var tp = delPos(best);
+      seg(high, pos.x, pos.y, tp.x, tp.y, 0.14, null, 1, 0.22, 0.16, 0.95, 2);
+      quad(high, tp.x, tp.y, 0.9, 0.9, 0, R.amap().brillo, 1, 0.25, 0.15, 0.95, 1);
+      if (Math.random() < dt * 20 * Q) dust.push({ x: tp.x + (Math.random() - 0.5), y: tp.y + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, t: 0, life: 0.6, s: 0.4, k: 'chispa' });
+      if (best.p >= 1) { dels.splice(dels.indexOf(best), 1); delDone(best); }
+    }
+    // ================= Lanzadera y cohetes (base <-> HQ en el espacio) =================
+    function HQ() { return root.ExorHQ; }
+    var rocket = null, man = {}, rocketReady = 0;
+    function onPad(x, y) { return st.pad && x >= st.pad.x - 0.2 && y >= st.pad.y - 0.2 && x <= st.pad.x + 2.2 && y <= st.pad.y + 2.2; }
+    function padTile(tx, ty) { return st.pad && tx >= st.pad.x && ty >= st.pad.y && tx <= st.pad.x + 1 && ty <= st.pad.y + 1; }
+    function placePad(tx, ty) {
+      if (st.pad) { sel = 'pad'; tool = null; return; }
+      var x0 = tx, y0 = ty, why = '';
+      for (var j = 0; j < 2 && !why; j++) for (var i = 0; i < 2 && !why; i++) {
+        var x = x0 + i, y = y0 + j;
+        why = !inZone(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : wet(x, y) ? 'Hay agua.' : qAt(x, y) ? 'Ahí hay una cantera.' : wallSet.has(x + ',' + y) ? 'Hay un muro.' : nearCoreOrPanel(x, y, 0.3) ? 'Choca con el núcleo o el panel.' : nearMachine(x, y, 1.4) ? 'Hay una máquina.' : solidObj(x, y);
+      }
+      if (why) { toast(why); return; }
+      if (!payable(COST2.lanzadera)) { toast('La lanzadera cuesta ' + costTxt(COST2.lanzadera) + '.'); return; }
+      pay(COST2.lanzadera); st.pad = { x: x0, y: y0, p: 0 }; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) clearTile(x0 + i, y0 + j);
+      tool = null; sel = 'pad'; save(); toast('Lanzadera planeada: el dron la arma con su proyector.');
+    }
+    function manN() { var n = 0; for (var k in man) n += man[k]; return n; }
+    function padCard() {
+      if (!st.pad) { sel = null; return null; }
+      if (st.pad.p < 1) return { t: 'LANZADERA', l: ['Armándose: ' + Math.round(st.pad.p * 100) + '%. Acerca el dron para que la arme.'], b: [['CERRAR', function () { sel = null; }]] };
+      var H = HQ(), n = manN(), cap = H ? H.ROCKET : 40, free = H ? H.free() : 0, hq = H ? H.get() : null;
+      var l = ['Cohete al HQ: ' + n + ' / ' + cap + ' · lugar en el HQ: ' + free];
+      if (hq && hq.down.length) l.push(hq.down.length + (hq.down.length > 1 ? ' cohetes bajan' : ' cohete baja') + ' desde el HQ.');
+      var b = [];
+      if (!rocket && time >= rocketReady) {
+        (H ? H.VALUE : RES).forEach(function (k) {
+          var have = (st.inv[k] || 0) - (man[k] || 0); if (b.length >= 6 || !(st.inv[k] > 0)) return;
+          b.push([NAMES[k].toUpperCase() + ' ' + (man[k] || 0) + '/' + st.inv[k], function () { var add = Math.min(10, have, cap - manN()); if (add > 0) man[k] = (man[k] || 0) + add; }, have <= 0 || n >= cap]);
+        });
+        b.push(['LANZAR', launch, !n || n > free, 'prim']); b.push(['VACIAR', function () { man = {}; }, !n]);
+      } else l.push(rocket ? (rocket.up ? 'Cohete subiendo…' : 'Cohete aterrizando…') : 'Armando el próximo cohete… (' + Math.ceil(rocketReady - time) + ' s)');
+      b.push(['CERRAR', function () { sel = null; }]);
+      return { t: 'LANZADERA', l: l, b: b, h: 'Toca un material para cargarlo de a 10. Lo que mandas al HQ queda guardado aunque pierdas tu base.' };
+    }
+    function launch() {
+      var H = HQ(), n = manN(); if (!H || !n || rocket) return;
+      if (n > H.free()) { toast('No cabe en el almacén del HQ: mejora el almacén allá arriba.'); return; }
+      for (var k in man) { if ((st.inv[k] || 0) < man[k]) { toast('Te falta ' + NAMES[k].toLowerCase() + '.'); return; } }
+      for (k in man) st.inv[k] -= man[k];
+      rocket = { up: true, t: 0, m: man }; man = {}; save();
+      o.audio && o.audio.blip && o.audio.blip('confirm');
+    }
+    // cohete: sube (se agranda y su sombra se aleja) o baja al revés; humo y brillo en la losa
+    function updRocket(dt, AM) {
+      if (!st.pad || st.pad.p < 1) return;
+      var H = HQ(), cx = st.pad.x + 1, cy = st.pad.y + 1;
+      if (!rocket && H && time >= rocketReady) { var hq = H.get(); if (hq.down.length) { var m = H.takeDown(); if (m) rocket = { up: false, t: 0, m: m }; } }
+      var T = 4.5, f = 0, show = !rocket ? time >= rocketReady : true;
+      if (rocket) {
+        rocket.t += dt; f = Math.min(1, rocket.t / T); var h = rocket.up ? f * f : (1 - f) * (1 - f);
+        var burn = rocket.up ? f < 0.9 : f > 0.1;
+        if (burn && Math.random() < dt * 40 * Q) { var a = Math.random() * 6.28, v = 1.5 + Math.random() * 2.5; dust.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 1.4 + Math.random(), s: 0.9 + Math.random() * 0.8 }); }
+        if (burn) quad(high, cx, cy, 2.6 * (1 - h * 0.6), 2.6 * (1 - h * 0.6), 0, AM.brillo, 1, 0.7, 0.3, 0.9 * (1 - h), 1);
+        var sz = 1.4 * (1 + h * 2.2);
+        quad(low, cx + 0.3 + h * 6, cy + 0.4 + h * 7, 1.3 * (1 - h * 0.5), 1.3 * (1 - h * 0.5), 0, AM.sombra, 0, 0, 0, 0.45 * (1 - h), 0);
+        quad(high, cx, cy - h * 3, sz, sz, 0, AM.cohete, 1, 1, 1, 1 - Math.max(0, h - 0.7) / 0.3, 0);
+        if (Q >= 0.6 && Math.hypot(cx - pos.x, cy - pos.y) < 16 && burn) shakeAmt = Math.max(shakeAmt, 0.04 * (1 - h));
+        if (f >= 1) {
+          if (rocket.up) { var w = H ? H.receive(rocket.m) : 'Sin HQ.'; if (w) { for (var k in rocket.m) st.inv[k] += rocket.m[k]; toast(w + ' La carga volvió al núcleo.'); } else toast('El cohete llegó a tu HQ: ' + Object.keys(rocket.m).map(function (k) { return rocket.m[k] + ' ' + NAMES[k].toLowerCase(); }).join(', ') + '.'); rocketReady = time + 20; }
+          else { for (var k2 in rocket.m) st.inv[k2] = (st.inv[k2] || 0) + rocket.m[k2]; toast('Aterrizó un cohete de tu HQ: ' + Object.keys(rocket.m).map(function (k) { return rocket.m[k] + ' ' + NAMES[k].toLowerCase(); }).join(', ') + '.'); rocketReady = time + 8; }
+          rocket = null; save(); refreshUI(true);
+        }
+      } else if (show) { quad(low, cx + 0.3, cy + 0.4, 1.3, 1.3, 0, AM.sombra, 0, 0, 0, 0.45, 0); quad(high, cx, cy, 1.4, 1.4, 0, AM.cohete, 1, 1, 1, 1, 0); }
+    }
+    function drawPad(AM) {
+      if (!st.pad) return; var cx = st.pad.x + 1, cy = st.pad.y + 1;
+      if (st.pad.p >= 1) { quad(low, cx + 0.15, cy + 0.2, 2.2, 2.2, 0, AM.sombra, 0, 0, 0, 0.3, 0); quad(low, cx, cy, 2.1, 2.1, 0, AM.lanzadera, 1, 1, 1, 1, 0); }
+      else quad(low, cx, cy, 2.1, 2.1, 0, AM.lanzadera, 0.35, 0.75, 1, 0.4 + 0.5 * st.pad.p, 4);
+      if (sel === 'pad' && mode !== 'vista') outlineRect({ x0: st.pad.x, y0: st.pad.y, w: 2, h: 2 }, FCD, 1, 0.14);
     }
     // hacia dónde baja una bajada: la de la escalera mira siempre hacia adentro; las viejas, hacia su escalón de abajo
     function slopeDir(q, i, j) {
@@ -1508,7 +1652,7 @@
     }
     function setMode(m) {
       if (m === mode) return;
-      mode = m; tool = null; bp = null; awaitMove = false; awaitArm = false; if (m !== 'comando') sel = sel === 'core' && m === 'construir' ? sel : null;
+      mode = m; tool = null; bp = null; awaitMove = false; awaitArm = false; if (m !== 'comando') sel = (sel === 'core' || sel === 'pad') && m === 'construir' ? sel : null;
       document.querySelectorAll('#gMode button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-m') === m); });
       document.body.classList.toggle('m-vista', m === 'vista'); document.body.classList.toggle('m-construir', m === 'construir'); document.body.classList.toggle('m-comando', m === 'comando');
       hintMsg = null; refreshUI(true);
@@ -1539,7 +1683,7 @@
           inv.innerHTML = RES.filter(function (k) { return st.inv[k] >= 1 || k === 'litio' || k === 'piezas' || k === 'mortero'; }).map(function (k) { return '<span><i class="ic-' + k + '"></i>' + NAMES[k] + ' <b>' + Math.floor(st.inv[k]) + '</b></span>'; }).join('') + '<span>Dron <b>' + holdN() + '/' + HOLD + '</b></span>';
           bar.appendChild(inv);
           var head = document.createElement('div'); head.className = 'gbsel';
-          var HD = { talar: 'TALAR', sonda: 'SONDA', agua: 'AGUA <span>el dron la saca de un río</span>', cantera: 'CANTERA <span>marca dos esquinas</span>', rampa: 'RAMPA <span>' + costTxt(COST2.rampa) + '</span>', muro: 'MURO <span>' + costTxt(COST2.muro) + ' c/u</span>', puente: 'PUENTE <span>' + costTxt(COST2.puenteTile) + ' por casilla</span>', minera: 'MÁQUINA MINERA <span>' + COST.minera.piezas + ' piezas · ' + COST.minera.litio + ' litio</span>' };
+          var HD = { talar: 'TALAR', sonda: 'SONDA', agua: 'AGUA <span>el dron la saca de un río</span>', cantera: 'CANTERA <span>marca dos esquinas</span>', rampa: 'RAMPA <span>' + costTxt(COST2.rampa) + '</span>', muro: 'MURO <span>' + costTxt(COST2.muro) + ' c/u</span>', puente: 'PUENTE <span>' + costTxt(COST2.puenteTile) + ' por casilla</span>', minera: 'MÁQUINA MINERA <span>' + COST.minera.piezas + ' piezas · ' + COST.minera.litio + ' litio</span>', lanzadera: 'LANZADERA <span>' + costTxt(COST2.lanzadera) + '</span>', borrar: 'BORRAR <span>te devuelve todo</span>' };
           head.innerHTML = HD[tool] || (!st.core ? 'NÚCLEO <span>colgando del gancho</span>' : 'CONSTRUIR');
           bar.appendChild(head);
           var grid = document.createElement('div'); grid.className = 'gbgrid';
@@ -1554,6 +1698,8 @@
           grid.appendChild(tile('muro', 'MURO', function () { setTool('muro'); }, tool === 'muro', !st.core));
           grid.appendChild(tile('puente', 'PUENTE', function () { setTool('puente'); }, tool === 'puente', !st.core));
           grid.appendChild(tile('minera', 'MINERA', function () { setTool('minera'); }, tool === 'minera', !st.core));
+          grid.appendChild(tile('borrar', 'BORRAR', function () { setTool('borrar'); }, tool === 'borrar', !st.core));
+          grid.appendChild(tile('lanzadera', st.pad ? 'COHETES' : 'LANZADERA', function () { if (st.pad) { tool = null; bp = null; sel = 'pad'; refreshUI(true); } else setTool('lanzadera'); }, tool === 'lanzadera' || sel === 'pad', !st.core));
           bar.appendChild(grid);
         }
       }
@@ -1612,7 +1758,11 @@
           return { b: [['CONFIRMAR', confirmBp, !ok, 'prim'], ['GIRAR', function () { if (bp) bp.a = (bp.a + Math.PI / 2) % (Math.PI * 2); }, !bp], ['CANCELAR', function () { tool = null; bp = null; }]],
             h: !bp ? 'Toca el suelo donde quieres la máquina.' : ok ? 'Lugar válido: confirma para armarla.' : (bp.why || 'Lugar no válido.') };
         }
-        if (sel === 'core') return coreCard();
+        if (tool === 'borrar') return { t: 'BORRAR · ' + dels.length + ' marcado' + (dels.length === 1 ? '' : 's'), b: [['DESMARCAR TODO', function () { dels = []; }, !dels.length]], h: 'Toca lo que quieres borrar, o mantén apretado y arrastra para marcar un cuadrado. El dron lo desarma de a uno con su rayo rojo y te devuelve todo lo que costó.' };
+        if (tool === 'lanzadera') return { h: 'Toca un lugar libre de 2 x 2 dentro de tu zona (' + costTxt(COST2.lanzadera) + '). Desde ahí salen y llegan los cohetes de tu HQ.' };
+        if (sel === 'pad') return padCard();
+        if (sel === 'pad') return padCard();
+      if (sel === 'core') return coreCard();
         return { h: hasCost(COST.minera) ? 'Elige qué hacer en el menú de construcción.' : '' };
       }
       // comando
@@ -1644,7 +1794,7 @@
     mode = ''; setMode('vista');
     load();
     return {
-      update: update, tap: tap, setMode: setMode, mode: function () { return mode; },
+      update: update, tap: tap, wantsRect: function () { return mode === 'construir' && tool === 'borrar'; }, rect: function (a, bb, done) { delRect = done ? null : { a: a, b: bb }; if (done) { markRect(a, bb); refreshUI(true); } }, setMode: setMode, mode: function () { return mode; },
       speedMul: function () { return st && loaded && !st.core ? 0.72 : 1; },
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _world: world,
       flush: function () { dirty = true; flush(); },

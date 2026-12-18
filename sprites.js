@@ -1020,14 +1020,36 @@
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);
+    place('lanzadera', function (cc) { launchPad(cc, factionColor || '#8dff9e'); }); place('cohete', function (cc) { rocketTop(cc, factionColor || '#8dff9e'); });
     place('gancho', hook);
     place('brillo', glow);
     place('sombra', function (cc) { softShadow(cc, 64, 64, 58, 58, 0.55); });
     return { canvas: cv, map: map };
   }
 
+  // lanzadera: losa de concreto con franjas de peligro y un aro donde se para el cohete (vista desde arriba)
+  function launchPad(c, color) {
+    c.fillStyle = '#2a2b2e'; c.fillRect(4, 4, 120, 120);
+    var g = c.createLinearGradient(0, 8, 0, 120); g.addColorStop(0, '#9a9ca0'); g.addColorStop(1, '#6d6f74'); c.fillStyle = g; c.fillRect(8, 8, 112, 112);
+    c.save(); c.beginPath(); c.rect(8, 8, 112, 112); c.rect(22, 22, 84, 84); c.clip('evenodd');
+    for (var k = -8; k < 16; k++) { c.fillStyle = k % 2 ? '#e0b62b' : '#1d1d1f'; c.beginPath(); c.moveTo(k * 12, 0); c.lineTo(k * 12 + 12, 0); c.lineTo(k * 12 - 116, 128); c.lineTo(k * 12 - 128, 128); c.fill(); }
+    c.restore();
+    c.strokeStyle = '#3a3b3f'; c.lineWidth = 6; c.beginPath(); c.arc(64, 64, 30, 0, 7); c.stroke();
+    c.strokeStyle = color || '#8dff9e'; c.lineWidth = 2; c.beginPath(); c.arc(64, 64, 36, 0, 7); c.stroke();
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.arc(64, 64, 26, 0, 7); c.fill();
+    for (var i = 0; i < 4; i++) { var a = i * Math.PI / 2 + Math.PI / 4; c.fillStyle = '#4a4c51'; c.fillRect(64 + Math.cos(a) * 44 - 5, 64 + Math.sin(a) * 44 - 5, 10, 10); }
+  }
+  // cohete visto desde arriba: punta, cuerpo blanco y 4 aletas
+  function rocketTop(c, color) {
+    c.fillStyle = '#5c6470';
+    for (var i = 0; i < 4; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.moveTo(-7, 20); c.lineTo(7, 20); c.lineTo(4, 52); c.lineTo(-4, 52); c.fill(); c.restore(); }
+    var g = c.createRadialGradient(54, 54, 4, 64, 64, 30); g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#d9dee5'); g.addColorStop(1, '#8a929c');
+    c.fillStyle = g; c.beginPath(); c.arc(64, 64, 28, 0, 7); c.fill();
+    c.strokeStyle = color || '#8dff9e'; c.lineWidth = 5; c.beginPath(); c.arc(64, 64, 20, 0, 7); c.stroke();
+    var n = c.createRadialGradient(60, 60, 1, 64, 64, 12); n.addColorStop(0, '#f4f6f8'); n.addColorStop(1, '#9aa2ad'); c.fillStyle = n; c.beginPath(); c.arc(64, 64, 11, 0, 7); c.fill();
+  }
   // un ícono suelto (para el menú de construcción)
-  var ICONS = { nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, muro: wallBlock, puente: bridgeDeck };
+  var ICONS = { lanzadera: function (c, col) { launchPad(c, col); rocketTop(c, col); }, nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, muro: wallBlock, puente: bridgeDeck };
   function icon(key, color, size) {
     var cv = document.createElement('canvas'); cv.width = cv.height = size || 96;
     var c = cv.getContext('2d'); c.scale(cv.width / CELL, cv.height / CELL);

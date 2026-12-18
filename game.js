@@ -112,7 +112,19 @@
       if (e.pointerType !== 'mouse' && joy.id === null) {
         joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = 0; joy.y = 0; showJoy(true);
       }
+      // BORRAR: mantener apretado sin moverse = empezar a marcar un cuadrado
+      clearTimeout(holdT); rect = null;
+      if (base && base.wantsRect && base.wantsRect() && pointers.size === 1) {
+        var pid = e.pointerId, sx = e.clientX, sy = e.clientY;
+        holdT = setTimeout(function () {
+          var p = pointers.get(pid); if (!p || Math.hypot(p.x - sx, p.y - sy) > 14 || pointers.size !== 1) return;
+          rect = { id: pid, a: worldAt(sx, sy) }; taps.delete(pid);
+          if (joy.id === pid) { joy.id = null; joy.x = joy.y = 0; showJoy(false); }
+          base.rect(rect.a, rect.a, false); if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {}
+        }, 380);
+      }
     }
+    var holdT = 0, rect = null;
     function tmove(e) {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -122,6 +134,7 @@
         zoomT = clampZoom(pinch.z * d / Math.max(pinch.d, 1), innerWidth, innerHeight);
         return;
       }
+      if (rect && e.pointerId === rect.id) { base.rect(rect.a, worldAt(e.clientX, e.clientY), false); return; }
       if (e.pointerId === joy.id) {
         var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, L = Math.hypot(dx, dy), max = 56;
         if (L > max) { joy.ox += dx * (1 - max / L); joy.oy += dy * (1 - max / L); dx = e.clientX - joy.ox; dy = e.clientY - joy.oy; L = max; }
@@ -130,6 +143,8 @@
       }
     }
     function tup(e) {
+      clearTimeout(holdT);
+      if (rect && e.pointerId === rect.id) { base.rect(rect.a, worldAt(e.clientX, e.clientY), e.type === 'pointerup'); if (e.type !== 'pointerup') base.rect(null, null, false); rect = null; pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; return; }
       var tp = taps.get(e.pointerId); taps.delete(e.pointerId);
       if (tp && tp.ok && e.type === 'pointerup' && base && landed && !paused && !bigOn && performance.now() - tp.t < 350 && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 14 && pointers.size <= 1) {
         var w = worldAt(e.clientX, e.clientY); base.tap(w.x, w.y);
