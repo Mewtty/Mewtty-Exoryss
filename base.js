@@ -76,7 +76,7 @@
           var dd = new Uint8Array(q.w * q.h), d = String(q.d || ''); for (var i = 0; i < dd.length; i++) dd[i] = Math.min(3, +d.charAt(i) || 0);
           var n2 = q.w * q.h, sp = new Uint8Array(n2), rs = new Uint8Array(n2), sps = String(q.sp || ''), rss = String(q.rs || '');
           for (var k = 0; k < n2; k++) { sp[k] = sps.charAt(k) === '1' ? 1 : 0; rs[k] = Math.min(3, +rss.charAt(k) || 0); }
-          return { x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
+          return { x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, ln: Array.isArray(q.ln) && q.ln.length === 2 ? [q.ln[0] & 3, Math.max(0, q.ln[1] | 0)] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
         });
         s.walls = (Array.isArray(s.walls) ? s.walls : []).slice(0, WALLS).filter(function (w) { return w && typeof w.x === 'number'; });
         s.br = (Array.isArray(s.br) ? s.br : []).slice(0, 12).filter(function (b) { return b && typeof b.x0 === 'number'; });
@@ -109,7 +109,7 @@
     function flush() {
       if (!dirty || !st) return; dirty = false;
       var copy = { v: 1, core: st.core, inv: st.inv, hold: st.hold, bld: st.bld.map(function (b) { return { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; }),
-        q: st.q.map(function (q) { return { x0: q.x0, y0: q.y0, w: q.w, h: q.h, d: Array.prototype.join.call(q.dd, ''), sp: Array.prototype.join.call(q.sp, ''), rs: Array.prototype.join.call(q.rs, ''), heap: q.heap || 0, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
+        q: st.q.map(function (q) { return { x0: q.x0, y0: q.y0, w: q.w, h: q.h, d: Array.prototype.join.call(q.dd, ''), sp: Array.prototype.join.call(q.sp, ''), rs: Array.prototype.join.call(q.rs, ''), heap: q.heap || 0, ln: q.ln || null, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
         j: st.j || [], walls: st.walls.map(function (w) { return { x: w.x, y: w.y, p: +w.p.toFixed(3) }; }), br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3) }; }) };
       var txt = JSON.stringify(copy);
       try { localStorage.setItem('exoryss_base1', txt); } catch (e) {}
@@ -636,7 +636,7 @@
     function rectOf(a, b) { var x0 = Math.min(a[0], b[0]), y0 = Math.min(a[1], b[1]); return { x0: x0, y0: y0, w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1 }; }
     function confirmQuarry() {
       if (!qp) return; var why = checkQuarry(qp); if (why) { toast(why); return; }
-      var nn = qp.w * qp.h; st.q.push({ x0: qp.x0, y0: qp.y0, w: qp.w, h: qp.h, dd: new Uint8Array(nn), sp: new Uint8Array(nn), rs: new Uint8Array(nn), heap: 0, mr: [] });
+      var nn = qp.w * qp.h; st.q.push({ x0: qp.x0, y0: qp.y0, w: qp.w, h: qp.h, dd: new Uint8Array(nn), sp: new Uint8Array(nn), rs: new Uint8Array(nn), heap: 0, mr: [], ln: chooseLane(qp) });
       qp = null; qa = null; save(); toast('Cantera marcada. Pon una máquina a MINAR en el modo COMANDO.'); refreshUI(true);
     }
     // agrandar una cantera ya hecha: lo cavado queda igual en su lugar; los escalones se reacomodan al nuevo tamaño
@@ -645,7 +645,9 @@
       var W = qp.w, H = qp.h, nn = W * H, dd = new Uint8Array(nn), sp = new Uint8Array(nn), rs = new Uint8Array(nn), ox = q.x0 - qp.x0, oy = q.y0 - qp.y0;
       for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) { var a = j * q.w + i, b2 = (j + oy) * W + (i + ox); dd[b2] = q.dd[a]; sp[b2] = q.sp[a]; rs[b2] = q.rs[a]; }
       q.mr.forEach(function (m) { m.i += ox; m.j += oy; });
-      q.x0 = qp.x0; q.y0 = qp.y0; q.w = W; q.h = H; q.dd = dd; q.sp = sp; q.rs = rs;
+      var nl = growLane(q, qp), moved = nl && q.ln && laneTiles(q, 1).map(function (t) { return (q.x0 + t.i) + ',' + (q.y0 + t.j); }).join() !== laneTiles(qp, 1, nl).map(function (t) { return (qp.x0 + t.i) + ',' + (qp.y0 + t.j); }).join();
+      q.x0 = qp.x0; q.y0 = qp.y0; q.w = W; q.h = H; q.dd = dd; q.sp = sp; q.rs = rs; q.ln = nl;
+      if (moved) toast('La entrada se mueve al borde nuevo: la máquina arma ahí la bajada y desarma la vieja al final (te devuelve el mortero).');
       for (j = 0; j < H; j++) for (i = 0; i < W; i++) if (!dd[j * W + i] && !sp[j * W + i]) clearTile(q.x0 + i, q.y0 + j);
       st.bld.forEach(function (b) { if (b.mq === q) { b.job = null; b.path = null; } });
       growQ = null; qp = null; qa = null; selQ = q; save(); toast('Cantera agrandada a ' + W + ' x ' + H + '. Las máquinas siguen cavando con el nuevo tamaño.'); refreshUI(true);
@@ -758,7 +760,22 @@
       seg(high, x0 - e, y0, x1 + e, y0, w, null, c[0], c[1], c[2], a, 3); seg(high, x0 - e, y1, x1 + e, y1, w, null, c[0], c[1], c[2], a, 3);
       seg(high, x0, y0 + e, x0, y1 - e, w, null, c[0], c[1], c[2], a, 3); seg(high, x1, y0 + e, x1, y1 - e, w, null, c[0], c[1], c[2], a, 3);
     }
+    // hacia dónde baja una bajada: la de la escalera mira siempre hacia adentro; las viejas, hacia su escalón de abajo
+    function slopeDir(q, i, j) {
+      var k = j * q.w + i, d = q.dd[k];
+      if (q.ln && onLane(q, i, j)) return DIRS[q.ln[0]];
+      if (q.ln) { var L0 = DIRS[q.ln[0]], ui = i - L0[0], uj = j - L0[1], dd0 = ui < 0 || uj < 0 || ui >= q.w || uj >= q.h ? 0 : q.dd[uj * q.w + ui]; if (dd0 === d - 1) return L0; }
+      for (var s2 = 0; s2 < 4; s2++) { var ni = i + DIRS[s2][0], nj = j + DIRS[s2][1], nd2 = ni < 0 || nj < 0 || ni >= q.w || nj >= q.h ? 0 : q.dd[nj * q.w + ni]; if (nd2 === d - 1) return [-DIRS[s2][0], -DIRS[s2][1]]; }
+      return null;
+    }
+    // vista previa de la escalera (dónde quedan las bajadas) al marcar, agrandar o ver una cantera
+    function drawLane(r, ln, a) {
+      if (!ln) return; var dir = DIRS[ln[0]], ang = Math.atan2(-dir[0], dir[1]);
+      for (var nd = 1; nd <= 3; nd++) laneTiles(r, nd, ln).forEach(function (t) { quad(high, r.x0 + t.i + 0.5, r.y0 + t.j + 0.5, 0.96, 0.96, ang, AM_.rampa, 0.35, 0.75, 1, a * (nd === 1 ? 1 : 0.6), 4); });
+    }
+    var AM_ = null;
     function drawStage2(AM, ctx) {
+      AM_ = AM;
       var vx0 = ctx.cam.x - ctx.hw - 2, vx1 = ctx.cam.x + ctx.hw + 2, vy0 = ctx.cam.y - ctx.hh - 2, vy1 = ctx.cam.y + ctx.hh + 2;
       // puentes (sobre el agua)
       st.br.forEach(function (b) {
@@ -783,7 +800,7 @@
           tx = q.x0 + i; ty = q.y0 + j; cx = tx + 0.5; cy = ty + 0.5;
           var hh = hsh(tx, ty, 1), sh = Math.pow(0.76, Math.max(0, d - 1)) * (0.93 + hh * 0.12), rot = ((hsh(tx, ty, 2) * 4) | 0) * Math.PI / 2;
           if (q.rs[k]) {
-            var ux = 0, uy = 0; for (s = 0; s < 4; s++) if (dep(i + DIRS[s][0], j + DIRS[s][1]) === d - 1) { ux = -DIRS[s][0]; uy = -DIRS[s][1]; break; }
+            var ux = 0, uy = 0, sd0 = slopeDir(q, i, j); if (sd0) { ux = sd0[0]; uy = sd0[1]; }
             var ang = Math.atan2(-ux, uy);
             if (q.rs[k] === 3) quad(low, cx, cy, 1.04, 1.04, ang, AM.rampa, 1, 1, 1, 1, 0);
             else { var gr = q.rs[k] === 2 ? 0.72 : 1; quad(low, cx, cy, 1.04, 1.04, ang, AM.cuesta, gr, gr * (q.rs[k] === 2 ? 1.02 : 1), gr * (q.rs[k] === 2 ? 1.08 : 1), 1, 0); }
@@ -838,7 +855,7 @@
           quad(high, hs.x + 0.22, hs.y + 0.3, sz * 1.1, sz, 0, AM.sombra, 0, 0, 0, 0.4, 0);
           quad(high, hs.x, hs.y, sz, sz * 0.9, hs.a, AM[stone ? 'montonP' : 'monton'], 1, 1, 1, 1, 0);
         }
-        if (mode === 'construir') outlineRect(q, FCD, selQ === q || growQ === q ? 1 : 0.8, selQ === q || growQ === q ? 0.2 : 0.13);
+        if (mode === 'construir') { outlineRect(q, FCD, selQ === q || growQ === q ? 1 : 0.8, selQ === q || growQ === q ? 0.2 : 0.13); if (selQ === q && !growQ) { ensureLane(q); drawLane(q, q.ln, 0.55); } }
         q.mr.forEach(function (m) { quad(low, q.x0 + m.i + 0.5, q.y0 + m.j + 0.5, 1.02, 1.02, 0, AM.rampa, 0.35, 0.75, 1, 0.5 + 0.4 * m.p, 4); });
       });
       // muros
@@ -850,7 +867,7 @@
       // vistas previas
       if (mode === 'construir' && tool === 'cantera') {
         var pr = qp || (qa ? { x0: qa[0], y0: qa[1], w: 1, h: 1 } : null);
-        if (pr) { var ok = qp && !qp.why; var col = !qp ? [1, 1, 1] : ok ? [0.35, 0.75, 1] : [1, 0.32, 0.3]; quad(low, pr.x0 + pr.w / 2, pr.y0 + pr.h / 2, pr.w, pr.h, 0, null, col[0], col[1], col[2], 0.16, 7); outlineRect(pr, col, 1, 0.16); }
+        if (pr) { var ok = qp && !qp.why; var col = !qp ? [1, 1, 1] : ok ? [0.35, 0.75, 1] : [1, 0.32, 0.3]; quad(low, pr.x0 + pr.w / 2, pr.y0 + pr.h / 2, pr.w, pr.h, 0, null, col[0], col[1], col[2], 0.16, 7); outlineRect(pr, col, 1, 0.16); if (qp && !qp.why) drawLane(qp, growQ ? growLane(growQ, qp) : chooseLane(qp), 0.8); }
       }
       if (mode === 'construir' && tool === 'puente' && brA) {
         var e = brP || brA, cb = brP ? checkBridge(brA, brP) : null, colb = !cb ? [1, 1, 1] : !cb.why ? [0.35, 0.75, 1] : [1, 0.32, 0.3];
@@ -923,8 +940,7 @@
     // la bajada de 2: si esta casilla es bajada y tiene su compañera al lado, el centro entre ambas
     function slopeMid(tx, ty) {
       var q = qAt(tx, ty); if (!q) return null; var i = tx - q.x0, j = ty - q.y0, k = j * q.w + i; if (!q.rs[k]) return null;
-      var d = q.dd[k], ux = 0, uy = 0;
-      for (var e = 0; e < 4; e++) if (depthAt(tx + DIRS[e][0], ty + DIRS[e][1]) === d - 1) { ux = DIRS[e][0]; uy = DIRS[e][1]; break; }
+      var d = q.dd[k], sdd = slopeDir(q, i, j); if (!sdd) return null; var ux = -sdd[0], uy = -sdd[1];
       for (var sg = -1; sg <= 1; sg += 2) { var px = tx + uy * sg, py = ty - ux * sg; if (slopeAt(px, py) && depthAt(px, py) === d) return { ox: uy * sg * 0.5, oy: -ux * sg * 0.5, ux: ux, uy: uy }; }
       return null;
     }
@@ -1055,6 +1071,82 @@
     // 4) cuando se llena (o queda poca batería) sale por sus bajadas, deja la carga en el núcleo y vuelve.
     var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     function hasSlopeTo(q, nd) { for (var k = 0; k < q.dd.length; k++) if (q.dd[k] === nd && q.rs[k]) return true; return false; }
+    // ---- la escalera de la cantera ----
+    // Todas las bajadas van en una sola fila de 2 casillas, entrando por el mismo borde y mirando hacia el mismo lado:
+    // la de la capa 1 en el borde, un descanso, la de la capa 2, otro descanso, la de la capa 3. Así la máquina baja derecho.
+    // ln = [borde, lugar]: borde 0 oeste, 1 este, 2 norte, 3 sur (es también el índice en DIRS de "hacia abajo").
+    function laneLen(r, e) { return e < 2 ? r.h : r.w; }
+    function laneIJ(r, e, u, v) { return e === 0 ? { i: u, j: v } : e === 1 ? { i: r.w - 1 - u, j: v } : e === 2 ? { i: v, j: u } : { i: v, j: r.h - 1 - u }; }
+    function chooseLane(r) {
+      var c = st.core || { x: r.x0 + r.w / 2, y: r.y0 + r.h + 10 }, best = 0, bd = 1e9;
+      var mids = [[r.x0, r.y0 + r.h / 2], [r.x0 + r.w, r.y0 + r.h / 2], [r.x0 + r.w / 2, r.y0], [r.x0 + r.w / 2, r.y0 + r.h]];
+      for (var e = 0; e < 4; e++) { var dd2 = Math.hypot(mids[e][0] - c.x, mids[e][1] - c.y); if (dd2 < bd) { bd = dd2; best = e; } }
+      var L = laneLen(r, best), v = Math.max(0, Math.floor((L - 2) / 2)); v -= v % 2; // par: así los carriles de a 2 calzan con los bordes
+      return [best, freeLaneV(r, best, v)];
+    }
+    // ¿se puede entrar por ahí? (afuera de la entrada no debe haber árboles, rocas, agua ni muros)
+    function laneOpen(r, e, v) {
+      var D = DIRS[e]; for (var k = 0; k < 2; k++) { var t = laneIJ(r, e, 0, v + k), x = r.x0 + t.i - D[0], y = r.y0 + t.j - D[1]; if (blockedOut(x, y) || !inZone(x + 0.5, y + 0.5)) return false; } return true;
+    }
+    // el lugar libre más cercano al pedido (prefiere pares, y que las bajadas de abajo también quepan)
+    function freeLaneV(r, e, want) {
+      var L = laneLen(r, e), lo = L >= 6 ? 2 : 0, hi = L >= 6 ? L - 4 : Math.max(0, L - 2), best = Math.max(lo, Math.min(hi, want)), bs = 1e9;
+      for (var v = 0; v <= Math.max(0, L - 2); v++) {
+        var sc = Math.abs(v - want) + (v % 2 ? 0.5 : 0) + (v < lo || v > hi ? 6 : 0) + (laneOpen(r, e, v) ? 0 : 100);
+        if (sc < bs) { bs = sc; best = v; }
+      }
+      return best;
+    }
+    // casillas de la bajada de la capa nd (1 o 2, según el ancho)
+    function laneTiles(r, nd, ln) {
+      ln = ln || r.ln; if (!ln) return [];
+      var e = ln[0], v = ln[1], u = 2 * (nd - 1), L = laneLen(r, e), D = e < 2 ? r.w : r.h, out = [];
+      if (u >= D) return out;
+      for (var k = 0; k < 2; k++) { if (v + k >= L) continue; var t = laneIJ(r, e, u, v + k); if (maxD(r, t.i, t.j) === nd) out.push(t); }
+      return out;
+    }
+    function laneDone(q, nd) { var t = laneTiles(q, nd); if (!t.length) return false; for (var k = 0; k < t.length; k++) if (!q.rs[t[k].j * q.w + t[k].i] || q.dd[t[k].j * q.w + t[k].i] !== nd) return false; return true; }
+    function onLane(q, i, j, only) { if (!q.ln) return false; for (var nd = 1; nd <= 3; nd++) { if (only && nd !== only) continue; var t = laneTiles(q, nd); for (var k = 0; k < t.length; k++) if (t[k].i === i && t[k].j === j) return true; } return false; }
+    // canteras de antes: la escalera se saca de la bajada que ya hay en el borde (o se elige una nueva)
+    function ensureLane(q) {
+      if (q.ln) return;
+      for (var k = 0; k < q.dd.length; k++) {
+        if (!q.rs[k] || q.dd[k] !== 1) continue; var i = k % q.w, j = (k / q.w) | 0, e = i === 0 ? 0 : i === q.w - 1 ? 1 : j === 0 ? 2 : j === q.h - 1 ? 3 : -1; if (e < 0) continue;
+        var v = e < 2 ? j : i, L = laneLen(q, e); if (v + 1 >= L) v = L - 2;
+        var o = e < 2 ? (e === 0 ? i : q.w - 1 - i) : (e === 2 ? j : q.h - 1 - j); if (o !== 0) continue;
+        // si la de al lado también es bajada, va de a 2 desde la primera
+        var prev = e < 2 ? q.rs[(j - 1) * q.w + i] : q.rs[j * q.w + i - 1]; if (prev && v > 0) v--;
+        if (L >= 6) v = Math.max(2, Math.min(L - 4, v)); // que las bajadas de abajo también quepan de a 2
+        q.ln = [e, Math.max(0, v)]; return;
+      }
+      q.ln = chooseLane(q);
+    }
+    // al agrandar: el mismo borde de entrada y el mismo lugar a lo largo del borde (si sigue cabiendo)
+    function growLane(q, r) {
+      ensureLane(q); var e = q.ln[0], v = q.ln[1], L = laneLen(r, e);
+      var abs = e < 2 ? q.y0 + v : q.x0 + v, nv = abs - (e < 2 ? r.y0 : r.x0);
+      return [e, freeLaneV(r, e, nv)];
+    }
+    // una bajada vieja (fuera de la escalera) se desarma: queda como piso y devuelve su mortero
+    function dismantle(q, k, why) {
+      if (q.rs[k] === 3) { st.inv.mortero += 2; toast('La máquina desarmó una bajada vieja ' + why + ' y te devolvió 2 de mortero.'); }
+      q.rs[k] = 0;
+    }
+    function anyGrass(q) { for (var k = 0; k < q.dd.length; k++) if (!q.sp[k] && !q.dd[k]) return true; return false; }
+    function flatQ(q) { for (var k = 0; k < q.dd.length; k++) if (q.dd[k]) return false; return true; }
+    // pasadas de 2 casillas a lo largo del lado más largo, empezando por el lado más cercano a la máquina
+    function stripPlan(b, q) {
+      var alongX = q.w >= q.h, n = Math.ceil((alongX ? q.h : q.w) / 2), out = [], ks = [];
+      for (var k = 0; k < n; k++) ks.push(k);
+      var c0 = alongX ? q.y0 + 1 : q.x0 + 1, c1 = alongX ? q.y0 + q.h - 1 : q.x0 + q.w - 1, bc = alongX ? b.y : b.x;
+      if (Math.abs(bc - c1) < Math.abs(bc - c0)) ks.reverse();
+      var a0 = (alongX ? q.x0 : q.y0) + 0.7, a1 = (alongX ? q.x0 + q.w : q.y0 + q.h) - 0.7, ba = alongX ? b.x : b.y, fwd = Math.abs(ba - a0) < Math.abs(ba - a1);
+      ks.forEach(function (k) {
+        var c = (alongX ? q.y0 : q.x0) + Math.min(2 * k + 1, (alongX ? q.h : q.w) - 1), s0 = fwd ? a0 : a1, s1 = fwd ? a1 : a0;
+        out.push(alongX ? { x: s0, y: c } : { x: c, y: s0 }); out.push(alongX ? { x: s1, y: c } : { x: c, y: s1 }); fwd = !fwd;
+      });
+      return out;
+    }
     function pickStrip(b, q, g) {
       var best = null, bs = 1e9, fx = Math.sin(b.a), fy = -Math.cos(b.a);
       for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) {
@@ -1067,46 +1159,72 @@
       return best;
     }
     // la próxima tanda a cavar: la capa más alta primero, de a 2 casillas (la máquina va al medio de ambas),
-    // desde casillas vecinas a las que se llega. Solo cava 1 cuando ya no queda espacio para 2.
-    function digStandOK(q, g, tx, ty, sx, sy, d, nd) {
-      if (!reach(g, sx, sy)) return -1;
-      var sd = depthAt(sx, sy); if (sd !== d && sd !== nd) return -1;
-      if (sd === d) {
-        // desde arriba solo para abrir la bajada de esa capa, siempre en el borde de esa capa
-        // (así la bajada queda unida al escalón de afuera, que nunca se cava más: nadie queda encerrado)
-        var i = tx - q.x0, j = ty - q.y0;
-        if (hasSlopeTo(q, nd) || maxD(q, i, j) !== nd) return -1;
-        var si = sx - q.x0, sj = sy - q.y0, sIn = si >= 0 && sj >= 0 && si < q.w && sj < q.h;
-        if (nd === 1 ? sIn : (!sIn || maxD(q, si, sj) !== nd - 1)) return -1;
+    // desde casillas vecinas a las que se llega. Las bajadas solo se abren en la escalera (ver arriba).
+    function laneJob(b, q, g) {
+      var e = q.ln[0], dir = DIRS[e], best = null;
+      for (var nd = 1; nd <= 3; nd++) {
+        if (laneDone(q, nd)) continue;
+        var t = laneTiles(q, nd); if (!t.length) return null;
+        var ok = true, st0 = [];
+        for (var k = 0; k < t.length; k++) {
+          var kk = t[k].j * q.w + t[k].i; if (q.dd[kk] !== nd - 1) { if (q.dd[kk] === nd && !q.rs[kk]) { q.rs[kk] = nd === 1 ? 1 : 2; continue; } ok = false; break; }
+          var sx = q.x0 + t[k].i - dir[0], sy = q.y0 + t[k].j - dir[1];
+          if (nd === 1 && !qAt(sx, sy) && blockedOut(sx, sy)) {
+            // la entrada quedó tapada: se busca otro lugar libre en el mismo borde
+            var nv = freeLaneV(q, e, q.ln[1]); if (nv !== q.ln[1] && laneOpen(q, e, nv)) { q.ln = [e, nv]; save(); return laneJob(b, q, g); }
+            if (!b.blockT || time - b.blockT > 30) { b.blockT = time; toast('La entrada de la cantera está tapada (árbol, roca o muro): despéjala para que la máquina haga su bajada.'); }
+            ok = false; break;
+          }
+          if (!reach(g, sx, sy) || depthAt(sx, sy) !== nd - 1) { ok = false; break; }
+          st0.push(t[k]);
+        }
+        if (!ok || !st0.length) return null;
+        var a0 = st0[0], a1 = st0[1], mx = q.x0 + a0.i + 0.5 - dir[0] + (a1 ? (a1.i - a0.i) * 0.5 : 0), my = q.y0 + a0.j + 0.5 - dir[1] + (a1 ? (a1.j - a0.j) * 0.5 : 0);
+        return { i: a0.i, j: a0.j, i2: a1 ? a1.i : undefined, j2: a1 ? a1.j : undefined, nd: nd, dir: dir, fromTop: true, stx: mx - dir[0] * 0.3, sty: my - dir[1] * 0.3, sc: nd * 1000 - 60 };
       }
-      return sd;
+      return best;
     }
-    function pickDig(b, q, g) {
+    function pickDig(b, q, g, relax) {
+      ensureLane(q);
       var S = spec(b), best = null, bs = 1e9, fx = Math.sin(b.a), fy = -Math.cos(b.a);
+      var lj = laneJob(b, q, g); if (lj) { best = lj; bs = lj.sc; }
       for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) {
         var k = j * q.w + i, d = q.dd[k]; if (d >= maxD(q, i, j)) continue;
         var tx = q.x0 + i, ty = q.y0 + j, nd = d + 1;
+        if (onLane(q, i, j, nd) && !relax) continue; // la bajada de esta capa la abre laneJob
+        var oldSlope = q.rs[k] > 0; if (oldSlope && !laneDone(q, d) && !relax) continue; // la bajada vieja se deja para el final
         for (var e = 0; e < 4; e++) {
-          var dir = DIRS[e], sx = tx - dir[0], sy = ty - dir[1], sd = digStandOK(q, g, tx, ty, sx, sy, d, nd); if (sd < 0) continue;
+          var dir = DIRS[e], sx = tx - dir[0], sy = ty - dir[1];
+          if (!reach(g, sx, sy)) continue;
+          var sd = depthAt(sx, sy); if (sd !== nd && !(relax && sd === d)) continue;
           var fromTop = sd === d, px = dir[1], py = -dir[0];
-          // el compañero de al lado (misma altura, mismo escalón) y su casilla para pararse
           for (var sg = -1; sg <= 1; sg++) {
             var pair = sg !== 0, i2 = i + px * sg, j2 = j + py * sg;
             if (pair) {
               if (S.lane < 2 || i2 < 0 || j2 < 0 || i2 >= q.w || j2 >= q.h) continue;
-              var k2 = j2 * q.w + i2; if (q.dd[k2] !== d || maxD(q, i2, j2) < nd || (fromTop && maxD(q, i2, j2) !== nd)) continue;
-              if (digStandOK(q, g, tx + px * sg, ty + py * sg, sx + px * sg, sy + py * sg, d, nd) !== sd) continue;
+              var k2 = j2 * q.w + i2; if (q.dd[k2] !== d || maxD(q, i2, j2) < nd || (onLane(q, i2, j2, nd) && !relax) || (q.rs[k2] && !oldSlope)) continue;
+              if (!reach(g, sx + px * sg, sy + py * sg) || depthAt(sx + px * sg, sy + py * sg) !== sd) continue;
             }
             var mx = sx + 0.5 + (pair ? px * sg * 0.5 : 0), my = sy + 0.5 + (pair ? py * sg * 0.5 : 0);
             var stx = mx - dir[0] * 0.3, sty = my - dir[1] * 0.3, dist = Math.hypot(stx - b.x, sty - b.y), ahead = dir[0] * fx + dir[1] * fy;
-            // de a 2 siempre que se pueda; la bajada de 2 casi obligatoria; seguir derecho hacia adelante
-            var sc = nd * 1000 + dist - (ahead > 0.9 ? 2.5 : 0) - (sd === nd ? 1 : 0) + (qAt(sx, sy) ? 0 : 4) - (pair ? (fromTop ? 40 : 6) : 0);
+            // carriles alineados (de a 2 desde el borde o desde la escalera): así no quedan columnas sueltas de 1
+            var latA = px !== 0 ? Math.min(i, i2 === undefined || !pair ? i : i2) : Math.min(j, j2 === undefined || !pair ? j : j2), latX = px !== 0;
+            var org = q.ln && ((q.ln[0] < 2) !== latX) ? q.ln[1] : 0, aligned = pair && ((latA - org) % 2 + 2) % 2 === 0;
+            var sc = nd * 1000 + dist - (ahead > 0.9 ? 2.5 : 0) + (qAt(sx, sy) ? 0 : 4) - (pair ? 6 : 0) - (aligned ? 5 : 0) + (oldSlope ? 500 : 0) + (fromTop ? 300 : 0);
             if (sc < bs) { bs = sc; best = { i: i, j: j, i2: pair ? i2 : undefined, j2: pair ? j2 : undefined, nd: nd, dir: dir, fromTop: fromTop, stx: stx, sty: sty }; }
           }
         }
       }
       return best;
     }
+    // al final: las bajadas viejas que quedaron fuera de la escalera se desarman (si la escalera ya llega a esa capa)
+    function cleanupOld(q) {
+      var n = 0;
+      for (var k = 0; k < q.dd.length; k++) { if (!q.rs[k]) continue; var i = k % q.w, j = (k / q.w) | 0; if (onLane(q, i, j) || !laneDone(q, q.dd[k])) continue; dismantle(q, k, 'que quedó fuera de la escalera'); n++; }
+      if (n) save(); return n;
+    }
+    // ¿queda algo por cavar?
+    function digLeft(q) { for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) if (q.dd[j * q.w + i] < maxD(q, i, j)) return true; return false; }
     function nearestQuarry(b) { var best = null, bd = 1e9; st.q.forEach(function (q) { var d = Math.hypot(q.x0 + q.w / 2 - b.x, q.y0 + q.h / 2 - b.y); if (d < bd) { bd = d; best = q; } }); return best; }
     // dónde se puede descargar: en el suelo (capa 0), al lado del núcleo, en una casilla libre
     function coreGoal(tx, ty) { var c = st.core; return c && !depthAt(tx, ty) && Math.abs(tx + 0.5 - c.x) < CORE_S / 2 + 2.2 && Math.abs(ty + 0.5 - c.y) < CORE_S / 2 + 2.2 && !nearCoreOrPanel(tx, ty, 0.3); }
@@ -1162,12 +1280,20 @@
         var r0 = goTo(b, rn.x + 0.5, rn.y + 0.5, dt, 0.4); if (r0 !== 'moving' && r0 !== 'arrived') { b.st = 'quieta'; toast('La máquina se detuvo: ' + r0 + '.'); }
         return;
       }
+      // quitar el pasto: en pasadas rectas de lado a lado (como cortando el pasto), no casilla por casilla
+      if (anyGrass(q)) {
+        if (!b.sp || b.sp.q !== q) b.sp = { q: q, pts: flatQ(q) ? stripPlan(b, q) : [] };
+        var P = b.sp.pts;
+        if (P.length) { var w0 = P[0], r2 = drive(b, w0.x, w0.y, dt, 0.35, S.stripSpeed); if (r2 !== 'moving') P.shift(); return; }
+      } else b.sp = null;
       var strip = pickStrip(b, q, g);
       if (strip) { var r1 = goTo(b, strip.x, strip.y, dt, 0.45, S.stripSpeed); if (r1 !== 'moving' && r1 !== 'arrived') b.path = null; return; }
       var t = pickDig(b, q, g);
+      if (!t && digLeft(q)) t = pickDig(b, q, g, true); // recuperar canteras raras: se permite abrir camino por donde se pueda
       if (!t) {
+        if (cleanupOld(q)) return;
         if (b.ln > 0) { b.goHome = true; return; }
-        b.st = 'quieta'; toast('La cantera ya está cavada hasta donde llegan sus escalones.'); refreshUI(true); return;
+        b.st = 'quieta'; toast(digLeft(q) ? 'La máquina no llega a lo que falta cavar desde aquí. Muévela cerca de la entrada y dale MINAR otra vez.' : 'La cantera ya está cavada hasta donde llegan sus escalones. Puedes AGRANDARLA en el modo CONSTRUIR.'); refreshUI(true); return;
       }
       b.job = { i: t.i, j: t.j, i2: t.i2, j2: t.j2, nd: t.nd, dir: t.dir, fromTop: t.fromTop, ph: 'ir', stx: t.stx, sty: t.sty };
       b.path = null;
@@ -1191,6 +1317,7 @@
     }
     function digDone(b, q, i, j, nd, sk) {
       var tx = q.x0 + i + 0.5, ty = q.y0 + j + 0.5, k = j * q.w + i, S = spec(b);
+      if (q.rs[k] && !sk) dismantle(q, k, 'al cavar más hondo');
       q.dd[k] = nd; q.sp[k] = 1; b.b = Math.max(0, b.b - S.drainDig); clearTile(q.x0 + i, q.y0 + j);
       // primera casilla de la capa: queda como bajada
       if (sk) q.rs[k] = sk;
@@ -1496,7 +1623,7 @@
         if (awaitArm) return { t: 'MÁQUINA MINERA', b: [['CANCELAR', function () { awaitArm = false; }]], h: 'Toca dónde debe llegar el brazo (el círculo naranja es su alcance).' };
         if (sel.st === 'minar') stt = sel.ln >= spec(sel).cap || sel.goHome ? 'Llevando lo cavado al núcleo' : sel.digging ? 'Cavando' : 'Minando';
         return { t: 'MÁQUINA MINERA', l: ['Batería ' + Math.round(sel.b * 100) + '% · ' + stt, 'Carga ' + (sel.ln || 0) + '/' + spec(sel).cap],
-          b: [['MINAR', function () { sel.st = 'minar'; sel.mq = null; sel.job = null; sel.path = null; sel.armGo = null; sel.goHome = false; sel.resume = null; sel.fail = 0; }, sel.p < 1 || !st.q.length, 'prim'], ['MOVER', function () { awaitMove = true; awaitArm = false; }, sel.p < 1], ['BRAZO', function () { awaitArm = true; awaitMove = false; }, sel.p < 1], ['CARGAR', function () { sel.st = 'cargar'; sel.armGo = null; sel.path = null; sel.job = null; }, sel.p < 1 || !st.core], ['QUIETA', function () { sel.st = 'quieta'; sel.armGo = null; sel.path = null; sel.job = null; sel.resume = null; }, sel.p < 1]] };
+          b: [['MINAR', function () { sel.st = 'minar'; sel.mq = null; sel.job = null; sel.path = null; sel.armGo = null; sel.goHome = false; sel.resume = null; sel.fail = 0; sel.sp = null; }, sel.p < 1 || !st.q.length, 'prim'], ['MOVER', function () { awaitMove = true; awaitArm = false; }, sel.p < 1], ['BRAZO', function () { awaitArm = true; awaitMove = false; }, sel.p < 1], ['CARGAR', function () { sel.st = 'cargar'; sel.armGo = null; sel.path = null; sel.job = null; }, sel.p < 1 || !st.core], ['QUIETA', function () { sel.st = 'quieta'; sel.armGo = null; sel.path = null; sel.job = null; sel.resume = null; }, sel.p < 1]] };
       }
       return { h: 'Toca una de tus máquinas para darle órdenes.' };
     }

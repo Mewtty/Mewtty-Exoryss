@@ -83,6 +83,11 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   escalones, bajadas, agua, muros, árboles y el núcleo, y prefiere lugares despejados. AGRANDAR una cantera ya hecha. Borde
   de la cantera como línea del color de la facción más oscuro en modo CONSTRUIR. Las marcas de la SONDA se apagan al cerrar
   su tarjeta. En celular acostado, la tarjeta de construcción va al lado del menú y ya no se sale de la pantalla.
+- **V0.3.23:** escalera recta: todas las bajadas de una cantera van en una sola fila de 2 casillas, entrando por el mismo borde
+  y mirando hacia el mismo lado (capa 1 en el borde, un descanso, capa 2, otro descanso, capa 3). Las canteras de antes se
+  ordenan solas: la máquina arma la escalera y al final desarma las bajadas viejas que quedaron fuera (devuelve su mortero).
+  Al AGRANDAR hacia la entrada, la bajada pasa al borde nuevo; si afuera hay un árbol o roca, busca otro lugar libre. Vista
+  previa de la escalera al marcar, ver o agrandar una cantera. El pasto se quita en pasadas rectas de lado a lado.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
