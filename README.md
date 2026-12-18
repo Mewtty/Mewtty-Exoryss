@@ -62,6 +62,7 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
   modos, menú de construcción (íconos, como en Mindustry), tarjetas y botones juntos abajo a la derecha. Máquina minera nueva:
   8 ruedas que giran y levantan tierra, taladro al frente que gira y brazo mecánico atrás que llega a cualquier dirección (orden BRAZO).
   Núcleo nuevo más tecnológico, mismo tamaño colgando y en el suelo, con un panel solar pegado que se despliega al bajarlo.
+- **V0.3.19:** ruedas de la máquina más anchas; los botones + y − del zoom pasan debajo del botón del chat y se esconden al abrirlo.
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 

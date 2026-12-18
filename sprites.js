@@ -749,16 +749,16 @@
   }
   // rueda vista desde arriba; f mueve el dibujo de la banda para que parezca que gira
   function wheel(c, f) {
-    var x = 40, y = 20, w = 48, h = 88;
-    c.fillStyle = '#0e1013'; rrect(c, x, y, w, h, 14); c.fill();
+    var x = 14, y = 18, w = 100, h = 92;
+    c.fillStyle = '#0e1013'; rrect(c, x, y, w, h, 18); c.fill();
     c.save(); rrect(c, x + 2, y + 2, w - 4, h - 4, 12); c.clip();
     var g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#15181c'); g.addColorStop(0.5, '#3b4048'); g.addColorStop(1, '#15181c');
     c.fillStyle = g; c.fillRect(x, y, w, h);
     c.fillStyle = '#0b0d10';
     for (var k = -1; k < 9; k++) { var yy = y + k * 11 + f * 11 / 3; c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w / 2, yy + 4); c.lineTo(x + w, yy); c.lineTo(x + w, yy + 4); c.lineTo(x + w / 2, yy + 8); c.lineTo(x, yy + 4); c.closePath(); c.fill(); }
     c.restore();
-    c.fillStyle = '#e2801f'; c.fillRect(x + w / 2 - 5, y + 20, 10, h - 40);
-    c.fillStyle = '#3a1e08'; c.fillRect(x + w / 2 - 2, y + 26, 4, h - 52);
+    c.fillStyle = '#e2801f'; c.fillRect(x + w / 2 - 9, y + 22, 18, h - 44);
+    c.fillStyle = '#3a1e08'; c.fillRect(x + w / 2 - 3, y + 28, 6, h - 56);
   }
   // taladro cónico; f gira la espiral
   function drill(c, f) {
@@ -816,7 +816,7 @@
   function minerIcon(c, color) {
     c.save(); c.translate(64, 64); c.scale(0.95, 0.95); c.translate(-64, -64);
     [[-1, 30], [1, 30], [-1, 54], [1, 54], [-1, 78], [1, 78], [-1, 100], [1, 100]].forEach(function (p) {
-      c.save(); c.translate(64 + p[0] * 34, p[1]); c.scale(0.34, 0.25); c.translate(-64, -64); wheel(c, 0); c.restore();
+      c.save(); c.translate(64 + p[0] * 36, p[1]); c.scale(0.24, 0.24); c.translate(-64, -64); wheel(c, 0); c.restore();
     });
     miner(c, color);
     c.save(); c.translate(64, 12); c.scale(0.38, 0.22); c.translate(-64, -64); drill(c, 0); c.restore();

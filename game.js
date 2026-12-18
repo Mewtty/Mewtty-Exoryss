@@ -663,7 +663,7 @@
       running = true; paused = false; keys = {};
       $('gPause').classList.remove('on');
       if (!landed) { $('gLoad').classList.remove('hide'); $('gLbar').style.width = '0%'; }
-      $('gBtns').style.display = touch ? '' : 'none';
+      $('gBtns').style.display = touch ? '' : 'none'; $('gZoom').style.display = touch ? '' : 'none';
       $('gHelp').style.display = touch ? 'none' : '';
       if (Net) Net.attach(netApi);
     }

@@ -315,6 +315,9 @@
   .chat .chopen { pointer-events: auto; align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 11px;
     color: var(--text); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .22em; background: rgba(5,9,18,.62); border: 1px solid var(--line);
     clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); cursor: pointer; }
+  .chat .chzoom { pointer-events: auto; align-self: flex-start; margin-top: 8px; display: flex; gap: 8px; }
+  .chat.open .chzoom { display: none; }
+  .chat .chzoom button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(5,9,18,.55); color: var(--text); font-size: 21px; line-height: 1; padding: 0; }
   .chat .chopen svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
   .chat .chopen i { font-style: normal; min-width: 17px; height: 17px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center;
     background: var(--accent); color: #02040a; font-size: 10px; letter-spacing: 0; border-radius: 9px; }
@@ -472,7 +475,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.18</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.19</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -577,6 +580,7 @@
         <div class="chlog" id="chLog"></div>
         <form class="chbar" id="chForm" autocomplete="off" action="#"><input id="chIn" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribe un mensaje…"><button id="chSend" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
         <button class="chopen" id="chOpen" aria-label="Abrir chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>CHAT</span><i id="chN" style="display:none"></i></button>
+        <div class="chzoom" id="gZoom"><button id="gZin" aria-label="Acercar">+</button><button id="gZout" aria-label="Alejar">−</button></div>
       </div>
       <div class="ginv" id="gInv"></div>
       <div class="gjoy" id="gJoy"><i></i></div>
@@ -584,7 +588,7 @@
         <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando">COMANDO</button></div>
         <div class="gcard" id="gCard"></div>
         <div class="gbuild" id="gBuild"></div>
-        <div class="gbtns" id="gBtns"><button id="gZin" aria-label="Acercar">+</button><button id="gZout" aria-label="Alejar">−</button><button id="gTurbo">TURBO</button></div>
+        <div class="gbtns" id="gBtns"><button id="gTurbo">TURBO</button></div>
       </div>
       <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · 1/2/3 MODOS · M MAPA · ESC MENÚ</div>
     </div>
@@ -622,16 +626,16 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.18"></script>
-<script src="planet.js?v=0.3.18"></script>
-<script src="worldgen.js?v=0.3.18"></script>
-<script src="sprites.js?v=0.3.18"></script>
-<script src="mesh.js?v=0.3.18"></script>
-<script src="world.js?v=0.3.18"></script>
-<script src="base.js?v=0.3.18"></script>
-<script src="game.js?v=0.3.18"></script>
-<script src="auth.js?v=0.3.18"></script>
-<script src="net.js?v=0.3.18"></script>
-<script src="main.js?v=0.3.18"></script>
+<script src="shaders.js?v=0.3.19"></script>
+<script src="planet.js?v=0.3.19"></script>
+<script src="worldgen.js?v=0.3.19"></script>
+<script src="sprites.js?v=0.3.19"></script>
+<script src="mesh.js?v=0.3.19"></script>
+<script src="world.js?v=0.3.19"></script>
+<script src="base.js?v=0.3.19"></script>
+<script src="game.js?v=0.3.19"></script>
+<script src="auth.js?v=0.3.19"></script>
+<script src="net.js?v=0.3.19"></script>
+<script src="main.js?v=0.3.19"></script>
 </body>
 </html>

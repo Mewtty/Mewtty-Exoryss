@@ -441,13 +441,13 @@
     // ---------- máquina minera ----------
     // local (lx a la derecha, ly hacia adelante) a mundo
     function lw(b, lx, ly) { var s = Math.sin(b.a), c = Math.cos(b.a); return { x: b.x + c * lx + s * ly, y: b.y + s * lx - c * ly }; }
-    var WHEELS = [[-0.62, 0.78], [0.62, 0.78], [-0.62, 0.27], [0.62, 0.27], [-0.62, -0.24], [0.62, -0.24], [-0.62, -0.75], [0.62, -0.75]];
+    var WHEELS = [[-0.7, 0.78], [0.7, 0.78], [-0.7, 0.27], [0.7, 0.27], [-0.7, -0.24], [0.7, -0.24], [-0.7, -0.75], [0.7, -0.75]];
     // dibuja la máquina; ghost: plano (azul o rojo) con alfa; p: cuánto está armada
     function drawMachine(b, AM, ghost, gcol) {
       var k = ghost ? 4 : 0, r = ghost ? gcol[0] : 1, g = ghost ? gcol[1] : 1, bl = ghost ? gcol[2] : 1, al = ghost ? ghost : 1;
       if (!ghost) quad(high, b.x + 0.35, b.y + 0.45, 1.9, 2.6, b.a, AM.sombra, 0, 0, 0, 0.45, 0);
       var wf = AM['rueda' + (((b.wd || 0) * 7 | 0) % 3 + 3) % 3];
-      for (var i = 0; i < 8; i++) { var w = lw(b, WHEELS[i][0], WHEELS[i][1]); quad(high, w.x, w.y, 0.4, 0.62, b.a, wf, r, g, bl, al, k); }
+      for (var i = 0; i < 8; i++) { var w = lw(b, WHEELS[i][0], WHEELS[i][1]); quad(high, w.x, w.y, 0.56, 0.6, b.a, wf, r, g, bl, al, k); }
       quad(high, b.x, b.y, 2.2, 2.2, b.a, AM.minera, r, g, bl, al, k);
       var d = lw(b, 0, 1.25);
       quad(high, d.x, d.y, 0.95, 0.75, b.a, AM['taladro' + (((b.dr || 0) * 9 | 0) % 3 + 3) % 3], r, g, bl, al, k);
