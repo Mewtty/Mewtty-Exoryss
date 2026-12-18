@@ -17,10 +17,10 @@
     if (loading) return loading;
     if (location.protocol === 'file:') { failed = true; known = true; emit(); return (loading = Promise.resolve(false)); }
     var tm = new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, 10000); });
-    loading = Promise.race([Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js')]), tm]).then(function (m) {
-      var A = m[0], Au = m[1];
+    loading = Promise.race([Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-database.js').catch(function () { return null; })]), tm]).then(function (m) {
+      var A = m[0], Au = m[1], D = m[2];
       var app = A.initializeApp(CFG);
-      F = { auth: Au.getAuth(app), Au: Au };
+      F = { auth: Au.getAuth(app), Au: Au, D: D, db: D ? D.getDatabase(app) : null };
       Au.getRedirectResult(F.auth).catch(function () {});
       Au.onAuthStateChanged(F.auth, function (u) { user = norm(u); known = true; emit(); });
       return true;
@@ -45,5 +45,13 @@
   function signOut() { if (F) return F.Au.signOut(F.auth); return Promise.resolve(); }
   function onChange(fn) { listeners.push(fn); if (known) fn(user, { known: known, failed: failed }); }
 
-  root.ExorAuth = { init: init, signIn: signIn, signOut: signOut, onChange: onChange, get user() { return user; }, get failed() { return failed; } };
+  // Cuenta de administrador (la misma que usan los comandos /Mewtty de los Backrooms)
+  var ADMIN = 'rBuEcXmFBGTw1KwwQsf1zY59fJ83';
+  function isAdmin() {
+    if (!user) return Promise.resolve(false);
+    if (user.id === ADMIN) return Promise.resolve(true);
+    if (!F || !F.db) return Promise.resolve(false);
+    return F.D.get(F.D.ref(F.db, 'admins/' + user.id)).then(function (s) { return s.val() === true; }).catch(function () { return false; });
+  }
+  root.ExorAuth = { init: init, isAdmin: isAdmin, db: function () { return F && F.db ? { D: F.D, db: F.db } : null; }, signIn: signIn, signOut: signOut, onChange: onChange, get user() { return user; }, get failed() { return failed; } };
 })(window);

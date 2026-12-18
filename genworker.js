@@ -8,6 +8,8 @@ self.onmessage = function (e) {
     if (m.t === 'c') {
       var d = w.chunk(m.cx, m.cy);
       self.postMessage({ t: 'c', cx: m.cx, cy: m.cy, d: d }, [d.d1.buffer, d.d2.buffer, d.d3.buffer, d.aux.buffer, d.biome.buffer, d.water.buffer, d.height.buffer]);
+    } else if (m.t === 'f') {
+      self.postMessage({ t: 'f', id: m.id, r: w.findBiome(m.b, m.x, m.y, 30000) });
     } else if (m.t === 't') {
       var r = w.thumbFields(m.cx, m.cy);
       self.postMessage({ t: 't', cx: m.cx, cy: m.cy, d: r }, [r.biome.buffer, r.water.buffer, r.height.buffer]);

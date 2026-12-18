@@ -246,6 +246,58 @@
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 6; }
   .gpause.on, .gbig.on { display: flex; }
   .devonly { display: none; } body.dev .devonly { display: block; }
+  /* ---- Chat ---- */
+  #ghud > .chat { left: calc(16px + var(--sal)); top: calc(86px + var(--sat)); width: min(330px, calc(100vw - 32px - var(--sal) - var(--sar)));
+    display: none; flex-direction: column; pointer-events: none; z-index: 4; }
+  #ghud > .chat.on { display: flex; }
+  .chat .chhead, .chat .chbar { display: none; }
+  .chat .chlog { display: flex; flex-direction: column; gap: 3px; pointer-events: auto; }
+  .chat .chl { font-size: 13px; line-height: 1.35; color: var(--text); text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6); overflow-wrap: anywhere;
+    animation: chIn .25s ease-out; }
+  @keyframes chIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+  .chat .chl.sys { color: var(--accent); font-style: italic; font-size: 12px; }
+  .chat .chw { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; vertical-align: -5px; cursor: pointer; }
+  .chat .chw b { font-weight: 600; letter-spacing: .02em; }
+  .chav { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; border: 1.5px solid; overflow: hidden;
+    background: rgba(255,255,255,.08); font-size: 10px; font-style: normal; color: var(--text); text-shadow: none; }
+  .chav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .chat .chopen { pointer-events: auto; align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px 0 11px;
+    color: var(--text); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: .22em; background: rgba(5,9,18,.62); border: 1px solid var(--line);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); cursor: pointer; }
+  .chat .chopen svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linejoin: round; }
+  .chat .chopen i { font-style: normal; min-width: 17px; height: 17px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent); color: #02040a; font-size: 10px; letter-spacing: 0; border-radius: 9px; }
+  .chat.open { pointer-events: auto; background: rgba(5,9,18,.80); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .chat.open::before { content: ""; position: absolute; left: 0; top: 0; width: 60px; height: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .chat.open .chopen { display: none; }
+  .chat.open .chhead { display: flex; align-items: center; gap: 9px; padding: 8px 8px 6px 10px; border-bottom: 1px solid var(--line); }
+  .chat.open .chhead b { flex: 1; font-size: 11px; letter-spacing: .3em; font-weight: 500; color: var(--dim); }
+  .chat .chme { padding: 0; border: 0; background: none; cursor: pointer; display: flex; }
+  .chat .chx { width: 34px; height: 34px; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .chat .chx svg { width: 18px; height: 18px; stroke: var(--text); stroke-width: 2; fill: none; }
+  .chat.open .chlog { max-height: min(38vh, 300px); min-height: 90px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 10px; touch-action: pan-y; }
+  .chat.open .chl { text-shadow: none; }
+  .chat.open .chbar { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+  .chat #chIn { flex: 1; min-width: 0; height: 40px; padding: 0 11px; font-family: inherit; font-size: 16px; color: var(--text); background: rgba(255,255,255,.06);
+    border: 1px solid var(--line); outline: none; -webkit-user-select: text; user-select: text; touch-action: manipulation; border-radius: 0; }
+  .chat #chIn:focus { border-color: rgba(var(--accent-rgb), .7); background: rgba(var(--accent-rgb), .08); }
+  .chat #chSend { width: 44px; height: 40px; border: 1px solid rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .18); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
+  .chat #chSend svg { width: 19px; height: 19px; fill: var(--accent); }
+  /* ---- Perfil ---- */
+  .prof { z-index: 8; }
+  .prof .pftop { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .prof .pfname { font-size: 20px; font-weight: 600; letter-spacing: .04em; overflow-wrap: anywhere; }
+  .prof .pfsub { font-size: 12px; color: var(--dim); margin-top: 3px; letter-spacing: .06em; }
+  .prof .chav { font-size: 24px; border-width: 2px; }
+  .pfsw { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .pfsw button { aspect-ratio: 1; border: 2px solid transparent; cursor: pointer; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+  .pfsw button.on { border-color: #fff; box-shadow: inset 0 0 0 2px #02040a; }
+  /* ---- Menú de desarrollador: biomas y jugadores ---- */
+  .dchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dchip { --cc: var(--accent); font-family: inherit; font-size: 12px; color: var(--text); padding: 7px 10px; background: rgba(255,255,255,.05); border: 1px solid var(--line);
+    border-left: 3px solid var(--cc); cursor: pointer; }
+  .dchip:hover, .dchip:focus-visible { background: rgba(var(--accent-rgb), .14); }
   .gdev { z-index: 6; }
   .dnote { font-size: 12px; line-height: 1.45; color: var(--dim); margin: 2px 0 4px; }
   .dres { font-size: 13px; line-height: 1.45; margin: 4px 0; }
@@ -263,7 +315,8 @@
   .gbig canvas { border: 1px solid rgba(255,255,255,.2); image-rendering: pixelated; }
   .gbigh { font-size: 11px; letter-spacing: .3em; color: var(--dim); }
   @media (max-aspect-ratio: 1/1) {
-    .gbiome { left: calc(68px + var(--sal)); right: calc(16px + var(--sar)); transform: none; max-width: none; text-align: left; top: calc(64px + var(--sat)); }
+    .gbiome { left: calc(68px + var(--sal)); right: calc(16px + var(--sar)); transform: none; max-width: none; text-align: left; top: calc(14px + var(--sat)); padding: 6px 12px 7px; }
+    .gbd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .gmap { top: auto; bottom: calc(22px + var(--sab)); left: calc(16px + var(--sal)); right: auto; }
     .gmap canvas { width: 116px; height: 116px; }
     .gbanner { top: 30%; }
@@ -349,7 +402,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.3.1</div>
+    <div class="ver"><b>EXORYSS</b> · V0.3.2</div>
     <div class="icons">
       <button class="ibtn" id="bSound" aria-label="Sonido" data-nav>
         <svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M17 9l5 6M22 9l-5 6"/></svg>
@@ -446,11 +499,17 @@
       <div class="gbiome" id="gBiome"><div class="gbn" id="gBiomeName"></div><div class="gbd" id="gBiomeDesc"></div></div>
       <div class="gmap" id="gMapBox"><canvas id="gMini" width="176" height="176"></canvas><div class="gcoord" id="gCoord"></div></div>
       <div class="gbanner" id="gBanner"><div class="gk">ENTRANDO EN</div><div class="gt" id="gBannerT"></div><div class="gd" id="gBannerD"></div></div>
+      <div class="chat" id="chat">
+        <div class="chhead"><button class="chme" id="chMe" aria-label="Mi perfil"></button><b>CHAT</b><button class="chx" id="chClose" aria-label="Cerrar chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="chlog" id="chLog"></div>
+        <div class="chbar"><input id="chIn" maxlength="200" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Escribe un mensaje…"><button id="chSend" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></div>
+        <button class="chopen" id="chOpen" aria-label="Abrir chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>CHAT</span><i id="chN" style="display:none"></i></button>
+      </div>
       <div class="gjoy" id="gJoy"><i></i></div>
       <div class="gbtns" id="gBtns"><button id="gZin" aria-label="Acercar">+</button><button id="gZout" aria-label="Alejar">−</button><button id="gTurbo">TURBO</button></div>
       <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · M MAPA · ESC MENÚ</div>
     </div>
-    <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
+    <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext" id="gLoadT">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
     <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR AL MENÚ</button><button class="sbtn devonly" id="gDevOpen">MENÚ DE DESARROLLADOR</button>
       <h4 class="sub">EFECTOS DEL TERRENO</h4>
       <div class="row inl"><label>Clima (nieve, lluvia, arena…)</label>
@@ -469,10 +528,14 @@
     <div class="gpause gdev" id="gDev"><div class="panel"><h3>DESARROLLADOR</h3>
       <p class="dnote">Buscar optimización: el dron vuela solo en círculo durante 70 segundos y apaga una cosa a la vez. Mide cuánto tarda cada cuadro y cuenta los tirones para encontrar qué los causa. No toques nada mientras corre.</p>
       <button class="sbtn" id="gDevGo">BUSCAR OPTIMIZACIÓN</button>
+      <h4 class="sub">IR A UN BIOMA</h4><div class="dchips" id="gDevBiomes"></div>
+      <h4 class="sub">IR A UN JUGADOR EN LÍNEA</h4><div class="dchips" id="gDevPlayers"></div>
+      <p class="dnote">También desde el chat: /tp Nivaria, /tp nombre, /jugadores, /opt. Los comandos nunca los ven los demás.</p>
       <div id="gDevOut"></div>
       <button class="sbtn" id="gDevCopy" style="display:none">COPIAR RESULTADOS</button>
       <button class="sbtn" id="gDevClose">CERRAR</button>
     </div></div>
+    <div class="gpause prof" id="prof"><div class="panel"><div id="pfBody"></div><button class="sbtn" id="pfClose">CERRAR</button></div></div>
     <div class="gdevrun" id="gDevRun"><span id="gDevRunT"></span><button id="gDevStop">CANCELAR</button></div>
     <div class="gbig" id="gBig"><canvas id="gBigC"></canvas><div class="gbigh">MAPA EXPLORADO · TOCA PARA CERRAR</div></div>
   </section>
@@ -480,13 +543,14 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.3.1"></script>
-<script src="planet.js?v=0.3.1"></script>
-<script src="worldgen.js?v=0.3.1"></script>
-<script src="sprites.js?v=0.3.1"></script>
-<script src="world.js?v=0.3.1"></script>
-<script src="game.js?v=0.3.1"></script>
-<script src="auth.js?v=0.3.1"></script>
-<script src="main.js?v=0.3.1"></script>
+<script src="shaders.js?v=0.3.2"></script>
+<script src="planet.js?v=0.3.2"></script>
+<script src="worldgen.js?v=0.3.2"></script>
+<script src="sprites.js?v=0.3.2"></script>
+<script src="world.js?v=0.3.2"></script>
+<script src="game.js?v=0.3.2"></script>
+<script src="auth.js?v=0.3.2"></script>
+<script src="net.js?v=0.3.2"></script>
+<script src="main.js?v=0.3.2"></script>
 </body>
 </html>

@@ -258,5 +258,25 @@
     return { x: 0.5, y: 0.5 };
   };
 
+  // Busca el lugar más cercano de un bioma, en anillos cada vez más grandes alrededor de (x, y).
+  World.prototype.findBiome = function (b, x, y, maxR) {
+    var f = {}, step = 96, R = Math.ceil((maxR || 30000) / step);
+    function ok(px, py, self) { self.fields(px, py, f); return biomeOf(f) === b && (b === B.velun ? f.h < -0.08 : !isWater(f)); }
+    for (var r = 1; r <= R; r++) {
+      for (var k = -r; k < r; k++) {
+        var pts = [[k, -r], [r, k], [-k, r], [-r, -k]];
+        for (var q = 0; q < 4; q++) {
+          var px = x + pts[q][0] * step, py = y + pts[q][1] * step;
+          if (!ok(px, py, this)) continue;
+          // entrar un poco más al bioma para no caer justo en el borde
+          var best = [px, py];
+          for (var t = 1; t <= 4; t++) { var nx = px + pts[q][0] / r * step * t * 0.5, ny = py + pts[q][1] / r * step * t * 0.5; if (ok(nx, ny, this)) best = [nx, ny]; else break; }
+          return { x: Math.round(best[0]) + 0.5, y: Math.round(best[1]) + 0.5 };
+        }
+      }
+    }
+    return null;
+  };
+
   root.ExorWorld = { World: World, BIOMES: BIOMES, B: B, CS: CS, DN: DN, BORDER: BORDER, biomeOf: biomeOf, isWater: isWater, hash: hash, noise: noise };
 })(typeof window !== 'undefined' ? window : globalThis);

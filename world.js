@@ -675,6 +675,11 @@
     var dbg = { sprites: true, grass: true, gen: true, bake: true, thumbs: true, weather: true };
 
     // ----- Generación en un hilo aparte (Web Worker) -----
+    var finds = {}, findId = 0;
+    function findBiome(b, x, y, cb) {
+      if (worker) { var id = ++findId; finds[id] = cb; worker.postMessage({ t: 'f', id: id, seed: world.seed, b: b, x: Math.round(x), y: Math.round(y) }); return; }
+      setTimeout(function () { var r = null; try { r = world.findBiome(b, Math.round(x), Math.round(y), 30000); } catch (e) {} cb(r); }, 30);
+    }
     var worker = null, pend = new Map(), pendT = new Map(), inbox = [], workerOk = false;
     if (opts.workerUrl && typeof Worker !== 'undefined') {
       try {
@@ -682,6 +687,7 @@
         worker.onmessage = function (e) {
           var m = e.data; workerOk = true;
           if (m.t === 'c') inbox.push(m);
+          else if (m.t === 'f') { var cb = finds[m.id]; delete finds[m.id]; if (cb) cb(m.r); }
           else if (m.t === 't') { pendT.delete(m.cx + ',' + m.cy); putThumb(m.cx + ',' + m.cy, thumbFrom(m.d.biome, m.d.water, m.d.height, 1, 16)); }
           else if (m.t === 'e') { errors++; lastError = m.err; if (m.k === 'c') pend.delete(m.cx + ',' + m.cy); else pendT.delete(m.cx + ',' + m.cy); }
         };
@@ -1338,7 +1344,7 @@
 
     return {
       world: world, update: update, draw: draw, dispose: dispose, thumbs: thumbs, tile: TILE, sub: SUB, dbg: dbg,
-      usesWorker: function () { return !!worker; },
+      usesWorker: function () { return !!worker; }, findBiome: findBiome,
       stats: function () { return { chunks: chunks.size, hi: hiOwners, hiTex: hiCount, lod: lodCount, vis: stat.vis, want: stat.want, visHi: stat.visHi, visLod: stat.visLod, err: errors, lastError: lastError }; }
     };
   }

@@ -35,9 +35,9 @@
   function save(k, v) { mem[k] = v; try { localStorage.setItem('exoryss_' + k, v); } catch (e) {} }
   var settings = {
     quality: load('quality', ''),
-    spin: load('spin', 'normal'),
+    spin: load('spin', 'lento'),
     sound: load('sound', 'on'),
-    fps: load('fps', 'off'),
+    fps: load('fps', 'on'),
     // efectos del terreno: todos encendidos por defecto
     fxClima: load('fxClima', 'on'),
     fxPasto: load('fxPasto', 'on'),
@@ -585,33 +585,8 @@
 
   // ---------- Inicio ----------
   buildCards();
-  // ---------- Menú de desarrollador (oculto) ----------
-  // Se desbloquea tocando 5 veces "EXORYSS · V0.x" en el menú principal y escribiendo el código,
-  // o escribiendo el código con el teclado en el menú principal.
-  var DEV_CODE = 'mewtty';
-  function devOn() { return load('dev', '') === '1'; }
-  function setDev(v) { save('dev', v ? '1' : ''); document.body.classList.toggle('dev', v); }
-  setDev(devOn());
-  (function () {
-    var taps = [], typed = '';
-    var ver = document.querySelector('#topbar .ver');
-    if (ver) {
-      ver.addEventListener('click', function () {
-        var t = performance.now(); taps.push(t); taps = taps.filter(function (x) { return t - x < 4000; });
-        if (taps.length < 5) return;
-        taps = [];
-        if (devOn()) { if (confirm('¿Ocultar el menú de desarrollador?')) { setDev(false); toast('Menú de desarrollador oculto'); } return; }
-        var c = prompt('Código de desarrollador');
-        if (c && c.trim().toLowerCase() === DEV_CODE) { setDev(true); toast('Menú de desarrollador activado. Está en la pausa del juego.'); }
-        else if (c !== null) toast('Código incorrecto');
-      });
-    }
-    window.addEventListener('keydown', function (e) {
-      if (screenName === 'game' || !e.key || e.key.length !== 1) return;
-      typed = (typed + e.key.toLowerCase()).slice(-DEV_CODE.length);
-      if (typed === DEV_CODE && !devOn()) { setDev(true); toast('Menú de desarrollador activado. Está en la pausa del juego.'); }
-    });
-  })();
+  // El menú de desarrollador ya no usa código: se abre con /Mewtty en el chat, solo con la cuenta de administrador.
+  save('dev', '');
 
   updateChosen();
   window.addEventListener('resize', resize);

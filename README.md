@@ -14,6 +14,10 @@ Juego online tipo Mindustry de Mewtty. Del griego *exorysso*, "extraer".
 - **V0.3.1**: el mundo se genera en un hilo aparte (`genworker.js`) para que el juego no vaya a tirones; ríos que
   corren en un solo sentido; agua cristalina en las orillas; partículas de clima estables al hacer zoom;
   el contador de FPS muestra también el cuadro más lento. Menú de desarrollador oculto con "Buscar optimización".
+- **V0.3.2**: chat dentro del juego (arriba a la izquierda; Enter o T con teclado), perfiles al tocar la foto
+  y color de chat propio; jugadores en línea; menú de desarrollador solo para la cuenta admin, con `/Mewtty`
+  en el chat (los comandos nunca se envían): ir a un bioma o a un jugador, `/tp`, `/jugadores`, `/opt`.
+  Giro lento del planeta y FPS activos por defecto. Necesita las reglas de Firebase v69 (nodo `exo`).
 
 Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con código.
 
@@ -21,6 +25,7 @@ Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con có
 - `shaders.js` / `planet.js`: el planeta del menú.
 - `worldgen.js`: generación del mundo (ruido propio, biomas, vegetación) por chunks.
 - `genworker.js`: corre `worldgen.js` en un hilo aparte.
+- `net.js`: chat, perfiles, jugadores en línea y comandos del chat.
 - `sprites.js`: árboles, rocas, cristales y el dron dibujados con canvas.
 - `world.js`: dibujo del mundo con WebGL. El suelo de cada chunk se pinta una vez, de una sola pasada,
   en piezas de alta resolución (cerca) y en una versión chica (lejos), así nunca queda negro.

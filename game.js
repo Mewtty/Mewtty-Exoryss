@@ -7,7 +7,7 @@
 
   function create(o) {
     var gl = o.gl, $ = function (id) { return document.getElementById(id); };
-    var touch = o.touch;
+    var touch = o.touch, Net = root.ExorNet || null;
     var R = root.ExorRender.create(gl, {
       seed: WORLD_SEED, faction: o.faction.color,
       // alta: cada chunk en 4 piezas de 512 (más nítido); media: 1 pieza de 512; baja: 1 de 256
@@ -44,7 +44,9 @@
     // ---------- Entrada ----------
     function onKey(e, down) {
       if (!running) return;
+      if (Net && Net.typing()) return;
       var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (down && !paused && landed && (k === 'Enter' || k === 't' || k === '/')) { if (Net) { keys = {}; Net.openChat(k === '/' ? '/' : ''); e.preventDefault(); } return; }
       if (down) {
         if (k === 'Escape' || (k === 'p' && !paused)) { togglePause(); e.preventDefault(); return; }
         if (paused) {
@@ -128,7 +130,7 @@
     // Menú de desarrollador (solo aparece si se desbloqueó con el código)
     var devUI = (function () {
       var panel = $('gDev'), run = $('gDevRun'), out = $('gDevOut'), lastText = '';
-      function show(on) { panel.classList.toggle('on', on); if (on) setTimeout(function () { $('gDevGo').focus(); }, 30); }
+      function show(on) { panel.classList.toggle('on', on); if (on) { lists(); setTimeout(function () { $('gDevGo').focus(); }, 30); } }
       function fmt(v) { return v.toFixed(1); }
       function render(r) {
         if (!r) { out.innerHTML = '<p class="dnote">Prueba cancelada.</p>'; return; }
@@ -152,15 +154,24 @@
       function cancelled() { run.classList.remove('on'); }
       on($('gDevOpen'), 'click', function () { show(true); o.audio.blip('click'); });
       on($('gDevClose'), 'click', function () { show(false); o.audio.blip('back'); setTimeout(function () { $('gResume').focus(); }, 30); });
-      on($('gDevGo'), 'click', function () {
-        show(false); out.innerHTML = ''; $('gDevCopy').style.display = 'none';
-        devStart(progress, done);
-      });
+      function start() { show(false); out.innerHTML = ''; $('gDevCopy').style.display = 'none'; devStart(progress, done); }
+      on($('gDevGo'), 'click', start);
+      // ir a un bioma / a un jugador
+      function chip(label, color, fn) { var b = document.createElement('button'); b.className = 'dchip'; b.textContent = label; if (color) b.style.setProperty('--cc', color); b.addEventListener('click', fn); return b; }
+      function lists() {
+        var bl = $('gDevBiomes'), pl = $('gDevPlayers');
+        if (!bl.childNodes.length) BIOMES.forEach(function (B, i) { bl.appendChild(chip(B.name, B.map, function () { toBiome(i); })); });
+        pl.innerHTML = '';
+        var on = Net ? Net.online() : [], mine = root.ExorAuth && root.ExorAuth.user ? root.ExorAuth.user.id : '';
+        on = on.filter(function (p) { return p.id !== mine; });
+        if (!on.length) { var e = document.createElement('div'); e.className = 'dnote'; e.textContent = 'No hay otros jugadores en línea.'; pl.appendChild(e); }
+        on.forEach(function (p) { pl.appendChild(chip(p.n + ' · ' + Net.biomeName(p.b), p.c, function () { toPlayer(p); })); });
+      }
       on($('gDevStop'), 'click', function () { if (test) { devCancel(); cancelled(); done(null); } });
       on($('gDevCopy'), 'click', function () {
         try { navigator.clipboard.writeText(lastText).then(function () { o.toast && o.toast('Resultados copiados'); }); } catch (e) {}
       });
-      return { cancelled: cancelled, show: show };
+      return { cancelled: cancelled, show: show, lists: lists, start: function () { if (!landed) return; start(); } };
     })();
 
     function togglePause() {
@@ -356,6 +367,39 @@
       return { rows: rows, med: med, thr: thr, baseTir: bTir, culprit: cands[0], second: cands[1], noStutter: bTir <= 0.4, worker: R.usesWorker() };
     }
 
+    // ---------- Viajar (solo administrador) ----------
+    var travelName = '';
+    function teleport(x, y, label) {
+      if (test) { devCancel(); devUI.cancelled(); }
+      if (paused) { paused = false; $('gPause').classList.remove('on'); }
+      devUI.show(false);
+      if (bigOn) toggleBig();
+      pos.x = x; pos.y = y; cam.x = x; cam.y = y; vel.x = vel.y = 0;
+      landed = false; landT = 0; curBiome = -1;
+      travelName = label || '';
+      $('gLoadT').textContent = label ? 'Viajando a ' + label : 'Viajando';
+      $('gLoad').classList.remove('hide'); $('gLbar').style.width = '0%';
+      savePos();
+    }
+    function toBiome(b) {
+      var B = BIOMES[b]; if (!B) return;
+      if (Net) Net.sys('Buscando ' + B.name + '…');
+      R.findBiome(b, pos.x, pos.y, function (r) {
+        if (!r) { if (Net) Net.sys('No encontré ' + B.name + ' cerca.'); return; }
+        teleport(r.x, r.y, B.name);
+      });
+    }
+    function toPlayer(p) { teleport(p.x + 3, p.y + 3, p.n || 'un jugador'); }
+    var netApi = {
+      faction: o.faction.color, factionName: o.faction.name || '',
+      pos: function () { return pos; },
+      biome: function () { return curBiome < 0 ? 0 : curBiome; },
+      openDev: function () { if (!landed) return; if (!paused) togglePause(); devUI.show(true); },
+      devTest: function () { devUI.start(); },
+      toBiome: toBiome, toPlayer: toPlayer,
+      onPlayers: function () { if ($('gDev').classList.contains('on')) devUI.lists(); }
+    };
+
     // ---------- Cuadro ----------
     function frame(dt, Wc, Hc, scale) {
       if (!running) return;
@@ -404,7 +448,7 @@
         if (prog >= 1) {
           landT += dt;
           if (landT > 0.25) {
-            landed = true; $('gLoad').classList.add('hide');
+            landed = true; $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
             var info = world.tileInfo(pos.x, pos.y);
             curBiome = info.biome; setBiome(curBiome); banner(curBiome);
             setTimeout(function () { $('gHelp').classList.add('gone'); }, 9000);
@@ -441,8 +485,9 @@
       if (!landed) { $('gLoad').classList.remove('hide'); $('gLbar').style.width = '0%'; }
       $('gBtns').style.display = touch ? '' : 'none';
       $('gHelp').style.display = touch ? 'none' : '';
+      if (Net) Net.attach(netApi);
     }
-    function stop() { devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
+    function stop() { if (Net) Net.detach(); devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
     function dispose() {
       stop();
       listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
