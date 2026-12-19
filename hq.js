@@ -4,10 +4,10 @@
 (function (root) {
   'use strict';
   var KEY = 'exoryss_hq', ROCKET = 40;
-  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'mortero', 'hierro', 'litio', 'piezas'];
-  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Piedra oscura', mortero: 'Cemento', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas' };
+  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'mortero', 'hierro', 'litio', 'piezas', 'carbon', 'arena', 'metal', 'silicio'];
+  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Piedra oscura', mortero: 'Cemento', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio' };
   // lo que más vale primero (así se ordenan las listas)
-  var VALUE = ['litio', 'hierro', 'piezas', 'oscura', 'mortero', 'piedra', 'tierra', 'madera', 'paja', 'agua', 'hojas'];
+  var VALUE = ['silicio', 'litio', 'metal', 'hierro', 'piezas', 'carbon', 'arena', 'oscura', 'mortero', 'piedra', 'tierra', 'madera', 'paja', 'agua', 'hojas'];
   // capacidad del almacén por nivel
   var CAP = [0, 200, 400, 800, 1600, 3200];
   // mejoras: cuánto cuestan (se pagan con lo que hay en el HQ) y qué piden antes

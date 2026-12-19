@@ -229,6 +229,8 @@
       g.strokeStyle = 'rgba(20,24,30,0.7)'; g.lineWidth = 1.3 * dpr; g.beginPath(); g.arc(0, 0, R0 + BW / 2, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, R0 - BW / 2, 0, 7); g.stroke();
       return c;
     }
+    function hsh2(a, b, c) { var v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); }
+    function angDiff(a, b) { return Math.atan2(Math.sin(a - b), Math.cos(a - b)); }
     function ship(g, x, y, s, ang, fire) { g.save(); g.translate(x, y); g.rotate(ang); drawRocket(g, 0, 0, s, fire); g.restore(); }
     function drawCC(g) {
       var Ly = ccLayout(), S = Ly.S, cxs = Ly.x, cys = Ly.y; hot = [];
@@ -258,11 +260,20 @@
       for (var k = 0; k < 8; k++) { var ka = k / 8 * 6.283 - rot * 3; g.fillStyle = 'rgba(40,46,56,0.7)'; g.beginPath(); g.arc(cxs + Math.cos(ka) * S * 0.26, cys + Math.sin(ka) * S * 0.26, 1.4 * dpr, 0, 7); g.fill(); }
       [-1, 1].forEach(function (sd) { nodeBox(g, cxs, cys + sd * 0.42 * S, 0.17 * S); });
       label(g, cxs, cys + 4 * dpr, 'COMMUNITY CENTER');
-      // naves: una baja al puerto de arriba, otra sube del de abajo; se quedan un rato y se van
-      var cyc = 14, ph1 = (t % cyc) / cyc, ph2 = ((t + 7) % cyc) / cyc;
-      function shipPath(ph, sd) { var top = cys + sd * 0.42 * S, far = top + sd * -1 * Hh * dpr * 0.6; if (ph < 0.4) { var e = ph / 0.4; e = 1 - Math.pow(1 - e, 3); return [far + (top + sd * 0.12 * S - far) * e, true]; } if (ph < 0.65) return [top + sd * 0.12 * S, false]; var e2 = (ph - 0.65) / 0.35; e2 = e2 * e2; return [top + sd * 0.12 * S + (far - top - sd * 0.12 * S) * e2, true]; }
-      var s1 = shipPath(ph1, -1), s2 = shipPath(ph2, 1);
-      ship(g, cxs, s1[0], 0.16 * S, 0, s1[1]); ship(g, cxs, s2[0], 0.16 * S, Math.PI, s2[1]);
+      // naves: llegan desde fuera de la pantalla por distintos lados, frenan y se acoplan; después aceleran y se van
+      // hasta perderse (se achican con la distancia) y pasa un rato antes de que llegue la siguiente
+      var diag = Math.hypot(cv.width, cv.height) * 0.75;
+      [-1, 1].forEach(function (sd, id) {
+        var P = 24, tt = t + id * 12.5, n = Math.floor(tt / P), ph = (tt % P) / P;
+        if (ph > 0.82) return; // pausa: no hay nave a la vista
+        var px = cxs, py = cys + sd * 0.56 * S, dockA = sd < 0 ? 0 : Math.PI;
+        var h1 = hsh2(n, id, 1), h2 = hsh2(n, id, 2), th1 = (sd < 0 ? -Math.PI / 2 : Math.PI / 2) + (h1 - 0.5) * 2.2, th2 = th1 + (h2 < 0.5 ? -1 : 1) * (0.7 + h2 * 0.9);
+        var x, y, a, sc = 1, fire = false;
+        if (ph < 0.32) { var e = ph / 0.32, ee = 1 - Math.pow(1 - e, 3), dist = diag * (1 - ee); x = px + Math.cos(th1) * dist; y = py + Math.sin(th1) * dist; var ma = th1 - Math.PI / 2; a = e > 0.75 ? ma + angDiff(dockA, ma) * ((e - 0.75) / 0.25) : ma; sc = 0.55 + 0.45 * ee; fire = e < 0.9; }
+        else if (ph < 0.56) { x = px; y = py; a = dockA; }
+        else { var e2 = (ph - 0.56) / 0.26, e3 = e2 * e2 * e2, d2 = diag * 1.15 * e3, ma2 = th2 + Math.PI / 2; x = px + Math.cos(th2) * d2; y = py + Math.sin(th2) * d2; a = e2 < 0.25 ? dockA + angDiff(ma2, dockA) * (e2 / 0.25) : ma2; sc = 1 - 0.6 * e3; fire = e2 > 0.08; }
+        ship(g, x, y, 0.16 * S * sc, a, fire);
+      });
       // luces de navegación: roja y verde en las alas, blanca en los puertos
       var bl = (t % 1.5) < 0.16;
       [[cxs - mL, cys, '255,60,50', (t * 0.9) % 2 < 1.4], [cxs + mL, cys, '60,255,110', (t * 0.9 + 0.5) % 2 < 1.4], [cxs, cys - 0.55 * S, '255,255,255', bl], [cxs, cys + 0.55 * S, '255,255,255', !bl && (t % 1.5) < 0.32]].forEach(function (l) { var lg2 = g.createRadialGradient(l[0], l[1], 0, l[0], l[1], 0.12 * S); lg2.addColorStop(0, 'rgba(' + l[2] + ',' + (l[3] ? 0.95 : 0.15) + ')'); lg2.addColorStop(1, 'rgba(' + l[2] + ',0)'); g.fillStyle = lg2; g.beginPath(); g.arc(l[0], l[1], 0.12 * S, 0, 7); g.fill(); });

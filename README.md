@@ -132,3 +132,11 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
   y parada sobre una rampa la máquina solo cava hacia adelante. Orugas realistas en vez de 8 ruedas (1.7 de ancho, gira en el lugar).
   Rampas con costados en cuña que siguen la pendiente, esquinas gastadas, sombra y huellas. Capas con textura continua (sin cuadros)
   y taludes continuos. Community Center nuevo: anillo con placas y ventanas, alas solares, naves que llegan y salas con su luz.
+- **V0.5.0:** Industria (industry.js): cinta, distribuidor, cruce, puente de cinta (alcance 3 casillas), clasificador e inverso,
+  descargador del núcleo, ascensor entre capas, taladro 2x2 sobre depósitos (hierro/carbón por capa) o arena, horno (2 hierro → 1 metal),
+  refinería (2 metal → 1 pieza), horno de silicio (1 carbón + 2 arena → 1 silicio), bomba de litio (donde la sonda lo encuentra),
+  central hidroeléctrica de orilla a orilla (plano primero, el dron la rellena; 2 de energía por casilla de agua) y nodos (alcance 7).
+  Núcleo con 4 niveles pagados con silicio (20/60/150): la zona crece 4 casillas por nivel. Puentes en cualquier dirección y en tiempo
+  real, muros nuevos, 4 muros en cuadrado = torre de vigilancia, puertas de 2x2, 3x2 y 4x2 que se abren solas. La máquina minera
+  cuesta 40 de hierro, sin manejo a mano, ligada a su cantera, retrocede en vez de girar en pasillos y cava de corrido desde arriba.
+  Canteras de 9x9 a 35x35, sobre rocas, con "hasta capa N". Reglas v4 (base hasta 60000 caracteres).

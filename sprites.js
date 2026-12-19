@@ -966,27 +966,53 @@
     c.fillStyle = 'rgba(40,34,26,0.55)'; for (var k = 0; k < 9; k++) c.fillRect(14, 6 + k * 14, 100, 4);
     c.fillStyle = '#4a443b'; c.fillRect(6, 0, 7, 128); c.fillRect(115, 0, 7, 128);
   }
-  // muro de mortero y piedras
+  // muro de cemento visto desde arriba: losa gruesa con biselado, juntas de encofrado y una franja de refuerzo
   function wallBlock(c) {
-    c.fillStyle = '#25221e'; c.fillRect(4, 4, 120, 120);
-    var g = c.createLinearGradient(0, 4, 0, 124); g.addColorStop(0, '#c9bba0'); g.addColorStop(1, '#8c7f68');
-    c.fillStyle = g; c.fillRect(8, 8, 112, 112);
-    var R = rng(505);
-    for (var j = 0; j < 4; j++) for (var i = 0; i < 3; i++) {
-      var x = 10 + i * 37 + (j % 2 ? 18 : 0), y = 10 + j * 27;
-      c.fillStyle = 'hsl(' + (30 + R() * 10) + ',' + (8 + R() * 8) + '%,' + (48 + R() * 16) + '%)';
-      rrect(c, Math.min(x, 120 - 34), y, 33, 24, 5); c.fill();
-    }
-    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(8, 8, 112, 5);
+    c.fillStyle = '#1f1d1b'; rrect(c, 2, 2, 124, 124, 12); c.fill();
+    var g = c.createLinearGradient(0, 6, 0, 122); g.addColorStop(0, '#d6d0c4'); g.addColorStop(1, '#948c7e');
+    c.fillStyle = g; rrect(c, 7, 7, 114, 114, 9); c.fill();
+    // bisel: luz arriba a la izquierda, sombra abajo a la derecha
+    c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(12, 9, 104, 6); c.fillRect(9, 12, 6, 104);
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(12, 113, 104, 6); c.fillRect(113, 12, 6, 104);
+    // cara superior un poco más clara con juntas de encofrado
+    var t = c.createLinearGradient(0, 22, 0, 106); t.addColorStop(0, '#e4ded2'); t.addColorStop(1, '#aaa294'); c.fillStyle = t; c.fillRect(22, 22, 84, 84);
+    c.fillStyle = 'rgba(60,54,46,0.35)'; c.fillRect(22, 63, 84, 2); c.fillRect(63, 22, 2, 84);
+    var R = rng(505); for (var i = 0; i < 40; i++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.10)'; c.fillRect(22 + R() * 82, 22 + R() * 82, 2 + R() * 3, 2); }
+    c.fillStyle = '#5b5650'; [[30, 30], [98, 30], [30, 98], [98, 98]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 3.5, 0, 7); c.fill(); });
   }
-  // unión entre dos muros vecinos: la misma piedra, sin borde, para que se vean como un solo muro
+  // unión entre dos muros vecinos: la misma losa, sin bordes en medio
   function wallJoin(c) {
-    var g = c.createLinearGradient(0, 4, 0, 124); g.addColorStop(0, '#c9bba0'); g.addColorStop(1, '#8c7f68');
-    c.fillStyle = '#25221e'; c.fillRect(0, 10, 128, 108);
-    c.fillStyle = g; c.fillRect(0, 14, 128, 100);
-    var R = rng(506);
-    for (var j = 0; j < 4; j++) for (var i = 0; i < 4; i++) { c.fillStyle = 'hsl(' + (30 + R() * 10) + ',' + (8 + R() * 8) + '%,' + (48 + R() * 16) + '%)'; rrect(c, i * 34 - 6 + (j % 2 ? 17 : 0), 16 + j * 24, 31, 21, 5); c.fill(); }
-    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, 14, 128, 5);
+    var g = c.createLinearGradient(0, 6, 0, 122); g.addColorStop(0, '#d6d0c4'); g.addColorStop(1, '#948c7e');
+    c.fillStyle = '#1f1d1b'; c.fillRect(0, 2, 128, 124);
+    c.fillStyle = g; c.fillRect(0, 7, 128, 114);
+    c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(0, 9, 128, 6); c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, 113, 128, 6);
+    var t = c.createLinearGradient(0, 22, 0, 106); t.addColorStop(0, '#e4ded2'); t.addColorStop(1, '#aaa294'); c.fillStyle = t; c.fillRect(0, 22, 128, 84);
+    c.fillStyle = 'rgba(60,54,46,0.35)'; c.fillRect(0, 63, 128, 2);
+  }
+  // torre de vigilancia (2x2): plataforma con parapeto almenado, escotilla y reflector
+  function tower(c) {
+    c.fillStyle = '#1c1a18'; rrect(c, 1, 1, 126, 126, 14); c.fill();
+    var g = c.createLinearGradient(0, 4, 0, 124); g.addColorStop(0, '#d8d2c6'); g.addColorStop(1, '#8a8274'); c.fillStyle = g; rrect(c, 5, 5, 118, 118, 11); c.fill();
+    // almenas
+    c.fillStyle = '#ebe6dc'; for (var k = 0; k < 5; k++) { c.fillRect(10 + k * 23, 8, 14, 10); c.fillRect(10 + k * 23, 110, 14, 10); c.fillRect(8, 10 + k * 23, 10, 14); c.fillRect(110, 10 + k * 23, 10, 14); }
+    // piso de la plataforma
+    var f = c.createLinearGradient(0, 22, 0, 106); f.addColorStop(0, '#77716a'); f.addColorStop(1, '#58534d'); c.fillStyle = f; c.fillRect(22, 22, 84, 84);
+    c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1.5; for (k = 1; k < 4; k++) { c.beginPath(); c.moveTo(22 + k * 21, 22); c.lineTo(22 + k * 21, 106); c.stroke(); c.beginPath(); c.moveTo(22, 22 + k * 21); c.lineTo(106, 22 + k * 21); c.stroke(); }
+    // escotilla con escalera
+    c.fillStyle = '#2b2927'; c.fillRect(30, 76, 22, 22); c.fillStyle = '#8f8a82'; for (k = 0; k < 4; k++) c.fillRect(33, 79 + k * 5, 16, 2);
+    // techito y reflector
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(72, 60, 20, 0, 7); c.fill();
+    var r = c.createRadialGradient(66, 54, 2, 68, 56, 18); r.addColorStop(0, '#f4f1ea'); r.addColorStop(1, '#8e8a82'); c.fillStyle = r; c.beginPath(); c.arc(68, 56, 17, 0, 7); c.fill();
+    c.fillStyle = '#3a3836'; c.beginPath(); c.arc(68, 56, 7, 0, 7); c.fill(); c.fillStyle = '#fff3c2'; c.beginPath(); c.arc(68, 56, 4, 0, 7); c.fill();
+  }
+  // hoja de puerta de cemento con marco de acero y franja de peligro en el borde que se junta
+  function doorLeaf(c) {
+    c.fillStyle = '#1e1f21'; c.fillRect(0, 18, 128, 92);
+    var g = c.createLinearGradient(0, 20, 0, 108); g.addColorStop(0, '#cfc9bd'); g.addColorStop(1, '#8e877a'); c.fillStyle = g; c.fillRect(4, 22, 112, 84);
+    c.fillStyle = '#6d727b'; c.fillRect(4, 22, 112, 6); c.fillRect(4, 100, 112, 6); c.fillRect(4, 22, 6, 84);
+    c.save(); c.beginPath(); c.rect(112, 22, 16, 84); c.clip(); for (var k = -2; k < 12; k++) { c.fillStyle = k % 2 ? '#e0b62b' : '#1d1d1f'; c.beginPath(); c.moveTo(112, 22 + k * 12); c.lineTo(128, 22 + k * 12 - 10); c.lineTo(128, 22 + k * 12 + 2); c.lineTo(112, 22 + k * 12 + 12); c.fill(); } c.restore();
+    c.fillStyle = 'rgba(60,54,46,0.35)'; c.fillRect(40, 30, 2, 68); c.fillRect(76, 30, 2, 68);
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(10, 28, 100, 3);
   }
   // tablero del puente (a lo largo de x) con barandas
   function bridgeDeck(c) {
@@ -1067,7 +1093,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil((bigNames.length * 3 + 3) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 64, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil((bigNames.length * 3 + 3) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 90, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -1102,7 +1128,7 @@
     place('garra1', function (cc) { claw(cc, true); });
     place('torreta', turret);
     place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip); place('grieta', cracks);
-    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('puente', bridgeDeck);
+    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('puertaH', doorLeaf); place('puente', bridgeDeck);
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);
@@ -1110,9 +1136,41 @@
     place('gancho', hook);
     place('brillo', glow);
     place('sombra', function (cc) { softShadow(cc, 64, 64, 58, 58, 0.55); });
+    for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); })(fb);
+    place('iRouter', router); place('iCruce', junction); place('iPuenteC', beltBridge); place('iClasif', function (cc) { sorter(cc, false); }); place('iClasifI', function (cc) { sorter(cc, true); });
+    place('iDescarga', unloader); place('iAscensor', lift); place('iTaladro', drillBase); place('iHorno', furnace); place('iRefineria', refinery); place('iHornoSi', siSmelter);
+    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein);
     return { canvas: cv, map: map };
   }
 
+
+  // ---------- industria (vista desde arriba, la luz arriba a la izquierda) ----------
+  function metalBox(c, x, y, w, h, a, b) { var g = c.createLinearGradient(x, y, x + w * 0.3, y + h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = '#1b1c1f'; rrect(c, x - 3, y - 3, w + 6, h + 6, 10); c.fill(); c.fillStyle = g; rrect(c, x, y, w, h, 8); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 6, y + 3, w - 12, 4); }
+  function bolts(c, x, y, w, h) { c.fillStyle = '#2a2c30'; [[x + 9, y + 9], [x + w - 9, y + 9], [x + 9, y + h - 9], [x + w - 9, y + h - 9]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); }); c.fillStyle = 'rgba(255,255,255,0.25)'; [[x + 8, y + 8], [x + w - 10, y + 8]].forEach(function (p) { c.fillRect(p[0], p[1], 2, 2); }); }
+  function arrow(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x + s, y); c.lineTo(x - s * 0.6, y - s * 0.8); c.lineTo(x - s * 0.2, y); c.lineTo(x - s * 0.6, y + s * 0.8); c.fill(); }
+  // cinta: marco oscuro, rodillos y la banda con cuñas que avanzan (4 cuadros)
+  function belt(c, f) {
+    c.fillStyle = '#26282c'; c.fillRect(0, 10, 128, 108);
+    c.fillStyle = '#3d4046'; c.fillRect(0, 10, 128, 10); c.fillRect(0, 108, 128, 10);
+    var g = c.createLinearGradient(0, 22, 0, 106); g.addColorStop(0, '#4b4e55'); g.addColorStop(0.5, '#383b41'); g.addColorStop(1, '#2c2e33'); c.fillStyle = g; c.fillRect(0, 22, 128, 84);
+    for (var k = -1; k < 5; k++) { var x = k * 32 + f * 8; c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x, 22, 3, 84); c.fillStyle = 'rgba(150,155,165,0.35)'; c.beginPath(); c.moveTo(x + 8, 34); c.lineTo(x + 22, 64); c.lineTo(x + 8, 94); c.lineTo(x + 2, 94); c.lineTo(x + 16, 64); c.lineTo(x + 2, 34); c.fill(); }
+    c.fillStyle = '#5a5e66'; for (k = 0; k < 4; k++) { c.fillRect(k * 32 + 12, 12, 8, 6); c.fillRect(k * 32 + 12, 110, 8, 6); }
+  }
+  function router(c) { metalBox(c, 10, 10, 108, 108, '#8b8f98', '#4d5058'); bolts(c, 10, 10, 108, 108); c.fillStyle = '#25272b'; c.beginPath(); c.arc(64, 64, 26, 0, 7); c.fill(); for (var i = 0; i < 4; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 2); arrow(c, 40, 0, 9, '#d9b13a'); c.restore(); } c.fillStyle = '#6b6f78'; c.beginPath(); c.arc(64, 64, 12, 0, 7); c.fill(); }
+  function junction(c) { metalBox(c, 10, 10, 108, 108, '#7d828b', '#474a52'); c.fillStyle = '#2c2e33'; c.fillRect(46, 12, 36, 104); c.fillRect(12, 46, 104, 36); c.fillStyle = '#3c3f45'; c.fillRect(50, 16, 28, 96); c.fillStyle = '#34373c'; c.fillRect(16, 50, 96, 28); arrow(c, 100, 64, 8, '#d9b13a'); c.save(); c.translate(64, 64); c.rotate(Math.PI / 2); arrow(c, 36, 0, 8, '#d9b13a'); c.restore(); bolts(c, 10, 10, 108, 108); }
+  function beltBridge(c) { belt(c, 0); metalBox(c, 26, 22, 76, 84, '#9aa0aa', '#5a5e66'); c.fillStyle = '#2a2c30'; c.fillRect(40, 36, 48, 56); arrow(c, 74, 64, 14, '#d9b13a'); c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(40, 36, 48, 4); }
+  function sorter(c, inv) { metalBox(c, 10, 10, 108, 108, inv ? '#9a7f7a' : '#8b8f98', inv ? '#57403c' : '#4d5058'); bolts(c, 10, 10, 108, 108); c.fillStyle = '#25272b'; rrect(c, 40, 40, 48, 48, 8); c.fill(); arrow(c, 104, 64, 8, '#d9b13a'); c.save(); c.translate(64, 64); c.rotate(Math.PI / 2); arrow(c, 40, 0, 7, inv ? '#d9b13a' : '#8f949c'); c.rotate(Math.PI); arrow(c, 40, 0, 7, inv ? '#d9b13a' : '#8f949c'); c.restore(); }
+  function unloader(c) { metalBox(c, 10, 10, 108, 108, '#c48a3e', '#6e4a1e'); bolts(c, 10, 10, 108, 108); c.fillStyle = '#2a2c30'; rrect(c, 34, 34, 60, 60, 10); c.fill(); for (var i = 0; i < 4; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 2); arrow(c, 22, 0, 7, '#ffd27a'); c.restore(); } }
+  function lift(c) { metalBox(c, 8, 8, 112, 112, '#9097a2', '#4b5059'); c.fillStyle = '#23252a'; c.fillRect(24, 16, 80, 96); c.fillStyle = '#5c616b'; c.fillRect(24, 16, 8, 96); c.fillRect(96, 16, 8, 96); for (var k = 0; k < 4; k++) { c.fillStyle = k % 2 ? '#3a3d44' : '#30333a'; c.fillRect(32, 18 + k * 24, 64, 22); } arrow(c, 88, 64, 14, '#d9b13a'); arrow(c, 66, 64, 10, 'rgba(217,177,58,0.6)'); bolts(c, 8, 8, 112, 112); }
+  function drillBase(c) { metalBox(c, 6, 6, 116, 116, '#a3a8b1', '#555a63'); c.fillStyle = '#e0b62b'; for (var k = 0; k < 4; k++) { c.save(); c.translate(64, 64); c.rotate(k * Math.PI / 2); c.fillRect(-52, -52, 22, 8); c.fillRect(-52, -52, 8, 22); c.restore(); } c.fillStyle = '#1e1f22'; c.beginPath(); c.arc(64, 64, 36, 0, 7); c.fill(); c.strokeStyle = '#6d727b'; c.lineWidth = 5; c.beginPath(); c.arc(64, 64, 40, 0, 7); c.stroke(); bolts(c, 6, 6, 116, 116); }
+  function furnace(c) { c.fillStyle = '#2a201b'; rrect(c, 4, 4, 120, 120, 10); c.fill(); var R = rng(811); for (var j = 0; j < 7; j++) for (var i = 0; i < 5; i++) { c.fillStyle = 'hsl(' + (12 + R() * 10) + ',' + (30 + R() * 15) + '%,' + (30 + R() * 12) + '%)'; c.fillRect(8 + i * 23 + (j % 2 ? 11 : 0), 8 + j * 16, 21, 14); } c.fillStyle = '#1a1310'; rrect(c, 34, 34, 60, 60, 12); c.fill(); var g = c.createRadialGradient(64, 64, 4, 64, 64, 28); g.addColorStop(0, '#ffd27a'); g.addColorStop(0.5, '#e0662a'); g.addColorStop(1, 'rgba(120,30,10,0)'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 28, 0, 7); c.fill(); c.fillStyle = '#4a4c51'; c.fillRect(96, 12, 18, 18); c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(105, 21, 6, 0, 7); c.fill(); }
+  function refinery(c) { metalBox(c, 6, 6, 116, 116, '#8f9cab', '#4a5562'); c.fillStyle = '#2b3138'; rrect(c, 18, 18, 52, 92, 8); c.fill(); for (var k = 0; k < 3; k++) { c.fillStyle = '#6c7a89'; c.beginPath(); c.arc(44, 36 + k * 28, 11, 0, 7); c.fill(); c.fillStyle = '#d9b13a'; c.beginPath(); c.arc(44, 36 + k * 28, 4, 0, 7); c.fill(); } c.strokeStyle = '#b9c3cf'; c.lineWidth = 6; c.beginPath(); c.moveTo(78, 24); c.lineTo(104, 24); c.lineTo(104, 104); c.lineTo(78, 104); c.stroke(); c.fillStyle = '#3a414a'; c.fillRect(80, 52, 26, 24); bolts(c, 6, 6, 116, 116); }
+  function siSmelter(c) { metalBox(c, 6, 6, 116, 116, '#59607a', '#2a2e3d'); c.fillStyle = '#14161c'; c.beginPath(); c.arc(64, 64, 38, 0, 7); c.fill(); var g = c.createRadialGradient(64, 64, 2, 64, 64, 30); g.addColorStop(0, '#d6e4ff'); g.addColorStop(0.4, '#7c8cff'); g.addColorStop(1, 'rgba(40,40,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 30, 0, 7); c.fill(); c.strokeStyle = '#8a92ad'; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 44, 0, 7); c.stroke(); bolts(c, 6, 6, 116, 116); }
+  function pump(c) { metalBox(c, 6, 6, 116, 116, '#7f8b95', '#3f4850'); var g = c.createRadialGradient(56, 56, 4, 64, 64, 36); g.addColorStop(0, '#e9efff'); g.addColorStop(0.5, '#a9b7e8'); g.addColorStop(1, '#4a5579'); c.fillStyle = '#1e2126'; c.beginPath(); c.arc(64, 64, 38, 0, 7); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 32, 0, 7); c.fill(); c.strokeStyle = '#2b2f35'; c.lineWidth = 4; for (var k = 0; k < 3; k++) { c.beginPath(); c.arc(64, 64, 14 + k * 8, 0, 7); c.stroke(); } c.fillStyle = '#c7ccd6'; c.fillRect(100, 52, 20, 24); bolts(c, 6, 6, 116, 116); }
+  function powerNode(c) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.arc(70, 70, 34, 0, 7); c.fill(); c.fillStyle = '#3b3e44'; c.fillRect(24, 58, 80, 12); c.fillRect(58, 24, 12, 80); c.fillStyle = '#e0b62b'; [[30, 64], [98, 64], [64, 30], [64, 98]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 8, 0, 7); c.fill(); }); var g = c.createRadialGradient(60, 60, 2, 64, 64, 18); g.addColorStop(0, '#b0b6c0'); g.addColorStop(1, '#4a4e56'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 17, 0, 7); c.fill(); }
+  function dam(c, end) { c.fillStyle = '#2b2a28'; c.fillRect(0, 6, 128, 116); var g = c.createLinearGradient(0, 10, 0, 118); g.addColorStop(0, '#c9c2b4'); g.addColorStop(1, '#8a8377'); c.fillStyle = g; c.fillRect(0, 10, 128, 108); c.fillStyle = 'rgba(0,0,0,0.25)'; for (var k = 0; k < 4; k++) c.fillRect(k * 32, 10, 2, 108); if (end) { c.fillStyle = '#6d675e'; c.fillRect(0, 10, 128, 20); c.fillRect(0, 98, 128, 20); c.fillStyle = '#e0b62b'; c.fillRect(48, 52, 32, 24); } else { c.fillStyle = '#1d2a33'; c.fillRect(24, 34, 80, 60); c.fillStyle = 'rgba(90,150,200,0.5)'; for (k = 0; k < 4; k++) c.fillRect(28, 40 + k * 14, 72, 5); } c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, 10, 128, 4); }
+  function turbine(c) { c.fillStyle = '#d9dde3'; for (var i = 0; i < 5; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI * 2 / 5); c.beginPath(); c.moveTo(0, -6); c.quadraticCurveTo(36, -24, 50, 0); c.quadraticCurveTo(30, 4, 0, 6); c.fill(); c.restore(); } c.fillStyle = '#5a5e66'; c.beginPath(); c.arc(64, 64, 12, 0, 7); c.fill(); }
+  function vein(c) { var R = rng(733); for (var i = 0; i < 16; i++) { var x = 14 + R() * 100, y = 14 + R() * 100, r = 4 + R() * 9; c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(x + 2, y + 2, r, r * 0.7, R() * 3, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,' + (0.55 + R() * 0.4) + ')'; c.beginPath(); c.ellipse(x, y, r, r * 0.7, R() * 3, 0, 7); c.fill(); } }
   // lanzadera: losa de concreto con franjas de peligro y un aro donde se para el cohete (vista desde arriba)
   function launchPad(c, color) {
     c.fillStyle = '#2a2b2e'; c.fillRect(4, 4, 120, 120);
@@ -1135,7 +1193,7 @@
     var n = c.createRadialGradient(60, 60, 1, 64, 64, 12); n.addColorStop(0, '#f4f6f8'); n.addColorStop(1, '#9aa2ad'); c.fillStyle = n; c.beginPath(); c.arc(64, 64, 11, 0, 7); c.fill();
   }
   // un ícono suelto (para el menú de construcción)
-  var ICONS = { lanzadera: function (c, col) { launchPad(c, col); rocketTop(c, col); }, nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, muro: wallBlock, puente: bridgeDeck };
+  var ICONS = { lanzadera: function (c, col) { launchPad(c, col); rocketTop(c, col); }, nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, muro: wallBlock, puerta: function (c) { c.save(); c.translate(0, 0); doorLeaf(c); c.restore(); }, puente: bridgeDeck, industria: function (c) { router(c); }, cinta: function (c) { belt(c, 0); }, router: router, cruce: junction, puenteC: beltBridge, clasif: function (c) { sorter(c, false); }, clasifI: function (c) { sorter(c, true); }, descarga: unloader, ascensor: lift, taladro: drillBase, horno: furnace, refineria: refinery, hornoSi: siSmelter, bomba: pump, nodo: powerNode, hidro: function (c) { dam(c, false); turbine(c); } };
   function icon(key, color, size) {
     var cv = document.createElement('canvas'); cv.width = cv.height = size || 96;
     var c = cv.getContext('2d'); c.scale(cv.width / CELL, cv.height / CELL);
