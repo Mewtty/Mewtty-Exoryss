@@ -5,7 +5,7 @@
   'use strict';
   var KEY = 'exoryss_hq', ROCKET = 40;
   var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'mortero', 'hierro', 'litio', 'piezas'];
-  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Piedra oscura', mortero: 'Mortero', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas' };
+  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Piedra oscura', mortero: 'Cemento', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas' };
   // lo que más vale primero (así se ordenan las listas)
   var VALUE = ['litio', 'hierro', 'piezas', 'oscura', 'mortero', 'piedra', 'tierra', 'madera', 'paja', 'agua', 'hojas'];
   // capacidad del almacén por nivel

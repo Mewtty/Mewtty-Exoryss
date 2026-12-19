@@ -873,13 +873,19 @@
   }
   // pared de un escalón (franja con estratos), a lo largo de x
   function wallStrip(c) {
-    // arriba el borde con luz, abajo el pie oscuro; el color de la capa lo pone el juego
-    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#d8cbb8'); g.addColorStop(0.25, '#b3a48f'); g.addColorStop(0.75, '#7c6f60'); g.addColorStop(1, '#4a4038');
+    // pared inclinada con capas de roca: arriba el borde con luz, franjas de colores (estratos) y abajo el pie oscuro
+    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#ddd0bc'); g.addColorStop(0.2, '#b9a993'); g.addColorStop(0.8, '#7a6c5c'); g.addColorStop(1, '#41382f');
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);
-    var R = rng(504);
-    for (var i = 0; i < 26; i++) { c.fillStyle = 'rgba(40,30,20,' + (0.15 + R() * 0.2) + ')'; c.fillRect(R() * 128, R() * 128, 4 + R() * 14, 2 + R() * 2); }
-    for (i = 0; i < 40; i++) { var x = R() * 128, y = 20 + R() * 100; c.fillStyle = R() < 0.5 ? 'rgba(255,245,230,0.25)' : 'rgba(30,22,16,0.35)'; c.beginPath(); c.arc(x, y, 1.5 + R() * 3, 0, 7); c.fill(); }
-    c.fillStyle = 'rgba(255,250,240,0.35)'; c.fillRect(0, 0, 128, 6);
+    var R = rng(504), bands = [[18, 'rgba(120,80,45,0.35)'], [40, 'rgba(200,170,120,0.25)'], [58, 'rgba(90,85,80,0.35)'], [80, 'rgba(150,120,90,0.3)'], [100, 'rgba(60,50,45,0.35)']];
+    bands.forEach(function (bd) { c.fillStyle = bd[1]; c.beginPath(); c.moveTo(0, bd[0]); for (var x = 0; x <= 128; x += 16) c.lineTo(x, bd[0] + (R() - 0.5) * 6); c.lineTo(128, bd[0] + 10); for (x = 128; x >= 0; x -= 16) c.lineTo(x, bd[0] + 10 + (R() - 0.5) * 6); c.fill(); });
+    for (var i = 0; i < 40; i++) { var x2 = R() * 128, y = 14 + R() * 108; c.fillStyle = R() < 0.5 ? 'rgba(255,245,230,0.22)' : 'rgba(30,22,16,0.32)'; c.beginPath(); c.arc(x2, y, 1.4 + R() * 2.6, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(255,250,240,0.4)'; c.fillRect(0, 0, 128, 5);
+  }
+  // grietas que aparecen en el bloque mientras se rompe (transparente)
+  function cracks(c) {
+    var R = rng(517); c.strokeStyle = 'rgba(15,10,6,0.75)'; c.lineCap = 'round';
+    for (var i = 0; i < 7; i++) { var x = R() * 128, y = R() * 128; c.lineWidth = 1.5 + R() * 2.5; c.beginPath(); c.moveTo(x, y); for (var k = 0; k < 5; k++) { x += (R() - 0.5) * 40; y += (R() - 0.5) * 40; c.lineTo(x, y); } c.stroke(); }
+    c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(0, 0, 128, 128);
   }
   // rampa: losa de mortero con ranuras (baja hacia +y)
   function ramp(c) {
@@ -902,6 +908,15 @@
     }
     c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(8, 8, 112, 5);
   }
+  // unión entre dos muros vecinos: la misma piedra, sin borde, para que se vean como un solo muro
+  function wallJoin(c) {
+    var g = c.createLinearGradient(0, 4, 0, 124); g.addColorStop(0, '#c9bba0'); g.addColorStop(1, '#8c7f68');
+    c.fillStyle = '#25221e'; c.fillRect(0, 10, 128, 108);
+    c.fillStyle = g; c.fillRect(0, 14, 128, 100);
+    var R = rng(506);
+    for (var j = 0; j < 4; j++) for (var i = 0; i < 4; i++) { c.fillStyle = 'hsl(' + (30 + R() * 10) + ',' + (8 + R() * 8) + '%,' + (48 + R() * 16) + '%)'; rrect(c, i * 34 - 6 + (j % 2 ? 17 : 0), 16 + j * 24, 31, 21, 5); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, 14, 128, 5);
+  }
   // tablero del puente (a lo largo de x) con barandas
   function bridgeDeck(c) {
     c.fillStyle = '#2b2824'; c.fillRect(0, 14, 128, 100);
@@ -923,8 +938,7 @@
   // ---------- Cantera natural: suelo pelado, bordes irregulares, montones, charcos y bajadas ----------
   function layer0(c) {
     var R = rng(511); noiseFill(c, R, '#7b5a3a', 700, 4, ['#6c4e31', '#86633f', '#735435', '#8d6a45']);
-    c.strokeStyle = 'rgba(50,32,18,0.35)'; c.lineWidth = 7;
-    for (var k = 0; k < 2; k++) { c.beginPath(); c.moveTo(-10, 30 + k * 64 + R() * 8); c.bezierCurveTo(40, 20 + k * 64, 90, 44 + k * 64, 140, 30 + k * 64); c.stroke(); }
+    for (var k = 0; k < 14; k++) { c.fillStyle = 'rgba(' + (R() < 0.5 ? '55,36,20' : '150,118,82') + ',0.25)'; c.beginPath(); c.arc(R() * 128, R() * 128, 3 + R() * 6, 0, 7); c.fill(); }
     c.fillStyle = 'rgba(40,26,14,0.35)';
     for (var i = 0; i < 40; i++) c.fillRect(R() * 128, R() * 128, 3, 2);
   }
@@ -1015,8 +1029,8 @@
     place('garra0', function (cc) { claw(cc, false); });
     place('garra1', function (cc) { claw(cc, true); });
     place('torreta', turret);
-    place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip);
-    place('rampa', ramp); place('muro', wallBlock); place('puente', bridgeDeck);
+    place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip); place('grieta', cracks);
+    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('puente', bridgeDeck);
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);

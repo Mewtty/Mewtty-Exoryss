@@ -114,3 +114,11 @@ Nada de modelos, texturas ni música de terceros: todo se dibuja y suena con có
 Controles del mundo: WASD/flechas mover, Shift turbo, Q/E o rueda zoom, M mapa, Esc pausa.
 Teléfono: joystick tocando la pantalla, botón TURBO, + y −, pellizcar para zoom.
 Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
+- **V0.4.1:** Las bases de otros jugadores se ven (solo mirar): canteras, muros, puentes, lanzaderas y máquinas que se mueven;
+  se cargan solo las 4 más cercanas. Camino de la cantera en L desde una esquina, con rampas de 2 x 2 alineadas; la capa 3 pide
+  una cantera de 9 x 9 o más (la tarjeta muestra las capas posibles). Minado en filas rectas con menos vueltas, frente de excavación
+  (la máquina se queda en lo cavado y solo el taladro toca la pared), grietas, terrones a la tolva, polvo con viento, chispas,
+  barro con lluvia y la tolva que se llena. Pasto de a 2 sin huellas. Muros y rampas que se unen, contorno al seleccionar.
+  BORRAR es un botón aparte. Mortero pasa a llamarse Cemento. HQ y CC usan el planeta del menú; HQ nuevo estilo Estación
+  Espacial Internacional. WIPE en el menú /Mewtty con doble confirmación: planeta nuevo para todos, el HQ se salva.
+  Reglas: reglas-firebase-exoryss-v3.

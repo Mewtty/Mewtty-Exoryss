@@ -8,12 +8,14 @@
   function create(o) {
     var gl = o.gl, $ = function (id) { return document.getElementById(id); };
     var touch = o.touch, Net = root.ExorNet || null;
+    // la semilla del planeta cambia con cada WIPE (temporada); la temporada 1 usa la de siempre
+    var SEED = o.world && o.world.seed ? o.world.seed : WORLD_SEED, SEASON = o.world ? o.world.sn | 0 : 0;
     // V0.3.15: qué versión del suelo HD es más rápida en este teléfono (se mide una vez y se recuerda)
     var nzKey = (function () { var g = '?'; try { var e = gl.getExtension('WEBGL_debug_renderer_info'); if (e) g = String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)); } catch (er) {} return g + '|' + o.quality; })();
     var nzSaved = null; try { nzSaved = JSON.parse(localStorage.getItem('exoryss_nz1') || 'null'); if (!nzSaved || nzSaved.k !== nzKey) nzSaved = null; } catch (er) { nzSaved = null; }
     var R = root.ExorRender.create(gl, {
       noise: nzSaved ? nzSaved.m : undefined,
-      seed: WORLD_SEED, faction: o.faction.color,
+      seed: SEED, faction: o.faction.color,
       // alta: cada chunk en 4 piezas de 512 (más nítido); media: 1 pieza de 512; baja: 1 de 256
       tile: o.quality === 'baja' ? 256 : 512,
       sub: o.quality === 'alta' ? 2 : 1,
@@ -50,11 +52,11 @@
     var world = R.world, BIOMES = root.ExorWorld.BIOMES, CS = root.ExorWorld.CS;
     // tu base: núcleo, zona de construcción, talar, sonda y máquinas (base.js)
     var facI = Math.max(0, (root.ExorFactions || []).findIndex(function (f) { return f.id === o.faction.id; }));
-    var base = root.ExorBase ? root.ExorBase.create({ R: R, world: world, color: o.faction.color, fi: facI, net: Net, audio: o.audio, q: o.quality }) : null;
+    var base = root.ExorBase ? root.ExorBase.create({ R: R, world: world, color: o.faction.color, fi: facI, net: Net, audio: o.audio, q: o.quality, season: SEASON }) : null;
 
     var pos = null;
     var saved = (o.load('pos', '') || '').split(',');
-    if (saved.length === 3 && +saved[2] === WORLD_SEED && isFinite(+saved[0]) && isFinite(+saved[1])) pos = { x: +saved[0], y: +saved[1] };
+    if (saved.length === 3 && +saved[2] === SEED && isFinite(+saved[0]) && isFinite(+saved[1])) pos = { x: +saved[0], y: +saved[1] };
     if (!pos) pos = world.findSpawn();
     var cam = { x: pos.x, y: pos.y };
     var vel = { x: 0, y: 0 }, ang = 0, rot = 0, time = 0;
@@ -182,7 +184,7 @@
       on(b, 'click', function (e) { e.stopPropagation(); if (base) base.setMode(b.getAttribute('data-m')); o.audio.blip('click'); });
       on(b, 'pointerdown', function (e) { e.stopPropagation(); });
     });
-    ['gBuild', 'gCard', 'gInv', 'gMode'].forEach(function (id) { on($(id), 'pointerdown', function (e) { e.stopPropagation(); }); });
+    ['gBuild', 'gCard', 'gInv', 'gMode', 'gDel'].forEach(function (id) { on($(id), 'pointerdown', function (e) { e.stopPropagation(); }); });
 
     // Menú de desarrollador (solo aparece si se desbloqueó con el código)
     var devUI = (function () {
@@ -239,6 +241,16 @@
       on($('gDevClose'), 'click', function () { show(false); o.audio.blip('back'); setTimeout(function () { $('gResume').focus(); }, 30); });
       function start() { show(false); out.innerHTML = ''; $('gDevCopy').style.display = 'none'; devStart(progress, done); }
       on($('gDevGo'), 'click', start);
+      // WIPE con doble confirmación: el botón pide dos toques más antes de borrar el mundo
+      var wipeStep = 0, wipeT = 0, wb = $('gDevWipe');
+      function wipeLabel() { wb.textContent = ['WIPE: MUNDO NUEVO', '¿SEGURO? SE BORRAN TODAS LAS BASES', 'ÚLTIMA CONFIRMACIÓN: HACER EL WIPE'][wipeStep]; wb.classList.toggle('arm', wipeStep > 0); }
+      if (wb) on(wb, 'click', function () {
+        clearTimeout(wipeT);
+        if (wipeStep < 2) { wipeStep++; wipeLabel(); o.audio.blip('click'); wipeT = setTimeout(function () { wipeStep = 0; wipeLabel(); }, 6000); return; }
+        wipeStep = 0; wb.textContent = 'HACIENDO EL WIPE...'; wb.disabled = true;
+        var NB = Net && Net.base; if (!NB || !NB.wipe) { wb.disabled = false; wipeLabel(); o.toast('No hay conexión para hacer el WIPE.'); return; }
+        NB.wipe(function (err) { wb.disabled = false; wipeLabel(); if (err) o.toast(err); else o.toast('WIPE hecho: empezó una temporada nueva.'); });
+      });
       // ir a un bioma / a un jugador
       function chip(label, color, fn) { var b = document.createElement('button'); b.className = 'dchip'; b.textContent = label; if (color) b.style.setProperty('--cc', color); b.addEventListener('click', fn); return b; }
       function lists() {
@@ -456,7 +468,7 @@
       bannerT = 4.2;
       o.audio.blip('hover');
     }
-    function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + WORLD_SEED); }
+    function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + SEED); }
 
     // ---------- Menú de desarrollador: "Buscar optimización" ----------
     // Vuela solo en círculo y apaga una cosa a la vez. Mide el tiempo entre cuadros (no el FPS promedio)
@@ -692,10 +704,11 @@
       if (Net) Net.attach(netApi);
     }
     function stop() { if (base) base.flush(); if (Net) Net.detach(); devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
-    function dispose() {
+    function dispose(noSave) {
+      if (noSave && base && base.noSave) base.noSave();
       stop();
       listeners.forEach(function (l) { l[0].removeEventListener(l[1], l[2], l[3]); });
-      if (base) base.dispose();
+      if (base) base.dispose(noSave);
       R.dispose();
     }
     function stat() {
@@ -709,7 +722,7 @@
       return (test ? 'PRUEBA · ' : '') + 'suelo ' + (st.visHi + st.visLod) + '/' + st.want + ' · HD ' + st.visHi + (st.err ? ' · errores ' + st.err : '') + hs;
     }
     function setFx(f) { fx = f || {}; }
-    return { start: start, stop: stop, frame: frame, dispose: dispose, faction: o.faction.id, quality: o.quality, isPaused: function () { return paused; }, stat: stat, setFx: setFx,
+    return { start: start, stop: stop, frame: frame, dispose: dispose, faction: o.faction.id, quality: o.quality, seed: (o.world && o.world.seed) | 0, isPaused: function () { return paused; }, stat: stat, setFx: setFx,
       devStart: devStart, devCancel: devCancel, devRunning: function () { return !!test; }, isLanded: function () { return landed; } };
   }
 

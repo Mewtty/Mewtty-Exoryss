@@ -337,13 +337,16 @@
   .gcard { max-height: calc(100vh - 110px - var(--sat) - var(--sab)); overflow-y: auto; }
   /* celular acostado (poca altura): en CONSTRUIR la tarjeta va al lado del menú, así nunca se sale por arriba */
   @media (max-height: 560px) {
-    body.m-construir #ghud > .gdock { display: grid; grid-template-columns: auto auto; grid-template-areas: "mode mode" "card build" "btns btns"; justify-items: end; align-items: end; column-gap: 8px; row-gap: 6px; }
-    body.m-construir .gdock .gmode { grid-area: mode; } body.m-construir .gdock .gcard { grid-area: card; max-height: calc(100vh - 80px - var(--sat) - var(--sab)); }
+    body.m-construir #ghud > .gdock { display: grid; grid-template-columns: auto auto; grid-template-areas: "del mode" "card build" "btns btns"; justify-items: end; align-items: end; column-gap: 8px; row-gap: 6px; }
+    body.m-construir .gdock .gmode { grid-area: mode; } body.m-construir .gdock .gdel { grid-area: del; } body.m-construir .gdock .gcard { grid-area: card; max-height: calc(100vh - 80px - var(--sat) - var(--sab)); }
     body.m-construir .gdock .gbuild { grid-area: build; } body.m-construir .gdock .gbtns { grid-area: btns; }
   }
   .gct { font-size: 10px; letter-spacing: .24em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
   .gcl { font-size: 11px; line-height: 1.4; color: var(--text); }
   .gca { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .gdel { display: none; height: 30px; padding: 0 12px 0 9px; align-items: center; gap: 6px; border: 1px solid rgba(255,110,95,.55); border-radius: 15px; background: rgba(5,9,18,.6); color: #ffb3a8; font-size: 9.5px; letter-spacing: .16em; font-weight: 600; }
+  .gdel svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.m-construir .gdel { display: flex; } .gdel.on { background: rgba(255,80,60,.35); color: #fff; border-color: #ff6b5a; }
   body.m-construir .gdock .gbtns { flex-direction: row; } body.m-construir #gTurbo { display: none; }
   /* ---- Chat ---- */
   #ghud > .chat { left: calc(16px + var(--sal)); top: calc(86px + var(--sat)); width: min(330px, calc(100vw - 32px - var(--sal) - var(--sar)));
@@ -510,6 +513,7 @@
     .panel h3 { margin-bottom: 12px; font-size: 18px; }
     .row { margin-bottom: 10px; }
   }
+.sbtn.wipe{border-color:rgba(255,90,80,.6);color:#ff9d94}.sbtn.wipe.arm{background:rgba(200,40,30,.55);color:#fff}
 </style>
 </head>
 <body>
@@ -528,7 +532,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.4.0</div>
+    <div class="ver"><b>EXORYSS</b> · V0.4.1</div>
     <div class="icons">
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
         <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i class="nbadge" id="nBadge"></i>
@@ -667,6 +671,7 @@
       <div class="ginv" id="gInv"></div>
       <div class="gjoy" id="gJoy"><i></i></div>
       <div class="gdock" id="gDock">
+        <button class="gdel" id="gDel" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>BORRAR</span></button>
         <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando">COMANDO</button></div>
         <div class="gcard" id="gCard"></div>
         <div class="gbuild" id="gBuild"></div>
@@ -695,6 +700,9 @@
       <h4 class="sub">IR A UN BIOMA</h4><div class="dchips" id="gDevBiomes"></div>
       <h4 class="sub">IR A UN JUGADOR EN LÍNEA</h4><div class="dchips" id="gDevPlayers"></div>
       <p class="dnote">También desde el chat: /tp Nivaria, /tp nombre, /jugadores, /opt. Los comandos nunca los ven los demás.</p>
+      <h4 class="sub">TEMPORADA</h4>
+      <p class="dnote">WIPE: todos aparecen en un planeta nuevo. Se borran las bases, núcleos, canteras y árboles talados de esta temporada. El HQ de cada jugador y lo guardado ahí se salvan.</p>
+      <button class="sbtn wipe" id="gDevWipe">WIPE: MUNDO NUEVO</button>
       </div>
       <div id="gDevOut"></div>
       <button class="sbtn" id="gDevCopy" style="display:none">COPIAR RESULTADOS</button>
@@ -708,18 +716,18 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.4.0"></script>
-<script src="planet.js?v=0.4.0"></script>
-<script src="worldgen.js?v=0.4.0"></script>
-<script src="sprites.js?v=0.4.0"></script>
-<script src="mesh.js?v=0.4.0"></script>
-<script src="world.js?v=0.4.0"></script>
-<script src="hq.js?v=0.4.0"></script>
-<script src="base.js?v=0.4.0"></script>
-<script src="space.js?v=0.4.0"></script>
-<script src="game.js?v=0.4.0"></script>
-<script src="auth.js?v=0.4.0"></script>
-<script src="net.js?v=0.4.0"></script>
-<script src="main.js?v=0.4.0"></script>
+<script src="shaders.js?v=0.4.1"></script>
+<script src="planet.js?v=0.4.1"></script>
+<script src="worldgen.js?v=0.4.1"></script>
+<script src="sprites.js?v=0.4.1"></script>
+<script src="mesh.js?v=0.4.1"></script>
+<script src="world.js?v=0.4.1"></script>
+<script src="hq.js?v=0.4.1"></script>
+<script src="base.js?v=0.4.1"></script>
+<script src="space.js?v=0.4.1"></script>
+<script src="game.js?v=0.4.1"></script>
+<script src="auth.js?v=0.4.1"></script>
+<script src="net.js?v=0.4.1"></script>
+<script src="main.js?v=0.4.1"></script>
 </body>
 </html>

@@ -376,9 +376,9 @@
   function openChat(pre) { setOpen(true, true); if (pre) $('chIn').value = pre; }
 
   // ---------- Base del jugador y árboles talados ----------
-  // exo/base/<uid>: el estado de tu base (texto JSON, solo tú lo lees). exo/core/<uid>: dónde está tu núcleo (lo ven todos).
+  // exo/base/<uid>: el estado de tu base (texto JSON; lo escribes tú y lo ven los que están cerca). exo/core/<uid>: dónde está tu núcleo (lo ven todos).
   // exo/cut/<chunk>/<casilla>: árboles talados (los ven todos: el mundo es uno solo).
-  var coresVal = {}, coreUnsub = null, cutWatch = new Map(), cutCb = null, reqUnsub = null, ansUnsub = null;
+  var coresVal = {}, coreUnsub = null, baseWatch = new Set(), cutWatch = new Map(), cutCb = null, reqUnsub = null, ansUnsub = null;
   function bref(p) { var d = db(); return d ? d.D.ref(d.db, p) : null; }
   var Base = {
     uid: function () { return me && db() ? me.id : null; },
@@ -387,6 +387,34 @@
       d.D.get(bref('exo/base/' + me.id)).then(function (s) { var v = s.val(); cb(v && typeof v.s === 'string' ? v.s : '', 'net'); }, function () { cb(null, 'error'); });
     },
     save: function (str) { var d = db(); if (!d || !me) return; d.D.set(bref('exo/base/' + me.id), { s: str, t: d.D.serverTimestamp() }).catch(function () {}); },
+    // la base de otro jugador, en vivo (solo para mirarla); devuelve cómo dejar de escucharla
+    watchBase: function (uid, cb) {
+      var d = db(); if (!d || !me || !/^[A-Za-z0-9]{6,64}$/.test(uid)) return null;
+      var off = d.D.onValue(bref('exo/base/' + uid), function (s) { var v = s.val(); cb(v && typeof v.s === 'string' ? v.s : ''); }, function () { cb(''); });
+      baseWatch.add(off); return function () { baseWatch.delete(off); try { off(); } catch (e) {} };
+    },
+    // la temporada del mundo: exo/world { sn: número de temporada, seed: semilla del planeta }
+    world: function (cb) {
+      var d = db(); if (!d) { cb(null); return; }
+      d.D.get(bref('exo/world')).then(function (s) { var v = s.val(); cb(v && typeof v.seed === 'number' ? { sn: v.sn | 0, seed: v.seed | 0 } : { sn: 0, seed: 0 }); }, function () { cb(null); });
+    },
+    watchWorld: function (cb) {
+      var d = db(); if (!d) return null;
+      return d.D.onValue(bref('exo/world'), function (s) { var v = s.val(); if (v && typeof v.seed === 'number') cb({ sn: v.sn | 0, seed: v.seed | 0 }); }, function () {});
+    },
+    // WIPE (solo admin): planeta nuevo para todos; se borran bases, núcleos, árboles talados y solicitudes. El HQ no se toca.
+    wipe: function (cb) {
+      var d = db(); if (!d || !me || !admin) { cb && cb('Solo la cuenta de administrador puede hacer un WIPE.'); return; }
+      d.D.get(bref('exo/world')).then(function (s) {
+        var v = s.val() || {}, sn = (v.sn | 0) + 1, seed = 1 + Math.floor(Math.random() * 2000000000);
+        var up = {}; up['exo/world'] = { sn: sn, seed: seed, t: d.D.serverTimestamp() };
+        ['base', 'core', 'cut', 'req', 'ans'].forEach(function (k) { up['exo/' + k] = null; });
+        return d.D.update(d.D.ref(d.db), up).then(function () {
+          d.D.push(bref('exo/news'), { m: '¡Mundo nuevo! Empezó la temporada ' + (sn + 1) + ': todos aparecen en un planeta nuevo. Tu HQ y lo que guardaste ahí siguen intactos.', t: d.D.serverTimestamp() }).catch(function () {});
+          cb && cb(null, sn);
+        });
+      }).catch(function (e) { cb && cb('No se pudo hacer el WIPE: ' + (e && e.message ? e.message.slice(0, 120) : e) + '. Revisa que las reglas nuevas estén pegadas.'); });
+    },
     setCore: function (c, fi, j) {
       var d = db(); if (!d || !me) return;
       if (c) { var v = { x: +c.x.toFixed(2), y: +c.y.toFixed(2), f: fi | 0 }; if (j && j.length) v.j = j.join(',').slice(0, 400); d.D.set(bref('exo/core/' + me.id), v).catch(function () {}); }
@@ -454,7 +482,7 @@
     notify: function (to, kind, msg) { var d = db(); if (!d || !me) return; d.D.push(bref('exo/notif/' + to), { k: kind, m: String(msg).slice(0, 200), f: me.id, t: d.D.serverTimestamp() }).catch(function () {}); },
     delNotif: function (id) { var d = db(); if (d && me) d.D.remove(bref('exo/notif/' + me.id + '/' + id)).catch(function () {}); },
     postNews: function (msg) { var d = db(); if (!d || !me || !admin) return; d.D.push(bref('exo/news'), { m: String(msg).slice(0, 300), t: d.D.serverTimestamp() }).catch(function () {}); },
-    stop: function () { if (reqUnsub) { try { reqUnsub(); ansUnsub(); } catch (e) {} reqUnsub = ansUnsub = null; } cutWatch.forEach(function (off) { try { off(); } catch (e) {} }); cutWatch.clear(); if (coreUnsub) { try { coreUnsub(); } catch (e) {} coreUnsub = null; } coresVal = {}; }
+    stop: function () { baseWatch.forEach(function (off) { try { off(); } catch (e) {} }); baseWatch.clear(); if (reqUnsub) { try { reqUnsub(); ansUnsub(); } catch (e) {} reqUnsub = ansUnsub = null; } cutWatch.forEach(function (off) { try { off(); } catch (e) {} }); cutWatch.clear(); if (coreUnsub) { try { coreUnsub(); } catch (e) {} coreUnsub = null; } coresVal = {}; }
   };
 
   root.ExorNet = { base: Base, _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, serverNow: function () { return now(); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };

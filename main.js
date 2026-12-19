@@ -480,6 +480,15 @@
     if (was && was !== f.id) toast('Ahora eres de <b>' + f.name + '</b>.');
     history = ['menu']; show('dest', true);
   }
+  // el planeta del menú, grande abajo, dibujado una vez para el fondo del HQ y del Community Center
+  function planetShot(place) {
+    if (!renderer || !gl || gl.isContextLost()) return null;
+    var cc = place === 'cc', r = Math.max(W, H) * (cc ? 0.75 : 0.62), px = W * (cc ? 0.85 : 0.12), pyTop = H + r * 0.62;
+    var ma = time * 0.05 + 2.2, moon = [Math.cos(ma) * 1.8, Math.sin(ma) * 0.42 + 0.28, Math.sin(ma), time * 0.02];
+    renderer.draw(canvas.width, canvas.height, { time: time, dpr: scale, cx: px * scale, cy: (H - pyTop) * scale, r: r * scale, spin: spin, cloudSpin: cloudSpin, atmo: [0.32, 0.60, 1.0], moon: moon, skyRot: time * 0.004, fade: 1 });
+    var c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0);
+    return c;
+  }
   // ---------- Destinos: planeta, HQ o Community Center ----------
   function destHead() { var f = factionById(load('faction', '')); var k = $('destKick'); if (k && f) { k.textContent = f.name; k.style.color = f.color; } }
   var space = null;
@@ -492,9 +501,9 @@
   function go(where) {
     var f = factionById(load('faction', '')); if (!f) { show('factions'); return; }
     audio.blip('confirm');
-    if (where === 'planeta') { trans('Bajando a Exoryss', function () { enterWorld(f); }); return; }
+    if (where === 'planeta') { trans('Bajando a Exoryss', function () { worldInfo(function () { enterWorld(f); }); }); return; }
     trans(where === 'hq' ? 'Subiendo a tu HQ' : 'Viajando al Community Center', function () {
-      if (!space) space = window.ExorSpace.create({ canvas: $('spc'), panel: $('spanel'), faction: f, toast: toast, audio: audio, low: settings.quality === 'baja', onExit: function () { space.stop(); audio.blip('back'); history = ['menu']; show('dest', true); } });
+      if (!space) space = window.ExorSpace.create({ canvas: $('spc'), panel: $('spanel'), faction: f, toast: toast, audio: audio, low: settings.quality === 'baja', planetShot: planetShot, onExit: function () { space.stop(); audio.blip('back'); history = ['menu']; show('dest', true); } });
       show('space'); space.start(where);
     });
   }
@@ -504,12 +513,36 @@
   // ---------- Mundo ----------
   var game = null;
   var isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+  // la temporada del mundo (cambia con cada WIPE): se lee antes de bajar; sin conexión se usa la última conocida
+  var worldNow = (function () { try { var w = JSON.parse(localStorage.getItem('exoryss_world') || 'null'); return w && typeof w.seed === 'number' ? w : { sn: 0, seed: 0 }; } catch (e) { return { sn: 0, seed: 0 }; } })();
+  function setWorld(w) { worldNow = { sn: w.sn | 0, seed: w.seed | 0 }; try { localStorage.setItem('exoryss_world', JSON.stringify(worldNow)); } catch (e) {} }
+  function worldInfo(cb) {
+    var N = window.ExorNet && window.ExorNet.base; if (!N || !N.world || !N.uid()) { cb(); return; }
+    var done = false; setTimeout(function () { if (!done) { done = true; cb(); } }, 4000);
+    N.world(function (w) { if (done) return; done = true; if (w) setWorld(w); cb(); });
+  }
+  // si un admin hace WIPE mientras juegas: vuelves al menú con el aviso del mundo nuevo
+  var worldOff = null, worldUid = null;
+  setInterval(function () {
+    var N = window.ExorNet && window.ExorNet.base, uid = N && N.uid && N.uid();
+    if (uid && uid !== worldUid && N.watchWorld) {
+      if (worldOff) worldOff(); worldUid = uid;
+      worldOff = N.watchWorld(function (w) {
+        if (w.sn === worldNow.sn) { if (w.seed !== worldNow.seed) setWorld(w); return; }
+        var was = worldNow.sn; setWorld(w);
+        if (w.sn > was && game) {
+          var inGame = screenName === 'game'; try { game.dispose(true); } catch (e) {} game = null;
+          if (inGame) trans('Mundo nuevo', function () { history = ['menu']; show('dest', true); toast('<b>¡Mundo nuevo!</b> Empezó otra temporada: todos aparecen en un planeta nuevo. Tu HQ y lo que guardaste ahí siguen intactos.'); });
+        }
+      });
+    }
+  }, 3000);
   function enterWorld(f) {
-    if (game && (game.faction !== f.id || game.quality !== settings.quality)) { game.dispose(); game = null; }
+    if (game && (game.faction !== f.id || game.quality !== settings.quality || game.seed !== worldNow.seed)) { game.dispose(); game = null; }
     if (!game) {
       try {
         game = window.ExorGame.create({
-          gl: gl, faction: f, quality: settings.quality, bench: benchMs, touch: isTouch, audio: audio, load: load, save: save, fx: fxFlags(),
+          gl: gl, faction: f, quality: settings.quality, world: worldNow, bench: benchMs, touch: isTouch, audio: audio, load: load, save: save, fx: fxFlags(),
           onExit: exitWorld, setScaleMul: setScaleMul, toast: toast
         });
       } catch (err) {
@@ -715,6 +748,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.4.1', t: Date.UTC(2026, 11, 19, 4, 0), m: 'V0.4.1: ves las bases de los demás (canteras, muros, máquinas moviéndose). Camino de la cantera en L desde una esquina con rampas de 2 x 2, minado en filas rectas con efectos nuevos, botón BORRAR aparte, Cemento en vez de Mortero, HQ nuevo estilo estación espacial y WIPE de temporada para los admins.' },
     { id: '0.4.0', t: Date.UTC(2026, 11, 19, 2, 0), m: 'V0.4.0: JUGAR ahora te deja ir al planeta, a tu HQ en el espacio o al Community Center. La facción se elige una sola vez (la cambias en CAMBIAR FACCIÓN). Lanzadera y cohetes para guardar materiales en tu HQ.' },
     { id: '0.3.23', t: Date.UTC(2026, 11, 19, 1, 0), m: 'V0.3.23: la máquina arma una escalera recta de bajadas, se recupera de canteras desordenadas y quita el pasto en pasadas rectas.' },
     { id: '0.3.22', t: Date.UTC(2026, 11, 18, 23, 15), m: 'V0.3.22: máquina de 2 de ancho, camino real al núcleo y AGRANDAR canteras.' }
