@@ -1061,18 +1061,29 @@
     var R = rng(1778); var g = c.createLinearGradient(0, 30, 0, 90); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,32,24,0.35)'); c.fillStyle = g; c.fillRect(0, 30, 128, 64);
     for (var i = 0; i < 26; i++) { var x = i * 5 + R() * 4, y = 70 + R() * 14, r = 4 + R() * 5; c.fillStyle = '#5d564c'; c.beginPath(); c.ellipse(x, y + 2, r, r * 0.7, 0, 0, 6.29); c.fill(); c.fillStyle = R() < 0.5 ? '#9b9282' : '#857c6d'; c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, 6.29); c.fill(); }
   }
-  // borde del camino: un poco del suelo de al lado (blanco, se tiñe con el color del suelo: nieve, tierra, pasto, arena)
+  // borde del camino: una mata dispareja del suelo de al lado (blanca, se tiñe: pasto, nieve, tierra, arena)
   function pathLip(c) {
     var R = rng(4417);
-    for (var i = 0; i < 18; i++) { var x = i * 7.5 + R() * 5, y = 96 + R() * 10, r = 5 + R() * 7; c.fillStyle = 'rgba(255,255,255,' + (0.55 + R() * 0.35).toFixed(2) + ')'; c.beginPath(); c.ellipse(x, y, r * 1.3, r * 0.8, R() * 0.6 - 0.3, 0, 6.29); c.fill(); }
-    for (i = 0; i < 26; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.4 + R() * 0.4).toFixed(2) + ')'; c.beginPath(); c.arc(R() * 128, 84 + R() * 14, 1.5 + R() * 2.5, 0, 6.29); c.fill(); }
+    for (var i = 0; i < 16; i++) { var a = R() * 6.283, d = R() * 34, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d * 0.8, r = 9 + R() * 14;
+      c.fillStyle = 'rgba(255,255,255,' + (0.5 + R() * 0.45).toFixed(2) + ')'; c.beginPath();
+      for (var k = 0; k < 9; k++) { var aa = k / 9 * 6.283, rr = r * (0.65 + R() * 0.5); k ? c.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr) : c.moveTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); } c.fill(); }
+    // matas y briznas que asoman
+    c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineCap = 'round';
+    for (i = 0; i < 22; i++) { var bx = 20 + R() * 88, by = 30 + R() * 70, ba = R() * 6.283, bl = 6 + R() * 10; c.lineWidth = 1.5 + R() * 2; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + Math.cos(ba) * bl, by + Math.sin(ba) * bl); c.stroke(); }
+    for (i = 0; i < 30; i++) { c.fillStyle = 'rgba(0,0,0,' + (0.08 + R() * 0.14).toFixed(2) + ')'; c.beginPath(); c.arc(24 + R() * 80, 28 + R() * 72, 2 + R() * 4, 0, 6.29); c.fill(); }
   }
-  // esquina de afuera: un montoncito del suelo de al lado
+  // esquina de afuera redondeada: el suelo tapa la punta del camino (borde disparejo)
   function pathLipC(c) {
+    // todo menos un cuarto de círculo disparejo con centro en la esquina de abajo a la derecha (hacia adentro del camino)
     var R = rng(4418);
-    for (var i = 0; i < 9; i++) { var a = R() * 1.57, d = 18 + R() * 30, x = 128 - Math.cos(a) * d * 0.6, y = 128 - Math.sin(a) * d * 0.6, r = 7 + R() * 9; c.fillStyle = 'rgba(255,255,255,' + (0.6 + R() * 0.3).toFixed(2) + ')'; c.beginPath(); c.ellipse(x, y, r, r * 0.8, R() * 3, 0, 6.29); c.fill(); }
-    for (i = 0; i < 14; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.4 + R() * 0.4).toFixed(2) + ')'; c.beginPath(); c.arc(128 - R() * 60, 128 - R() * 60, 1.5 + R() * 2.5, 0, 6.29); c.fill(); }
+    c.save(); c.fillStyle = 'rgba(255,255,255,0.95)'; c.fillRect(0, 0, 128, 128); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.beginPath(); c.moveTo(128, 128);
+    for (var k = 0; k <= 16; k++) { var a3 = k / 16 * Math.PI / 2, r3 = 74 + R() * 18; c.lineTo(128 - r3 * Math.cos(a3), 128 - r3 * Math.sin(a3)); } c.closePath(); c.fill(); c.restore();
+    for (k = 0; k < 10; k++) { c.fillStyle = 'rgba(0,0,0,' + (0.08 + R() * 0.12).toFixed(2) + ')'; c.beginPath(); c.arc(R() * 50, R() * 50, 2 + R() * 4, 0, 6.29); c.fill(); }
   }
+  // la grava se oscurece justo en la orilla (como hundida en el suelo); abajo = la orilla
+  function pathShade(c) { var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.65, 'rgba(0,0,0,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0.5)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }
+  // piedritas de grava que se escaparon del camino
+  function pathPebbles(c) { var R = rng(4419); for (var i = 0; i < 9; i++) { var x = 14 + R() * 100, y = 14 + R() * 100, r = 3 + R() * 5; c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(x + 1.5, y + 2, r, r * 0.75, 0, 0, 6.29); c.fill(); c.fillStyle = R() < 0.5 ? '#9b9282' : '#7d7466'; c.beginPath(); c.ellipse(x, y, r, r * 0.75, R() * 3, 0, 6.29); c.fill(); c.fillStyle = 'rgba(255,255,255,0.25)'; c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, 6.29); c.fill(); } }
   // unión entre piezas de transporte: placa de acero atornillada que tapa la junta (horizontal, a lo largo de x)
   function beltJoin(c) { c.fillStyle = '#2b2d31'; rrect(c, 4, 40, 120, 48, 8); c.fill(); var g = c.createLinearGradient(0, 44, 0, 84); g.addColorStop(0, '#8c929c'); g.addColorStop(1, '#4f545c'); c.fillStyle = g; rrect(c, 8, 44, 112, 40, 6); c.fill(); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(12, 46, 104, 3); c.fillStyle = '#30333a'; [24, 104].forEach(function (x) { c.beginPath(); c.arc(x, 64, 6, 0, 7); c.fill(); }); c.fillStyle = '#a7adb6'; [24, 104].forEach(function (x) { c.beginPath(); c.arc(x - 1, 63, 3, 0, 7); c.fill(); }); }
   // boca hacia el núcleo: canaleta con bordes de aviso (arriba = el lado de la pieza, abajo = el núcleo)
@@ -1267,7 +1278,7 @@
     place('garra1', function (cc) { claw(cc, true); });
     place('torreta', turret);
     place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip); place('grieta', cracks);
-    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('muroS', wallStripC); place('muroP', wallPost); place('muroM', wallMetal); place('musgo', mossPatch); place('pteM', deckWood); place('pteC', deckCement); place('pteH', deckMetal); place('barM', railWood); place('barC', railCement); place('barH', railMetal); place('estribo', abutment); place('pilar', pillar); place('presa', damPiece); place('espuma', foam); place('puertaH', doorLeaf); place('puente', bridgeDeck); place('camino', gravelPath); place('caminoB', pathEdge); place('iJoin', beltJoin); place('iPort', corePort); ITEM_KEYS.forEach(function (k2) { place('it_' + k2, function (cc) { itemDraw(cc, k2); }); }); place('caminoL', pathLip); place('caminoC', pathLipC); place('cartel1', function (cc) { signBoard(cc, 1); }); place('cartel2', function (cc) { signBoard(cc, 2); });
+    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('muroS', wallStripC); place('muroP', wallPost); place('muroM', wallMetal); place('musgo', mossPatch); place('pteM', deckWood); place('pteC', deckCement); place('pteH', deckMetal); place('barM', railWood); place('barC', railCement); place('barH', railMetal); place('estribo', abutment); place('pilar', pillar); place('presa', damPiece); place('espuma', foam); place('puertaH', doorLeaf); place('puente', bridgeDeck); place('camino', gravelPath); place('caminoB', pathEdge); place('iJoin', beltJoin); place('iPort', corePort); ITEM_KEYS.forEach(function (k2) { place('it_' + k2, function (cc) { itemDraw(cc, k2); }); }); place('caminoL', pathLip); place('caminoC', pathLipC); place('caminoS', pathShade); place('caminoP', pathPebbles); place('cartel1', function (cc) { signBoard(cc, 1); }); place('cartel2', function (cc) { signBoard(cc, 2); });
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);

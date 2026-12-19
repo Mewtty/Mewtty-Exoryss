@@ -818,8 +818,9 @@
     function groundTint(tx, ty) {
       var k = tx + ',' + ty, v = gTint.get(k); if (v) return v;
       var W0 = root.ExorWorld, bi = world.tileInfo(tx + 0.5, ty + 0.5).biome, id = W0 && W0.BIOMES[bi] ? W0.BIOMES[bi].id : '';
-      if (id === 'nivaria' || id === 'cryhalis') v = [0.93, 0.96, 1];
-      else { var hx = W0 && W0.BIOMES[bi] ? W0.BIOMES[bi].map : '#6da246', c0 = rgb(hx); v = [Math.min(1, c0[0] * 1.08 + 0.04), Math.min(1, c0[1] * 1.08 + 0.04), Math.min(1, c0[2] * 1.08 + 0.04)]; }
+      // nieve blanca; pasto más oscuro (como se ve el suelo con su sombra); arena, tierra y roca casi como en el mapa
+      var hx = W0 && W0.BIOMES[bi] ? W0.BIOMES[bi].map : '#6da246', c0 = rgb(hx), GR = { velmora: 0.62, verdalis: 0.58, sylvaren: 0.62, mirelos: 0.62, thalumbra: 0.62, ocreth: 0.8, lumivar: 0.8 }, f = GR[id] || 0.9;
+      if (id === 'nivaria' || id === 'cryhalis') v = [0.9, 0.93, 0.98]; else v = [c0[0] * f, c0[1] * f, c0[2] * f];
       if (gTint.size > 4000) gTint.clear(); gTint.set(k, v); return v;
     }
     // ¿hay un camino válido de la cantera al núcleo? (o la cantera está pegada al núcleo)
@@ -840,20 +841,31 @@
       (st.cam || []).forEach(function (t) {
         var tx = t[0], ty = t[1]; if (tx < vx0 - 1 || tx > vx1 + 1 || ty < vy0 - 1 || ty > vy1 + 1) return;
         var sh = 0.95 + hsh(tx, ty, 77) * 0.08; quad(low, tx + 0.5, ty + 0.5, 1.01, 1.01, 0, AM.camino, sh, sh, sh * 0.98, 1, 0);
+      });
+      // los bordes van después de toda la grava, así ninguna casilla tapa el borde de su vecina
+      (st.cam || []).forEach(function (t) {
+        var tx = t[0], ty = t[1]; if (tx < vx0 - 1 || tx > vx1 + 1 || ty < vy0 - 1 || ty > vy1 + 1) return;
         for (var e = 0; e < 4; e++) { var nx = tx + DIRS[e][0], ny = ty + DIRS[e][1]; if (camSet.has(nx + ',' + ny)) continue;
-          // borde: piedras más grandes hacia afuera
-          quad(low, tx + 0.5 + DIRS[e][0] * 0.38, ty + 0.5 + DIRS[e][1] * 0.38, 1.02, 0.5, Math.atan2(DIRS[e][1], DIRS[e][0]) - Math.PI / 2, AM.caminoB, 1, 1, 1, 0.9, 0);
-          // un poco del suelo de al lado se mete en el borde (nieve, tierra, pasto, arena...)
-          var gc = groundTint(nx, ny); quad(low, tx + 0.5 + DIRS[e][0] * 0.3, ty + 0.5 + DIRS[e][1] * 0.3, 1.04, 0.5, Math.atan2(DIRS[e][1], DIRS[e][0]) - Math.PI / 2, AM.caminoL, gc[0], gc[1], gc[2], 0.95, 0); }
-        // esquinas de afuera: un montoncito del suelo
+          var D = DIRS[e], pxe = -D[1], pye = D[0], ang = Math.atan2(D[1], D[0]) - Math.PI / 2, gc = groundTint(nx, ny);
+          // la grava se oscurece en la orilla, como hundida en el suelo
+          quad(low, tx + 0.5 + D[0] * 0.33, ty + 0.5 + D[1] * 0.33, 1.0, 0.34, ang, AM.caminoS, 1, 1, 1, 0.9, 0);
+          // el suelo de al lado se mete en pedazos disparejos, distintos en cada casilla
+          for (var k = 0; k < 4; k++) { var u = (hsh(tx, ty, e * 7 + k) - 0.5) * 0.95, out = 0.44 + hsh(tx, ty, e * 7 + k + 31) * 0.14, sz = 0.3 + hsh(tx, ty, e * 7 + k + 57) * 0.26;
+            quad(low, tx + 0.5 + D[0] * out + pxe * u, ty + 0.5 + D[1] * out + pye * u, sz, sz * 0.85, hsh(tx, ty, e * 7 + k + 83) * 6.28, AM.caminoL, gc[0], gc[1], gc[2], 1, 0); }
+          // piedritas que se escaparon al suelo
+          if (hsh(tx, ty, e * 3 + 91) < 0.45) quad(low, tx + 0.5 + D[0] * 0.74 + pxe * (hsh(tx, ty, e + 97) - 0.5) * 0.6, ty + 0.5 + D[1] * 0.74 + pye * (hsh(tx, ty, e + 97) - 0.5) * 0.6, 0.42, 0.42, hsh(tx, ty, e + 101) * 6.28, AM.caminoP, 1, 1, 1, 1, 0);
+        }
+        // esquinas de afuera redondeadas: el suelo tapa la punta
         for (var cq = 0; cq < 4; cq++) { var sx2 = cq & 1 ? 1 : -1, sy2 = cq & 2 ? 1 : -1;
           if (camSet.has((tx + sx2) + ',' + ty) || camSet.has(tx + ',' + (ty + sy2))) continue;
-          var gk = groundTint(tx + sx2, ty + sy2); quad(low, tx + 0.5 + sx2 * 0.25, ty + 0.5 + sy2 * 0.25, 0.62, 0.62, Math.atan2(sy2, sx2) - Math.PI / 4, AM.caminoC, gk[0], gk[1], gk[2], 1, 0); }
+          var gk = groundTint(tx + sx2, ty + sy2); quad(low, tx + 0.5 + sx2 * 0.26, ty + 0.5 + sy2 * 0.26, 0.5, 0.5, Math.atan2(sy2, sx2) - Math.PI / 4 + Math.PI, AM.caminoC, gk[0], gk[1], gk[2], 1, 0); }
       });
       for (var i = camFx.length - 1; i >= 0; i--) { var f = camFx[i]; f.t += 0.016; if (f.t > 0.8) { camFx.splice(i, 1); continue; } quad(high, f.x, f.y, 1.1, 1.1, 0, null, FC[0], FC[1], FC[2], 0.5 * (1 - f.t / 0.8), 5); }
       if (mode === 'construir' && tool === 'camino' && camA) {
-        var e2 = camP || [Math.floor(pos.x), Math.floor(pos.y)], cc = checkCam(camA, e2), col = cc.why ? [1, 0.32, 0.3] : [0.35, 0.75, 1];
-        camRect(camA, e2).forEach(function (t) { quad(low, t[0] + 0.5, t[1] + 0.5, 1, 1, 0, null, col[0], col[1], col[2], 0.35, 5); });
+        // entre toques: solo la primera esquina marcada; con las dos, el rectángulo (verde si se puede, rojo si no)
+        if (!camP) { quad(low, camA[0] + 0.5, camA[1] + 0.5, 1, 1, 0, null, 0.35, 0.75, 1, 0.45 + 0.2 * Math.sin(time * 5), 5); }
+        var e2 = camP || camA, cc = camP ? checkCam(camA, e2) : { why: '' }, col = cc.why ? [1, 0.32, 0.3] : [0.35, 0.75, 1];
+        if (camP) camRect(camA, e2).forEach(function (t) { quad(low, t[0] + 0.5, t[1] + 0.5, 1, 1, 0, null, col[0], col[1], col[2], 0.35, 5); });
       }
     }
     function wet(tx, ty) { return world.tileInfo(tx + 0.5, ty + 0.5).water && !bridgeSet.has(tx + ',' + ty); }
@@ -3004,9 +3016,9 @@
         if (tool === 'puerta') return { t: 'PUERTA ' + (doorV ? '2 x ' + doorN : doorN + ' x 2'), l: ['Cuesta ' + costTxt(doorCost(doorN)) + '. Se abre sola cuando pasa una máquina tuya.'], b: [['A ' + (doorN >= 4 ? 2 : doorN + 1) + ' x 2', function () { doorN = doorN >= 4 ? 2 : doorN + 1; }], ['GIRAR', function () { doorV = !doorV; }]], h: 'Toca la esquina de arriba a la izquierda de la puerta.' };
         if (tool === 'camino') {
           if (camA && camP) { var ck = checkCam(camA, camP); return { t: 'CAMINO · ' + ck.n + ' casillas', l: [ck.why ? ck.why : 'Cuesta ' + costTxt(COST_CAM, ck.n) + '.'], b: [['CONFIRMAR', confirmCam, !!ck.why, 'prim'], ['CANCELAR', function () { camA = camP = null; }]] }; }
-          if (camA) return { t: 'CAMINO', l: ['Cada casilla: ' + costTxt(COST_CAM) + '. Al menos 2 de ancho.'], b: [['HASTA EL DRON', function () { camP = [Math.floor(pos.x), Math.floor(pos.y)]; }, false, 'prim'], ['CANCELAR', function () { camA = camP = null; }]], h: 'Toca la otra esquina del camino.' };
+          if (camA) return { t: 'CAMINO', l: ['Cada casilla: ' + costTxt(COST_CAM) + '. Al menos 2 de ancho.'], b: [['CANCELAR', function () { camA = camP = null; }]], h: 'Toca en la pantalla la otra esquina del camino.' };
           var qs = st.q.filter(function (q) { return !camOK(q).ok; }).length;
-          return { t: 'CAMINO DE 2 DE ANCHO', l: ['Cada casilla: ' + costTxt(COST_CAM) + '. La máquina lleva lo cavado al núcleo solo por un camino que vaya desde el borde de la cantera hasta el núcleo.', qs ? qs + (qs === 1 ? ' cantera todavía no tiene' : ' canteras todavía no tienen') + ' camino al núcleo.' : 'Todas tus canteras tienen camino al núcleo.'], h: 'Toca una esquina del camino y después la otra, como la cantera.' };
+          return { t: 'CAMINO DE 2 DE ANCHO', l: ['Cada casilla: ' + costTxt(COST_CAM) + '. La máquina lleva lo cavado al núcleo solo por un camino que vaya desde el borde de la cantera hasta el núcleo.', qs ? qs + (qs === 1 ? ' cantera todavía no tiene' : ' canteras todavía no tienen') + ' camino al núcleo.' : 'Todas tus canteras tienen camino al núcleo.'], h: 'Toca en la pantalla una esquina del camino y después la otra, como la cantera.' };
         }
         if (tool === 'puente') {
           var brOpt = [['ANCHO ' + (brW === 2 ? 3 : 2), function () { brW = brW === 2 ? 3 : 2; }], [BR_MAT[brM === 'madera' ? 'cemento' : brM === 'cemento' ? 'metal' : 'madera'].n, function () { brM = brM === 'madera' ? 'cemento' : brM === 'cemento' ? 'metal' : 'madera'; }]];
