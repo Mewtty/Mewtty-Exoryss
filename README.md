@@ -146,3 +146,10 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
   luces de noche y grietas si reciben daño. Tocar un muro: REFORZAR (nivel 2: 3 metal + 1 pieza por casilla; nivel 3, energía:
   2 silicio + 1 metal por casilla) o arrastrar el punto de un extremo para alargarlo en tiempo real (tramo recto de hasta 16, también
   en diagonal, 2 cemento por casilla de largo). Los tramos se guardan en st.wr.
+- **V0.5.2:** Puentes de ancho 2 o 3 y material madera (2 madera/casilla), cemento (2 cemento) o metal (1 metal + 1 hierro), cobrados
+  por casilla de tablero (largo x ancho); pilares en el agua repartidos parejos con ondas, estribos, barandas por material, faroles
+  simétricos de noche, sombra sobre el agua. Central hidroeléctrica en cualquier ángulo, grosor 2 o 3, 2 hierro + 2 cemento + 2 piedra
+  por casilla, 1 de energía por casilla sobre el agua; presa con compuertas, turbinas, espuma aguas abajo, agua quieta arriba, luces;
+  el motivo si no se puede sale en la tarjeta; plano en tiempo real hasta el dron. Muros: postes intermedios simétricos; 3 o más muros
+  sueltos en línea se dibujan como un tramo. Tolerancia de 1 casilla en el borde de la zona para construir; el tramo que se arrastra
+  fuera de la zona se corta en el borde.

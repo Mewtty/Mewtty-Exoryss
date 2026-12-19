@@ -23,19 +23,20 @@
     hornoSi: { n: 'Horno de silicio', s: 2, cost: { hierro: 20, piezas: 8, mortero: 10 }, pw: 2, rec: { i: { carbon: 1, arena: 2 }, o: 'silicio', t: 3 }, d: '1 carbón + 2 arena → 1 silicio. Usa energía.' },
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     nodo: { n: 'Nodo de energía', s: 1, cost: { hierro: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
-    hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 4, mortero: 3, piedra: 4 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
+    hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
   var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro'];
-  var NODE_R = 7, HIDRO_MAX = 14, BRIDGE_R = 4, BELT_SP = 2.4, GAP = 0.34;
+  var NODE_R = 7, HIDRO_MAX = 16, BRIDGE_R = 4, BELT_SP = 2.4, GAP = 0.34;
 
   function create(h) {
     var st = function () { return h.st(); }, quad = h.quad, seg = h.seg;
     var grid = new Map(), dirty = true, acc = 0, time = 0, nets = [], rot = 1, lastPlace = null, selB = null, hA = null, hP = null, filtPick = null;
     function key(x, y) { return x + ',' + y; }
     function list() { var s = st(); if (!s.ind) s.ind = []; return s.ind; }
-    function tilesOf(b) { if (b.t === 'hidro') return h.lineTiles(b.x0, b.y0, b.x1, b.y1).map(function (t) { return [t[0], t[1]]; }); var n = (T[b.t] || {}).s || 1, o = []; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) o.push([b.x + i, b.y + j]); return o; }
+    function hTiles(b) { var c = h.bandCenter(b, b.wd || 2), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L2 = dx * dx + dy * dy || 1; return h.bandTiles(b.x0, b.y0, b.x1, b.y1, b.wd || 2).sort(function (p, q) { return ((p[0] + 0.5 - c.x0) * dx + (p[1] + 0.5 - c.y0) * dy) / L2 - ((q[0] + 0.5 - c.x0) * dx + (q[1] + 0.5 - c.y0) * dy) / L2; }); }
+    function tilesOf(b) { if (b.t === 'hidro') return hTiles(b); var n = (T[b.t] || {}).s || 1, o = []; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) o.push([b.x + i, b.y + j]); return o; }
     function rebuild() {
-      grid = new Map(); list().forEach(function (b) { tilesOf(b).forEach(function (t) { grid.set(key(t[0], t[1]), b); }); });
+      grid = new Map(); list().forEach(function (b) { var tl = tilesOf(b); if (b.t === 'hidro') { b.wd = b.wd || 2; b.tot = tl.length; b.w = tl.filter(function (t) { return h.wet(t[0], t[1]); }).length; } tl.forEach(function (t) { grid.set(key(t[0], t[1]), b); }); });
       // energía: nodos unidos con lo que tienen a su alcance (y la central por sus orillas)
       var L = list(), pw = L.filter(function (b) { return b.t === 'nodo' || b.t === 'hidro' || (T[b.t] && T[b.t].pw); });
       pw.forEach(function (b) { b.net = null; b.links = []; });
@@ -100,23 +101,27 @@
       h.pay(d.cost); list().push(b); dirty = true; if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); lastPlace = { b: b, t: time }; h.save();
       h.toast('Plano puesto (' + d.n.toLowerCase() + '): el dron lo arma con su proyector.' + (d.dir ? ' Toca al lado para seguir la línea.' : ''));
     }
+    var hWd = 2;
     function hidroCheck(a, b) {
-      if (a[0] !== b[0] && a[1] !== b[1] && Math.abs(a[0] - b[0]) !== Math.abs(a[1] - b[1])) return 'Va derecha o en diagonal, de una orilla a la otra.';
-      var tl = h.lineTiles(a[0], a[1], b[0], b[1]); if (tl.length > HIDRO_MAX + 2) return 'Muy larga: hasta ' + HIDRO_MAX + ' casillas de agua.';
-      if (h.wet(a[0], a[1]) || h.wet(b[0], b[1])) return 'Las dos puntas van en la orilla (tierra firme).';
-      var water = 0; for (var i = 0; i < tl.length; i++) { if (at(tl[i][0], tl[i][1])) return 'Choca con otra construcción.'; if (i > 0 && i < tl.length - 1) { if (!h.wet(tl[i][0], tl[i][1])) return 'Entre las orillas tiene que haber solo agua.'; water++; } }
+      var L = h.lineN(a[0], a[1], b[0], b[1]); if (L < 3) return 'Muy corta: toca la otra orilla del río.';
+      if (L > HIDRO_MAX + 2) return 'Muy larga: hasta ' + HIDRO_MAX + ' casillas de largo.';
+      var tmp = { x0: a[0], y0: a[1], x1: b[0], y1: b[1], wd: hWd }, c = h.bandCenter(tmp, hWd), dx = b[0] - a[0], dy = b[1] - a[1], LL = Math.hypot(dx, dy) || 1, off = hWd === 3 ? [-1, 0, 1] : [0, 1];
+      for (var i = 0; i < off.length; i++) { var o = off[i]; if (h.world.tileInfo(a[0] + 0.5 - dy / LL * o, a[1] + 0.5 + dx / LL * o).water || h.world.tileInfo(b[0] + 0.5 - dy / LL * o, b[1] + 0.5 + dx / LL * o).water) return 'Las dos puntas van en tierra firme, en todo su grosor: toca un poco más afuera de la orilla.'; }
+      var tl = h.bandTiles(a[0], a[1], b[0], b[1], hWd), water = 0;
+      for (i = 0; i < tl.length; i++) { var x = tl[i][0], y = tl[i][1]; if (at(x, y)) return 'Choca con otra construcción.'; var bt = h.blockedTile(x, y); if (bt && !/puente/.test(bt)) return bt; if (h.wet(x, y)) water++; }
       if (!water) return 'Tiene que cruzar agua.';
       if (!h.inZone(a[0] + 0.5, a[1] + 0.5) && !h.inZone(b[0] + 0.5, b[1] + 0.5)) return 'Una de las orillas tiene que estar en tu zona.';
       return '';
     }
+    function hInfo() { var tl = h.bandTiles(hA[0], hA[1], hP[0], hP[1], hWd), w = tl.filter(function (t) { return h.wet(t[0], t[1]); }).length; return { n: tl.length, w: w }; }
     function placeHidro(tx, ty) {
       if (!hA || hP) { hA = [tx, ty]; hP = null; return; }
       hP = [tx, ty]; hP.why = hidroCheck(hA, hP);
     }
     function confirmHidro() {
-      if (!hA || !hP || hP.why) return; var tl = h.lineTiles(hA[0], hA[1], hP[0], hP[1]);
-      list().push({ t: 'hidro', x0: hA[0], y0: hA[1], x1: hP[0], y1: hP[1], p: 0, n: 0, w: tl.length - 2 }); dirty = true; if (h.clearTile) tl.forEach(function (t) { h.clearTile(t[0], t[1]); }); hA = hP = null; h.save();
-      h.toast('Plano de la central puesto. El dron la arma casilla por casilla con lo que tengas (' + h.costTxt(T.hidro.costTile) + ' por casilla).');
+      if (!hA || !hP) return; hP.why = hidroCheck(hA, hP); if (hP.why) { h.toast(hP.why); return; }
+      var b = { t: 'hidro', x0: hA[0], y0: hA[1], x1: hP[0], y1: hP[1], p: 0, n: 0, wd: hWd }; list().push(b); dirty = true; if (h.clearTile) hTiles(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); hA = hP = null; h.save();
+      h.toast('Plano de la central puesto. El dron la arma de orilla a orilla con lo que tengas (' + h.costTxt(T.hidro.costTile) + ' por casilla).');
     }
 
     // ---- simulación ----
@@ -150,7 +155,7 @@
     }
     function step(dt) {
       var L = list(), s = st();
-      nets.forEach(function (net) { net.prod = 0; net.dem = 0; net.m.forEach(function (b) { if (b.p < 1) return; if (b.t === 'hidro') net.prod += 2 * (b.w || 0); else if (T[b.t].pw) net.dem += T[b.t].pw; }); net.sat = net.dem ? Math.min(1, net.prod / net.dem) : 1; });
+      nets.forEach(function (net) { net.prod = 0; net.dem = 0; net.m.forEach(function (b) { if (b.p < 1) return; if (b.t === 'hidro') net.prod += (b.w || 0); else if (T[b.t].pw) net.dem += T[b.t].pw; }); net.sat = net.dem ? Math.min(1, net.prod / net.dem) : 1; });
       for (var i = 0; i < L.length; i++) {
         var b = L[i]; if (b.p < 1) continue; var t = b.t, d = T[t];
         if (t === 'cinta' || t === 'ascensor') {
@@ -189,10 +194,10 @@
       for (var i = 0; i < L.length; i++) {
         var b = L[i]; if (b.p >= 1) continue;
         if (b.t === 'hidro') {
-          var tl = h.lineTiles(b.x0, b.y0, b.x1, b.y1), nx = tl[Math.min(tl.length - 1, b.n || 0)]; if (!nx) continue;
+          var tl = hTiles(b), nx = tl[Math.min(tl.length - 1, b.n || 0)]; if (!nx) continue;
           if (Math.hypot(nx[0] + 0.5 - pos.x, nx[1] + 0.5 - pos.y) > h.BUILD_RANGE) continue;
           b.tp = (b.tp || 0) + dt; seg(h.high, pos.x, pos.y, nx[0] + 0.5, nx[1] + 0.5, 0.12, null, FC[0], FC[1], FC[2], 0.85, 2);
-          if (b.tp >= 0.9) { b.tp = 0; if (!h.payable(T.hidro.costTile)) { if (!b.warnT || time - b.warnT > 8) { b.warnT = time; h.toast('Faltan materiales para la central: ' + h.costTxt(T.hidro.costTile) + ' por casilla.'); } continue; } h.pay(T.hidro.costTile); b.n = (b.n || 0) + 1; if (b.n >= tl.length) { b.p = 1; dirty = true; h.toast('Central hidroeléctrica lista: ' + 2 * b.w + ' de energía. Conéctala con nodos.'); } h.save(); }
+          if (b.tp >= 0.9) { b.tp = 0; if (!h.payable(T.hidro.costTile)) { if (!b.warnT || time - b.warnT > 8) { b.warnT = time; h.toast('Faltan materiales para la central: ' + h.costTxt(T.hidro.costTile) + ' por casilla.'); } continue; } h.pay(T.hidro.costTile); b.n = (b.n || 0) + 1; if (b.n >= tl.length) { b.p = 1; dirty = true; h.toast('Central hidroeléctrica lista: ' + (b.w || 0) + ' de energía. Conéctala con nodos.'); } h.save(); }
           continue;
         }
         var c = centerOf(b); if (Math.hypot(c.x - pos.x, c.y - pos.y) > h.BUILD_RANGE) continue;
@@ -210,12 +215,7 @@
       for (var i = 0; i < L.length; i++) {
         var b = L[i], t = b.t, d = T[t]; if (!d) continue;
         var ghost = b.p < 1, gc = ghost ? [0.35, 0.75, 1] : [1, 1, 1], ga = ghost ? 0.45 + 0.4 * b.p : 1, k = ghost ? 4 : 0;
-        if (t === 'hidro') {
-          var tl = h.lineTiles(b.x0, b.y0, b.x1, b.y1), ang = Math.atan2(b.y1 - b.y0, b.x1 - b.x0);
-          tl.forEach(function (tt, n) { var cx = tt[0] + 0.5, cy = tt[1] + 0.5; if (!inView(cx, cy, ctx)) return; var built = n < (b.n || 0) || b.p >= 1, end = n === 0 || n === tl.length - 1;
-            if (built) { quad(lo, cx + 0.2, cy + 0.3, 1.2, 1.3, ang, AM.sombra, 0, 0, 0, 0.35, 0); quad(lo, cx, cy, 1.16, 1.3, ang, AM[end ? 'iHidroE' : 'iHidro'], 1, 1, 1, 1, 0); if (!end) quad(lo, cx, cy, 0.62, 0.62, time * 4 + n, AM.iTurbina, 1, 1, 1, 1, 0); }
-            else quad(lo, cx, cy, 1.16, 1.3, ang, AM.iHidro, 0.35, 0.75, 1, 0.5, 4); });
-          continue;
+        if (t === 'hidro') { drawDam(b, AM, ctx, null);           continue;
         }
         var n2 = d.s || 1, c = centerOf(b); if (!inView(c.x, c.y, ctx)) continue;
         var dsh = ghost ? 1 : 1 - 0.1 * depthOf(b.x, b.y), sp = AM['i' + t.charAt(0).toUpperCase() + t.slice(1)] || AM.muro;
@@ -233,8 +233,27 @@
         if (t === 'nodo' && b.links && !remote) b.links.forEach(function (o) { var oc2 = centerOf(o); if (o.t === 'hidro') { var e0 = [o.x0 + 0.5, o.y0 + 0.5], e1 = [o.x1 + 0.5, o.y1 + 0.5]; oc2 = Math.hypot(e0[0] - c.x, e0[1] - c.y) < Math.hypot(e1[0] - c.x, e1[1] - c.y) ? { x: e0[0], y: e0[1] } : { x: e1[0], y: e1[1] }; } seg(hi, c.x, c.y, oc2.x, oc2.y, 0.07, null, 1, 0.85, 0.3, 0.55 + 0.25 * Math.sin(time * 5), 2); });
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }
-      // vista previa de la central
-      if (!remote && hA) { var p2 = hP || hA, ok = hP && !hP.why; h.lineTiles(hA[0], hA[1], p2[0], p2[1]).forEach(function (tt) { quad(hi, tt[0] + 0.5, tt[1] + 0.5, 1, 1, 0, null, ok ? 0.35 : 1, ok ? 0.75 : 0.35, ok ? 1 : 0.3, 0.5, 5); }); }
+      // vista previa de la central: el plano sigue al dron hasta que tocas la otra orilla
+      if (!remote && hA) { var p2 = hP || [Math.floor(h.pos().x), Math.floor(h.pos().y)], why2 = hidroCheck(hA, p2), gc2 = why2 ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; h.bandTiles(hA[0], hA[1], p2[0], p2[1], hWd).forEach(function (tt) { quad(hi, tt[0] + 0.5, tt[1] + 0.5, 1, 1, 0, null, gc2[0], gc2[1], gc2[2], 0.3, 5); }); if (Math.hypot(p2[0] - hA[0], p2[1] - hA[1]) > 0.5) drawDam({ x0: hA[0], y0: hA[1], x1: p2[0], y1: p2[1], wd: hWd, p: 0, n: 0 }, AM, ctx, gc2); }
+    }
+    // la central: presa de hormigón con compuertas, turbinas a la vista, espuma aguas abajo y agua quieta aguas arriba, luces simétricas
+    function drawDam(b, AM, ctx, ghost) {
+      var lo = h.low, hi = h.high, wd = b.wd || 2, c = h.bandCenter(b, wd), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), ca = L ? dx / L : 1, sa = L ? dy / L : 0, nx = -sa, ny = ca;
+      var Lt = L + 1, n = Math.max(1, Math.round(Lt)), sl = Lt / n, tot = b.tot || 1, built = ghost ? 0 : b.p >= 1 ? n : Math.floor(n * (b.n || 0) / tot), night = h.sun() < 0.35, gc = ghost || [0.35, 0.75, 1];
+      function P(u, v) { return { x: c.x0 + ca * u + nx * v, y: c.y0 + sa * u + ny * v }; }
+      var mid = P(Lt / 2 - 0.5, 0); if (!inView(mid.x, mid.y, ctx, Lt / 2 + 3)) return;
+      if (built > 0) { var s0 = P(-0.5 + built * sl / 2, 0); quad(lo, s0.x + 0.35, s0.y + 0.5, built * sl, wd + 0.3, ang, AM.sombra, 0, 0, 0, 0.45, 0); }
+      for (var k = 0; k < n; k++) {
+        var uc = -0.5 + (k + 0.5) * sl, q = P(uc, 0), wet = h.world.tileInfo(q.x, q.y).water;
+        if (k >= built) { quad(lo, q.x, q.y, sl + 0.02, wd, ang, AM.presa, gc[0], gc[1], gc[2], ghost ? 0.5 : 0.45, 4); continue; }
+        if (wet) { var up = P(uc, -(wd / 2 + 0.55)), dn = P(uc, wd / 2 + 0.5); quad(lo, up.x, up.y, sl, 1.0, ang, null, 0.05, 0.12, 0.2, 0.22, 8); quad(lo, dn.x + Math.sin(time * 3 + k) * 0.05, dn.y, sl + 0.1, 1.0 + 0.1 * Math.sin(time * 4 + k), ang + (k % 2 ? Math.PI : 0), AM.espuma, 1, 1, 1, 0.6, 0); }
+        quad(lo, q.x, q.y, sl + 0.02, wd, ang, AM.presa, 1, 1, 1, 1, 0);
+        if (wet && b.p >= 1) { var ts = Math.min(0.85, wd * 0.3); quad(lo, q.x, q.y, ts, ts, time * 5 + k * 0.7, AM.iTurbina, 1, 1, 1, 1, 0); }
+      }
+      // estribos en las dos orillas
+      [-0.5, Lt - 0.5].forEach(function (u, ei) { var q3 = P(u + (ei ? -0.25 : 0.25), 0); if (ghost || (ei ? b.p < 1 : !built)) { if (ghost) quad(lo, q3.x, q3.y, 0.7, wd + 0.5, ang, AM.estribo, gc[0], gc[1], gc[2], 0.5, 4); return; } quad(lo, q3.x + 0.12, q3.y + 0.18, 0.8, wd + 0.6, ang, AM.sombra, 0, 0, 0, 0.4, 0); quad(lo, q3.x, q3.y, 0.7, wd + 0.5, ang + (ei ? Math.PI : 0), AM.estribo, 1, 1, 1, 1, 0); });
+      // luces: en los dos bordes, a la misma distancia del centro
+      if (!ghost && b.p >= 1) { var nl = Math.max(1, Math.round(L / 2.5)); for (var j = 0; j <= nl; j++) { var u2 = -0.5 + 0.4 + (Lt - 0.8) * j / nl; [-1, 1].forEach(function (sd) { var l2 = P(u2, sd * (wd / 2 - 0.12)); quad(lo, l2.x, l2.y, 0.16, 0.16, 0, null, night ? 1 : 0.9, night ? 0.85 : 0.9, night ? 0.5 : 0.85, 1, 7); if (night) quad(hi, l2.x, l2.y, 1.0, 1.0, 0, AM.brillo, 1, 0.85, 0.55, 0.4, 1); }); } }
     }
     function drawOres(q, AM, ctx) {
       // vetas de los depósitos al fondo de cada capa (solo en lo que se ve)
@@ -251,10 +270,17 @@
 
     // ---- tarjeta y selección ----
     function card() {
-      if (hA && (h.tool() === 'hidro')) return { t: 'CENTRAL HIDROELÉCTRICA', b: hP ? [['CONFIRMAR', confirmHidro, !!hP.why, 'prim'], ['CANCELAR', function () { hA = hP = null; }]] : [['CANCELAR', function () { hA = hP = null; }]], h: hP ? (hP.why || 'Plano válido: ' + (h.lineTiles(hA[0], hA[1], hP[0], hP[1]).length - 2) + ' casillas de agua (' + 2 * (h.lineTiles(hA[0], hA[1], hP[0], hP[1]).length - 2) + ' de energía). Cada casilla cuesta ' + h.costTxt(T.hidro.costTile) + '.') : 'Ahora toca la otra orilla.' };
+      if (h.tool() === 'hidro') {
+        var gb = ['GROSOR ' + (hWd === 2 ? 3 : 2), function () { hWd = hWd === 2 ? 3 : 2; if (hP) hP.why = hidroCheck(hA, hP); }];
+        if (!hA) return { t: 'CENTRAL HIDROELÉCTRICA · GROSOR ' + hWd, l: [T.hidro.d, 'Cada casilla: ' + h.costTxt(T.hidro.costTile) + '. Cada casilla sobre el agua da 1 de energía.'], b: [gb], h: 'Toca una orilla del río.' };
+        if (hP) hP.why = hidroCheck(hA, hP);
+        var inf = hP && !hP.why ? hInfo() : null;
+        return { t: 'CENTRAL HIDROELÉCTRICA · GROSOR ' + hWd, l: [hP ? (hP.why || 'Plano válido: ' + inf.w + ' casillas sobre el agua (' + inf.w + ' de energía). Cuesta ' + h.costTxt(T.hidro.costTile, inf.n) + ' en total.') : 'Ahora toca la otra orilla, o vuela el dron hasta allá y toca HASTA EL DRON.'],
+          b: hP ? [['CONFIRMAR', confirmHidro, !!hP.why, 'prim'], gb, ['CANCELAR', function () { hA = hP = null; }]] : [['HASTA EL DRON', function () { hP = [Math.floor(h.pos().x), Math.floor(h.pos().y)]; hP.why = hidroCheck(hA, hP); }, false, 'prim'], gb, ['CANCELAR', function () { hA = hP = null; }]], h: hP && hP.why ? hP.why : '' };
+      }
       var b = selB; if (!b || list().indexOf(b) < 0) { selB = null; return null; }
       var d = T[b.t], l = [d.d], btns = [];
-      if (b.p < 1) l.unshift(b.t === 'hidro' ? 'Armándose: ' + (b.n || 0) + ' de ' + h.lineTiles(b.x0, b.y0, b.x1, b.y1).length + ' casillas.' : 'Armándose: ' + Math.round(b.p * 100) + '%. Acerca el dron.');
+      if (b.p < 1) l.unshift(b.t === 'hidro' ? 'Armándose: ' + (b.n || 0) + ' de ' + (b.tot || hTiles(b).length) + ' casillas.' : 'Armándose: ' + Math.round(b.p * 100) + '%. Acerca el dron.');
       if (b.net && (d.pw || b.t === 'hidro' || b.t === 'nodo')) l.push('Energía de su red: ' + Math.round(b.net.prod * 10) / 10 + ' / ' + Math.round(b.net.dem * 10) / 10 + ' (' + Math.round(b.net.sat * 100) + '%)');
       else if (d.pw) l.push('Sin energía: conéctala con un nodo a una central.');
       if (d.rec) { var inb = []; for (var k in d.rec.i) inb.push(h.NAMES[k] + ' ' + (b.inb && b.inb[k] || 0) + '/10'); l.push('Adentro: ' + inb.join(' · ')); }
@@ -280,7 +306,7 @@
         var b = null;
         if (typeof e === 'string') {
           var a = e.split(','), t = ORDER[a[0] | 0]; if (!t) return;
-          if (t === 'hidro') b = { t: t, x0: a[1] | 0, y0: a[2] | 0, x1: a[3] | 0, y1: a[4] | 0, n: a[5] | 0, w: a[6] | 0, p: a[7] === undefined || a[7] === '' ? 1 : Math.min(1, Math.max(0, +a[7] || 0)) };
+          if (t === 'hidro') b = { t: t, x0: a[1] | 0, y0: a[2] | 0, x1: a[3] | 0, y1: a[4] | 0, n: a[5] | 0, w: a[6] | 0, p: a[7] === undefined || a[7] === '' ? 1 : Math.min(1, Math.max(0, +a[7] || 0)), wd: a[8] === '3' ? 3 : 2 };
           else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if (T[t].dir) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; }
         } else if (e && T[e.t]) {
           b = { t: e.t, p: Math.min(1, Math.max(0, +e.p || 0)) };
@@ -294,7 +320,7 @@
     function serialize() {
       return list().map(function (b) {
         var c = ORDER.indexOf(b.t), p = b.p >= 1 ? '' : b.p.toFixed(2);
-        if (b.t === 'hidro') return [c, b.x0, b.y0, b.x1, b.y1, b.n | 0, b.w | 0, p].join(',').replace(/,+$/, '');
+        if (b.t === 'hidro') return [c, b.x0, b.y0, b.x1, b.y1, b.n | 0, b.w | 0, p, b.wd === 3 ? 3 : ''].join(',').replace(/,+$/, '');
         return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || '', p].join(',').replace(/,+$/, '');
       });
     }
