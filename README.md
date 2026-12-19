@@ -122,3 +122,9 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
   BORRAR es un botón aparte. Mortero pasa a llamarse Cemento. HQ y CC usan el planeta del menú; HQ nuevo estilo Estación
   Espacial Internacional. WIPE en el menú /Mewtty con doble confirmación: planeta nuevo para todos, el HQ se salva.
   Reglas: reglas-firebase-exoryss-v3.
+- **V0.4.2:** Bajada recta de 2 de ancho pegada a una pared (una rampa de 2 x 2 por capa, en la misma fila); el resto de la cantera
+  se cava completo. La capa 3 pide 6 casillas de largo; canteras desde 6 x 6. El frente de excavación se rompe a mordidas (tierra en
+  pedazos chicos, piedra en trozos grandes), los taludes de esa casilla retroceden mientras se cava y la punta del taladro queda
+  metida en la tierra. La máquina sigue cavando sin frenar entre bloque y bloque. Las bajadas solo se usan de frente. El dron pica
+  rocas (TALAR Y PICAR: dan piedra; las de hierro, hierro) y la máquina saca las rocas al preparar la cantera. Textos con taludes,
+  bermas y escombrera.
