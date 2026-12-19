@@ -255,7 +255,7 @@
     palmera: [2.4, 3.2], ceiba: [3.0, 4.2], arbolMuerto: [1.6, 2.3], cactus: [0.9, 1.4],
     arbusto: [0.9, 1.4], arbustoNieve: [0.9, 1.3], arbustoSeco: [0.8, 1.2], helecho: [0.9, 1.3], flores: [0.8, 1.2], juncos: [0.8, 1.2],
     roca: [1.4, 2.6], rocaNieve: [1.4, 2.6], rocaRoja: [1.5, 3.0], rocaArena: [1.2, 2.2], rocaVolcan: [1.3, 2.5],
-    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], rocaHierro: [1.1, 1.7], nenufar: [0.6, 0.9], guijarros: [0.7, 1.2]
+    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], rocaHierro: [1.1, 1.7], rocaCarbon: [1.0, 1.6], nenufar: [0.6, 0.9], guijarros: [0.7, 1.2]
   };
 
   var SHORE = {};
@@ -295,6 +295,8 @@
         if (biome[q] !== B.velun) {
           var ir = ironAt(wx + 0.5, wy + 0.5, S);
           if (ir > 0.35 && hash(wx, wy, S + 521) / 4294967296 < 0.035 * ir) { list.push(obj('rocaHierro', wx, wy, S)); continue; }
+          // piedras con carbón: donde hay un depósito de carbón en la primera capa
+          if (noise(wx / 5.5, wy / 5.5, S + 417) > 0.3 && noise(wx / 13, wy / 13, S + 475) > 0.05 && hash(wx, wy, S + 529) / 4294967296 < 0.05) { list.push(obj('rocaCarbon', wx, wy, S)); continue; }
         }
         var fl = FLORA[biome[q]];
         // grupos: el bosque se agrupa en manchas

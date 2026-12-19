@@ -153,3 +153,5 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
   el motivo si no se puede sale en la tarjeta; plano en tiempo real hasta el dron. Muros: postes intermedios simétricos; 3 o más muros
   sueltos en línea se dibujan como un tramo. Tolerancia de 1 casilla en el borde de la zona para construir; el tramo que se arrastra
   fuera de la zona se corta en el borde.
+- **V0.5.3:** Carbón: piedras con carbón (rocaCarbon) en la superficie donde hay carbón en la capa 1 (dan 1-3 carbón + 1 piedra al
+  picarlas); la sonda lista los depósitos para taladros en un radio de 4 por capa (hierro, carbón) y la arena de la superficie.

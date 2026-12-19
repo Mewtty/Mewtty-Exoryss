@@ -54,9 +54,10 @@
     // ---- depósitos al fondo de cada capa y arena en la superficie ----
     function oreAt(tx, ty, layer) {
       var W = root.ExorWorld, S = h.world.seed | 0; if (!W || layer < 1) return null;
+      if (layer === 1 && W.noise(tx / 5.5, ty / 5.5, S + 417) > 0.27 && W.noise(tx / 13, ty / 13, S + 475) > 0.05) return 'carbon';
       var n = W.noise(tx / 5.5, ty / 5.5, S + 400 + layer * 17); if (n < 0.27) return null;
       var k = W.noise(tx / 13, ty / 13, S + 470 + layer * 5);
-      if (layer === 1) return k > 0.05 ? 'carbon' : 'hierro';
+      if (layer === 1) return k > 0.25 ? 'carbon' : 'hierro';
       if (layer === 2) return k > 0.2 ? 'carbon' : 'hierro';
       return 'hierro';
     }

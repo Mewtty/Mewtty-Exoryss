@@ -271,6 +271,10 @@
     if (opt.strata) {
       for (var s = -r; s < r; s += 6 + R() * 5) { c.strokeStyle = 'rgba(' + (R() > 0.5 ? '255,200,150,0.25' : '60,20,10,0.25') + ')'; c.lineWidth = 2 + R() * 2; c.beginPath(); c.moveTo(cx - r, cy + s); c.quadraticCurveTo(cx, cy + s + (R() - 0.5) * 10, cx + r, cy + s + (R() - 0.5) * 6); c.stroke(); }
     }
+    if (opt.coal) {
+      // vetas negras brillantes de carbón
+      for (var cm = 0; cm < 10; cm++) { var ca = R() * 6.28, cd = R() * r * 0.7, ccx = cx + Math.cos(ca) * cd, ccy = cy + Math.sin(ca) * cd, cr = 3 + R() * 7; c.fillStyle = 'rgba(14,14,16,0.92)'; c.beginPath(); c.ellipse(ccx, ccy, cr * 1.3, cr * 0.7, R() * 3, 0, 7); c.fill(); c.fillStyle = 'rgba(190,200,220,0.35)'; c.fillRect(ccx - cr * 0.4, ccy - cr * 0.3, 2, 1.5); }
+    }
     if (opt.iron) {
       // manchas de óxido y vetas brillantes: avisan que hay hierro
       for (var m = 0; m < 9; m++) {
@@ -638,7 +642,8 @@
     cristal: function (c, R) { crystals(c, R, 6, 1); },
     cristalChico: function (c, R) { crystals(c, R, 3, 0.6); },
     fumarola: vent,
-    rocaHierro: function (c, R) { rock(c, R, [24, 14, 36], { iron: true }); }
+    rocaHierro: function (c, R) { rock(c, R, [24, 14, 36], { iron: true }); },
+    rocaCarbon: function (c, R) { rock(c, R, [30, 6, 30], { coal: true }); }
   };
 
   // ---------- Base del jugador: núcleo, panel solar, máquina minera ----------

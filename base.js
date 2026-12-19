@@ -7,7 +7,7 @@
   var TREES = { pinoNieve: [1.6, 1.0], pino: [1.6, 1.1], roble: [2.0, 1.6], arbolPantano: [1.6, 1.5], acacia: [1.4, 1.0], palmera: [1.4, 1.4], ceiba: [2.2, 1.8], arbolMuerto: [1.4, 0] };
   // rocas sueltas: el dron las pica y la máquina las saca al preparar una cantera (piedra; la de hierro da hierro)
   var ROCK = /^roca|^guijarros/, QMIN = 9;
-  function rockYield(ob) { var s = ob.s || 1, iron = ob.type === 'rocaHierro'; return iron ? { hierro: Math.max(1, Math.round(1.6 * s)), piedra: 1 } : { piedra: Math.max(2, Math.round(3 * s)) }; }
+  function rockYield(ob) { var s = ob.s || 1, iron = ob.type === 'rocaHierro'; if (ob.type === 'rocaCarbon') return { carbon: Math.max(1, Math.round(1.6 * s)), piedra: 1 }; return iron ? { hierro: Math.max(1, Math.round(1.6 * s)), piedra: 1 } : { piedra: Math.max(2, Math.round(3 * s)) }; }
   var BLOCK = /pino|roble|ceiba|acacia|palmera|arbolPantano|arbolMuerto|cactus|roca|hielo|cristal|fumarola/;
   var COST = { minera: { hierro: 40, litio: 4 } };
   var KIT = { madera: 0, hojas: 0, litio: 6, piezas: 12, hierro: 40 };
@@ -77,7 +77,7 @@
         var s = JSON.parse(txt); if (!s || s.v !== 1 || (s.sn | 0) !== season) return null;
         s.inv = s.inv || {}; s.hold = s.hold || {}; s.bld = Array.isArray(s.bld) ? s.bld.slice(0, 40) : [];
         RES.forEach(function (k) { s.inv[k] = Math.max(0, +s.inv[k] || 0); });
-        ['madera', 'hojas', 'agua', 'piedra', 'hierro'].forEach(function (k) { s.hold[k] = Math.max(0, +s.hold[k] || 0); });
+        ['madera', 'hojas', 'agua', 'piedra', 'hierro', 'carbon'].forEach(function (k) { s.hold[k] = Math.max(0, +s.hold[k] || 0); });
         s.bld.forEach(function (b) { b.ld = b.ld || {}; b.ln = 0; for (var k in b.ld) b.ln += b.ld[k]; if (typeof b.lq !== 'string') delete b.lq; });
         s.q = (Array.isArray(s.q) ? s.q : []).slice(0, QN).filter(function (q) { return q && q.w >= 2 && q.h >= 2 && q.w <= QMAX && q.h <= QMAX; }).map(function (q) {
           var n2 = q.w * q.h, dd = new Uint8Array(n2), sp = new Uint8Array(n2), rs = new Uint8Array(n2);
@@ -519,7 +519,7 @@
       // descargar la bodega del dron en el núcleo
       if (st.core && holdN() && !pump && inZone(pos.x, pos.y) && Math.hypot(pos.x - st.core.x, pos.y - st.core.y) < ZR) {
         var parts = [];
-        ['madera', 'hojas', 'agua', 'piedra', 'hierro'].forEach(function (k) { var n = st.hold[k] || 0; if (!n) return; st.inv[k] = (st.inv[k] || 0) + n; st.hold[k] = 0; parts.push('+' + n + ' ' + NAMES[k].toLowerCase()); }); save();
+        ['madera', 'hojas', 'agua', 'piedra', 'hierro', 'carbon'].forEach(function (k) { var n = st.hold[k] || 0; if (!n) return; st.inv[k] = (st.inv[k] || 0) + n; st.hold[k] = 0; parts.push('+' + n + ' ' + NAMES[k].toLowerCase()); }); save();
         toast('Al núcleo: ' + parts.join(', ') + '.');
       }
       // guardar de vez en cuando
@@ -577,7 +577,7 @@
     }
     function remoteOff() { Object.keys(remote).forEach(function (id) { if (remote[id].off) remote[id].off(); }); remote = {}; }
 
-    function holdN() { return st.hold.madera + st.hold.hojas + (st.hold.agua || 0) + (st.hold.piedra || 0) + (st.hold.hierro || 0); }
+    function holdN() { return st.hold.madera + st.hold.hojas + (st.hold.agua || 0) + (st.hold.piedra || 0) + (st.hold.hierro || 0) + (st.hold.carbon || 0); }
     function updTrees(dt, AM) {
       // marcas
       marks.forEach(function (t, k) {
@@ -667,13 +667,21 @@
     }
     function level(v) { return v > 0.66 ? 'alto' : v > 0.33 ? 'medio' : v > 0.05 ? 'bajo' : 'nada'; }
     var probeCard = null;
+    // depósitos para taladros alrededor del punto (radio 4): por capa, hierro y carbón; arena en la superficie
+    function probeDeposits(p) {
+      if (!IND) return []; var out = [], cx = Math.floor(p.x), cy = Math.floor(p.y), c = { 1: {}, 2: {}, 3: {} }, sand = 0;
+      for (var y = cy - 4; y <= cy + 4; y++) for (var x = cx - 4; x <= cx + 4; x++) { if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > 17) continue; for (var L = 1; L <= 3; L++) { var r = IND.oreAt(x, y, L); if (r) c[L][r] = (c[L][r] || 0) + 1; } if (IND.sandAt(x, y)) sand++; }
+      for (var L2 = 1; L2 <= 3; L2++) { var a = []; for (var k in c[L2]) a.push(NAMES[k].toLowerCase() + ' ' + c[L2][k]); out.push('Capa ' + L2 + ': ' + (a.length ? a.join(', ') + ' casillas' : 'sin depósitos')); }
+      out.push(sand ? 'Arena en la superficie: ' + sand + ' casillas' : 'Sin arena en la superficie');
+      return out;
+    }
     function showProbe(p) {
       var u = p.res, a = u.tierra, b = u.tierra + u.piedra;
       probeCard = {
         t: 'SONDA · X ' + Math.floor(p.x) + ' · Y ' + Math.floor(-p.y),
         l: ['Tierra endurecida: de 0 a ' + fmt(a) + ' m', 'Piedra: de ' + fmt(a) + ' a ' + fmt(b) + ' m', 'Piedra oscura: desde ' + fmt(b) + ' m',
-          'Hierro en la piedra oscura: ' + level(u.hierro) + (u.hierro > 0.05 ? ' (' + Math.round(u.hierro * 100) + '%)' : ''),
-          'Litio: ' + (u.litio > 0.3 ? 'una vetita' : u.litio > 0.02 ? 'rastros' : 'no hay')],
+          'Hierro que la máquina saca de la capa 3: ' + level(u.hierro) + (u.hierro > 0.05 ? ' (' + Math.round(u.hierro * 100) + '%)' : ''),
+          'Litio: ' + (u.litio > 0.3 ? 'una vetita' : u.litio > 0.02 ? 'rastros' : 'no hay')].concat(probeDeposits(p)),
         until: time + 25, p: p
       };
       refreshUI(true);

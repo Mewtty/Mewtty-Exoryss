@@ -6,7 +6,7 @@
   'use strict';
   var W = root.ExorWorld;
   var SWAY = { pinoNieve: 0.5, pino: 0.5, roble: 0.45, arbolPantano: 0.6, acacia: 0.35, palmera: 0.8, ceiba: 0.35, arbolMuerto: 0.15, arbusto: 0.45, arbustoNieve: 0.35, helecho: 0.8, juncos: 1.1, flores: 0.6, arbustoSeco: 0.5 };
-  var HGT = { pinoNieve: 1.0, pino: 1.0, roble: 0.85, arbolPantano: 0.8, acacia: 0.75, palmera: 0.9, ceiba: 0.95, arbolMuerto: 0.7, cactus: 0.5, arbusto: 0.32, arbustoNieve: 0.3, arbustoSeco: 0.25, helecho: 0.22, flores: 0.06, juncos: 0.35, roca: 0.3, rocaNieve: 0.3, rocaRoja: 0.34, rocaArena: 0.25, rocaVolcan: 0.3, hielo: 0.08, cristal: 0.45, cristalChico: 0.3, fumarola: 0.25, rocaHierro: 0.25, nenufar: 0, guijarros: 0.04 };
+  var HGT = { pinoNieve: 1.0, pino: 1.0, roble: 0.85, arbolPantano: 0.8, acacia: 0.75, palmera: 0.9, ceiba: 0.95, arbolMuerto: 0.7, cactus: 0.5, arbusto: 0.32, arbustoNieve: 0.3, arbustoSeco: 0.25, helecho: 0.22, flores: 0.06, juncos: 0.35, roca: 0.3, rocaNieve: 0.3, rocaRoja: 0.34, rocaArena: 0.25, rocaVolcan: 0.3, hielo: 0.08, cristal: 0.45, cristalChico: 0.3, fumarola: 0.25, rocaHierro: 0.25, rocaCarbon: 0.25, nenufar: 0, guijarros: 0.04 };
   // Pasto por bioma: densidad (matas por casilla) y color.
   var GRASS = {};
   (function () {
