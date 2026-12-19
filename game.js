@@ -111,6 +111,8 @@
         joy.id = null; showJoy(false);
         return;
       }
+      // alargar un muro: se toma el punto del extremo y se arrastra (el muro fantasma lo sigue)
+      if (base && base.wantsDrag && pointers.size === 1 && !drag) { var wa = worldAt(e.clientX, e.clientY); if (base.wantsDrag(wa)) { drag = { id: e.pointerId }; taps.delete(e.pointerId); base.drag(wa, false); return; } }
       if (e.pointerType !== 'mouse' && joy.id === null) {
         joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = 0; joy.y = 0; showJoy(true);
       }
@@ -126,7 +128,7 @@
         }, 380);
       }
     }
-    var holdT = 0, rect = null;
+    var holdT = 0, rect = null, drag = null;
     function tmove(e) {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -137,6 +139,7 @@
         return;
       }
       if (rect && e.pointerId === rect.id) { base.rect(rect.a, worldAt(e.clientX, e.clientY), false); return; }
+      if (drag && e.pointerId === drag.id) { base.drag(worldAt(e.clientX, e.clientY), false); return; }
       if (e.pointerId === joy.id) {
         var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, L = Math.hypot(dx, dy), max = 56;
         if (L > max) { joy.ox += dx * (1 - max / L); joy.oy += dy * (1 - max / L); dx = e.clientX - joy.ox; dy = e.clientY - joy.oy; L = max; }
@@ -146,6 +149,7 @@
     }
     function tup(e) {
       clearTimeout(holdT);
+      if (drag && e.pointerId === drag.id) { base.drag(worldAt(e.clientX, e.clientY), e.type === 'pointerup' ? 'up' : 'cancel'); drag = null; pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; return; }
       if (rect && e.pointerId === rect.id) { base.rect(rect.a, worldAt(e.clientX, e.clientY), e.type === 'pointerup'); if (e.type !== 'pointerup') base.rect(null, null, false); rect = null; pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; return; }
       var tp = taps.get(e.pointerId); taps.delete(e.pointerId);
       if (tp && tp.ok && e.type === 'pointerup' && base && landed && !paused && !bigOn && performance.now() - tp.t < 350 && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) < 14 && pointers.size <= 1) {

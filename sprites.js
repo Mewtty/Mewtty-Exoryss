@@ -989,6 +989,43 @@
     var t = c.createLinearGradient(0, 22, 0, 106); t.addColorStop(0, '#e4ded2'); t.addColorStop(1, '#aaa294'); c.fillStyle = t; c.fillRect(0, 22, 128, 84);
     c.fillStyle = 'rgba(60,54,46,0.35)'; c.fillRect(0, 63, 128, 2);
   }
+
+  // muro continuo: una tira a lo largo de x que empalma sin costura (se estira de centro a centro entre muros vecinos)
+  function wallStripC(c) {
+    c.fillStyle = '#1c1a18'; c.fillRect(0, 8, 128, 112);
+    var g = c.createLinearGradient(0, 12, 0, 116); g.addColorStop(0, '#d9d3c7'); g.addColorStop(0.5, '#b9b2a5'); g.addColorStop(1, '#8b8376');
+    c.fillStyle = g; c.fillRect(0, 12, 128, 104);
+    // parapeto: almenas en los dos bordes (período 32, empalma)
+    for (var k = 0; k < 4; k++) { var x = k * 32 + 4; c.fillStyle = '#ebe6dc'; c.fillRect(x, 13, 22, 15); c.fillRect(x, 100, 22, 15); c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x, 26, 22, 3); c.fillRect(x, 113, 22, 2); c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x, 13, 22, 2); c.fillRect(x, 100, 22, 2); }
+    // pasarela al medio, más honda, con juntas de losa
+    var w = c.createLinearGradient(0, 32, 0, 96); w.addColorStop(0, '#6f6a63'); w.addColorStop(1, '#8a847a'); c.fillStyle = w; c.fillRect(0, 32, 128, 64);
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 32, 128, 3); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(0, 93, 128, 3);
+    c.fillStyle = 'rgba(40,36,30,0.45)'; for (k = 0; k < 4; k++) c.fillRect(k * 32 + 15, 35, 2, 58);
+    var R = rng(919); for (var i = 0; i < 70; i++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.08)'; c.fillRect(R() * 126, 34 + R() * 58, 2 + R() * 3, 1.5); }
+  }
+  // poste en cada casilla del muro: tapa de hormigón biselada con 4 pernos
+  function wallPost(c) {
+    c.fillStyle = '#1c1a18'; rrect(c, 6, 6, 116, 116, 16); c.fill();
+    var g = c.createLinearGradient(0, 10, 0, 118); g.addColorStop(0, '#e4ded2'); g.addColorStop(1, '#958d80'); c.fillStyle = g; rrect(c, 10, 10, 108, 108, 13); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(20, 13, 88, 4); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(20, 111, 88, 4);
+    var t = c.createLinearGradient(0, 30, 0, 98); t.addColorStop(0, '#cfc8bb'); t.addColorStop(1, '#a39b8e'); c.fillStyle = t; rrect(c, 30, 30, 68, 68, 8); c.fill();
+    c.strokeStyle = 'rgba(60,54,46,0.45)'; c.lineWidth = 2; rrect(c, 30, 30, 68, 68, 8); c.stroke();
+    [[22, 22], [106, 22], [22, 106], [106, 106]].forEach(function (p) { c.fillStyle = '#4c4842'; c.beginPath(); c.arc(p[0], p[1], 5, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(p[0] - 1.5, p[1] - 1.5, 1.6, 0, 7); c.fill(); });
+  }
+  // refuerzo: placas de acero remachadas sobre el muro (misma forma que la tira)
+  function wallMetal(c) {
+    c.fillStyle = 'rgba(0,0,0,0)'; c.clearRect(0, 0, 128, 128);
+    for (var k = 0; k < 2; k++) {
+      var x = k * 64; var g = c.createLinearGradient(0, 14, 0, 114); g.addColorStop(0, '#aeb6c1'); g.addColorStop(1, '#5f6772');
+      c.fillStyle = g; c.fillRect(x + 1, 14, 62, 16); c.fillRect(x + 1, 98, 62, 16);
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + 1, 14, 62, 2); c.fillRect(x + 1, 98, 62, 2);
+      c.fillStyle = '#3d434b'; for (var r = 0; r < 4; r++) { c.beginPath(); c.arc(x + 8 + r * 16, 22, 2.2, 0, 7); c.fill(); c.beginPath(); c.arc(x + 8 + r * 16, 106, 2.2, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(30,34,40,0.6)'; c.fillRect(x + 62, 14, 2, 16); c.fillRect(x + 62, 98, 2, 16);
+    }
+    c.fillStyle = 'rgba(120,130,145,0.55)'; c.fillRect(0, 58, 128, 12); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(0, 58, 128, 2);
+  }
+  // musgo o polvo (se tiñe según el bioma)
+  function mossPatch(c) { var R = rng(1203); for (var i = 0; i < 26; i++) { var x = 8 + R() * 112, y = 14 + R() * 100, r = 3 + R() * 9; c.fillStyle = 'rgba(255,255,255,' + (0.35 + R() * 0.5) + ')'; c.beginPath(); c.ellipse(x, y, r, r * (0.5 + R() * 0.5), R() * 3, 0, 7); c.fill(); } }
   // torre de vigilancia (2x2): plataforma con parapeto almenado, escotilla y reflector
   function tower(c) {
     c.fillStyle = '#1c1a18'; rrect(c, 1, 1, 126, 126, 14); c.fill();
@@ -1128,7 +1165,7 @@
     place('garra1', function (cc) { claw(cc, true); });
     place('torreta', turret);
     place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip); place('grieta', cracks);
-    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('puertaH', doorLeaf); place('puente', bridgeDeck);
+    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('muroS', wallStripC); place('muroP', wallPost); place('muroM', wallMetal); place('musgo', mossPatch); place('puertaH', doorLeaf); place('puente', bridgeDeck);
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);

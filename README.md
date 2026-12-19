@@ -140,3 +140,9 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
   real, muros nuevos, 4 muros en cuadrado = torre de vigilancia, puertas de 2x2, 3x2 y 4x2 que se abren solas. La máquina minera
   cuesta 40 de hierro, sin manejo a mano, ligada a su cantera, retrocede en vez de girar en pasillos y cava de corrido desde arriba.
   Canteras de 9x9 a 35x35, sobre rocas, con "hasta capa N". Reglas v4 (base hasta 60000 caracteres).
+- **V0.5.1:** Menú de construcción con 6 pestañas (Obras, Minería, Cintas, Fábricas, Energía, Núcleo), fondo sólido, cabe en teléfono
+  acostado sin tapar los botones de arriba. Muros dibujados como una sola pieza: tiras de centro a centro entre vecinos (recta,
+  esquina, T, cruce, diagonal), postes en las uniones, parapeto con almenas, franja de la facción, musgo/polvo/escarcha según el bioma,
+  luces de noche y grietas si reciben daño. Tocar un muro: REFORZAR (nivel 2: 3 metal + 1 pieza por casilla; nivel 3, energía:
+  2 silicio + 1 metal por casilla) o arrastrar el punto de un extremo para alargarlo en tiempo real (tramo recto de hasta 16, también
+  en diagonal, 2 cemento por casilla de largo). Los tramos se guardan en st.wr.

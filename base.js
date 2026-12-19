@@ -15,7 +15,7 @@
   var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Piedra oscura', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas', mortero: 'Cemento', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio' };
   var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio'];
   // etapa 2: costos y tiempos
-  var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 } };
+  var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { metal: 3, piezas: 1 }, muroLv3: { silicio: 2, metal: 1 } };
   var B32 = '0123456789abcdefghijklmnopqrstuv';
   function qid() { return Math.random().toString(36).slice(2, 10); }
   var QMAX = 35, QN = 4, WALLS = 200, PUMP_R = 7.5;
@@ -69,7 +69,7 @@
     var pos = { x: 0, y: 0 }, view = { zoom: 30, zMin: 10 }, sun = 1, solarTxt = '';
 
     // ---------- guardar y cargar ----------
-    function fresh() { var inv = {}; RES.forEach(function (k) { inv[k] = KIT[k] || 0; }); return { v: 1, sn: season, core: null, inv: inv, hold: { madera: 0, hojas: 0, agua: 0, piedra: 0, hierro: 0 }, bld: [], q: [], walls: [], br: [], j: [], pad: null, doors: [] }; }
+    function fresh() { var inv = {}; RES.forEach(function (k) { inv[k] = KIT[k] || 0; }); return { v: 1, sn: season, core: null, inv: inv, hold: { madera: 0, hojas: 0, agua: 0, piedra: 0, hierro: 0 }, bld: [], q: [], walls: [], wr: [], br: [], j: [], pad: null, doors: [] }; }
     function parse(txt) {
       try {
         var s = JSON.parse(txt); if (!s || s.v !== 1 || (s.sn | 0) !== season) return null;
@@ -84,7 +84,8 @@
           return { id: typeof q.id === 'string' ? q.id.slice(0, 12) : qid(), lim: Math.min(3, Math.max(1, q.lim | 0 || 3)), x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, lc: Array.isArray(q.lc) && q.lc.length === 2 ? [q.lc[0] & 3, q.lc[1] & 1] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
         });
         s.pad = s.pad && typeof s.pad.x === 'number' && typeof s.pad.y === 'number' ? { x: s.pad.x | 0, y: s.pad.y | 0, p: Math.min(1, Math.max(0, +s.pad.p || 0)) } : null;
-        s.walls = (Array.isArray(s.walls) ? s.walls : []).slice(0, WALLS).filter(function (w) { return w && typeof w.x === 'number'; });
+        s.walls = (Array.isArray(s.walls) ? s.walls : []).slice(0, WALLS).filter(function (w) { return w && typeof w.x === 'number'; }).map(function (w) { return { x: w.x | 0, y: w.y | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: Math.min(3, Math.max(1, w.lv | 0 || 1)), dmg: +w.dmg || 0 }; });
+        s.wr = (Array.isArray(s.wr) ? s.wr : []).slice(0, 60).filter(function (w) { return w && typeof w.x0 === 'number'; }).map(function (w) { return { x0: w.x0 | 0, y0: w.y0 | 0, x1: w.x1 | 0, y1: w.y1 | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: Math.min(3, Math.max(1, w.lv | 0 || 1)), dmg: +w.dmg || 0 }; });
         s.doors = (Array.isArray(s.doors) ? s.doors : []).slice(0, 30).filter(function (d) { return d && typeof d.x === 'number' && d.w >= 2 && d.h >= 2 && d.w <= 4 && d.h <= 4; }).map(function (d) { return { x: d.x | 0, y: d.y | 0, w: d.w | 0, h: d.h | 0, p: Math.min(1, Math.max(0, +d.p || 0)) }; });
         s.br = (Array.isArray(s.br) ? s.br : []).slice(0, 12).filter(function (b) { return b && typeof b.x0 === 'number'; });
         s.ind = IND ? IND.parse(s.ind) : []; s.lv = Math.min(4, Math.max(1, s.lv | 0 || 1));
@@ -120,7 +121,7 @@
       if (!dirty || !st || saveOff) return; dirty = false;
       var copy = { v: 1, sn: season, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { var o2 = { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; if (b.lq) o2.lq = b.lq; return o2; }),
         q: st.q.map(function (q) { var cc = ''; for (var k = 0; k < q.dd.length; k++) cc += B32.charAt(q.dd[k] | (q.rs[k] << 2) | (q.sp[k] << 4)); return { id: q.id, lim: q.lim || 3, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
-        doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, ind: IND ? IND.serialize() : [], j: st.j || [], walls: st.walls.map(function (w) { return { x: w.x, y: w.y, p: +w.p.toFixed(3) }; }), br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3) }; }) };
+        doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, ind: IND ? IND.serialize() : [], j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3) }; }) };
       var txt = JSON.stringify(copy);
       try { localStorage.setItem('exoryss_base1', txt); } catch (e) {}
       if (Net && Net.uid()) Net.save(txt);
@@ -365,6 +366,8 @@
       if (tool === 'agua') { tapWater(x, y); refreshUI(true); return; }
       if (tool && tool.slice(0, 2) === 'i:') { if (IND) IND.tap(tool.slice(2), tx, ty); refreshUI(true); return; }
       // sin herramienta: tocar una construcción de industria, el núcleo o la lanzadera muestra su información
+      var ww = wallSet.get(tx + ',' + ty); if (ww && (st.walls.indexOf(ww) >= 0 || st.wr.indexOf(ww) >= 0)) { selW = selW === ww ? null : ww; refreshUI(true); return; }
+      selW = null;
       if (IND && IND.selectAt(x, y)) { sel = 'ind'; refreshUI(true); return; }
       if (st.core && Math.hypot(st.core.x - x, st.core.y - y) < 2.4) { sel = 'core'; refreshUI(true); return; }
       if (onPad(x, y)) { sel = 'pad'; refreshUI(true); }
@@ -530,7 +533,7 @@
       ns.bld.forEach(function (b, i) { var ob = r.st && r.st.bld[i]; b.rx = ob && ob.k === b.k ? ob.rx : b.x; b.ry = ob && ob.k === b.k ? ob.ry : b.y; b.ra = ob && ob.k === b.k ? ob.ra : b.a; b.st = 'quieta'; });
       var bs = new Set(), ws = new Map();
       ns.br.forEach(function (b) { if (b.p >= 1) bridgeTiles(b.x0, b.y0, b.x1, b.y1).forEach(function (t) { bs.add(t[0] + ',' + t[1]); }); });
-      ns.walls.forEach(function (w) { ws.set(w.x + ',' + w.y, w); });
+      ns.walls.forEach(function (w) { ws.set(w.x + ',' + w.y, w); }); (ns.wr || []).forEach(function (w) { bridgeTiles(w.x0, w.y0, w.x1, w.y1).forEach(function (t) { var k = t[0] + ',' + t[1]; if (!ws.has(k)) ws.set(k, w); }); });
       // lo que cavaron o construyeron ya no tiene árboles ni rocas
       ns.q.forEach(function (q) { for (var i = 0; i < q.dd.length; i++) if ((q.dd[i] || q.sp[i]) && !(r.cl && r.cl.has(q.x0 + i % q.w + ',' + (q.y0 + ((i / q.w) | 0))))) { var tx = q.x0 + i % q.w, ty = q.y0 + ((i / q.w) | 0); clearTile(tx, ty); (r.cl = r.cl || new Set()).add(tx + ',' + ty); } });
       ns.walls.forEach(function (w) { clearTile(w.x, w.y); });
@@ -550,8 +553,8 @@
     function drawRemote(AM, ctx, dt) {
       remoteT -= dt; if (remoteT <= 0) { remoteT = 2; remoteTick(ctx); }
       var ids = Object.keys(remote); if (!ids.length) return;
-      var S0 = st, W0 = wallSet, B0 = bridgeSet, M0 = mode, s0 = sel, sq = selQ, gq = growQ, a0 = qa, p0 = qp, ba = brA, bb = brP;
-      mode = 'vista'; sel = null; selQ = null; growQ = null; qa = qp = brA = brP = null;
+      var S0 = st, W0 = wallSet, B0 = bridgeSet, M0 = mode, s0 = sel, sq = selQ, gq = growQ, a0 = qa, p0 = qp, ba = brA, bb = brP, sw = selW, wd0 = wDrag;
+      mode = 'vista'; sel = null; selQ = null; growQ = null; qa = qp = brA = brP = null; selW = null; wDrag = null;
       try {
         ids.forEach(function (id) {
           var r = remote[id]; if (!r.st) return; st = r.st; wallSet = r.ws; bridgeSet = r.bs;
@@ -566,7 +569,7 @@
             else drawMachine(v, AM);
           });
         });
-      } finally { st = S0; wallSet = W0; bridgeSet = B0; mode = M0; sel = s0; selQ = sq; growQ = gq; qa = a0; qp = p0; brA = ba; brP = bb; }
+      } finally { st = S0; wallSet = W0; bridgeSet = B0; mode = M0; sel = s0; selQ = sq; growQ = gq; qa = a0; qp = p0; brA = ba; brP = bb; selW = sw; wDrag = wd0; }
     }
     function remoteOff() { Object.keys(remote).forEach(function (id) { if (remote[id].off) remote[id].off(); }); remote = {}; }
 
@@ -680,7 +683,7 @@
       blockedTile: indBlocked, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt, refund: refund,
       coreTile: coreTile, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
       tool: function () { return tool && tool.slice(0, 2) === 'i:' ? tool.slice(2) : tool; }
-    }) : null, cat = 'base';
+    }) : null, cat = 'mineria';
     function coreTile(tx, ty) { return !!st.core && Math.abs(tx + 0.5 - st.core.x) < CORE_S / 2 && Math.abs(ty + 0.5 - st.core.y) < CORE_S / 2; }
     function indBlocked(tx, ty) {
       if (wallSet.has(tx + ',' + ty)) return 'Ahí hay un muro.';
@@ -726,7 +729,7 @@
     }
     function rebuildBridges() {
       bridgeSet = new Set(); st.br.forEach(function (b) { if (b.p >= 1) bridgeTiles(b.x0, b.y0, b.x1, b.y1).forEach(function (t) { bridgeSet.add(t[0] + ',' + t[1]); }); });
-      wallSet = new Map(); st.walls.forEach(function (w) { wallSet.set(w.x + ',' + w.y, w); });
+      rebuildWalls();
     }
     function wet(tx, ty) { return world.tileInfo(tx + 0.5, ty + 0.5).water && !bridgeSet.has(tx + ',' + ty); }
     function solidObj(tx, ty, rocksOk) { var ob = R.objectsNear(tx + 0.5, ty + 0.5, 0.8, near); for (var i = 0; i < ob.length; i++) if (BLOCK.test(ob[i].type) && !(rocksOk && ROCK.test(ob[i].type)) && Math.floor(ob[i].x) === tx && Math.floor(ob[i].y) === ty) return TREES[ob[i].type] ? 'Hay un árbol: tálalo primero.' : 'Hay una roca en el lugar.'; return ''; }
@@ -791,14 +794,67 @@
       pay(COST2.rampa); q.mr.push({ i: i, j: j, p: 0 }); save();
       toast('Rampa planeada: el dron la arma con su proyector.'); refreshUI(true);
     }
+    function rebuildWalls() {
+      wallSet = new Map(); st.walls.forEach(function (w) { wallSet.set(w.x + ',' + w.y, w); });
+      (st.wr || []).forEach(function (w) { bridgeTiles(w.x0, w.y0, w.x1, w.y1).forEach(function (t) { var k = t[0] + ',' + t[1]; if (!wallSet.has(k)) wallSet.set(k, w); }); });
+    }
+    // ---- muros: casillas sueltas (st.walls) y tramos de cualquier ángulo (st.wr), que se dibujan como una sola pieza ----
+    var selW = null, wDrag = null, WALL_RUN = 16, WLV = ['', 'CEMENTO', 'REFORZADO', 'DE ENERGÍA'];
+    function isRun(w) { return w && w.x0 !== undefined; }
+    function wallUnits(w) { return isRun(w) ? bridgeN(w.x0, w.y0, w.x1, w.y1) : 1; }
+    function wallEnds(w) { return isRun(w) ? [[w.x0, w.y0], [w.x1, w.y1]] : [[w.x, w.y]]; }
+    function upCost(w) { var c = w.lv === 1 ? COST2.muroLv2 : w.lv === 2 ? COST2.muroLv3 : null; if (!c) return null; var n = wallUnits(w), o2 = {}; for (var k in c) o2[k] = c[k] * n; return o2; }
+    function upgradeWall(w) {
+      var c = upCost(w); if (!c) return; if (w.p < 1) { toast('Primero deja que el dron lo termine.'); return; }
+      if (!payable(c)) { toast('Reforzarlo cuesta ' + costTxt(c) + '.'); return; }
+      pay(c); w.lv++; save(); toast(w.lv === 2 ? 'Muro reforzado con placas de metal.' : 'Muro de energía: brilla y resiste más.'); refreshUI(true);
+    }
+    function removeWall(w) {
+      if (isRun(w)) { var i = st.wr.indexOf(w); if (i < 0) return; st.wr.splice(i, 1); } else { var j = st.walls.indexOf(w); if (j < 0) return; st.walls.splice(j, 1); }
+      var n = wallUnits(w); refund(COST2.muro, w.p < 1 ? n : n); if (w.lv >= 2) refund(COST2.muroLv2, n); if (w.lv >= 3) refund(COST2.muroLv3, n);
+      rebuildWalls(); if (selW === w) selW = null; save();
+    }
+    function checkRun(a, b) {
+      var L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.5) return { why: 'Arrastra más lejos.', n: 0 };
+      if (L > WALL_RUN) return { why: 'Muy largo: hasta ' + WALL_RUN + ' casillas por tramo.', n: 0 };
+      var tl = bridgeTiles(a[0], a[1], b[0], b[1]), n = bridgeN(a[0], a[1], b[0], b[1]) - 1;
+      for (var i = 0; i < tl.length; i++) {
+        var x = tl[i][0], y = tl[i][1]; if (x === a[0] && y === a[1]) continue; var ex = wallSet.get(x + ',' + y);
+        if (ex) { if (x === b[0] && y === b[1]) continue; return { why: 'Choca con otro muro.', n: n }; }
+        var why = !inZone(x + 0.5, y + 0.5) ? 'Se sale de tu zona.' : wet(x, y) ? 'Pasa por el agua (usa un puente).' : qAt(x, y) ? 'Pasa por una cantera.' : nearCoreOrPanel(x, y, 0.2) ? 'Choca con el núcleo o el panel.' : doorAt(x, y) ? 'Choca con una puerta.' : (IND && IND.occupied(x, y)) ? 'Choca con una construcción.' : nearMachine(x, y, 1.2) ? 'Hay una máquina.' : solidObj(x, y);
+        if (why) return { why: why, n: n };
+      }
+      if (st.wr.length >= 60) return { why: 'Llegaste al máximo de tramos de muro.', n: n };
+      if (!payable(COST2.muro, n)) return { why: 'Faltan materiales: ' + costTxt(COST2.muro, n) + '.', n: n };
+      return { why: '', n: n };
+    }
+    // el punto que se arrastra: un extremo del muro elegido
+    function wantsDrag(pt) {
+      if (mode !== 'construir' || !selW || (tool && tool !== 'muro')) return false;
+      var e = wallEnds(selW), best = null, bd = 0.9;
+      e.forEach(function (t) { var d = Math.hypot(t[0] + 0.5 - pt.x, t[1] + 0.5 - pt.y); if (d < bd) { bd = d; best = t; } });
+      if (!best) return false; wDrag = { a: best, b: best.slice(), c: null }; return true;
+    }
+    function dragWall(pt, done) {
+      if (!wDrag) return;
+      var b = [Math.floor(pt.x), Math.floor(pt.y)], a = wDrag.a, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+      if (L > WALL_RUN) { b = [a[0] + Math.round(dx * WALL_RUN / L), a[1] + Math.round(dy * WALL_RUN / L)]; }
+      wDrag.b = b; wDrag.c = checkRun(a, b);
+      if (done === 'up') {
+        var c = wDrag.c; if (c && !c.why && c.n > 0) { pay(COST2.muro, c.n); var nw = { x0: a[0], y0: a[1], x1: b[0], y1: b[1], p: 0, lv: 1, dmg: 0 }; st.wr.push(nw); bridgeTiles(a[0], a[1], b[0], b[1]).forEach(function (t) { clearTile(t[0], t[1]); }); rebuildWalls(); selW = nw; save(); toast('Tramo de muro planeado (' + costTxt(COST2.muro, c.n) + '): el dron lo arma.'); }
+        else if (c && c.why && c.n > 0) toast(c.why);
+        wDrag = null;
+      } else if (done) wDrag = null;
+      refreshUI(true);
+    }
     function tapWall(tx, ty) {
       var k = tx + ',' + ty, w = wallSet.get(k);
-      if (w) { st.walls.splice(st.walls.indexOf(w), 1); wallSet.delete(k); if (w.p < 1) pay(COST2.muro, 1, -1); else st.inv.mortero += 1; save(); toast(w.p < 1 ? 'Muro cancelado.' : 'Muro quitado (recuperas 1 de cemento).'); return; }
+      if (w) { selW = selW === w ? null : w; return; }
       if (st.walls.length >= WALLS) { toast('Llegaste al máximo de muros.'); return; }
       var why = !inZone(tx + 0.5, ty + 0.5) ? 'Fuera de tu zona.' : wet(tx, ty) ? 'Hay agua.' : qAt(tx, ty) ? 'Ahí hay una cantera.' : nearCoreOrPanel(tx, ty, 0.2) ? 'Choca con el núcleo o el panel.' : nearMachine(tx, ty, 1.3) ? 'Hay una máquina.' : solidObj(tx, ty);
       if (why) { toast(why); return; }
       if (!payable(COST2.muro)) { toast('Cada muro cuesta ' + costTxt(COST2.muro) + '. Haz cemento en el núcleo.'); return; }
-      pay(COST2.muro); w = { x: tx, y: ty, p: 0 }; st.walls.push(w); wallSet.set(k, w); clearTile(tx, ty); save();
+      pay(COST2.muro); w = { x: tx, y: ty, p: 0, lv: 1, dmg: 0 }; st.walls.push(w); wallSet.set(k, w); clearTile(tx, ty); selW = w; save();
     }
     // puertas de cemento: 2x2, 3x2 o 4x2 (para que entren y salgan máquinas grandes); se abren solas cuando una máquina tuya se acerca
     var doorN = 2, doorV = false;
@@ -857,14 +913,15 @@
       var best = null, bd = BUILD_RANGE, kind = '';
       st.q.forEach(function (q) { q.mr.forEach(function (m) { if (m.p < 1) { var d = Math.hypot(q.x0 + m.i + 0.5 - pos.x, q.y0 + m.j + 0.5 - pos.y); if (d < bd) { bd = d; best = m; best.q = q; kind = 'rampa'; } } }); });
       st.walls.forEach(function (w) { if (w.p < 1) { var d = Math.hypot(w.x + 0.5 - pos.x, w.y + 0.5 - pos.y); if (d < bd) { bd = d; best = w; kind = 'muro'; } } });
+      (st.wr || []).forEach(function (w) { if (w.p < 1) { var d = Math.min(Math.hypot(w.x0 + 0.5 - pos.x, w.y0 + 0.5 - pos.y), Math.hypot(w.x1 + 0.5 - pos.x, w.y1 + 0.5 - pos.y)); if (d < bd) { bd = d; best = w; kind = 'tramo'; } } });
       st.br.forEach(function (b) { if (b.p < 1) { var d = Math.hypot(b.x0 + 0.5 - pos.x, b.y0 + 0.5 - pos.y); if (d < bd) { bd = d; best = b; kind = 'puente'; } } });
       (st.doors || []).forEach(function (d) { if (d.p < 1) { var dd = Math.hypot(d.x + d.w / 2 - pos.x, d.y + d.h / 2 - pos.y); if (dd < bd) { bd = dd; best = d; kind = 'puerta'; } } });
       if (st.pad && st.pad.p < 1) { var dp = Math.hypot(st.pad.x + 1 - pos.x, st.pad.y + 1 - pos.y); if (dp < bd) { bd = dp; best = st.pad; kind = 'lanzadera'; } }
       if (!best) return;
-      var T = kind === 'lanzadera' ? 6 : kind === 'rampa' ? 4 : kind === 'muro' ? 1.5 : kind === 'puerta' ? 2 + best.w * best.h * 0.4 : Math.max(3, bridgeN(best.x0, best.y0, best.x1, best.y1) * 0.8);
+      var T = kind === 'lanzadera' ? 6 : kind === 'rampa' ? 4 : kind === 'muro' ? 1.5 : kind === 'tramo' ? 1 + wallUnits(best) * 0.6 : kind === 'puerta' ? 2 + best.w * best.h * 0.4 : Math.max(3, bridgeN(best.x0, best.y0, best.x1, best.y1) * 0.8);
       best.p = Math.min(1, best.p + dt / T);
       var tx, ty;
-      if (kind === 'puente') { var f = best.p; tx = best.x0 + 0.5 + (best.x1 - best.x0) * f; ty = best.y0 + 0.5 + (best.y1 - best.y0) * f; } else if (kind === 'rampa') { tx = best.q.x0 + best.i + 0.5; ty = best.q.y0 + best.j + 0.5; } else if (kind === 'puerta') { tx = best.x + best.w / 2; ty = best.y + best.h / 2; } else if (kind === 'lanzadera') { tx = best.x + 1; ty = best.y + 1; } else { tx = best.x + 0.5; ty = best.y + 0.5; }
+      if (kind === 'puente') { var f = best.p; tx = best.x0 + 0.5 + (best.x1 - best.x0) * f; ty = best.y0 + 0.5 + (best.y1 - best.y0) * f; } else if (kind === 'rampa') { tx = best.q.x0 + best.i + 0.5; ty = best.q.y0 + best.j + 0.5; } else if (kind === 'tramo') { tx = best.x0 + 0.5 + (best.x1 - best.x0) * best.p; ty = best.y0 + 0.5 + (best.y1 - best.y0) * best.p; } else if (kind === 'puerta') { tx = best.x + best.w / 2; ty = best.y + best.h / 2; } else if (kind === 'lanzadera') { tx = best.x + 1; ty = best.y + 1; } else { tx = best.x + 0.5; ty = best.y + 0.5; }
       seg(high, pos.x, pos.y, tx, ty, 0.12, null, FC[0], FC[1], FC[2], 0.85, 2);
       quad(high, tx, ty, 0.7, 0.7, 0, R.amap().brillo, FC[0], FC[1], FC[2], 0.9, 1);
       if (best.p >= 1) {
@@ -902,12 +959,12 @@
     }
     // ================= BORRAR: el dron desarma con un rayo rojo y devuelve todo lo que costó =================
     var dels = [], delRect = null;
-    function delKey(d) { if (d.k === 'puerta') return 'puerta:' + d.r.x + ',' + d.r.y; if (d.k === 'ind') return 'ind:' + (d.r.x !== undefined ? d.r.x + ',' + d.r.y : d.r.x0 + ',' + d.r.y0) + d.r.t; return d.k + ':' + (d.k === 'muro' ? d.r.x + ',' + d.r.y : d.k === 'rampa' ? d.q.x0 + d.i + ',' + (d.q.y0 + d.j) : d.k === 'mr' ? 'm' + (d.q.x0 + d.r.i) + ',' + (d.q.y0 + d.r.j) : st.bld.indexOf(d.r) + '|' + st.br.indexOf(d.r) + '|' + st.q.indexOf(d.r)); }
+    function delKey(d) { if (d.k === 'tramo') return 'tramo:' + [d.r.x0, d.r.y0, d.r.x1, d.r.y1].join(','); if (d.k === 'puerta') return 'puerta:' + d.r.x + ',' + d.r.y; if (d.k === 'ind') return 'ind:' + (d.r.x !== undefined ? d.r.x + ',' + d.r.y : d.r.x0 + ',' + d.r.y0) + d.r.t; return d.k + ':' + (d.k === 'muro' ? d.r.x + ',' + d.r.y : d.k === 'rampa' ? d.q.x0 + d.i + ',' + (d.q.y0 + d.j) : d.k === 'mr' ? 'm' + (d.q.x0 + d.r.i) + ',' + (d.q.y0 + d.r.j) : st.bld.indexOf(d.r) + '|' + st.br.indexOf(d.r) + '|' + st.q.indexOf(d.r)); }
     function delAt(x, y) {
       var tx = Math.floor(x), ty = Math.floor(y), m = null, md = 1.4;
       st.bld.forEach(function (b) { var dd = Math.hypot(b.x - x, b.y - y); if (dd < md) { md = dd; m = b; } }); if (m) return { k: 'maquina', r: m };
       if (st.pad && onPad(x, y)) return { k: 'pad', r: st.pad };
-      var w = wallSet.get(tx + ',' + ty); if (w) return { k: 'muro', r: w };
+      var w = wallSet.get(tx + ',' + ty); if (w) return isRun(w) ? { k: 'tramo', r: w } : { k: 'muro', r: w };
       var dr = doorAt(tx, ty); if (dr) return { k: 'puerta', r: dr };
       for (var i = 0; i < st.br.length; i++) { var bb = st.br[i]; if (bridgeTiles(bb.x0, bb.y0, bb.x1, bb.y1).some(function (t) { return t[0] === tx && t[1] === ty; })) return { k: 'puente', r: bb }; }
       // la escombrera (tierra amontonada alrededor de una cantera) también se puede limpiar
@@ -938,7 +995,7 @@
       toast(n ? 'Marcaste ' + n + ' para borrar.' : 'No hay nada tuyo para borrar adentro.');
     }
     function delPos(d) {
-      if (d.k === 'maquina') return { x: d.r.x, y: d.r.y }; if (d.k === 'pad') return { x: d.r.x + 1, y: d.r.y + 1 }; if (d.k === 'muro') return { x: d.r.x + 0.5, y: d.r.y + 0.5 }; if (d.k === 'puerta') return { x: d.r.x + d.r.w / 2, y: d.r.y + d.r.h / 2 };
+      if (d.k === 'maquina') return { x: d.r.x, y: d.r.y }; if (d.k === 'pad') return { x: d.r.x + 1, y: d.r.y + 1 }; if (d.k === 'muro') return { x: d.r.x + 0.5, y: d.r.y + 0.5 }; if (d.k === 'puerta') return { x: d.r.x + d.r.w / 2, y: d.r.y + d.r.h / 2 }; if (d.k === 'tramo') return { x: (d.r.x0 + d.r.x1) / 2 + 0.5, y: (d.r.y0 + d.r.y1) / 2 + 0.5 };
       if (d.k === 'puente') return { x: (d.r.x0 + d.r.x1) / 2 + 0.5, y: (d.r.y0 + d.r.y1) / 2 + 0.5 }; if (d.k === 'mr') return { x: d.q.x0 + d.r.i + 0.5, y: d.q.y0 + d.r.j + 0.5 };
       if (d.k === 'rampa') return { x: d.q.x0 + d.i + 0.5, y: d.q.y0 + d.j + 0.5 }; if (d.k === 'escombrera') return { x: d.x, y: d.y };
       if (d.k === 'ind') { var r0 = d.r; if (r0.t === 'hidro') return { x: (r0.x0 + r0.x1) / 2 + 0.5, y: (r0.y0 + r0.y1) / 2 + 0.5 }; var n0 = IND.T[r0.t].s || 1; return { x: r0.x + n0 / 2, y: r0.y + n0 / 2 }; } return { x: d.r.x0 + d.r.w / 2, y: d.r.y0 + d.r.h / 2 };
@@ -949,7 +1006,7 @@
       var what = '';
       if (d.k === 'maquina') { var b = d.r, ix = st.bld.indexOf(b); if (ix < 0) return; if (drv === b) stopDrive(); if (sel === b) sel = null; for (var k in b.ld) st.inv[k] = (st.inv[k] || 0) + b.ld[k]; refund(COST.minera); st.bld.splice(ix, 1); what = 'la máquina (con su carga)'; }
       else if (d.k === 'pad') { if (rocket) { toast('Espera que el cohete termine.'); d.p = 0.5; return; } refund(COST2.lanzadera); st.pad = null; HQ() && HQ().setPad(false); if (sel === 'pad') sel = null; what = 'la lanzadera'; }
-      else if (d.k === 'muro') { var w = d.r, wi = st.walls.indexOf(w); if (wi < 0) return; st.walls.splice(wi, 1); wallSet.delete(w.x + ',' + w.y); refund(COST2.muro); what = 'el muro'; }
+      else if (d.k === 'muro' || d.k === 'tramo') { if ((d.k === 'muro' ? st.walls : st.wr).indexOf(d.r) < 0) return; removeWall(d.r); what = d.k === 'muro' ? 'el muro' : 'el tramo de muro'; }
       else if (d.k === 'puente') { var bi = st.br.indexOf(d.r); if (bi < 0) return; refund(COST2.puenteTile, bridgeN(d.r.x0, d.r.y0, d.r.x1, d.r.y1)); st.br.splice(bi, 1); rebuildBridges(); if (st.core) makeZone(); what = 'el puente'; }
       else if (d.k === 'mr') { var mi = d.q.mr.indexOf(d.r); if (mi < 0) return; d.q.mr.splice(mi, 1); refund(COST2.rampa); what = 'la rampa'; }
       else if (d.k === 'rampa') { var kk = d.j * d.q.w + d.i; if (d.q.rs[kk] !== 3) return; var lane = onLane(d.q, d.i, d.j); d.q.rs[kk] = lane ? (d.q.dd[kk] === 1 ? 1 : 2) : 0; st.inv.mortero += lane ? 2 : 4; what = lane ? 'el cemento de la bajada (queda de tierra)' : 'la rampa'; }
@@ -1127,6 +1184,82 @@
         });
       });
     }
+    // muros como una sola pieza: tiras de centro a centro entre vecinos (recta, esquina, T, cruce y diagonal lisa),
+    // postes en cada unión, parapeto, franja de la facción, musgo o polvo según el bioma, luces de noche y niveles
+    function wallTint(lv) { return lv === 2 ? [0.86, 0.9, 0.96] : lv === 3 ? [0.82, 0.92, 1] : [1, 1, 1]; }
+    function biomeDirt(x, y) {
+      var W = root.ExorWorld; if (!W) return null; var b = world.tileInfo(x, y).biome, B = W.B;
+      if (b === B.verdalis || b === B.sylvaren || b === B.mirelos || b === B.velmora || b === B.lumivar) return [0.42, 0.62, 0.3];
+      if (b === B.askaran || b === B.ocreth || b === B.kharnak) return [0.85, 0.72, 0.5];
+      if (b === B.nivaria || b === B.cryhalis) return [0.92, 0.96, 1];
+      return null;
+    }
+    function drawWalls(AM, vx0, vx1, vy0, vy1) {
+      var segs = [], nodes = [], towerOf = new Map(), towers = [], night = sun < 0.35;
+      function inV(x, y) { return x > vx0 - 2 && x < vx1 + 2 && y > vy0 - 2 && y < vy1 + 2; }
+      // torres: 4 muros sueltos en cuadrado
+      st.walls.forEach(function (w) {
+        if (w.p < 1 || towerOf.has(w)) return;
+        var a1 = wallSet.get((w.x + 1) + ',' + w.y), a2 = wallSet.get(w.x + ',' + (w.y + 1)), a3 = wallSet.get((w.x + 1) + ',' + (w.y + 1));
+        if ([a1, a2, a3].every(function (m) { return m && !isRun(m) && m.p >= 1 && !towerOf.has(m); })) { var T = { x: w.x, y: w.y, lv: Math.min(w.lv, a1.lv, a2.lv, a3.lv) }; [w, a1, a2, a3].forEach(function (m) { towerOf.set(m, T); }); towers.push(T); }
+      });
+      function single(x, y) { var m = wallSet.get(x + ',' + y); return m && !isRun(m) ? m : null; }
+      function proj(px, py, r) { var ax = r.x0 + 0.5, ay = r.y0 + 0.5, bx = r.x1 + 0.5, by = r.y1 + 0.5, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)); return [ax + dx * t, ay + dy * t]; }
+      st.walls.forEach(function (w) {
+        var cx = w.x + 0.5, cy = w.y + 0.5; if (!inV(cx, cy)) return;
+        var tw = towerOf.get(w);
+        [[1, 0], [0, 1]].forEach(function (d) { var n = single(w.x + d[0], w.y + d[1]); if (n && !(tw && towerOf.get(n) === tw)) segs.push({ x0: cx, y0: cy, x1: cx + d[0], y1: cy + d[1], a: w, b: n }); });
+        [[1, 1], [-1, 1]].forEach(function (d) { var n = single(w.x + d[0], w.y + d[1]); if (n && !wallSet.has((w.x + d[0]) + ',' + w.y) && !wallSet.has(w.x + ',' + (w.y + d[1]))) segs.push({ x0: cx, y0: cy, x1: cx + d[0], y1: cy + d[1], a: w, b: n }); });
+        // pegado a un tramo: se une al punto más cercano del tramo (unión en T)
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var r = wallSet.get((w.x + d[0]) + ',' + (w.y + d[1])); if (r && isRun(r)) { var p2 = proj(cx, cy, r); if (Math.hypot(p2[0] - cx, p2[1] - cy) < 1.5) segs.push({ x0: cx, y0: cy, x1: p2[0], y1: p2[1], a: w, b: r }); } });
+        if (!tw) nodes.push({ x: cx, y: cy, w: w });
+      });
+      (st.wr || []).forEach(function (r) {
+        var ax = r.x0 + 0.5, ay = r.y0 + 0.5, bx = r.x1 + 0.5, by = r.y1 + 0.5; if (!inV(Math.min(ax, bx), Math.min(ay, by)) && !inV(Math.max(ax, bx), Math.max(ay, by)) && !inV((ax + bx) / 2, (ay + by) / 2)) return;
+        var L = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(L));
+        for (var k = 0; k < n; k++) segs.push({ x0: ax + (bx - ax) * k / n, y0: ay + (by - ay) * k / n, x1: ax + (bx - ax) * (k + 1) / n, y1: ay + (by - ay) * (k + 1) / n, a: r, b: r });
+        [[r.x0, r.y0], [r.x1, r.y1]].forEach(function (e, ei) {
+          if (!single(e[0], e[1])) nodes.push({ x: e[0] + 0.5, y: e[1] + 0.5, w: r });
+          // la punta toca otro tramo: se une a él
+          for (var oy = -1; oy <= 1; oy++) for (var ox = -1; ox <= 1; ox++) { var o2 = wallSet.get((e[0] + ox) + ',' + (e[1] + oy)); if (o2 && isRun(o2) && o2 !== r) { var p3 = proj(e[0] + 0.5, e[1] + 0.5, o2); if (Math.hypot(p3[0] - e[0] - 0.5, p3[1] - e[1] - 0.5) < 1.5 && Math.hypot(p3[0] - e[0] - 0.5, p3[1] - e[1] - 0.5) > 0.05) segs.push({ x0: e[0] + 0.5, y0: e[1] + 0.5, x1: p3[0], y1: p3[1], a: r, b: o2 }); } }
+        });
+        for (var m = 3; m < n; m += 3) nodes.push({ x: ax + (bx - ax) * m / n, y: ay + (by - ay) * m / n, w: r, mid: true });
+      });
+      function built(sg) { return sg.a.p >= 1 && sg.b.p >= 1; }
+      // sombra, cuerpo, refuerzo, musgo, franja de facción, energía
+      segs.forEach(function (sg) { if (built(sg)) seg(high, sg.x0 + 0.2, sg.y0 + 0.28, sg.x1 + 0.2, sg.y1 + 0.28, 0.92, AM.sombra, 0, 0, 0, 0.45, 0); });
+      segs.forEach(function (sg) {
+        var lv = Math.min(sg.a.lv || 1, sg.b.lv || 1), tc = wallTint(lv), L = Math.hypot(sg.x1 - sg.x0, sg.y1 - sg.y0), ex = (sg.x1 - sg.x0) / (L || 1) * 0.06, ey = (sg.y1 - sg.y0) / (L || 1) * 0.06;
+        if (!built(sg)) { seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.82, AM.muroS, 0.35, 0.75, 1, 0.5, 4); return; }
+        seg(high, sg.x0 - ex, sg.y0 - ey, sg.x1 + ex, sg.y1 + ey, 0.84, AM.muroS, tc[0], tc[1], tc[2], 1, 0);
+        if (lv >= 2) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.84, AM.muroM, 1, 1, 1, 0.95, 0);
+        var dc = lv === 1 ? biomeDirt((sg.x0 + sg.x1) / 2, (sg.y0 + sg.y1) / 2) : null;
+        if (dc && hsh(Math.floor(sg.x0 * 2), Math.floor(sg.y0 * 2), 3) < 0.6) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.8, AM.musgo, dc[0], dc[1], dc[2], 0.45, 0);
+        seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.07, null, FC[0], FC[1], FC[2], lv === 3 ? 0 : 0.55, 8);
+        if (lv === 3) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.34, null, 0.45, 0.85, 1, 0.45 + 0.25 * Math.sin(time * 4 + sg.x0 + sg.y0), 2);
+      });
+      // postes en cada unión
+      nodes.forEach(function (nd) {
+        var w = nd.w, lv = w.lv || 1, tc = wallTint(lv), sz = nd.mid ? 0.7 : 0.94;
+        if (w.p < 1) { quad(high, nd.x, nd.y, sz, sz, 0, AM.muroP, 0.35, 0.75, 1, 0.4 + 0.5 * w.p, 4); return; }
+        quad(high, nd.x + 0.16, nd.y + 0.22, sz + 0.06, sz + 0.06, 0, AM.sombra, 0, 0, 0, 0.4, 0);
+        quad(high, nd.x, nd.y, sz, sz, 0, AM.muroP, tc[0], tc[1], tc[2], 1, 0);
+        if (w.dmg > 0) quad(high, nd.x, nd.y, sz, sz, 0, AM.grieta, 1, 1, 1, Math.min(0.9, w.dmg), 0);
+        if (lv === 3) quad(high, nd.x, nd.y, 0.7, 0.7, 0, AM.brillo, 0.45, 0.85, 1, 0.55 + 0.2 * Math.sin(time * 3 + nd.x), 1);
+        else if (night && !nd.mid && hsh(Math.floor(nd.x), Math.floor(nd.y), 7) < 0.45) quad(high, nd.x, nd.y, 0.9, 0.9, 0, AM.brillo, 1, 0.85, 0.55, 0.4 * (1 - sun / 0.35), 1);
+        if (selW === w && mode === 'construir') quad(high, nd.x, nd.y, sz + 0.25, sz + 0.25, 0, null, FC[0], FC[1], FC[2], 0.5, 5);
+      });
+      towers.forEach(function (T) {
+        var cx = T.x + 1, cy = T.y + 1; if (!inV(cx, cy)) return; var tc = wallTint(T.lv);
+        quad(high, cx + 0.45, cy + 0.6, 2.4, 2.4, 0, AM.sombra, 0, 0, 0, 0.55, 0);
+        quad(high, cx, cy, 2.12, 2.12, 0, AM.torre, tc[0], tc[1], tc[2], 1, 0);
+        quad(high, cx, cy, 0.5, 0.5, 0, AM.brillo, FC[0], FC[1], FC[2], 0.55 + 0.25 * Math.sin(time * 2 + T.x), 1);
+        if (night) { var ba = time * 0.7 + T.x * 1.7, bl = 4.5; quad(high, cx + Math.cos(ba) * bl / 2, cy + Math.sin(ba) * bl / 2, bl, 1.3, ba, AM.brillo, 1, 0.95, 0.8, 0.22 * (1 - sun / 0.35), 1); }
+      });
+      // muro elegido: puntos brillantes en sus extremos (se arrastran) y el tramo fantasma en tiempo real
+      if (selW && mode === 'construir' && (st.walls.indexOf(selW) >= 0 || st.wr.indexOf(selW) >= 0)) wallEnds(selW).forEach(function (e) { var pu = 0.55 + 0.15 * Math.sin(time * 5); quad(high, e[0] + 0.5, e[1] + 0.5, pu, pu, 0, AM.brillo, FC[0], FC[1], FC[2], 0.95, 1); quad(high, e[0] + 0.5, e[1] + 0.5, 0.22, 0.22, 0, null, 1, 1, 1, 1, 7); });
+      if (wDrag && wDrag.c) { var ok = !wDrag.c.why, gc = ok ? [0.35, 0.75, 1] : [1, 0.32, 0.3], a = wDrag.a, b = wDrag.b; seg(high, a[0] + 0.5, a[1] + 0.5, b[0] + 0.5, b[1] + 0.5, 0.84, AM.muroS, gc[0], gc[1], gc[2], 0.6, 4); quad(high, b[0] + 0.5, b[1] + 0.5, 0.94, 0.94, 0, AM.muroP, gc[0], gc[1], gc[2], 0.6, 4); }
+    }
     function drawStage2(AM, ctx) {
       AM_ = AM;
       var vx0 = ctx.cam.x - ctx.hw - 2, vx1 = ctx.cam.x + ctx.hw + 2, vy0 = ctx.cam.y - ctx.hh - 2, vy1 = ctx.cam.y + ctx.hh + 2;
@@ -1214,33 +1347,7 @@
         if (mode === 'construir') { outlineRect(q, FCD, selQ === q || growQ === q ? 1 : 0.8, selQ === q || growQ === q ? 0.2 : 0.13); if (selQ === q && !growQ) { ensureLane(q); drawLane(q, q.lc, 0.55); } }
         q.mr.forEach(function (m) { quad(low, q.x0 + m.i + 0.5, q.y0 + m.j + 0.5, 1.02, 1.02, 0, AM.rampa, 0.35, 0.75, 1, 0.5 + 0.4 * m.p, 4); });
       });
-      // muros: 4 juntos en cuadrado (2x2) se vuelven una torre de vigilancia
-      var towerOf = new Map(), towers = [];
-      st.walls.forEach(function (w) {
-        if (w.p < 1 || towerOf.has(w)) return;
-        var a1 = wallSet.get((w.x + 1) + ',' + w.y), a2 = wallSet.get(w.x + ',' + (w.y + 1)), a3 = wallSet.get((w.x + 1) + ',' + (w.y + 1));
-        if (a1 && a2 && a3 && a1.p >= 1 && a2.p >= 1 && a3.p >= 1 && !towerOf.has(a1) && !towerOf.has(a2) && !towerOf.has(a3)) { var T = { x: w.x, y: w.y }; [w, a1, a2, a3].forEach(function (m) { towerOf.set(m, T); }); towers.push(T); }
-      });
-      st.walls.forEach(function (w) {
-        var cx = w.x + 0.5, cy = w.y + 0.5; if (cx < vx0 || cx > vx1 || cy < vy0 || cy > vy1 || towerOf.has(w)) return;
-        if (w.p >= 1) { quad(high, cx + 0.22, cy + 0.3, 1.08, 1.08, 0, AM.sombra, 0, 0, 0, 0.45, 0); quad(high, cx, cy, 1.04, 1.04, 0, AM.muro, 1, 1, 1, 1, 0); }
-        else quad(high, cx, cy, 1.04, 1.04, 0, AM.muro, 0.35, 0.75, 1, 0.4 + 0.5 * w.p, 4);
-      });
-      // uniones entre muros vecinos (encima de los bloques, para que se vean como un solo muro)
-      st.walls.forEach(function (w) {
-        if (w.p < 1) return; var cx = w.x + 0.5, cy = w.y + 0.5; if (cx < vx0 || cx > vx1 || cy < vy0 || cy > vy1) return;
-        var wr = wallSet.get((w.x + 1) + ',' + w.y), wd = wallSet.get(w.x + ',' + (w.y + 1)), tw = towerOf.get(w);
-        if (wr && wr.p >= 1 && !(tw && towerOf.get(wr) === tw)) quad(high, cx + 0.5, cy, 0.62, 1.0, 0, AM.muroJ, 1, 1, 1, 1, 0);
-        if (wd && wd.p >= 1 && !(tw && towerOf.get(wd) === tw)) quad(high, cx, cy + 0.5, 0.62, 1.0, Math.PI / 2, AM.muroJ, 1, 1, 1, 1, 0);
-      });
-      towers.forEach(function (T) {
-        var cx = T.x + 1, cy = T.y + 1; if (cx < vx0 - 1 || cx > vx1 + 1 || cy < vy0 - 1 || cy > vy1 + 1) return;
-        quad(high, cx + 0.45, cy + 0.6, 2.4, 2.4, 0, AM.sombra, 0, 0, 0, 0.55, 0);
-        quad(high, cx, cy, 2.12, 2.12, 0, AM.torre, 1, 1, 1, 1, 0);
-        quad(high, cx, cy, 0.5, 0.5, 0, AM.brillo, FC[0], FC[1], FC[2], 0.55 + 0.25 * Math.sin(time * 2 + T.x), 1);
-        // reflector que gira de noche
-        if (sun < 0.35) { var ba = time * 0.7 + T.x * 1.7, bl = 4.5; quad(high, cx + Math.cos(ba) * bl / 2, cy + Math.sin(ba) * bl / 2, bl, 1.3, ba, AM.brillo, 1, 0.95, 0.8, 0.22 * (1 - sun / 0.35), 1); }
-      });
+      drawWalls(AM, vx0, vx1, vy0, vy1);
       // puertas: dos hojas que se corren hacia los lados cuando una máquina tuya se acerca
       (st.doors || []).forEach(function (d) {
         var cx = d.x + d.w / 2, cy = d.y + d.h / 2; if (cx < vx0 - 2 || cx > vx1 + 2 || cy < vy0 - 2 || cy > vy1 + 2) return;
@@ -2138,7 +2245,7 @@
       document.body.classList.toggle('m-vista', m === 'vista'); document.body.classList.toggle('m-construir', m === 'construir'); document.body.classList.toggle('m-comando', m === 'comando');
       hintMsg = null; refreshUI(true);
     }
-    function setTool(t) { if (IND) IND.clearSel(); tool = tool === t ? null : t; bp = null; sel = null; qa = qp = null; brA = brP = null; selQ = null; growQ = null; if (pump && t !== 'agua') pump = null; if (tool === 'minera') bp = { x: Math.round((pos.x + 3) * 2) / 2, y: Math.round(pos.y * 2) / 2, a: 0 }; refreshUI(true); }
+    function setTool(t) { if (IND) IND.clearSel(); if (t !== 'muro') selW = null; tool = tool === t ? null : t; bp = null; sel = null; qa = qp = null; brA = brP = null; selQ = null; growQ = null; if (pump && t !== 'agua') pump = null; if (tool === 'minera') bp = { x: Math.round((pos.x + 3) * 2) / 2, y: Math.round(pos.y * 2) / 2, a: 0 }; refreshUI(true); }
     function iconEl(k) {
       if (!icons) icons = {};
       if (icons[k] === undefined) { icons[k] = null; try { icons[k] = root.ExorSprites.icon(k, o.color, 72); } catch (e) {} }
@@ -2155,6 +2262,32 @@
     }
     // BORRAR: botón aparte (no va en el menú de construcción)
     if ($('gDel')) $('gDel').onclick = function (e) { e.stopPropagation(); if (!st.core) { toast('Primero baja tu núcleo.'); return; } setTool('borrar'); o.audio && o.audio.blip && o.audio.blip('click'); };
+    // menú de construcción por secciones
+    var TABS = [['estructuras', 'OBRAS', 'ESTRUCTURAS <span>muros, puertas y puentes</span>'], ['mineria', 'MINERÍA', 'MINERÍA <span>sacar materiales</span>'], ['transporte', 'CINTAS', 'TRANSPORTE <span>mover materiales</span>'],
+      ['produccion', 'FÁBRICAS', 'PRODUCCIÓN <span>hornos y refinería</span>'], ['energia', 'ENERGÍA', 'ENERGÍA <span>central y nodos</span>'], ['nucleo', 'NÚCLEO', 'NÚCLEO <span>tu base y la lanzadera</span>']];
+    var TAB_OF = { muro: 'estructuras', puerta: 'estructuras', puente: 'estructuras', talar: 'mineria', sonda: 'mineria', agua: 'mineria', cantera: 'mineria', rampa: 'mineria', minera: 'mineria', 'i:taladro': 'mineria', 'i:bomba': 'mineria',
+      'i:cinta': 'transporte', 'i:router': 'transporte', 'i:cruce': 'transporte', 'i:puenteC': 'transporte', 'i:clasif': 'transporte', 'i:clasifI': 'transporte', 'i:descarga': 'transporte', 'i:ascensor': 'transporte',
+      'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', lanzadera: 'nucleo' };
+    var SHORT = { cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'PUENTE CINTA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', hornoSi: 'SILICIO', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL' };
+    function tabOf(t) { return t ? TAB_OF[t] || null : null; }
+    function tabRes(t) { return { estructuras: ['mortero', 'piezas'], mineria: ['hierro', 'litio', 'piezas', 'mortero', 'piedra', 'tierra', 'carbon', 'arena'], transporte: ['hierro', 'piezas', 'piedra', 'mortero'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'arena', 'silicio', 'piedra', 'mortero'], energia: ['hierro', 'mortero', 'piedra'], nucleo: ['silicio', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
+    function tabItems(t) {
+      var o = [], nc = !st.core;
+      function T2(k, lab, dis) { o.push([k, lab, function () { setTool(k); }, tool === k, nc || !!dis]); }
+      function I2(k) { if (IND) o.push([k, SHORT[k] || IND.T[k].n.toUpperCase(), function () { setTool('i:' + k); }, tool === 'i:' + k, nc]); }
+      if (t === 'estructuras') { T2('muro', 'MURO'); T2('puerta', 'PUERTA'); T2('puente', 'PUENTE'); }
+      else if (t === 'mineria') { T2('talar', 'TALAR'); T2('sonda', 'SONDA'); T2('agua', 'AGUA'); T2('cantera', 'CANTERA'); T2('rampa', 'RAMPA', !st.q.length); T2('minera', 'MINERA'); I2('taladro'); I2('bomba'); }
+      else if (t === 'transporte') ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor'].forEach(I2);
+      else if (t === 'produccion') ['horno', 'refineria', 'hornoSi'].forEach(I2);
+      else if (t === 'energia') ['hidro', 'nodo'].forEach(I2);
+      else {
+        if (!st.core) o.push(['nucleo', 'SOLTAR', dropCore, false, !!drop, true]);
+        else if (canLift()) o.push(['nucleo', 'LEVANTAR', liftCore, false, false, false]);
+        else o.push(['nucleo', 'NÚCLEO', function () { setTool(null); sel = 'core'; refreshUI(true); }, sel === 'core', false, false]);
+        o.push(['lanzadera', st.pad ? 'COHETES' : 'LANZADERA', function () { if (st.pad) { setTool(null); sel = 'pad'; refreshUI(true); } else setTool('lanzadera'); }, tool === 'lanzadera' || sel === 'pad', nc]);
+      }
+      return o;
+    }
     function refreshUI(force) {
       if ($('gDel')) $('gDel').classList.toggle('on', tool === 'borrar');
       if (!$('gBuild')) return;
@@ -2163,38 +2296,23 @@
       if (force || tk !== toolsKey) {
         toolsKey = tk; var bar = $('gBuild'); bar.innerHTML = '';
         if (mode === 'construir' && loaded && !drv) {
+          // pestañas por sección (solo lo de la sección elegida, así el panel cabe en el teléfono)
+          var curTab = tabOf(tool) || (sel === 'core' || sel === 'pad' ? 'nucleo' : null) || cat; if (!st.core) curTab = 'nucleo'; cat = curTab;
+          var tabs = document.createElement('div'); tabs.className = 'gbtabs';
+          TABS.forEach(function (t) { var b2 = btn(t[1], function () { cat = t[0]; if (sel === 'core' || sel === 'pad' || sel === 'ind') sel = null; if (tool && tabOf(tool) !== t[0]) setTool(tool); else refreshUI(true); }, 'gbtab' + (curTab === t[0] ? ' on' : ''), !st.core && t[0] !== 'nucleo'); tabs.appendChild(b2); });
+          bar.appendChild(tabs);
           var inv = document.createElement('div'); inv.className = 'gbinv';
-          inv.innerHTML = RES.filter(function (k) { return st.inv[k] >= 1 || k === 'litio' || k === 'piezas' || k === 'mortero'; }).map(function (k) { return '<span><i class="ic-' + k + '"></i>' + NAMES[k] + ' <b>' + Math.floor(st.inv[k]) + '</b></span>'; }).join('') + '<span>Dron <b>' + holdN() + '/' + HOLD + '</b></span>';
+          var useK = tabRes(curTab);
+          inv.innerHTML = RES.filter(function (k) { return useK.indexOf(k) >= 0 && (st.inv[k] >= 1 || k === 'hierro' || k === 'mortero'); }).map(function (k) { return '<span><i class="ic-' + k + '"></i>' + NAMES[k] + ' <b>' + Math.floor(st.inv[k]) + '</b></span>'; }).join('') + '<span>Dron <b>' + holdN() + '/' + HOLD + '</b></span>';
           bar.appendChild(inv);
           var head = document.createElement('div'); head.className = 'gbsel';
           var HD = { puerta: 'PUERTA <span>' + costTxt(doorCost(doorN)) + '</span>', talar: 'TALAR Y PICAR <span>árboles y rocas</span>', sonda: 'SONDA', agua: 'AGUA <span>el dron la saca de un río</span>', cantera: 'CANTERA <span>marca dos esquinas</span>', rampa: 'RAMPA <span>' + costTxt(COST2.rampa) + '</span>', muro: 'MURO <span>' + costTxt(COST2.muro) + ' c/u</span>', puente: 'PUENTE <span>' + costTxt(COST2.puenteTile) + ' por casilla</span>', minera: 'MÁQUINA MINERA <span>' + costTxt(COST.minera) + '</span>', lanzadera: 'LANZADERA <span>' + costTxt(COST2.lanzadera) + '</span>', borrar: 'BORRAR <span>te devuelve todo</span>' };
           if (tool && tool.slice(0, 2) === 'i:' && IND) { var tdd = IND.T[tool.slice(2)]; HD[tool] = tdd.n.toUpperCase() + ' <span>' + (tdd.cost ? costTxt(tdd.cost) : costTxt(tdd.costTile) + ' por casilla') + '</span>'; }
-          if (!tool && cat === 'ind') HD[''] = 'INDUSTRIA <span>cintas, taladros, hornos y energía</span>';
-          head.innerHTML = HD[tool || ''] || (!st.core ? 'NÚCLEO <span>colgando del gancho</span>' : 'CONSTRUIR');
+          head.innerHTML = HD[tool || ''] || (!st.core ? 'NÚCLEO <span>colgando del gancho</span>' : (TABS.filter(function (t) { return t[0] === curTab; })[0] || TABS[1])[2]);
           bar.appendChild(head);
           var grid = document.createElement('div'); grid.className = 'gbgrid';
-          if (!st.core) grid.appendChild(tile('nucleo', 'SOLTAR', dropCore, false, !!drop, true));
-          else if (canLift()) grid.appendChild(tile('nucleo', 'LEVANTAR', liftCore, false, false, false));
-          else grid.appendChild(tile('nucleo', 'NÚCLEO', function () { tool = null; bp = null; sel = 'core'; }, sel === 'core', false, false));
-          if (cat === 'ind' && st.core && IND) {
-            grid.appendChild(tile('nucleo', '← BASE', function () { cat = 'base'; if (tool && tool.slice(0, 2) === 'i:') setTool(tool); else refreshUI(true); }, false));
-            IND.ORDER.forEach(function (k) { grid.appendChild(tile(k, IND.T[k].n.toUpperCase(), function () { setTool('i:' + k); }, tool === 'i:' + k)); });
-            bar.appendChild(grid); grid = null;
-          }
-          if (grid) {
-          grid.appendChild(tile('talar', 'TALAR Y PICAR', function () { setTool('talar'); }, tool === 'talar'));
-          grid.appendChild(tile('sonda', 'SONDA', function () { setTool('sonda'); }, tool === 'sonda'));
-          grid.appendChild(tile('agua', 'AGUA', function () { setTool('agua'); }, tool === 'agua'));
-          grid.appendChild(tile('cantera', 'CANTERA', function () { setTool('cantera'); }, tool === 'cantera', !st.core));
-          grid.appendChild(tile('rampa', 'RAMPA', function () { setTool('rampa'); }, tool === 'rampa', !st.q.length));
-          grid.appendChild(tile('muro', 'MURO', function () { setTool('muro'); }, tool === 'muro', !st.core));
-          grid.appendChild(tile('puerta', 'PUERTA', function () { setTool('puerta'); }, tool === 'puerta', !st.core));
-          grid.appendChild(tile('puente', 'PUENTE', function () { setTool('puente'); }, tool === 'puente', !st.core));
-          grid.appendChild(tile('minera', 'MINERA', function () { setTool('minera'); }, tool === 'minera', !st.core));
-          grid.appendChild(tile('lanzadera', st.pad ? 'COHETES' : 'LANZADERA', function () { if (st.pad) { tool = null; bp = null; sel = 'pad'; refreshUI(true); } else setTool('lanzadera'); }, tool === 'lanzadera' || sel === 'pad', !st.core));
-          if (IND) grid.appendChild(tile('industria', 'INDUSTRIA', function () { cat = 'ind'; refreshUI(true); }, false, !st.core));
+          tabItems(curTab).forEach(function (it) { grid.appendChild(tile(it[0], it[1], it[2], it[3], it[4], it[5])); });
           bar.appendChild(grid);
-          }
         }
       }
       // tarjeta (solo estado y botones) y consejo arriba
@@ -2248,6 +2366,12 @@
               h: it === 'hidro' ? 'Toca una orilla del río.' : td.dir ? 'Toca donde ponerlo; mira hacia ' + ['la derecha', 'abajo', 'la izquierda', 'arriba'][IND.rot()] + '. Toca al lado del último para seguir la línea.' : 'Toca donde ponerlo.' }; }
         }
         if (tool === 'rampa') return { h: 'Toca una casilla cavada al pie de un talud: queda una rampa de cemento (las máquinas suben y bajan más rápido). La máquina igual hace sus bajadas sola.' };
+        if (selW && (tool === 'muro' || !tool)) {
+          var wc = upCost(selW), wu = wallUnits(selW), wd2 = wDrag && wDrag.c;
+          return { t: 'MURO ' + WLV[selW.lv] + (isRun(selW) ? ' · TRAMO DE ' + wu : ''), l: [selW.p < 1 ? 'Armándose: ' + Math.round(selW.p * 100) + '%.' : selW.lv < 3 ? 'Reforzar: ' + costTxt(wc) + (selW.lv === 1 ? ' (placas de metal).' : ' (barrera de energía).') : 'Ya está al máximo.'],
+            b: [['REFORZAR', function () { upgradeWall(selW); }, !wc || selW.p < 1 || !payable(wc), 'prim'], ['QUITAR', function () { removeWall(selW); refreshUI(true); }], ['CERRAR', function () { selW = null; }]],
+            h: wd2 ? (wd2.why || 'Suelta para construir: ' + costTxt(COST2.muro, wd2.n) + '.') : 'Arrastra el punto brillante de un extremo para alargarlo hacia cualquier lado, también en diagonal.' };
+        }
         if (tool === 'muro') return { h: 'Toca casillas para poner muros (' + costTxt(COST2.muro) + ' c/u). 4 muros juntos en cuadrado (2x2) se vuelven una torre de vigilancia. Toca un muro para quitarlo.' };
         if (tool === 'puerta') return { t: 'PUERTA ' + (doorV ? '2 x ' + doorN : doorN + ' x 2'), l: ['Cuesta ' + costTxt(doorCost(doorN)) + '. Se abre sola cuando pasa una máquina tuya.'], b: [['A ' + (doorN >= 4 ? 2 : doorN + 1) + ' x 2', function () { doorN = doorN >= 4 ? 2 : doorN + 1; }], ['GIRAR', function () { doorV = !doorV; }]], h: 'Toca la esquina de arriba a la izquierda de la puerta.' };
         if (tool === 'puente') {
@@ -2310,7 +2434,7 @@
     mode = ''; setMode('vista');
     load();
     return {
-      update: update, tap: tap, wantsRect: function () { return mode === 'construir' && tool === 'borrar'; }, rect: function (a, bb, done) { delRect = done ? null : { a: a, b: bb }; if (done) { markRect(a, bb); refreshUI(true); } }, setMode: setMode, mode: function () { return mode; },
+      update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return mode === 'construir' && tool === 'borrar'; }, rect: function (a, bb, done) { delRect = done ? null : { a: a, b: bb }; if (done) { markRect(a, bb); refreshUI(true); } }, setMode: setMode, mode: function () { return mode; },
       speedMul: function () { return st && loaded && !st.core ? 0.72 : 1; },
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
