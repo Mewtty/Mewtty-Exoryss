@@ -748,6 +748,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.4.3', t: Date.UTC(2026, 11, 19, 5, 30), m: 'V0.4.3: la máquina ya no se sube ni se baja de una rampa de costado: entra y sale solo de frente. Orugas en vez de ruedas (más angosta, gira en el lugar), rampas con costados en cuña, capas con textura continua y un Community Center nuevo.' },
     { id: '0.4.2', t: Date.UTC(2026, 11, 19, 5, 0), m: 'V0.4.2: la bajada de la cantera es recta y pegada a una pared, así el resto se cava completo (la capa 3 pide 6 casillas de largo; canteras desde 6 x 6). El frente se rompe a mordidas y el talud retrocede mientras el taladro trabaja. Las bajadas se usan solo de frente. El dron pica rocas y la máquina saca las rocas de la cantera.' },
     { id: '0.4.1', t: Date.UTC(2026, 11, 19, 4, 0), m: 'V0.4.1: ves las bases de los demás (canteras, muros, máquinas moviéndose). Camino de la cantera en L desde una esquina con rampas de 2 x 2, minado en filas rectas con efectos nuevos, botón BORRAR aparte, Cemento en vez de Mortero, HQ nuevo estilo estación espacial y WIPE de temporada para los admins.' },
     { id: '0.4.0', t: Date.UTC(2026, 11, 19, 2, 0), m: 'V0.4.0: JUGAR ahora te deja ir al planeta, a tu HQ en el espacio o al Community Center. La facción se elige una sola vez (la cambias en CAMBIAR FACCIÓN). Lanzadera y cohetes para guardar materiales en tu HQ.' },

@@ -721,8 +721,9 @@
   // Las ruedas, el taladro y el brazo se dibujan aparte para poder animarlos.
   function miner(c, color) {
     // chasis oscuro entre las ruedas
-    c.fillStyle = '#1a1d22'; rrect(c, 34, 22, 60, 92, 8); c.fill();
-    c.fillStyle = '#2c3138'; for (var k = 0; k < 4; k++) c.fillRect(30, 28 + k * 22, 68, 6);
+    // chasis: cubre el borde de adentro de las orugas (quedan metidas bajo la carrocería)
+    c.fillStyle = '#1a1d22'; rrect(c, 35, 20, 58, 96, 8); c.fill();
+    c.fillStyle = '#262a30'; for (var k = 0; k < 4; k++) c.fillRect(36, 30 + k * 22, 56, 4);
     // carrocería
     var g = c.createLinearGradient(42, 0, 86, 0);
     g.addColorStop(0, '#9a4a10'); g.addColorStop(0.3, '#f39a32'); g.addColorStop(0.62, '#e2801f'); g.addColorStop(1, '#8c400c');
@@ -746,6 +747,32 @@
     // collar del taladro
     c.fillStyle = '#23272e'; c.fillRect(46, 12, 36, 8); c.fillStyle = '#5c6470'; c.fillRect(48, 13, 32, 3);
     bolts(c, [[45, 48], [83, 48], [45, 96], [83, 96]]);
+  }
+  // oruga vista desde arriba (a lo largo de y): zapatas de acero con garras que avanzan (f), guías al centro
+  // y las ruedas dentadas en las puntas. La celda se estira a 0.36 x 1.8 casillas al dibujarla.
+  function track(c, f) {
+    c.save();
+    c.beginPath(); c.moveTo(6, 14); c.lineTo(6, 114); c.ellipse(64, 114, 58, 12, 0, Math.PI, 0, true); c.lineTo(122, 14); c.ellipse(64, 14, 58, 12, 0, 0, Math.PI, true); c.closePath();
+    c.fillStyle = '#0c0d0f'; c.fill(); c.clip();
+    var g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, '#1b1d21'); g.addColorStop(0.18, '#3b3f45'); g.addColorStop(0.5, '#4a4f56'); g.addColorStop(0.82, '#3b3f45'); g.addColorStop(1, '#1b1d21');
+    var P = 7, off = (f % 4) * P / 4;
+    for (var y = -P * 2 + off; y < 136; y += P) {
+      c.fillStyle = g; c.fillRect(8, y + 0.8, 112, P - 1.8);            // zapata
+      c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(10, y + 1, 108, 1.1); // garra con luz
+      c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(8, y + P - 1.2, 112, 1.2);  // junta entre zapatas
+      c.fillStyle = '#2a2d32'; c.fillRect(56, y + 1.5, 16, P - 3);       // guía del centro
+    }
+    // ruedas dentadas en las puntas (asoman como medialunas con dientes)
+    [14, 114].forEach(function (cy, e) {
+      c.fillStyle = '#2b2f35'; c.beginPath(); c.ellipse(64, cy, 44, 9, 0, 0, 7); c.fill();
+      c.fillStyle = '#6b737d'; c.beginPath(); c.ellipse(64, cy, 30, 6, 0, 0, 7); c.fill();
+      c.fillStyle = '#1a1c20'; for (var t = 0; t < 7; t++) { var a = (t / 7) * Math.PI * 2 + f * 0.4; c.fillRect(64 + Math.cos(a) * 36 - 3, cy + Math.sin(a) * 7 - 1, 6, 2); }
+      c.fillStyle = '#c9681a'; c.beginPath(); c.ellipse(64, cy, 9, 2.4, 0, 0, 7); c.fill();
+    });
+    // sombra a los costados (redondea el volumen)
+    var sg = c.createLinearGradient(0, 0, 128, 0); sg.addColorStop(0, 'rgba(0,0,0,0.5)'); sg.addColorStop(0.12, 'rgba(0,0,0,0)'); sg.addColorStop(0.88, 'rgba(0,0,0,0)'); sg.addColorStop(1, 'rgba(0,0,0,0.5)');
+    c.fillStyle = sg; c.fillRect(0, 0, 128, 128);
+    c.restore();
   }
   // rueda vista desde arriba; f mueve el dibujo de la banda para que parezca que gira
   function wheel(c, f) {
@@ -871,14 +898,58 @@
     c.beginPath(); c.moveTo(0, 60); c.lineTo(128, 56); c.moveTo(70, 0); c.lineTo(66, 58); c.moveTo(30, 58); c.lineTo(34, 128); c.stroke();
     for (var i = 0; i < 26; i++) { var x = R() * 128, y = R() * 128; c.fillStyle = R() < 0.7 ? '#a0522d' : '#c9d7ff'; c.fillRect(x, y, 2 + R() * 3, 2 + R() * 3); }
   }
+  // ---- capas continuas: una textura de 256 que cubre 4 x 4 casillas y se repite sin costuras ----
+  // Todo lo que se dibuja se repite en las 8 copias vecinas, así las vetas y grietas cruzan los bordes sin cortes.
+  function wrapDraw(c, fn) { for (var oy = -256; oy <= 256; oy += 256) for (var ox = -256; ox <= 256; ox += 256) { c.save(); c.translate(ox, oy); fn(c); c.restore(); } }
+  function seamNoise(c, R, base, n, sz, cols) {
+    c.fillStyle = base; c.fillRect(0, 0, 256, 256);
+    var dots = []; for (var i = 0; i < n; i++) dots.push([R() * 256, R() * 256, sz * (0.4 + R()), cols[(R() * cols.length) | 0]]);
+    wrapDraw(c, function (cc) { dots.forEach(function (d) { cc.fillStyle = d[3]; cc.fillRect(d[0], d[1], d[2], d[2]); }); });
+  }
+  function seamLines(c, R, n, steps, len, style, width) {
+    var paths = []; for (var i = 0; i < n; i++) { var x = R() * 256, y = R() * 256, pts = [[x, y]]; for (var k = 0; k < steps; k++) { x += (R() - 0.5) * len; y += (R() - 0.5) * len; pts.push([x, y]); } paths.push(pts); }
+    c.strokeStyle = style; c.lineWidth = width; c.lineJoin = 'round';
+    wrapDraw(c, function (cc) { paths.forEach(function (pts) { cc.beginPath(); cc.moveTo(pts[0][0], pts[0][1]); for (var k = 1; k < pts.length; k++) cc.lineTo(pts[k][0], pts[k][1]); cc.stroke(); }); });
+  }
+  function seamBlobs(c, R, n, r0, r1, style) {
+    var bl = []; for (var i = 0; i < n; i++) bl.push([R() * 256, R() * 256, r0 + R() * (r1 - r0), R() * 3]);
+    c.fillStyle = style; wrapDraw(c, function (cc) { bl.forEach(function (b) { cc.beginPath(); cc.ellipse(b[0], b[1], b[2], b[2] * 0.7, b[3], 0, 7); cc.fill(); }); });
+  }
+  // tierra compacta: manchas suaves de humedad, grumos y grietas finas que cruzan las casillas
+  function layerW1(c) {
+    var R = rng(601); seamNoise(c, R, '#6b4a2e', 3600, 4, ['#5c3f26', '#7a5636', '#634329', '#80603f', '#6f4c2f']);
+    seamBlobs(c, R, 22, 14, 34, 'rgba(40,24,10,0.12)'); seamBlobs(c, R, 16, 10, 26, 'rgba(160,120,80,0.08)');
+    seamLines(c, R, 16, 5, 34, 'rgba(40,24,12,0.5)', 1.4);
+    var pe = []; for (var i = 0; i < 90; i++) pe.push([R() * 256, R() * 256, 1 + R() * 2.2]);
+    wrapDraw(c, function (cc) { pe.forEach(function (p) { cc.fillStyle = 'rgba(30,18,8,0.45)'; cc.beginPath(); cc.arc(p[0] + 0.8, p[1] + 0.8, p[2], 0, 7); cc.fill(); cc.fillStyle = '#9c7a55'; cc.beginPath(); cc.arc(p[0], p[1], p[2], 0, 7); cc.fill(); }); });
+  }
+  // piedra gris: roca maciza con fracturas irregulares (no bloques), vetas claras y marcas de taladro
+  function layerW2(c) {
+    var R = rng(602); seamNoise(c, R, '#7d7f83', 3000, 5, ['#6e7074', '#8a8c90', '#75777b', '#95979b', '#7a7c80']);
+    seamBlobs(c, R, 18, 16, 40, 'rgba(40,42,48,0.12)'); seamBlobs(c, R, 14, 12, 30, 'rgba(200,202,206,0.07)');
+    seamLines(c, R, 10, 6, 46, 'rgba(28,30,34,0.55)', 2.2);
+    seamLines(c, R, 10, 6, 46, 'rgba(255,255,255,0.10)', 1);
+    seamLines(c, R, 8, 3, 70, 'rgba(210,212,218,0.18)', 3);
+    seamLines(c, R, 22, 2, 18, 'rgba(30,32,36,0.35)', 1);
+  }
+  // piedra oscura: casi negra, fracturas profundas y puntos de mineral (óxido y cristal)
+  function layerW3(c) {
+    var R = rng(603); seamNoise(c, R, '#34363c', 3200, 5, ['#2a2c31', '#3e4047', '#30323a', '#45474f']);
+    seamBlobs(c, R, 16, 16, 40, 'rgba(0,0,0,0.16)');
+    seamLines(c, R, 10, 6, 48, 'rgba(8,8,12,0.65)', 2.4);
+    seamLines(c, R, 8, 6, 48, 'rgba(255,255,255,0.07)', 1);
+    var m = []; for (var i = 0; i < 80; i++) m.push([R() * 256, R() * 256, 2 + R() * 3, R() < 0.7 ? '#a0522d' : '#c9d7ff']);
+    wrapDraw(c, function (cc) { m.forEach(function (d) { cc.fillStyle = d[3]; cc.fillRect(d[0], d[1], d[2], d[2]); }); });
+  }
   // pared de un escalón (franja con estratos), a lo largo de x
   function wallStrip(c) {
     // pared inclinada con capas de roca: arriba el borde con luz, franjas de colores (estratos) y abajo el pie oscuro
     var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#ddd0bc'); g.addColorStop(0.2, '#b9a993'); g.addColorStop(0.8, '#7a6c5c'); g.addColorStop(1, '#41382f');
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);
     var R = rng(504), bands = [[18, 'rgba(120,80,45,0.35)'], [40, 'rgba(200,170,120,0.25)'], [58, 'rgba(90,85,80,0.35)'], [80, 'rgba(150,120,90,0.3)'], [100, 'rgba(60,50,45,0.35)']];
-    bands.forEach(function (bd) { c.fillStyle = bd[1]; c.beginPath(); c.moveTo(0, bd[0]); for (var x = 0; x <= 128; x += 16) c.lineTo(x, bd[0] + (R() - 0.5) * 6); c.lineTo(128, bd[0] + 10); for (x = 128; x >= 0; x -= 16) c.lineTo(x, bd[0] + 10 + (R() - 0.5) * 6); c.fill(); });
-    for (var i = 0; i < 40; i++) { var x2 = R() * 128, y = 14 + R() * 108; c.fillStyle = R() < 0.5 ? 'rgba(255,245,230,0.22)' : 'rgba(30,22,16,0.32)'; c.beginPath(); c.arc(x2, y, 1.4 + R() * 2.6, 0, 7); c.fill(); }
+    // estratos con ondas que se repiten cada 128: la franja empalma con la de la casilla vecina sin corte
+    bands.forEach(function (bd, n) { var p1 = R() * 6.28, p2 = R() * 6.28; c.fillStyle = bd[1]; c.beginPath(); c.moveTo(0, bd[0] + Math.sin(p1) * 3); for (var x = 8; x <= 128; x += 8) c.lineTo(x, bd[0] + Math.sin(p1 + x / 128 * 6.283 * (1 + n % 2)) * 3); for (x = 128; x >= 0; x -= 8) c.lineTo(x, bd[0] + 10 + Math.sin(p2 + x / 128 * 6.283 * 2) * 3); c.fill(); });
+    for (var i = 0; i < 40; i++) { var x2 = 4 + R() * 120, y = 14 + R() * 108; c.fillStyle = R() < 0.5 ? 'rgba(255,245,230,0.22)' : 'rgba(30,22,16,0.32)'; c.beginPath(); c.arc(x2, y, 1.4 + R() * 2.6, 0, 7); c.fill(); }
     c.fillStyle = 'rgba(255,250,240,0.4)'; c.fillRect(0, 0, 128, 5);
   }
   // grietas que aparecen en el bloque mientras se rompe (transparente)
@@ -990,14 +1061,13 @@
     c.fillStyle = g; c.fillRect(0, 0, 128, 128);
     var R = rng(517); c.fillStyle = 'rgba(30,18,8,0.35)';
     for (var k = 0; k < 2; k++) for (var y = 0; y < 128; y += 10) c.fillRect(22 + k * 64, y + (k ? 5 : 0), 22, 5);
-    for (var i = 0; i < 60; i++) { c.fillStyle = R() < 0.5 ? 'rgba(255,230,190,0.15)' : 'rgba(0,0,0,0.18)'; c.fillRect(R() * 128, R() * 128, 4, 2); }
-    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(0, 0, 8, 128); c.fillRect(120, 0, 8, 128);
+    for (var i = 0; i < 60; i++) { c.fillStyle = R() < 0.5 ? 'rgba(255,230,190,0.15)' : 'rgba(0,0,0,0.18)'; var xx = R() * 128, yy = R() * 128; c.fillRect(xx, yy, 4, 2); if (xx > 124) c.fillRect(xx - 128, yy, 4, 2); }
   }
 
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil(bigNames.length * 3 / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 40, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil((bigNames.length * 3 + 3) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 64, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -1014,6 +1084,7 @@
     bigNames.forEach(function (n, k) {
       for (var v = 0; v < 3; v++) placeBig(n + v, function (cc) { BIG[n](cc, rng(k * 977 + v * 131 + 7), v); });
     });
+    placeBig('capaW1', layerW1); placeBig('capaW2', layerW2); placeBig('capaW3', layerW3);
     names.forEach(function (n, k) {
       for (var v = 0; v < 3; v++) place(n + v, function (cc) { DEFS[n](cc, rng(k * 911 + v * 137 + 3), v); });
     });
@@ -1024,6 +1095,7 @@
     FC.forEach(function (col, i) { place('nucleo_' + i, function (cc) { core(cc, col); }); });
     place('minera', function (cc) { miner(cc, factionColor || '#8dff9e'); });
     place('panelHoja', panelLeaf);
+    for (var f4 = 0; f4 < 4; f4++) (function (f) { place('oruga' + f, function (cc) { track(cc, f); }); })(f4);
     for (var f = 0; f < 3; f++) (function (f) { place('rueda' + f, function (cc) { wheel(cc, f); }); place('taladro' + f, function (cc) { drill(cc, f); }); })(f);
     place('brazo', armSeg);
     place('garra0', function (cc) { claw(cc, false); });

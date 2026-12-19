@@ -128,3 +128,7 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
   metida en la tierra. La máquina sigue cavando sin frenar entre bloque y bloque. Las bajadas solo se usan de frente. El dron pica
   rocas (TALAR Y PICAR: dan piedra; las de hierro, hierro) y la máquina saca las rocas al preparar la cantera. Textos con taludes,
   bermas y escombrera.
+- **V0.4.3:** Las rampas solo se usan de frente: se entra y se sale por sus puntas, nunca de costado (caminos, minar y manejo a mano),
+  y parada sobre una rampa la máquina solo cava hacia adelante. Orugas realistas en vez de 8 ruedas (1.7 de ancho, gira en el lugar).
+  Rampas con costados en cuña que siguen la pendiente, esquinas gastadas, sombra y huellas. Capas con textura continua (sin cuadros)
+  y taludes continuos. Community Center nuevo: anillo con placas y ventanas, alas solares, naves que llegan y salas con su luz.

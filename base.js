@@ -1019,16 +1019,41 @@
             var ang = Math.atan2(-ux, uy);
             if (q.rs[k] === 3) quad(low, cx, cy, 1.04, 1.04, ang, AM.rampa, 1, 1, 1, 1, 0);
             else { var gr = q.rs[k] === 2 ? 0.72 : 1; quad(low, cx, cy, 1.04, 1.04, ang, AM.cuesta, gr, gr * (q.rs[k] === 2 ? 1.02 : 1), gr * (q.rs[k] === 2 ? 1.08 : 1), 1, 0); }
-          } else quad(low, cx, cy, 1.03, 1.03, rot, AM[d ? 'capa' + d : 'capa0'], sh, sh, sh, 1, 0);
+          } else if (d) { var ssh = Math.pow(0.76, d - 1) * softShade(tx, ty); quad(low, cx, cy, 1.012, 1.012, 0, tileUV(d, tx, ty, -0.006, -0.006, 1.006, 1.006), ssh, ssh, ssh, 1, 0); }
+          else quad(low, cx, cy, 1.03, 1.03, rot, AM.capa0, sh, sh, sh, 1, 0);
         }
-        // 1b) las bajadas del camino: una sola rampa de 2 x 2, con sombra en los costados
+        // 1b) las bajadas del camino: una sola rampa de 2 x 2. A los costados, taludes en cuña que siguen la pendiente
+        // (del alto de arriba al de abajo), esquinas gastadas, más oscura abajo y huellas de orugas a lo largo.
         for (var lnd = 1; lnd <= 3; lnd++) {
           if (!laneDone(q, lnd)) continue; var rb = rampBlock(q, lnd); if (!rb) continue;
-          var RD = DIRS[rb.dir], rang = Math.atan2(-RD[0], RD[1]), rcx = 0, rcy = 0, rk = rb.A[0].j * q.w + rb.A[0].i;
+          var RD = DIRS[rb.dir], RP = [-RD[1], RD[0]], rang = Math.atan2(-RD[0], RD[1]), rcx = 0, rcy = 0, rk = rb.A[0].j * q.w + rb.A[0].i;
           rb.all.forEach(function (t) { rcx += t.i + 0.5; rcy += t.j + 0.5; }); rcx = q.x0 + rcx / 4; rcy = q.y0 + rcy / 4;
-          if (q.rs[rk] === 3) quad(low, rcx, rcy, 2.04, 2.04, rang, AM.rampa, 1, 1, 1, 1, 0);
-          else { var rg = q.rs[rk] === 2 ? 0.72 : 1; quad(low, rcx, rcy, 2.04, 2.04, rang, AM.cuesta, rg, rg * (q.rs[rk] === 2 ? 1.02 : 1), rg * (q.rs[rk] === 2 ? 1.08 : 1), 1, 0); }
-          for (var sg2 = -1; sg2 <= 1; sg2 += 2) quad(low, rcx + RD[1] * sg2 * 0.98, rcy - RD[0] * sg2 * 0.98, RD[0] ? 2 : 0.16, RD[0] ? 0.16 : 2, 0, null, 0, 0, 0, 0.28, 7);
+          var rmat = lnd >= 2 ? 0.86 : 1;
+          if (q.rs[rk] === 3) quad(low, rcx, rcy, 2.02, 2.02, rang, AM.rampa, 1, 1, 1, 1, 0);
+          else { var rg = q.rs[rk] === 2 ? 0.72 : 1; quad(low, rcx, rcy, 2.02, 2.02, rang, AM.cuesta, rg * rmat, rg * (q.rs[rk] === 2 ? 1.02 : 1) * rmat, rg * (q.rs[rk] === 2 ? 1.08 : 1) * rmat, 1, 0); }
+          // sombra según la pendiente: clara arriba, oscura abajo
+          quad(low, rcx, rcy, 2.0, 2.0, rang, null, 0, 0, 0, 0.3, 9);
+          quad(low, rcx - RD[0] * 0.5, rcy - RD[1] * 0.5, 2.0, 1.0, rang + Math.PI, null, 1, 0.95, 0.85, 0.1, 9);
+          // huellas de las orugas, solo en la rampa (por ahí pasa siempre la máquina)
+          for (var hs = -1; hs <= 1; hs += 2) seg(low, rcx + RP[0] * hs * 0.66 - RD[0] * 0.98, rcy + RP[1] * hs * 0.66 - RD[1] * 0.98, rcx + RP[0] * hs * 0.66 + RD[0] * 0.98, rcy + RP[1] * hs * 0.66 + RD[1] * 0.98, 0.3, null, 0.08, 0.05, 0.03, 0.22, 3);
+          // costados: cuña de talud contra lo que haya al lado (pared de la cantera arriba o el hoyo más hondo)
+          for (var sg3 = -1; sg3 <= 1; sg3 += 2) {
+            for (var u4 = 0; u4 < 4; u4++) {
+              var uc = -0.75 + u4 * 0.5, along = uc + 1, hRamp = (lnd - 1) + along / 2;
+              var ex0 = rcx + RD[0] * uc + RP[0] * sg3 * 1.0, ey0 = rcy + RD[1] * uc + RP[1] * sg3 * 1.0;
+              var nbx = Math.floor(ex0 + RP[0] * sg3 * 0.5), nby = Math.floor(ey0 + RP[1] * sg3 * 0.5), ni3 = nbx - q.x0, nj3 = nby - q.y0;
+              var dn = ni3 < 0 || nj3 < 0 || ni3 >= q.w || nj3 >= q.h ? 0 : q.dd[nj3 * q.w + ni3];
+              if (ni3 >= 0 && nj3 >= 0 && ni3 < q.w && nj3 < q.h && q.rs[nj3 * q.w + ni3] && onLane(q, ni3, nj3)) continue;
+              var df = hRamp - dn; if (Math.abs(df) < 0.04) continue;
+              var thw = 0.22 * Math.abs(df) + 0.05, out = df > 0 ? -1 : 1; // df > 0: la rampa está más honda, el talud sube hacia el vecino
+              var nbs = df > 0 ? [RP[0] * sg3, RP[1] * sg3] : [-RP[0] * sg3, -RP[1] * sg3], lit3 = (nbs[1] > 0 || nbs[0] > 0) ? 1 : 0.55;
+              var wcol = WALLC[Math.max(1, Math.min(3, Math.ceil(df > 0 ? hRamp : dn)))] || WALLC[1];
+              var wx = ex0 + RP[0] * sg3 * out * thw / 2, wy = ey0 + RP[1] * sg3 * out * thw / 2;
+              quad(low, wx, wy, 0.52, thw, Math.atan2(nbs[0], -nbs[1]), AM.pared, wcol[0] * lit3, wcol[1] * lit3, wcol[2] * lit3, 1, 0);
+            }
+            // esquinas gastadas donde la rampa toca el talud
+            for (var ce = -1; ce <= 1; ce += 2) quad(low, rcx + RP[0] * sg3 * 0.95 + RD[0] * ce * 0.95, rcy + RP[1] * sg3 * 0.95 + RD[1] * ce * 0.95, 0.5, 0.42, hsh(rcx, rcy, 33 + sg3 + ce) * 6, AM.mancha, 0.85, 0.8, 0.75, 0.75, 0);
+          }
         }
         // 2) paredes de cada escalón (sombra arriba y a la izquierda, luz abajo y a la derecha)
         var nb = [[0, -1], [-1, 0], [0, 1], [1, 0]];
@@ -1038,8 +1063,9 @@
           for (s = 0; s < 4; s++) {
             var nd = dep(i + nb[s][0], j + nb[s][1]); if (nd >= d) continue;
             // la pared muestra el material de esa capa (tierra, piedra gris, piedra oscura); arriba el borde, abajo el piso
-            var th = 0.22 * (d - nd) + 0.1, lit = s >= 2 ? 1 : 0.55, jit = (hsh(tx, ty, 10 + s) - 0.5) * 0.06, wc = WALLC[d] || WALLC[1];
-            var ex = nb[s][0] * (0.5 - th / 2 + jit), ey = nb[s][1] * (0.5 - th / 2 + jit), wl = 1.06, wsx = 0, wsy = 0;
+            var th = 0.22 * (d - nd) + 0.1, lit = s >= 2 ? 1 : 0.55, wc = WALLC[d] || WALLC[1];
+            var ex = nb[s][0] * (0.5 - th / 2), ey = nb[s][1] * (0.5 - th / 2), wl = 1.012, wsx = 0, wsy = 0;
+            var ni4 = i + nb[s][0], nj4 = j + nb[s][1]; if (ni4 >= 0 && nj4 >= 0 && ni4 < q.w && nj4 < q.h && q.rs[nj4 * q.w + ni4]) { var ol4 = onLane(q, ni4, nj4); if (ol4 && laneDone(q, ol4)) continue; }
             var dg = digM.size ? digM.get((tx + nb[s][0]) + ',' + (ty + nb[s][1])) : null;
             if (dg) {
               if (dg.D[0] === nb[s][0] && dg.D[1] === nb[s][1]) continue; // el frente: lo dibuja el talud que retrocede
@@ -1047,7 +1073,7 @@
             }
             if (dg) {
               // al costado: solo queda talud en lo que falta cavar (y uno más bajo en lo ya cavado)
-              var rem = Math.max(0, 1 - dg.f); wl = 1.06 * rem; wsx = dg.D[0] * (0.5 - rem / 2); wsy = dg.D[1] * (0.5 - rem / 2);
+              var rem = Math.max(0, 1 - dg.f); wl = 1.012 * rem; wsx = dg.D[0] * (0.5 - rem / 2); wsy = dg.D[1] * (0.5 - rem / 2);
               if (d > dg.nd && rem < 0.98) { var th2 = 0.22 * (d - dg.nd) + 0.1, e2 = 1 - rem; quad(low, cx + nb[s][0] * (0.5 - th2 / 2) - dg.D[0] * (0.5 - e2 / 2), cy + nb[s][1] * (0.5 - th2 / 2) - dg.D[1] * (0.5 - e2 / 2), 1.06 * e2, th2, Math.atan2(nb[s][0], -nb[s][1]), AM.pared, wc[0] * lit, wc[1] * lit, wc[2] * lit, 1, 0); }
               if (rem < 0.02) continue;
             }
@@ -1139,11 +1165,20 @@
       if (ax === bx && ay === by) return true;
       var qb = qAt(bx, by);
       if (!qb && (M ? M(bx, by) : blockedOut(bx, by))) return false;
-      var da = depthAt(ax, ay), db = depthAt(bx, by);
+      var da = depthAt(ax, ay), db = depthAt(bx, by), sx = bx - ax, sy = by - ay;
+      // una bajada se usa solo de frente: a lo largo de su dirección se entra y se sale (arriba o abajo), nunca de costado.
+      // Dentro de la misma rampa de 2 de ancho sí se puede correr al lado.
+      var sa = slopeAt(ax, ay) > 0, sb = slopeAt(bx, by) > 0;
+      if (sa || sb) {
+        var ua = sa ? sdAt(ax, ay) : null, ub = sb ? sdAt(bx, by) : null;
+        var sameRamp = sa && sb && da === db && ua && ub && ua[0] === ub[0] && ua[1] === ub[1];
+        if (!sameRamp) {
+          if (ua && !(Math.abs(sx) === Math.abs(ua[0]) && Math.abs(sy) === Math.abs(ua[1]))) return false;
+          if (ub && !(Math.abs(sx) === Math.abs(ub[0]) && Math.abs(sy) === Math.abs(ub[1]))) return false;
+        }
+      }
       if (da === db) return true;
       if (Math.abs(da - db) !== 1) return false;
-      // una bajada se usa solo de frente: se entra por arriba y se sale por abajo (o al revés), nunca de costado
-      var sx = bx - ax, sy = by - ay;
       if (da > db) { if (!(slopeAt(ax, ay) > 0)) return false; var u = sdAt(ax, ay); return !u || (u[0] === -sx && u[1] === -sy); }
       if (!(slopeAt(bx, by) > 0)) return false; var v = sdAt(bx, by); return !v || (v[0] === sx && v[1] === sy);
     }
@@ -1255,7 +1290,7 @@
       if (b.b <= 0) return 'batería';
       var want = Math.atan2(dy, dx) + Math.PI / 2, da = Math.atan2(Math.sin(want - b.a), Math.cos(want - b.a));
       var turn = clamp(da, -dt * S.turn, dt * S.turn); b.a += turn; b.wd = (b.wd || 0) + Math.abs(turn) * 0.7;
-      if (Math.abs(da) > 0.35) return 'moving';
+      if (Math.abs(da) > 0.22) return 'moving'; // gira en el lugar (orugas) y recién después avanza
       var ctx = Math.floor(b.x), cty = Math.floor(b.y);
       var sp = Math.min(S.speed * (spMul || 1) * slopeSpeed(ctx, cty) * dt, L), nx = b.x + Math.sin(b.a) * sp, ny = b.y - Math.cos(b.a) * sp;
       if (!boxOf(ctx, cty) && !boxOf(Math.floor(nx), Math.floor(ny))) {
@@ -1461,6 +1496,8 @@
           var dir = DIRS[e], sx = tx - dir[0], sy = ty - dir[1];
           if (!reach(g, sx, sy)) continue;
           var sd = depthAt(sx, sy); if (sd !== nd && !(relax && sd === d)) continue;
+          // parada sobre una bajada: solo puede cavar hacia adelante, siguiendo la bajada (nunca de costado)
+          if (slopeAt(sx, sy)) { var su = sdAt(sx, sy); if (su && (su[0] !== dir[0] || su[1] !== dir[1])) continue; }
           var fromTop = sd === d, px = dir[1], py = -dir[0];
           for (var sg = -1; sg <= 1; sg++) {
             var pair = sg !== 0, i2 = i + px * sg, j2 = j + py * sg;
@@ -1468,6 +1505,7 @@
               if (S.lane < 2 || i2 < 0 || j2 < 0 || i2 >= q.w || j2 >= q.h) continue;
               var k2 = j2 * q.w + i2; if (q.dd[k2] !== d || maxD(q, i2, j2) < nd || (onLane(q, i2, j2, nd) && !relax) || (q.rs[k2] && !oldSlope)) continue;
               if (!reach(g, sx + px * sg, sy + py * sg) || depthAt(sx + px * sg, sy + py * sg) !== sd) continue;
+              if (slopeAt(sx + px * sg, sy + py * sg)) { var su2 = sdAt(sx + px * sg, sy + py * sg); if (su2 && (su2[0] !== dir[0] || su2[1] !== dir[1])) continue; }
             }
             var mx = sx + 0.5 + (pair ? px * sg * 0.5 : 0), my = sy + 0.5 + (pair ? py * sg * 0.5 : 0);
             if (badJob(b, i, j, dir)) continue;
@@ -1477,7 +1515,7 @@
             var LS = q.lc ? lcSign(q, q.lc[0]) : { sx: 1, sy: 1 }, org = latX ? (LS.sx > 0 ? 0 : q.w % 2) : (LS.sy > 0 ? 0 : q.h % 2), aligned = pair && ((latA - org) % 2 + 2) % 2 === 0;
             // como un tractor arando: sigue derecho, filas a lo largo del lado largo, y se da vuelta solo al final de la fila
             var alongLong = (dir[0] !== 0) === (q.w >= q.h), turn = ahead > 0.9 ? -12 : ahead < -0.9 ? 3 : 1.5;
-            var sc = nd * 1000 + dist + turn - (alongLong ? 4 : 0) + (qAt(sx, sy) ? 0 : 4) - (pair ? 6 : 0) - (aligned ? 5 : 0) + (oldSlope ? 500 : 0) + (fromTop ? 300 : 0);
+            var sc = nd * 1000 + dist + turn - (alongLong ? 4 : 0) + (qAt(sx, sy) ? 0 : 4) - (pair ? 30 : 0) - (aligned ? 8 : 0) + (oldSlope ? 500 : 0) + (fromTop ? 300 : 0);
             if (sc < bs) { bs = sc; best = { i: i, j: j, i2: pair ? i2 : undefined, j2: pair ? j2 : undefined, nd: nd, dir: dir, fromTop: fromTop, stx: stx, sty: sty }; }
           }
         }
@@ -1591,6 +1629,17 @@
     // el frente que se está cavando: lo que queda del bloque retrocede de a poco, con la pared rota encima del taladro
     // el frente de excavación: el bloque se desmorona en 4 pedazos desparejos que retroceden con el taladro.
     // Lo que queda del bloque, su talud y su borde se dibujan encima de la máquina: la punta del taladro queda metida en la tierra.
+    // capas continuas: la textura grande cubre 4 x 4 casillas y se toma según la posición en el mundo (sin cortes entre casillas)
+    function m4(v) { return ((v % 4) + 4) % 4; }
+    function tileUV(d, tx, ty, x0, y0, x1, y1) {
+      var AM = AM_ || R.amap(); if (x0 === undefined) { x0 = 0; y0 = 0; x1 = 1; y1 = 1; }
+      if (!d) return subUV(AM.capa0, x0, y0, x1, y1);
+      var big = AM['capaW' + d]; if (!big) return subUV(AM['capa' + d], x0, y0, x1, y1);
+      return subUV(big, (m4(tx) + x0) / 4, (m4(ty) + y0) / 4, (m4(tx) + x1) / 4, (m4(ty) + y1) / 4);
+    }
+    // variación suave de color (manchas grandes, no casilla por casilla)
+    function vnoise(x, y) { var xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); var a = hsh(xi, yi, 91), b = hsh(xi + 1, yi, 91), c = hsh(xi, yi + 1, 91), e = hsh(xi + 1, yi + 1, 91); return a + (b - a) * u + (c - a) * v + (a - b - c + e) * u * v; }
+    function softShade(tx, ty) { return 0.94 + vnoise(tx / 5.3, ty / 5.3) * 0.08 + vnoise(tx / 2.1 + 7, ty / 2.1) * 0.03; }
     function subUV(uv, x0, y0, x1, y1) { return uv ? [uv[0] + (uv[2] - uv[0]) * x0, uv[1] + (uv[3] - uv[1]) * y0, uv[0] + (uv[2] - uv[0]) * x1, uv[1] + (uv[3] - uv[1]) * y1] : null; }
     function drawDigFaces(AM) {
       st.bld.forEach(function (b) {
@@ -1599,8 +1648,8 @@
         [[J.i, J.j], J.i2 !== undefined ? [J.i2, J.j2] : null].forEach(function (t) {
           if (!t) return; var tx = q.x0 + t[0], ty = q.y0 + t[1], cx = tx + 0.5, cy = ty + 0.5, k = t[1] * q.w + t[0], d = q.dd[k], nd = J.nd;
           // piso nuevo debajo (se ve donde ya se cavó)
-          var ns = Math.pow(0.76, nd - 1); quad(low, cx, cy, 1.03, 1.03, 0, AM['capa' + nd], ns, ns, ns, 1, 0);
-          var wc = WALLC[nd] || WALLC[1], th = 0.24 + 0.2 * (nd - d - 1), sh = (d ? Math.pow(0.76, d - 1) : 1), tex = AM[d ? 'capa' + d : 'capa0'];
+          var ns = Math.pow(0.76, nd - 1) * softShade(tx, ty); quad(low, cx, cy, 1.012, 1.012, 0, tileUV(nd, tx, ty), ns, ns, ns, 1, 0);
+          var wc = WALLC[nd] || WALLC[1], th = 0.24 + 0.2 * (nd - d - 1), sh = (d ? Math.pow(0.76, d - 1) * softShade(tx, ty) : 1);
           var ang = Math.atan2(-D[0], D[1]) + Math.PI, la = Math.atan2(D[0], -D[1]);
           // la tierra se desmorona en pedazos chicos; la piedra se rompe en trozos más grandes y a saltos
           var NP = nd === 1 ? 6 : 4, PW = 1 / NP, stone = nd >= 2;
@@ -1614,7 +1663,7 @@
             var lx0 = D[0] ? (D[0] > 0 ? 1 - rp : 0) : (P[0] > 0 ? p * PW : 1 - (p + 1) * PW), ly0 = D[1] ? (D[1] > 0 ? 1 - rp : 0) : (P[1] > 0 ? p * PW : 1 - (p + 1) * PW);
             var lw2 = D[0] ? rp : PW, lh2 = D[1] ? rp : PW, ww = D[0] ? rp : PW + 0.02, hh2 = D[0] ? PW + 0.02 : rp;
             var cr = sh * (1 - f * 0.22);
-            quad(high, px, py, ww, hh2, 0, subUV(tex, lx0, ly0, lx0 + lw2, ly0 + lh2), cr, cr, cr, 1, 0);
+            quad(high, px, py, ww, hh2, 0, tileUV(d, tx, ty, lx0, ly0, lx0 + lw2, ly0 + lh2), cr, cr, cr, 1, 0);
             quad(high, px, py, ww, hh2, 0, subUV(AM.grieta, lx0, ly0, lx0 + lw2, ly0 + lh2), 1, 1, 1, Math.min(1, f * 1.8), 0);
             // el talud del frente (pared rota) y su sombra sobre lo ya cavado
             var fu = 0.5 - rp, fx = cx + D[0] * fu + P[0] * vc, fy = cy + D[1] * fu + P[1] * vc;
@@ -1634,7 +1683,7 @@
           if (f > 0.45) {
             var bi = t[0] + D[0], bj = t[1] + D[1], inQ = bi >= 0 && bj >= 0 && bi < q.w && bj < q.h, bd = inQ ? q.dd[bj * q.w + bi] : -1;
             var ex2 = cx + D[0] * 0.71, ey2 = cy + D[1] * 0.71;
-            if (inQ && bd === d && !q.rs[bj * q.w + bi]) { var bx0 = D[0] ? (D[0] > 0 ? 0 : 0.58) : 0, by0 = D[1] ? (D[1] > 0 ? 0 : 0.58) : 0; quad(high, ex2, ey2, D[0] ? 0.42 : 1.03, D[0] ? 1.03 : 0.42, 0, subUV(tex, bx0, by0, bx0 + (D[0] ? 0.42 : 1), by0 + (D[1] ? 0.42 : 1)), sh, sh, sh, 1, 0); }
+            if (inQ && bd === d && !q.rs[bj * q.w + bi]) { var bx0 = D[0] ? (D[0] > 0 ? 0 : 0.58) : 0, by0 = D[1] ? (D[1] > 0 ? 0 : 0.58) : 0; quad(high, ex2, ey2, D[0] ? 0.42 : 1.012, D[0] ? 1.012 : 0.42, 0, tileUV(d, tx + D[0], ty + D[1], bx0, by0, bx0 + (D[0] ? 0.42 : 1), by0 + (D[1] ? 0.42 : 1)), sh, sh, sh, 1, 0); }
             else if (bd < d) quad(high, ex2, ey2, 1.12, 0.46, la, AM.labio, 1, 1, 1, 1, 0);
           }
           // bordes de los costados (si al lado está más hondo): solo a lo largo de lo que falta cavar
@@ -1750,7 +1799,9 @@
     // ---------- máquina minera ----------
     // local (lx a la derecha, ly hacia adelante) a mundo
     function lw(b, lx, ly) { var s = Math.sin(b.a), c = Math.cos(b.a); return { x: b.x + c * lx + s * ly, y: b.y + s * lx - c * ly }; }
-    var WHEELS = [[-0.7, 0.78], [0.7, 0.78], [-0.7, 0.27], [0.7, 0.27], [-0.7, -0.24], [0.7, -0.24], [-0.7, -0.75], [0.7, -0.75]];
+    // orugas: una a cada lado, metidas bajo la carrocería; ancho total 1.7 (cabe en su carril de 2 con margen)
+    var TRX = 0.66, TRW = 0.36, TRL = 1.8;
+    var WHEELS = [[-TRX, 0.6], [TRX, 0.6], [-TRX, 0.2], [TRX, 0.2], [-TRX, -0.2], [TRX, -0.2], [-TRX, -0.6], [TRX, -0.6]];
     // dibuja la máquina; ghost: plano (azul o rojo) con alfa; p: cuánto está armada
     function drawMachine(b, AM, ghost, gcol) {
       var dsh = ghost ? 1 : 1 - 0.12 * depthAt(Math.floor(b.x), Math.floor(b.y));
@@ -1764,13 +1815,14 @@
       if (!ghost) quad(high, b.x + 0.35, b.y + 0.45, 1.9, 2.6, b.a, AM.sombra, 0, 0, 0, 0.45, 0);
       // seleccionada: un borde del color de la facción que sigue la forma de la máquina (silueta un poco más grande, detrás)
       if (!ghost && sel === (b._src || b)) {
-        var OS = 1.13, oc = FC, wf0 = AM.rueda0;
-        for (var oi = 0; oi < 8; oi++) { var ow = lw(b, WHEELS[oi][0] * 1.04, WHEELS[oi][1] * 1.02); quad(high, ow.x, ow.y, 0.56 * 1.32, 0.6 * 1.28, b.a, wf0, oc[0], oc[1], oc[2], 1, 8); }
+        var OS = 1.13, oc = FC;
+        for (var oi = -1; oi <= 1; oi += 2) { var ow = lw(b, oi * TRX, 0); quad(high, ow.x, ow.y, TRW + 0.12, TRL + 0.12, b.a, AM.oruga0, oc[0], oc[1], oc[2], 1, 8); }
         quad(high, b.x, b.y, 2.2 * OS, 2.2 * OS, b.a, AM.minera, oc[0], oc[1], oc[2], 1, 8);
         var od = lw(b, 0, 1.27); quad(high, od.x, od.y, 0.95 * 1.25, 0.75 * 1.3, b.a, AM.taladro0, oc[0], oc[1], oc[2], 1, 8);
       }
-      var wf = AM['rueda' + (((b.wd || 0) * 7 | 0) % 3 + 3) % 3];
-      for (var i = 0; i < 8; i++) { var w = lw(b, WHEELS[i][0], WHEELS[i][1]); quad(high, w.x, w.y, 0.56, 0.6, b.a, wf, r, g, bl, al, k); }
+      // orugas: avanzan juntas al andar y en sentido contrario al girar en el lugar
+      var src0 = b._src || b; if (!ghost) { if (src0._pa === undefined) src0._pa = src0.a; var dA = Math.atan2(Math.sin(src0.a - src0._pa), Math.cos(src0.a - src0._pa)); src0._pa = src0.a; src0.tw = (src0.tw || 0) + dA * 0.6; }
+      for (var i = -1; i <= 1; i += 2) { var ph = (src0.wd || 0) - (src0.tw || 0) * i * 1.6, tf = ((ph * 14 | 0) % 4 + 4) % 4, w = lw(b, i * TRX, 0); quad(high, w.x, w.y, TRW, TRL, b.a, AM['oruga' + tf], r, g, bl, al, k); }
       quad(high, b.x, b.y, 2.2, 2.2, b.a, AM.minera, r, g, bl, al, k);
       var d = lw(b, 0, 1.25);
       quad(high, d.x, d.y, 0.95, 0.75, b.a, AM['taladro' + (((b.dr || 0) * 9 | 0) % 3 + 3) % 3], r, g, bl, al, k);

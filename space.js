@@ -186,20 +186,86 @@
     }
 
     // ---- Community Center: un anillo grande que comparten todos ----
+    // Un anillo habitado grande que gira despacio alrededor de un núcleo fijo, con rayos anchos, casco de placas con remaches,
+    // filas de ventanas con luz, un mástil con alas solares y radiadores, puertos con naves que llegan y se van, y tres salas
+    // con su propia luz. El anillo y los rayos se dibujan una vez en una imagen y solo se giran en cada cuadro.
+    var ccRing = null, ccKey = '';
+    function ccLayout() {
+      var w = cv.width, hh = cv.height, portrait = W < Hh;
+      var availW = portrait ? w * 0.94 : w * 0.58, availH = portrait ? hh * 0.56 : hh * 0.88;
+      var S = Math.min(availW / 3.7, availH / 2.75);
+      return { S: S, x: portrait ? w * 0.5 : w * 0.05 + availW / 2, y: portrait ? hh * 0.05 + availH * 0.5 : hh * 0.06 + availH * 0.5 };
+    }
+    function makeRing(S) {
+      var R0 = S, BW = 0.24 * S, size = Math.ceil(2 * (R0 + BW) + 8 * dpr), c = document.createElement('canvas'); c.width = c.height = size; var g = c.getContext('2d'), o = size / 2;
+      g.translate(o, o);
+      // rayos anchos (con pasamanos y luces) que van del anillo al núcleo
+      for (var i = 0; i < 4; i++) {
+        g.save(); g.rotate(i * Math.PI / 2 + Math.PI / 4);
+        var sg = g.createLinearGradient(0, -0.06 * S, 0, 0.06 * S); sg.addColorStop(0, '#7f8893'); sg.addColorStop(0.4, '#dfe5ec'); sg.addColorStop(1, '#58616c');
+        g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0.3 * S + 4 * dpr, -0.06 * S + 6 * dpr, R0 - 0.38 * S, 0.12 * S);
+        g.fillStyle = sg; g.fillRect(0.3 * S, -0.06 * S, R0 - 0.38 * S, 0.12 * S);
+        g.strokeStyle = 'rgba(30,34,40,0.6)'; g.lineWidth = 1 * dpr; for (var k = 1; k < 6; k++) { var xx = 0.3 * S + (R0 - 0.38 * S) * k / 6; g.beginPath(); g.moveTo(xx, -0.06 * S); g.lineTo(xx, 0.06 * S); g.stroke(); }
+        g.strokeStyle = 'rgba(230,190,70,0.7)'; g.beginPath(); g.moveTo(0.32 * S, -0.035 * S); g.lineTo(R0 - 0.1 * S, -0.035 * S); g.stroke();
+        g.restore();
+      }
+      // sombra del anillo y el casco: gradiente que da volumen (luz arriba a la izquierda)
+      g.lineWidth = BW; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(5 * dpr, 7 * dpr, R0, 0, 7); g.stroke();
+      var rg = g.createRadialGradient(0, 0, R0 - BW / 2, 0, 0, R0 + BW / 2); rg.addColorStop(0, '#5a636e'); rg.addColorStop(0.35, '#d8dee6'); rg.addColorStop(0.6, '#b9c1cb'); rg.addColorStop(1, '#4a525c');
+      g.strokeStyle = rg; g.beginPath(); g.arc(0, 0, R0, 0, 7); g.stroke();
+      // placas con remaches y ventanas con luz cálida (dos filas)
+      var N = 48;
+      for (i = 0; i < N; i++) {
+        var a = i / N * 6.2832, ca = Math.cos(a), sa = Math.sin(a);
+        g.strokeStyle = 'rgba(25,30,36,0.55)'; g.lineWidth = 1.1 * dpr; g.beginPath(); g.moveTo(ca * (R0 - BW / 2), sa * (R0 - BW / 2)); g.lineTo(ca * (R0 + BW / 2), sa * (R0 + BW / 2)); g.stroke();
+        g.fillStyle = 'rgba(40,46,54,0.6)'; [0.42, -0.42].forEach(function (f) { var rr2 = R0 + f * BW, a2 = a + 0.018; g.beginPath(); g.arc(Math.cos(a2) * rr2, Math.sin(a2) * rr2, 0.9 * dpr, 0, 7); g.fill(); });
+        if (i % 2 === 0) [0.18, -0.18].forEach(function (f, n) {
+          if ((i + n * 3) % 7 === 0) return; var am = a + Math.PI / N, rr3 = R0 + f * BW, wx = Math.cos(am) * rr3, wy = Math.sin(am) * rr3;
+          var wg = g.createRadialGradient(wx, wy, 0, wx, wy, BW * 0.22); wg.addColorStop(0, 'rgba(255,214,140,0.95)'); wg.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = wg; g.beginPath(); g.arc(wx, wy, BW * 0.22, 0, 7); g.fill();
+          g.fillStyle = 'rgba(60,40,20,0.9)'; g.save(); g.translate(wx, wy); g.rotate(am); g.fillRect(-BW * 0.04, -BW * 0.06, BW * 0.08, BW * 0.12); g.restore();
+        });
+      }
+      // bordes del casco
+      g.strokeStyle = 'rgba(20,24,30,0.7)'; g.lineWidth = 1.3 * dpr; g.beginPath(); g.arc(0, 0, R0 + BW / 2, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, R0 - BW / 2, 0, 7); g.stroke();
+      return c;
+    }
+    function ship(g, x, y, s, ang, fire) { g.save(); g.translate(x, y); g.rotate(ang); drawRocket(g, 0, 0, s, fire); g.restore(); }
     function drawCC(g) {
-      var w = cv.width, hh = cv.height, portrait = W < Hh, cxs = portrait ? w * 0.5 : w * 0.38, cys = portrait ? hh * 0.36 : hh * 0.47;
-      var S = Math.min(w, hh) * (portrait ? 0.3 : 0.34); hot = [];
-      g.save(); g.translate(cxs, cys); g.rotate(t * 0.03);
-      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = S * 0.2; g.beginPath(); g.arc(5 * dpr, 7 * dpr, S, 0, 7); g.stroke();
-      var rg = g.createRadialGradient(0, 0, S * 0.88, 0, 0, S * 1.12); rg.addColorStop(0, '#4d5560'); rg.addColorStop(0.5, '#c4ccd6'); rg.addColorStop(1, '#4d5560'); g.strokeStyle = rg; g.lineWidth = S * 0.2; g.beginPath(); g.arc(0, 0, S, 0, 7); g.stroke();
-      for (var i = 0; i < 24; i++) { var a = i / 24 * 6.283; g.strokeStyle = 'rgba(20,24,30,0.6)'; g.lineWidth = 1.2 * dpr; g.beginPath(); g.moveTo(Math.cos(a) * S * 0.9, Math.sin(a) * S * 0.9); g.lineTo(Math.cos(a) * S * 1.1, Math.sin(a) * S * 1.1); g.stroke(); light(g, Math.cos(a + 0.13) * S, Math.sin(a + 0.13) * S, 1.5 * dpr, (i + ((t * 2) | 0)) % 3 === 0); }
-      g.strokeStyle = '#6c7581'; g.lineWidth = S * 0.05; for (i = 0; i < 4; i++) { var b = i / 4 * 6.283 + 0.4; g.beginPath(); g.moveTo(Math.cos(b) * S * 0.22, Math.sin(b) * S * 0.22); g.lineTo(Math.cos(b) * S * 0.9, Math.sin(b) * S * 0.9); g.stroke(); }
-      g.restore();
-      var hg = g.createRadialGradient(cxs - S * 0.08, cys - S * 0.1, 2, cxs, cys, S * 0.26); hg.addColorStop(0, '#eef3f8'); hg.addColorStop(1, '#6e7885'); g.fillStyle = hg; g.beginPath(); g.arc(cxs, cys, S * 0.26, 0, 7); g.fill(); g.strokeStyle = fca(0.9); g.lineWidth = 2 * dpr; g.stroke();
+      var Ly = ccLayout(), S = Ly.S, cxs = Ly.x, cys = Ly.y; hot = [];
+      var key = [cv.width, cv.height].join(','); if (key !== ccKey || !ccRing) { ccKey = key; ccRing = makeRing(S); }
+      var rot = t * 0.025;
+      // mástil fijo con alas solares y radiadores (detrás del anillo)
+      var mL = 1.62 * S;
+      g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(cxs - mL + 4 * dpr, cys - 0.045 * S + 6 * dpr, 2 * mL, 0.09 * S);
+      var mg = g.createLinearGradient(0, cys - 0.05 * S, 0, cys + 0.05 * S); mg.addColorStop(0, '#9aa2ad'); mg.addColorStop(0.5, '#e6ebf0'); mg.addColorStop(1, '#5d6570'); g.fillStyle = mg; g.fillRect(cxs - mL, cys - 0.045 * S, 2 * mL, 0.09 * S);
+      [-1, 1].forEach(function (sd) { wing(g, cxs + sd * (mL - 0.12 * S), cys, 0.95 * S, 0.17 * S, t * 0.05, true); wing(g, cxs + sd * (mL - 0.12 * S), cys, 0.95 * S, 0.17 * S, t * 0.05, false); radiator(g, cxs + sd * (mL - 0.5 * S), cys + 0.06 * S, 0.5 * S, 0.12 * S); });
+      // el anillo con sus rayos, girando
+      g.save(); g.translate(cxs, cys); g.rotate(rot); g.drawImage(ccRing, -ccRing.width / 2, -ccRing.height / 2); g.restore();
+      // las tres salas, pegadas al anillo (giran con él); cada una con su luz
+      var rooms = [['taller', 'TALLER DE PROYECTOS', -0.6, 'rgba(255,170,60,', true], ['tablon', 'TABLÓN', 1.5, 'rgba(110,190,255,', false], ['galeria', 'MÁQUINAS APROBADAS', 3.6, 'rgba(255,220,150,', false]];
+      rooms.forEach(function (rm) {
+        var a = rm[2] + rot, x = cxs + Math.cos(a) * S, y = cys + Math.sin(a) * S;
+        var lg = g.createRadialGradient(x, y, 0, x, y, 0.42 * S); lg.addColorStop(0, rm[3] + (rm[4] ? 0.22 + 0.08 * Math.sin(t * 2) : 0.32) + ')'); lg.addColorStop(1, rm[3] + '0)'); g.fillStyle = lg; g.beginPath(); g.arc(x, y, 0.42 * S, 0, 7); g.fill();
+        g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2); cyl(g, 0, 0, 0.62 * S, 0.3 * S, false, '', rm[3] + '0.9)', !rm[4]); g.restore();
+        if (rm[4]) { g.fillStyle = 'rgba(20,20,24,0.85)'; rr(g, x - 0.05 * S, y - 0.03 * S, 0.1 * S, 0.08 * S, 2 * dpr); g.fill(); g.strokeStyle = 'rgba(255,190,90,0.95)'; g.lineWidth = 1.6 * dpr; g.beginPath(); g.arc(x, y - 0.03 * S, 0.032 * S, Math.PI, 0); g.stroke(); }
+        label(g, x, y - 0.22 * S, rm[1]); hot.push({ k: rm[0], x: x, y: y, r: 0.3 * S });
+      });
+      // núcleo fijo (sobre un rodamiento) con puertos de acople arriba y abajo
+      var hg = g.createRadialGradient(cxs - S * 0.08, cys - S * 0.1, 2, cxs, cys, S * 0.3); hg.addColorStop(0, '#f1f4f7'); hg.addColorStop(1, '#5f6874');
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(cxs + 5 * dpr, cys + 7 * dpr, S * 0.3, 0, 7); g.fill();
+      g.fillStyle = hg; g.beginPath(); g.arc(cxs, cys, S * 0.3, 0, 7); g.fill(); g.strokeStyle = 'rgba(20,24,30,0.7)'; g.lineWidth = 1.4 * dpr; g.stroke();
+      g.strokeStyle = fca(0.85); g.lineWidth = 2.2 * dpr; g.beginPath(); g.arc(cxs, cys, S * 0.22, 0, 7); g.stroke();
+      for (var k = 0; k < 8; k++) { var ka = k / 8 * 6.283 - rot * 3; g.fillStyle = 'rgba(40,46,56,0.7)'; g.beginPath(); g.arc(cxs + Math.cos(ka) * S * 0.26, cys + Math.sin(ka) * S * 0.26, 1.4 * dpr, 0, 7); g.fill(); }
+      [-1, 1].forEach(function (sd) { nodeBox(g, cxs, cys + sd * 0.42 * S, 0.17 * S); });
       label(g, cxs, cys + 4 * dpr, 'COMMUNITY CENTER');
-      // salas (fijas, para tocarlas)
-      var rooms = [['taller', 'TALLER DE PROYECTOS', -0.5], ['tablon', 'TABLÓN', 0.9], ['galeria', 'MÁQUINAS APROBADAS', 2.4]];
-      rooms.forEach(function (rm) { var x = cxs + Math.cos(rm[2]) * S, y = cys + Math.sin(rm[2]) * S; hull(g, x, y, S * 0.42, S * 0.26, 0, rm[0] === 'taller' ? 'rgba(255,190,80,0.8)' : fca(0.8), 6 * dpr); label(g, x, y - S * 0.2, rm[1]); hot.push({ k: rm[0], x: x, y: y, r: S * 0.24 }); });
+      // naves: una baja al puerto de arriba, otra sube del de abajo; se quedan un rato y se van
+      var cyc = 14, ph1 = (t % cyc) / cyc, ph2 = ((t + 7) % cyc) / cyc;
+      function shipPath(ph, sd) { var top = cys + sd * 0.42 * S, far = top + sd * -1 * Hh * dpr * 0.6; if (ph < 0.4) { var e = ph / 0.4; e = 1 - Math.pow(1 - e, 3); return [far + (top + sd * 0.12 * S - far) * e, true]; } if (ph < 0.65) return [top + sd * 0.12 * S, false]; var e2 = (ph - 0.65) / 0.35; e2 = e2 * e2; return [top + sd * 0.12 * S + (far - top - sd * 0.12 * S) * e2, true]; }
+      var s1 = shipPath(ph1, -1), s2 = shipPath(ph2, 1);
+      ship(g, cxs, s1[0], 0.16 * S, 0, s1[1]); ship(g, cxs, s2[0], 0.16 * S, Math.PI, s2[1]);
+      // luces de navegación: roja y verde en las alas, blanca en los puertos
+      var bl = (t % 1.5) < 0.16;
+      [[cxs - mL, cys, '255,60,50', (t * 0.9) % 2 < 1.4], [cxs + mL, cys, '60,255,110', (t * 0.9 + 0.5) % 2 < 1.4], [cxs, cys - 0.55 * S, '255,255,255', bl], [cxs, cys + 0.55 * S, '255,255,255', !bl && (t % 1.5) < 0.32]].forEach(function (l) { var lg2 = g.createRadialGradient(l[0], l[1], 0, l[0], l[1], 0.12 * S); lg2.addColorStop(0, 'rgba(' + l[2] + ',' + (l[3] ? 0.95 : 0.15) + ')'); lg2.addColorStop(1, 'rgba(' + l[2] + ',0)'); g.fillStyle = lg2; g.beginPath(); g.arc(l[0], l[1], 0.12 * S, 0, 7); g.fill(); });
       if (sel) { var hs = hot.filter(function (q) { return q.k === sel; })[0]; if (hs) { g.strokeStyle = fca(0.9); g.lineWidth = 2 * dpr; g.setLineDash([4 * dpr, 4 * dpr]); g.beginPath(); g.arc(hs.x, hs.y, hs.r + 6 * dpr, 0, 7); g.stroke(); g.setLineDash([]); } }
     }
 

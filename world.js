@@ -581,7 +581,8 @@
     '    float edge = ss(0.18, 0.5, m)*ss(0.82, 0.5, m); float stripe = step(0.5, fract((vW.x + vW.y)*0.25 - uTime*0.15));',
     '    a = vCol.a*(edge*0.95 + step(0.5, m)*(0.10 + 0.06*stripe)); rgb = vCol.rgb; add = 0.3; }',
     '  else if(k < 7.5){ float d = length(vUV*2.-1.); a = vCol.a*pow(max(0., 1.-d), 1.5); rgb = vCol.rgb; }',  // mancha suave (polvo)
-    '  else { vec4 c = texture2D(uTex, vUV); if(c.a < 0.35) discard; a = vCol.a; rgb = vCol.rgb; }',  // silueta plana (borde al seleccionar)
+    '  else if(k < 8.5){ vec4 c = texture2D(uTex, vUV); if(c.a < 0.35) discard; a = vCol.a; rgb = vCol.rgb; }',  // silueta plana (borde al seleccionar)
+    '  else { a = vCol.a*vUV.y; rgb = vCol.rgb; }',  // degradé plano (sombra de una pendiente)
     '  gl_FragColor = vec4(rgb*a, a*(1.-add)); }'
   ].join('\n');
 
