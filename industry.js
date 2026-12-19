@@ -26,10 +26,14 @@
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
   var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro'];
+  var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
+  // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
+  function itemQ(lo, AM, k, x, y, sz, rot) { var sp = AM['it_' + k]; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, 1, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], 1, 7); }
+  var quad = null;
   var NODE_R = 7, HIDRO_MAX = 16, BRIDGE_R = 4, BELT_SP = 2.4, GAP = 0.34;
 
   function create(h) {
-    var st = function () { return h.st(); }, quad = h.quad, seg = h.seg;
+    var st = function () { return h.st(); }, seg = h.seg; quad = h.quad;
     var grid = new Map(), dirty = true, acc = 0, time = 0, nets = [], rot = 1, lastPlace = null, selB = null, hA = null, hP = null, filtPick = null;
     function key(x, y) { return x + ',' + y; }
     function list() { var s = st(); if (!s.ind) s.ind = []; return s.ind; }
@@ -228,9 +232,13 @@
         // luz de trabajo, filtro y lo que llevan las cintas
         if (b.on && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
-        if (b.it) for (var m = 0; m < b.it.length; m++) { var ic = ITEMC[b.it[m].k] || [1, 1, 1], u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u; quad(lo, ix, iy, 0.3, 0.3, 0, null, ic[0] * 0.5, ic[1] * 0.5, ic[2] * 0.5, 1, 7); quad(lo, ix, iy, 0.22, 0.22, 0, null, ic[0], ic[1], ic[2], 1, 7); }
-        if (b.buf && b.buf.k) { var bc = ITEMC[b.buf.k] || [1, 1, 1]; quad(lo, c.x, c.y, 0.24, 0.24, 0, null, bc[0], bc[1], bc[2], 1, 7); }
-        if (b.out && (d.rec || t === 'taladro' || t === 'bomba')) { var oc = ITEMC[b.out] || [1, 1, 1]; quad(lo, c.x + 0.55, c.y + 0.55, 0.34, 0.34, 0, null, oc[0], oc[1], oc[2], 1, 7); }
+        if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u; itemQ(lo, AM, b.it[m].k, ix, iy, 0.42, (i * 1.7 + m * 2.3) % 6.28); }
+        if (b.buf && b.buf.k) itemQ(lo, AM, b.buf.k, c.x, c.y, 0.38, i * 1.3);
+        if (b.out && (d.rec || t === 'taladro' || t === 'bomba')) itemQ(lo, AM, b.out, c.x + 0.55, c.y + 0.55, 0.46, 0.4);
+        // las piezas de transporte se unen entre sí y con el núcleo (placa en la junta, boca hacia el núcleo)
+        if (LOGI[t] && !remote) for (var e3 = 0; e3 < 4; e3++) { var ex = b.x + DIRV[e3][0], ey = b.y + DIRV[e3][1], jx = c.x + DIRV[e3][0] * 0.5, jy = c.y + DIRV[e3][1] * 0.5, ja = e3 % 2 ? 0 : Math.PI / 2;
+          if (h.coreTile(ex, ey)) quad(lo, jx + DIRV[e3][0] * 0.04, jy + DIRV[e3][1] * 0.04, 0.66, 0.4, Math.atan2(DIRV[e3][1], DIRV[e3][0]) - Math.PI / 2, AM.iPort, dsh, dsh, dsh, 1, 0);
+          else if (e3 < 2) { var nb2 = at(ex, ey); if (nb2 && nb2.p >= 1 && LOGI[nb2.t]) quad(lo, jx, jy, 0.62, 0.26, ja, AM.iJoin, dsh, dsh, dsh, 1, 0); } }
         if (t === 'nodo' && b.links && !remote) b.links.forEach(function (o) { var oc2 = centerOf(o); if (o.t === 'hidro') { var e0 = [o.x0 + 0.5, o.y0 + 0.5], e1 = [o.x1 + 0.5, o.y1 + 0.5]; oc2 = Math.hypot(e0[0] - c.x, e0[1] - c.y) < Math.hypot(e1[0] - c.x, e1[1] - c.y) ? { x: e0[0], y: e0[1] } : { x: e1[0], y: e1[1] }; } seg(hi, c.x, c.y, oc2.x, oc2.y, 0.07, null, 1, 0.85, 0.3, 0.55 + 0.25 * Math.sin(time * 5), 2); });
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }

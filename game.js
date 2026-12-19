@@ -142,7 +142,7 @@
       if (drag && e.pointerId === drag.id) { base.drag(worldAt(e.clientX, e.clientY), false); return; }
       if (e.pointerId === joy.id) {
         var dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, L = Math.hypot(dx, dy), max = 56;
-        if (L > max) { joy.ox += dx * (1 - max / L); joy.oy += dy * (1 - max / L); dx = e.clientX - joy.ox; dy = e.clientY - joy.oy; L = max; }
+        if (L > max) { dx *= max / L; dy *= max / L; L = max; } // el centro queda donde tocaste (no se arrastra con el dedo)
         joy.x = dx / max; joy.y = dy / max;
         placeJoy();
       }
