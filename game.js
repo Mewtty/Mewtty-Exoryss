@@ -257,7 +257,25 @@
       });
       // ir a un bioma / a un jugador
       function chip(label, color, fn) { var b = document.createElement('button'); b.className = 'dchip'; b.textContent = label; if (color) b.style.setProperty('--cc', color); b.addEventListener('click', fn); return b; }
+      // dar materiales (solo admins): tipo, cantidad y a quién (a ti al tiro; a otro jugador por exo/gift, aunque esté desconectado)
+      function giveLists() {
+        var rs = $('gGiveRes'), to = $('gGiveTo'); if (!rs || !base || !base.resList) return;
+        if (!rs.options.length) base.resList().forEach(function (r) { var op = document.createElement('option'); op.value = r[0]; op.textContent = r[1]; rs.appendChild(op); });
+        var keep = to.value; to.innerHTML = ''; var me = document.createElement('option'); me.value = ''; me.textContent = 'A mí'; to.appendChild(me);
+        (Net && Net.people ? Net.people() : []).forEach(function (p) { var op = document.createElement('option'); op.value = p.id; op.textContent = p.n + (p.on ? ' (en línea)' : ''); to.appendChild(op); });
+        to.value = keep;
+      }
+      var gg = $('gGiveGo');
+      if (gg) on(gg, 'click', function () {
+        var res = $('gGiveRes').value, n = Math.max(1, Math.min(100000, parseInt($('gGiveN').value, 10) || 0)), to = $('gGiveTo').value, label = $('gGiveRes').selectedOptions[0] ? $('gGiveRes').selectedOptions[0].textContent.toLowerCase() : res;
+        if (!Net || !Net.isAdmin()) { o.toast('Solo para admins.'); return; }
+        o.audio.blip('click');
+        if (!to) { if (base && base.give(res, n)) o.toast('Te diste ' + n + ' de ' + label + '.'); return; }
+        var who = $('gGiveTo').selectedOptions[0].textContent;
+        Net.base.gift(to, res, n, function (err) { o.toast(err || ('Enviaste ' + n + ' de ' + label + ' a ' + who.replace(' (en línea)', '') + '.')); });
+      });
       function lists() {
+        giveLists();
         var bl = $('gDevBiomes'), pl = $('gDevPlayers');
         if (!bl.childNodes.length) BIOMES.forEach(function (B, i) { bl.appendChild(chip(B.name, B.map, function () { toBiome(i); })); });
         pl.innerHTML = '';

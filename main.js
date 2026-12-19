@@ -748,6 +748,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.5.4', t: Date.UTC(2026, 11, 19, 20, 0), m: 'V0.5.4: la máquina minera limpia la capa 1 sola y se detiene con un letrero NO MINAR: para bajar a la siguiente capa le das permiso tocando la cantera. Camino de grava de 2 de ancho (OBRAS) para llevar lo cavado al núcleo, choque real (no atraviesa paredes ni gira donde no cabe), cambio de marcha, brazo plegado, y el dron corta arbustos (dan hojas).' },
     { id: '0.5.3', t: Date.UTC(2026, 11, 19, 18, 20), m: 'V0.5.3: carbón en el mundo: piedras con vetas de carbón en la superficie (el dron las pica) y depósitos bajo tierra. La sonda ahora muestra los depósitos de cada capa (hierro y carbón) y si hay arena.' },
     { id: '0.5.2', t: Date.UTC(2026, 11, 19, 18, 0), m: 'V0.5.2: puentes nuevos de ancho 2 o 3 (madera, cemento o metal) con pilares, estribos, barandas y faroles. La central hidroeléctrica ya se puede poner en cualquier ángulo, con grosor 2 o 3, presa con compuertas, turbinas y espuma. Muros con postes parejos, 3 o más muros sueltos en línea se ven como un tramo, y puedes construir pegado al borde de tu zona.' },
     { id: '0.5.1', t: Date.UTC(2026, 11, 19, 17, 30), m: 'V0.5.1: menú de construcción por secciones (Obras, Minería, Cintas, Fábricas, Energía, Núcleo) que cabe en el teléfono. Muros nuevos que se unen de verdad (recta, esquina, T, cruce y diagonal lisa), con parapeto, franja de tu facción, luces de noche y musgo o polvo según el bioma. Toca un muro para reforzarlo (metal, luego energía) o arrastra su punta para alargarlo hacia cualquier lado.' },
@@ -760,9 +761,16 @@
     { id: '0.3.22', t: Date.UTC(2026, 11, 18, 23, 15), m: 'V0.3.22: máquina de 2 de ancho, camino real al núcleo y AGRANDAR canteras.' }
   ];
   var nNews = {}, nMine = {}, nOff = null, nOpen = false;
+  // avisos de tu propia base (por ejemplo, una cantera que terminó su capa): se guardan en este equipo
+  function nLocal() { try { return JSON.parse(load('nlocal', '[]')) || []; } catch (e) { return []; } }
+  window.ExorLocalNotif = function (m, kind) {
+    var L = nLocal().filter(function (i) { return i.m !== m; }); L.unshift({ id: 'l' + Date.now(), k: kind || 'TU BASE', m: String(m).slice(0, 200), t: Date.now() });
+    save('nlocal', JSON.stringify(L.slice(0, 20))); nRender();
+  };
   function nSeen() { try { return JSON.parse(load('nseen', '[]')) || []; } catch (e) { return []; } }
   function nItems() {
     var out = CHANGES.map(function (c) { return { id: 'u' + c.id, k: 'NOVEDAD', m: c.m, t: c.t }; });
+    nLocal().forEach(function (v) { if (v && typeof v.m === 'string') out.push({ id: v.id, k: v.k || 'TU BASE', m: v.m, t: +v.t || 0, loc: v.id }); });
     Object.keys(nNews).forEach(function (k) { var v = nNews[k]; if (v && typeof v.m === 'string') out.push({ id: 'n' + k, k: 'AVISO DE LOS ADMINS', m: v.m, t: +v.t || 0 }); });
     Object.keys(nMine).forEach(function (k) { var v = nMine[k]; if (v && typeof v.m === 'string') out.push({ id: 'p' + k, k: v.k === 'join' ? 'BASES' : v.k === 'amigo' ? 'AMISTAD' : v.k === 'proyecto' ? 'PROYECTO' : 'PARA TI', m: v.m, t: +v.t || 0, del: k }); });
     return out.sort(function (a, b) { return b.t - a.t; });
@@ -777,6 +785,7 @@
       var d = document.createElement('div'); d.className = 'nitem' + (seen.indexOf(i.id) < 0 ? ' new' : '');
       var when = i.t ? new Date(i.t).toLocaleDateString('es', { day: 'numeric', month: 'short' }) : '';
       d.innerHTML = '<small>' + i.k + (when ? ' · ' + when : '') + '</small>';
+      if (i.loc) { var xl = document.createElement('button'); xl.className = 'nx'; xl.textContent = 'BORRAR'; xl.addEventListener('click', function () { save('nlocal', JSON.stringify(nLocal().filter(function (v) { return v.id !== i.loc; }))); nRender(); }); d.appendChild(xl); }
       if (i.del) { var x = document.createElement('button'); x.className = 'nx'; x.textContent = 'BORRAR'; x.addEventListener('click', function () { window.ExorNet.base.delNotif(i.del); }); d.appendChild(x); }
       d.appendChild(document.createTextNode(i.m)); L.appendChild(d);
     });

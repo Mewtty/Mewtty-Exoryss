@@ -481,10 +481,21 @@
     },
     notify: function (to, kind, msg) { var d = db(); if (!d || !me) return; d.D.push(bref('exo/notif/' + to), { k: kind, m: String(msg).slice(0, 200), f: me.id, t: d.D.serverTimestamp() }).catch(function () {}); },
     delNotif: function (id) { var d = db(); if (d && me) d.D.remove(bref('exo/notif/' + me.id + '/' + id)).catch(function () {}); },
+    // regalos de materiales: solo los admins escriben exo/gift/<uid>; el dueño los lee, los suma y los borra (llegan aunque esté desconectado)
+    gift: function (to, res, n, cb) {
+      var d = db(); if (!d || !me) { cb && cb('Sin conexión.'); return; } if (!admin) { cb && cb('Solo para admins.'); return; }
+      d.D.push(bref('exo/gift/' + to), { r: String(res).slice(0, 12), n: Math.max(1, Math.min(100000, n | 0)), f: me.id, t: d.D.serverTimestamp() }).then(function () { cb && cb(''); }, function (e) { cb && cb('No se pudo enviar (¿pegaste las reglas nuevas?).'); });
+    },
+    watchGift: function (cb) {
+      var d = db(); if (!d || !me) return function () {};
+      var off = d.D.onValue(bref('exo/gift/' + me.id), function (s) { var v = s.val() || {}; Object.keys(v).forEach(function (k) { cb(v[k], k); }); }, function () {});
+      return function () { try { off(); } catch (e) {} };
+    },
+    delGift: function (k) { var d = db(); if (d && me) d.D.remove(bref('exo/gift/' + me.id + '/' + k)).catch(function () {}); },
     postNews: function (msg) { var d = db(); if (!d || !me || !admin) return; d.D.push(bref('exo/news'), { m: String(msg).slice(0, 300), t: d.D.serverTimestamp() }).catch(function () {}); },
     stop: function () { baseWatch.forEach(function (off) { try { off(); } catch (e) {} }); baseWatch.clear(); if (reqUnsub) { try { reqUnsub(); ansUnsub(); } catch (e) {} reqUnsub = ansUnsub = null; } cutWatch.forEach(function (off) { try { off(); } catch (e) {} }); cutWatch.clear(); if (coreUnsub) { try { coreUnsub(); } catch (e) {} coreUnsub = null; } coresVal = {}; }
   };
 
-  root.ExorNet = { base: Base, _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, serverNow: function () { return now(); }, online: online, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
+  root.ExorNet = { base: Base, _init: ui, attach: attach, detach: detach, typing: typing, openChat: openChat, openMyProfile: openMyProfile, others: others, myFaction: function () { return api ? facIndex(api.factionName) : 0; }, showProfile: function (id) { showProfile(id); }, serverNow: function () { return now(); }, online: online, people: function () { return people(); }, isAdmin: function () { return admin; }, sys: sys, biomeName: biomeName };
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();

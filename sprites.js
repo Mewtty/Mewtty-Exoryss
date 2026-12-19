@@ -1047,6 +1047,31 @@
     c.fillStyle = 'rgba(40,36,30,0.55)'; for (var k = 0; k < 4; k++) { c.beginPath(); c.moveTo(k * 32 + 6, 104); c.lineTo(k * 32 + 6, 74); c.arc(k * 32 + 16, 74, 10, Math.PI, 0); c.lineTo(k * 32 + 26, 104); c.fill(); } c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(0, 24, 128, 6); }
   function railMetal(c) { c.fillStyle = '#2b3036'; c.fillRect(0, 22, 128, 10); c.fillRect(0, 96, 128, 10); c.strokeStyle = '#7d8793'; c.lineWidth = 6; for (var k = 0; k < 4; k++) { c.beginPath(); c.moveTo(k * 32, 28); c.lineTo(k * 32 + 32, 100); c.moveTo(k * 32 + 32, 28); c.lineTo(k * 32, 100); c.stroke(); }
     c.fillStyle = '#9aa4b0'; c.fillRect(0, 24, 128, 5); c.fillRect(0, 98, 128, 5); }
+  // camino de grava (se repite sin cortes: piedritas sueltas sobre tierra apisonada)
+  function gravelPath(c) {
+    c.fillStyle = '#8a7b66'; c.fillRect(0, 0, 128, 128); var R = rng(1777);
+    for (var i = 0; i < 900; i++) { var x = R() * 128, y = R() * 128, r = 1 + R() * 3.2, t = R(); c.fillStyle = t < 0.3 ? '#6d6253' : t < 0.6 ? '#a3967f' : t < 0.8 ? '#7a7066' : '#b9ad97';
+      c.beginPath(); c.ellipse(x, y, r, r * (0.6 + R() * 0.4), R() * 3, 0, 6.29); c.fill(); }
+    for (i = 0; i < 260; i++) { c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(R() * 128, R() * 128, 1.5, 1.5); }
+    // huellas de orugas, muy suaves
+    c.fillStyle = 'rgba(60,50,40,0.10)'; c.fillRect(18, 0, 26, 128); c.fillRect(84, 0, 26, 128);
+  }
+  // borde del camino: piedras más grandes y pasto que asoma (tira a lo largo de x, el camino queda hacia abajo)
+  function pathEdge(c) {
+    var R = rng(1778); var g = c.createLinearGradient(0, 30, 0, 90); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,32,24,0.35)'); c.fillStyle = g; c.fillRect(0, 30, 128, 64);
+    for (var i = 0; i < 26; i++) { var x = i * 5 + R() * 4, y = 70 + R() * 14, r = 4 + R() * 5; c.fillStyle = '#5d564c'; c.beginPath(); c.ellipse(x, y + 2, r, r * 0.7, 0, 0, 6.29); c.fill(); c.fillStyle = R() < 0.5 ? '#9b9282' : '#857c6d'; c.beginPath(); c.ellipse(x, y, r, r * 0.7, 0, 0, 6.29); c.fill(); }
+  }
+  // letrero NO MINAR: tabla amarilla con borde negro, en dos postes
+  function signBoard(c, n) {
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(30, 70, 8, 52); c.fillRect(90, 70, 8, 52);
+    c.fillStyle = '#5a4130'; c.fillRect(27, 64, 8, 58); c.fillRect(93, 64, 8, 58);
+    c.fillStyle = '#1d1d1f'; rrect(c, 4, 14, 120, 66, 8); c.fill();
+    c.fillStyle = '#f2c230'; rrect(c, 8, 18, 112, 58, 6); c.fill();
+    c.fillStyle = '#1d1d1f'; for (var k = 0; k < 8; k++) { c.beginPath(); c.moveTo(8 + k * 16, 18); c.lineTo(16 + k * 16, 18); c.lineTo(8 + k * 16, 26); c.fill(); }
+    c.fillStyle = '#c0302a'; c.font = 'bold 25px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('NO MINAR', 64, 44);
+    c.fillStyle = '#1d1d1f'; c.font = 'bold 15px sans-serif'; c.fillText(n ? 'CAPA ' + n + ' LISTA' : 'LISTA', 64, 65);
+  }
+  function pathIcon(c) { gravelPath(c); c.save(); c.translate(0, -30); pathEdge(c); c.restore(); c.save(); c.translate(128, 158); c.rotate(Math.PI); pathEdge(c); c.restore(); }
   // estribo: bloque de hormigón en la orilla (x = hacia el agua)
   function abutment(c) { c.fillStyle = '#1d1b19'; rrect(c, 4, 2, 120, 124, 10); c.fill(); var g = c.createLinearGradient(0, 4, 128, 124); g.addColorStop(0, '#d6d0c4'); g.addColorStop(1, '#8a8274'); c.fillStyle = g; rrect(c, 8, 6, 112, 116, 8); c.fill();
     c.fillStyle = 'rgba(0,0,0,0.25)'; for (var k = 1; k < 4; k++) c.fillRect(8, 6 + k * 29, 112, 2); c.fillStyle = '#e0b62b'; c.fillRect(100, 10, 10, 108); c.fillStyle = '#1d1d1f'; for (k = 0; k < 9; k++) c.fillRect(100, 14 + k * 12, 10, 6); }
@@ -1197,7 +1222,7 @@
     place('garra1', function (cc) { claw(cc, true); });
     place('torreta', turret);
     place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip); place('grieta', cracks);
-    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('muroS', wallStripC); place('muroP', wallPost); place('muroM', wallMetal); place('musgo', mossPatch); place('pteM', deckWood); place('pteC', deckCement); place('pteH', deckMetal); place('barM', railWood); place('barC', railCement); place('barH', railMetal); place('estribo', abutment); place('pilar', pillar); place('presa', damPiece); place('espuma', foam); place('puertaH', doorLeaf); place('puente', bridgeDeck);
+    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('muroS', wallStripC); place('muroP', wallPost); place('muroM', wallMetal); place('musgo', mossPatch); place('pteM', deckWood); place('pteC', deckCement); place('pteH', deckMetal); place('barM', railWood); place('barC', railCement); place('barH', railMetal); place('estribo', abutment); place('pilar', pillar); place('presa', damPiece); place('espuma', foam); place('puertaH', doorLeaf); place('puente', bridgeDeck); place('camino', gravelPath); place('caminoB', pathEdge); place('cartel1', function (cc) { signBoard(cc, 1); }); place('cartel2', function (cc) { signBoard(cc, 2); });
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);
@@ -1262,7 +1287,7 @@
     var n = c.createRadialGradient(60, 60, 1, 64, 64, 12); n.addColorStop(0, '#f4f6f8'); n.addColorStop(1, '#9aa2ad'); c.fillStyle = n; c.beginPath(); c.arc(64, 64, 11, 0, 7); c.fill();
   }
   // un ícono suelto (para el menú de construcción)
-  var ICONS = { lanzadera: function (c, col) { launchPad(c, col); rocketTop(c, col); }, nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, muro: wallBlock, puerta: function (c) { c.save(); c.translate(0, 0); doorLeaf(c); c.restore(); }, puente: function (c) { deckCement(c); c.save(); c.translate(0, 0); c.scale(1, 0.2); railCement(c); c.restore(); c.save(); c.translate(0, 102); c.scale(1, 0.2); railCement(c); c.restore(); }, industria: function (c) { router(c); }, cinta: function (c) { belt(c, 0); }, router: router, cruce: junction, puenteC: beltBridge, clasif: function (c) { sorter(c, false); }, clasifI: function (c) { sorter(c, true); }, descarga: unloader, ascensor: lift, taladro: drillBase, horno: furnace, refineria: refinery, hornoSi: siSmelter, bomba: pump, nodo: powerNode, hidro: function (c) { dam(c, false); turbine(c); } };
+  var ICONS = { lanzadera: function (c, col) { launchPad(c, col); rocketTop(c, col); }, nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, camino: pathIcon, muro: wallBlock, puerta: function (c) { c.save(); c.translate(0, 0); doorLeaf(c); c.restore(); }, puente: function (c) { deckCement(c); c.save(); c.translate(0, 0); c.scale(1, 0.2); railCement(c); c.restore(); c.save(); c.translate(0, 102); c.scale(1, 0.2); railCement(c); c.restore(); }, industria: function (c) { router(c); }, cinta: function (c) { belt(c, 0); }, router: router, cruce: junction, puenteC: beltBridge, clasif: function (c) { sorter(c, false); }, clasifI: function (c) { sorter(c, true); }, descarga: unloader, ascensor: lift, taladro: drillBase, horno: furnace, refineria: refinery, hornoSi: siSmelter, bomba: pump, nodo: powerNode, hidro: function (c) { dam(c, false); turbine(c); } };
   function icon(key, color, size) {
     var cv = document.createElement('canvas'); cv.width = cv.height = size || 96;
     var c = cv.getContext('2d'); c.scale(cv.width / CELL, cv.height / CELL);
