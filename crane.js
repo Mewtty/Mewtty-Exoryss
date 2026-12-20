@@ -321,8 +321,8 @@
       g.sides.forEach(function (c) { [[g.aMin - 0.25], [g.aMax + 1.25]].forEach(function (e) { for (var t9 = 0; t9 < g.th; t9++) { var p = g.W2(e[0], c + 0.5 + (t9 - (g.th - 1) / 2)); Q(lo, p, 1.02, 0.52, aA + Math.PI / 2, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); } }); });
       // del lado de la tolva no hay viga (las bocas tienen que quedar libres para las cintas): ahí los rieles terminan en un tope
       g.sides.forEach(function (c) { var p = g.W2(b.he ? g.aMax + 1.38 : g.aMin - 0.38, c + 0.5); Q(lo, p, 0.8 * g.th, 0.8 * g.th, aA + (b.he ? -Math.PI / 2 : Math.PI / 2), sprite(AM, b, 'Tope'), 1, 1, 1, 1, 0, frOK); });
-      [b.he ? aLo : aHi].forEach(function (aE) { var aE2 = aE + (b.he ? -(g.th - 1) / 2 : (g.th - 1) / 2); for (var t8 = 0; t8 < g.th; t8++) for (var c = 0; c < g.W; c++) { var p = g.W2(aE + (b.he ? -t8 : t8), c + 0.5); Q(lo, p, 1.02, 1.0, aA + Math.PI, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); }
-        g.sides.forEach(function (c) { var p = g.W2(aE2, c + 0.5); Q(lo, p, 0.9 * g.th, 0.9 * g.th, aA, sprite(AM, b, 'Esquina'), 1, 1, 1, 1, 0, frOK); }); });
+      [b.he ? aLo : aHi].forEach(function (aE) { var aE2 = aE + (b.he ? -(g.th - 1) / 2 : (g.th - 1) / 2); for (var t8 = 0; t8 < g.th; t8++) for (var c = g.th > 1 ? -1 : 0; c < (g.th > 1 ? g.W + 1 : g.W); c++) { var p = g.W2(aE + (b.he ? -t8 : t8), c + 0.5); Q(lo, p, 1.02, 1.0, aA + Math.PI, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); }
+        g.sides.forEach(function (c) { var p = g.W2(aE2, c + 0.5); Q(lo, p, g.th > 1 ? 2.1 : 0.9, g.th > 1 ? 2.1 : 0.9, aA, sprite(AM, b, 'Esquina'), 1, 1, 1, 1, 0, frOK); }); });
       // tolva y sus bocas (con el material que sale por cada una)
       var hp = g.W2(g.hu, g.hv), hb = !ghost && b.tp >= 1, jit = hb && time - (b.hj || -9) < 0.7 ? Math.sin(time * 60) * 0.02 : 0, hpAng = b.he ? aA - Math.PI / 2 : aA + Math.PI / 2;
       if (hb) quad(lo, hp.x + 0.2, hp.y + 0.28, 3.3, 2.3, hpAng + Math.PI / 2, AM.sombra, 0, 0, 0, 0.35, 0);
