@@ -752,6 +752,38 @@
     c.beginPath(); c.moveTo(0, 56); c.lineTo(10, 56); c.moveTo(0, 72); c.lineTo(10, 72); cuStroke(c, 5);
     c.beginPath(); c.moveTo(8, 14); c.lineTo(8, 114); cuStroke(c, 3);
   }
+  // niveles del núcleo: capas que se dibujan encima del cuerpo
+  // nivel 2: placas de cobre más gruesas en los cuatro bordes de la carcasa
+  function coreL2(c) {
+    [[13, 13, 100, 9], [13, 104, 100, 9], [13, 13, 9, 100], [104, 13, 9, 100]].forEach(function (r) { c.fillStyle = CU_D; c.fillRect(r[0], r[1], r[2], r[3]); var g = c.createLinearGradient(r[0], r[1], r[0] + r[2], r[1] + r[3]); g.addColorStop(0, CU_L); g.addColorStop(0.5, CU_M); g.addColorStop(1, '#8a3a18'); c.fillStyle = g; c.fillRect(r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2); });
+    c.fillStyle = 'rgba(40,14,4,0.8)'; for (var k = 0; k < 8; k++) { var t = 20 + k * 12; [[t, 17], [t, 108], [17, t], [108, t]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 1.8, 0, 7); c.fill(); }); }
+  }
+  // nivel 3: antena de comunicaciones (mástil con plato) sobre la placa de arriba a la izquierda
+  function coreL3(c) {
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(42, 44, 17, 0, 7); c.fill();
+    c.fillStyle = '#2a2f36'; c.beginPath(); c.arc(38, 38, 16, 0, 7); c.fill(); var g = c.createRadialGradient(34, 34, 2, 38, 38, 15); g.addColorStop(0, '#e6ebf2'); g.addColorStop(1, '#8e98a6'); c.fillStyle = g; c.beginPath(); c.arc(38, 38, 14, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(40,46,54,0.6)'; c.lineWidth = 1.2; c.beginPath(); c.arc(38, 38, 9, 0, 7); c.stroke(); c.beginPath(); c.moveTo(38, 38); c.lineTo(50, 26); c.stroke();
+    c.fillStyle = '#f2c445'; c.beginPath(); c.arc(38, 38, 3, 0, 7); c.fill(); c.fillStyle = '#ff5a4a'; c.fillRect(48, 24, 4, 4);
+  }
+  // nivel 4: blindaje de titanio (placas claras en las esquinas, sobre el cobre)
+  function coreL4(c) {
+    [[10, 10], [84, 10], [10, 84], [84, 84]].forEach(function (p) { c.fillStyle = '#22262e'; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0] + 34, p[1]); c.lineTo(p[0] + 34, p[1] + 12); c.lineTo(p[0] + 12, p[1] + 34); c.lineTo(p[0], p[1] + 34); c.closePath(); c.fill();
+      var g = c.createLinearGradient(p[0], p[1], p[0] + 34, p[1] + 34); g.addColorStop(0, '#e8eef6'); g.addColorStop(1, '#76808e'); c.fillStyle = g; c.beginPath(); c.moveTo(p[0] + 2, p[1] + 2); c.lineTo(p[0] + 32, p[1] + 2); c.lineTo(p[0] + 32, p[1] + 11); c.lineTo(p[0] + 11, p[1] + 32); c.lineTo(p[0] + 2, p[1] + 32); c.closePath(); c.fill(); });
+  }
+  // panel de nivel 3: segunda fila de paneles, más angostos y en alto sobre el primero
+  function corePanel2(c) {
+    corePanel(c);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(20, 22, 92, 84);
+    c.fillStyle = '#2a2f36'; c.fillRect(16, 18, 92, 84); c.fillStyle = '#8e98a6'; c.fillRect(18, 20, 88, 80);
+    for (var j = 0; j < 2; j++) for (var i = 0; i < 4; i++) { var x = 21 + i * 21.2, y = 23 + j * 38.5, g = c.createLinearGradient(x, y, x + 18, y + 36); g.addColorStop(0, '#4a7ab0'); g.addColorStop(1, '#1a3658'); c.fillStyle = g; c.fillRect(x, y, 19, 35); c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(x + 2, y + 2, 6, 3); }
+  }
+  // andamios de la obra: tubos de acero en cuadrícula con tablones
+  function scaffold(c) {
+    c.fillStyle = 'rgba(150,110,60,0.85)'; [[6, 20, 116, 10], [6, 98, 116, 10]].forEach(function (r) { c.fillRect(r[0], r[1], r[2], r[3]); c.fillStyle = 'rgba(0,0,0,0.25)'; for (var x = r[0]; x < r[0] + r[2]; x += 14) c.fillRect(x, r[1], 1.5, r[3]); c.fillStyle = 'rgba(150,110,60,0.85)'; });
+    c.strokeStyle = '#2a2f35'; c.lineWidth = 6; c.beginPath(); [6, 64, 122].forEach(function (x) { c.moveTo(x, 4); c.lineTo(x, 124); }); [6, 64, 122].forEach(function (y) { c.moveTo(4, y); c.lineTo(124, y); }); c.moveTo(6, 6); c.lineTo(64, 64); c.moveTo(122, 64); c.lineTo(64, 122); c.stroke();
+    c.strokeStyle = '#c9ced6'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#f2c445'; [6, 64, 122].forEach(function (x) { [6, 64, 122].forEach(function (y) { c.fillRect(x - 3, y - 3, 6, 6); }); });
+  }
   // tapa del panel (se corre al aterrizar)
   function coreCover(c) {
     c.fillStyle = '#1a1e24'; c.fillRect(8, 8, 112, 112); var g = c.createLinearGradient(0, 10, 0, 118); g.addColorStop(0, '#a8b0bb'); g.addColorStop(1, '#727b87'); c.fillStyle = g; c.fillRect(11, 11, 106, 106);
@@ -1422,7 +1454,7 @@
     place('nucleo', function (cc) { core(cc, factionColor || '#8dff9e'); });
     FC.forEach(function (col, i) { place('nucleo_' + i, function (cc) { core(cc, col); }); });
     place('minera', function (cc) { miner(cc, factionColor || '#8dff9e'); });
-    place('panelHoja', panelLeaf); place('panelN', corePanel); place('panelTapa', coreCover);
+    place('panelHoja', panelLeaf); place('panelN', corePanel); place('panelTapa', coreCover); place('nucleoL2', coreL2); place('nucleoL3', coreL3); place('nucleoL4', coreL4); place('panelN2', corePanel2); place('andamio', scaffold);
     for (var f4 = 0; f4 < 4; f4++) (function (f) { place('oruga' + f, function (cc) { track(cc, f); }); })(f4);
     for (var f = 0; f < 3; f++) (function (f) { place('rueda' + f, function (cc) { wheel(cc, f); }); place('taladro' + f, function (cc) { drill(cc, f); }); })(f);
     place('brazo', armSeg);

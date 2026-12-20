@@ -193,7 +193,7 @@
     function canPass(fromB, toB, fx, fy, tx, ty) { if (fromB && fromB.t === 'ascensor') return true; if (toB && toB.t === 'ascensor') return true; return depthOf(fx, fy) === depthOf(tx, ty); }
     // ¿recibe el edificio de (tx,ty) el recurso k que llega moviéndose en la dirección md desde src?
     function accept(tx, ty, k, md, src, depthGuard) {
-      var c = h.coreTile(tx, ty); if (c) { if (src && src.t === 'descarga') return false; var s = st(); s.inv[k] = (s.inv[k] || 0) + 1; h.coreGot(k); return true; }
+      var c = h.coreTile(tx, ty); if (c) { if (src && src.t === 'descarga') return false; if (h.coreRoom && h.coreRoom(k) < 1) return false; var s = st(); s.inv[k] = (s.inv[k] || 0) + 1; h.coreGot(k); return true; }
       if (h.farmAccept && h.farmAccept(tx, ty, k)) return true;
       var b = at(tx, ty); if (!b || b.p < 1) return false;
       var sx = tx - DIRV[md][0], sy = ty - DIRV[md][1]; if (!canPass(src, b, sx, sy, tx, ty)) return false;

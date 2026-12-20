@@ -462,7 +462,7 @@
       if (ext && ext.b === b) return { t: 'ALARGAR ' + KD.n.toUpperCase(), l: [ext.n ? (ext.why || 'Alargar ' + ext.n + ' casillas: ' + h.costTxt(rowCost(b.k, ext.n)) + '.') : 'Toca hasta dónde alargar, más allá del extremo sin tolva (hasta ' + KD.lMax + ' de largo).'], b: [['CONFIRMAR', extConfirm, !ext.n || !!ext.why, 'prim'], ['CANCELAR', function () { ext = null; }]], h: ext.why || '' };
       var hpP = g.W2(g.hu, g.hv), near = Math.hypot(hpP.x - h.pos().x, hpP.y - h.pos().y) <= h.BUILD_RANGE, any = Object.keys(b.hop).length > 0;
       B.push(['MEJORAS', function () { upM = b; }, !built(b), w ? '' : 'prim']);
-      B.push(['VACIAR CON EL DRON', function () { if (!near) { h.toast('Acerca el dron a la tolva.'); return; } var parts = []; for (var k in b.hop) { st().inv[k] = (st().inv[k] || 0) + b.hop[k]; parts.push('+' + b.hop[k] + ' ' + h.NAMES[k].toLowerCase()); } b.hop = {}; b.vac = time; h.save(); h.toast('El dron llevó al núcleo: ' + parts.join(', ') + '.'); }, !any]);
+      B.push(['VACIAR CON EL DRON', function () { if (!near) { h.toast('Acerca el dron a la tolva.'); return; } var parts = []; for (var k in b.hop) { var nk = h.coreRoom ? Math.min(b.hop[k], h.coreRoom(k)) : b.hop[k]; if (nk <= 0) continue; st().inv[k] = (st().inv[k] || 0) + nk; b.hop[k] -= nk; if (b.hop[k] <= 0) delete b.hop[k]; parts.push('+' + nk + ' ' + h.NAMES[k].toLowerCase()); } if (!parts.length) { h.toast('El núcleo está lleno de eso.'); return; } b.vac = time; h.save(); h.toast('El dron llevó al núcleo: ' + parts.join(', ') + '.'); }, !any]);
       B.push(['ALARGAR', function () { ext = { b: b, n: 0, why: '' }; }, g.L >= KD.lMax || !built(b)]);
       B.push(['QUITAR LA GRÚA', function () { rmAsk = b; }]);
       B.push(['CERRAR', function () { sel = null; }]);
