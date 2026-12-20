@@ -646,6 +646,8 @@
         var rx = pos.x - test.center.x, ry = pos.y - test.center.y, rl = Math.hypot(rx, ry) || 1;
         mx = -ry / rl + (rx / rl) * (150 - rl) / 60; my = rx / rl + (ry / rl) * (150 - rl) / 60;
       }
+      // piloto automático del modo vista (cuadro verde): si no tocas el control, el dron va solo a lo marcado
+      if (base && landed && !paused && base.autoSteer) { if (Math.hypot(mx, my) > 0.3) base.autoStop(); else { var au = base.autoSteer(); if (au) { mx = au.x; my = au.y; } } }
       var L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; L = 1; }
       var turbo = keys.Shift || padTurbo || touchTurbo || !!test;
       var sp = (turbo ? TURBO : SPEED) * (base ? base.speedMul() : 1);
