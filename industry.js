@@ -221,7 +221,7 @@
     }
     function step(dt) {
       var L = list(), s = st();
-      nets.forEach(function (net) { net.prod = 0; net.dem = 0; net.m.forEach(function (b) { if (b.p < 1) return; if (b.t === 'hidro') net.prod += (b.w || 0); else if (T[b.t].pw) net.dem += T[b.t].pw; }); net.sat = net.dem ? Math.min(1, net.prod / net.dem) : 1; });
+      nets.forEach(function (net) { net.prod = 0; net.dem = 0; net.m.forEach(function (b) { if (b.p < 1) return; if (b.t === 'hidro') net.prod += (b.w || 0); else if (T[b.t].pw) net.dem += b.pwd || T[b.t].pw; }); net.sat = net.dem ? Math.min(1, net.prod / net.dem) : 1; });
       for (var i = 0; i < L.length; i++) {
         var b = L[i]; if (b.p < 1) continue; var t = b.t, d = T[t];
         if (t === 'cinta' || t === 'ascensor') {
@@ -369,10 +369,13 @@
       // vetas de los depósitos al fondo de cada capa (solo en lo que se ve)
       for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) {
         var k = j * q.w + i, d = q.dd[k]; if (!d || q.rs[k]) continue; var tx = q.x0 + i, ty = q.y0 + j; if (!inView(tx + 0.5, ty + 0.5, ctx, 1)) continue;
-        if (d >= 12) continue; var r = oreAt(tx, ty, d + 1); if (!r) continue; d = d + 1; var c2 = ITEMC[r], sh = Math.pow(0.95, d - 2), cx = tx + 0.5, cy = ty + 0.5, hs = (tx * 73856093 ^ ty * 19349663) >>> 0;
-        // la veta va dentro del piso: manchas suaves y grietas finas del color del mineral, con la misma luz y oscuridad que el piso del hoyo
-        var tn = r === 'hierro' ? [0.62, 0.36, 0.24] : r === 'carbon' ? [0.09, 0.09, 0.1] : [c2[0] * 0.8, c2[1] * 0.8, c2[2] * 0.8], vs = AM['vetaF' + (hs % 4)] || AM.iVeta;
-        quad(h.low, cx, cy, 1, 1, ((hs >> 3) % 4) * Math.PI / 2, vs, tn[0] * sh, tn[1] * sh, tn[2] * sh, r === 'carbon' ? 0.8 : 0.85, 0);
+        if (d >= 12) continue; var r = oreAt(tx, ty, d + 1); if (!r) continue; var d0 = d; d = d + 1; var c2 = ITEMC[r], sh = Math.pow(0.95, d - 2), hs = (tx * 73856093 ^ ty * 19349663) >>> 0;
+        // el mineral va dentro del piso: piedritas angulosas del color del mineral, lejos de los bordes (donde hay una pared más alta o el borde del hoyo no se dibuja)
+        var pad = function (ii, jj) { if (ii < 0 || jj < 0 || ii >= q.w || jj >= q.h) return 0.34; var dn = q.dd[jj * q.w + ii]; return dn < d0 ? 0.34 : 0.1; };
+        var pl = pad(i - 1, j), pr2 = pad(i + 1, j), pu = pad(i, j - 1), pd = pad(i, j + 1), ww = 1 - pl - pr2, hh = 1 - pu - pd; if (ww < 0.25 || hh < 0.25) continue;
+        var cx = tx + pl + ww / 2, cy = ty + pu + hh / 2, sz = Math.min(ww, hh) * 1.05;
+        var tn = r === 'hierro' ? [0.72, 0.42, 0.3] : r === 'carbon' ? [0.16, 0.16, 0.18] : [c2[0] * 0.95, c2[1] * 0.95, c2[2] * 0.95], vs = AM['vetaP' + (hs % 4)] || AM['vetaF' + (hs % 4)] || AM.iVeta;
+        quad(h.low, cx, cy, sz, sz, ((hs >> 3) % 4) * Math.PI / 2, vs, tn[0] * sh, tn[1] * sh, tn[2] * sh, 1, 0);
         if (r === 'hierro' && hs % 3 === 0) { var gl = Math.max(0, Math.sin(time * 0.8 + hs % 29)); if (gl > 0.6) quad(h.high, cx + ((hs >> 5) % 7 - 3) * 0.08, cy + ((hs >> 8) % 7 - 3) * 0.08, 0.16, 0.16, 0, AM.brillo, 1, 0.85, 0.65, 0.18 * (gl - 0.6) / 0.4 * sh, 1); }
       }
     }

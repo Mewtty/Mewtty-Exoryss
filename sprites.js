@@ -1435,7 +1435,7 @@
     for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); place('iCintaK' + f, function (cc) { beltCorner(cc, f, false); }); place('iCintaJ' + f, function (cc) { beltCorner(cc, f, true); }); })(fb);
     place('iRouter', router); place('iCruce', junction); place('iPuenteC', beltBridge); place('iClasif', function (cc) { sorter(cc, false); }); place('iClasifI', function (cc) { sorter(cc, true); });
     place('iDescarga', unloader); place('iAscensor', lift); place('iTaladro', drillBase); place('iHorno', furnace); place('iRefineria', refinery); place('iHornoSi', siSmelter);
-    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('sierraF', sawEdge); place('iAbono', fertPlant); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
+    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('sierraF', sawEdge); place('iAbono', fertPlant); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaP' + f, function (cc) { oreChips(cc, 1777 + f * 6151); }); place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
     place('iFaro', function (cc) { beaconBase(cc, factionColor || '#8dff9e'); }); place('iFaroA', function (cc) { beaconHead(cc, factionColor || '#8dff9e'); });
     if (root.ExorCraneArt) root.ExorCraneArt.list(factionColor || '#8dff9e').forEach(function (e) { place(e[0], e[1]); });
     // las piezas de la sierra de la granja con el mismo cobre de la grúa básica (u*)
@@ -1447,6 +1447,19 @@
 
 
   // veta de mineral dentro del piso del hoyo (blanca, se tiñe al dibujar): manchas suaves sin borde y grietas finas que cruzan la casilla
+  // mineral bajo tierra: un grupo de piedritas angulosas planas, incrustadas en el piso (claras: se tiñen del color del mineral)
+  function oreChips(c, sd) {
+    var R = rng(sd), n = 5 + Math.floor(R() * 3);
+    for (var i = 0; i < n; i++) {
+      var cx = 28 + R() * 72, cy = 28 + R() * 72, r = 10 + R() * 10, k = 4 + Math.floor(R() * 3), a0 = R() * 6.28, P = [];
+      for (var j = 0; j < k; j++) { var a = a0 + j / k * 6.283 + (R() - 0.5) * 0.5, rr = r * (0.7 + R() * 0.5); P.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+      c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); P.forEach(function (p, m) { if (m) c.lineTo(p[0] + 2, p[1] + 3); else c.moveTo(p[0] + 2, p[1] + 3); }); c.closePath(); c.fill();
+      c.fillStyle = '#c8c8c8'; c.beginPath(); P.forEach(function (p, m) { if (m) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(30,30,30,0.7)'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.55)'; c.beginPath(); c.moveTo(P[0][0], P[0][1]); c.lineTo(P[1][0], P[1][1]); c.lineTo(cx, cy); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.2)'; c.beginPath(); c.moveTo(P[k - 1][0], P[k - 1][1]); c.lineTo(P[k - 2][0], P[k - 2][1]); c.lineTo(cx, cy); c.closePath(); c.fill();
+    }
+  }
   function oreVein(c, sd) {
     var R = function () { sd = (sd * 16807) % 2147483647; return (sd % 10000) / 10000; };
     for (var i = 0; i < 7; i++) { var x = 14 + R() * 100, y = 14 + R() * 100, r = 18 + R() * 26, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
@@ -1612,7 +1625,7 @@
   // un ícono suelto (para el menú de construcción)
   var ICONS = { lanzadera: function (c, col) { launchPad(c, col); rocketTop(c, col); }, nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, camino: pathIcon, muro: wallBlock, puerta: function (c) { c.save(); c.translate(0, 0); doorLeaf(c); c.restore(); }, puente: function (c) { deckCement(c); c.save(); c.translate(0, 0); c.scale(1, 0.2); railCement(c); c.restore(); c.save(); c.translate(0, 102); c.scale(1, 0.2); railCement(c); c.restore(); }, industria: function (c) { router(c); }, cinta: function (c) { belt(c, 0); }, router: router, cruce: junction, puenteC: beltBridge, clasif: function (c) { sorter(c, false); }, clasifI: function (c) { sorter(c, true); }, descarga: unloader, ascensor: lift, taladro: drillBase, horno: furnace, refineria: refinery, hornoSi: siSmelter, bomba: pump, nodo: powerNode, hidro: function (c) { dam(c, false); turbine(c); }, faro: function (c, col) { beaconBase(c, col); c.save(); c.translate(32, 32); c.scale(0.5, 0.5); beaconHead(c, col); c.restore(); },
     abono: fertPlant, granjaA: function (c) { farmIcon(c, 'a'); }, granjaB: function (c) { farmIcon(c, 'b'); },
-    gruaB: function (c, col) { if (root.ExorCraneArt) root.ExorCraneArt.icon('gruaB', c, col); }, gruaM: function (c, col) { if (root.ExorCraneArt) root.ExorCraneArt.icon('gruaM', c, col); } };
+    gruaB: function (c, col) { if (root.ExorCraneArt) root.ExorCraneArt.icon('gruaB', c, col); }, gruaM: function (c, col) { if (root.ExorCraneArt) root.ExorCraneArt.icon('gruaM', c, col); }, gruaA: function (c, col) { if (root.ExorCraneArt) root.ExorCraneArt.titanize(function (cc) { root.ExorCraneArt.icon('gruaM', cc, col); })(c); } };
   function icon(key, color, size) {
     var cv = document.createElement('canvas'); cv.width = cv.height = size || 96;
     var c = cv.getContext('2d'); c.scale(cv.width / CELL, cv.height / CELL);

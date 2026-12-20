@@ -336,11 +336,35 @@
       c.drawImage(o, 0, 0);
     };
   }
+  // titanio: la pintura amarilla de la grúa media pasa a titanio (gris claro azulado) y el acero se aclara; encima, partes eléctricas de oro y estaño
+  function titanize(draw, deco) {
+    return function (c) {
+      var o = document.createElement('canvas'); o.width = o.height = 128; var oc = o.getContext('2d'); draw(oc);
+      var id = oc.getImageData(0, 0, 128, 128), d = id.data;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 8) continue; var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = (mx - mn) / (mx + 1), lum = 0.3 * r + 0.59 * g + 0.11 * b;
+        if (g > r + 18 && g > b) continue; // luces verdes de la facción
+        var paint = r >= g && g >= b - 4 && sat > 0.25, t = Math.min(1, lum / (paint ? 215 : 235)), A, B, u;
+        if (!paint && sat > 0.2) continue;
+        if (t < 0.45) { A = [34, 38, 46]; B = [118, 128, 142]; u = t / 0.45; } else { A = [118, 128, 142]; B = [232, 238, 246]; u = (t - 0.45) / 0.55; }
+        d[i] = A[0] + (B[0] - A[0]) * u; d[i + 1] = A[1] + (B[1] - A[1]) * u; d[i + 2] = A[2] + (B[2] - A[2]) * u;
+      }
+      oc.putImageData(id, 0, 0);
+      var gl = oc.createLinearGradient(0, 0, 128, 128); gl.addColorStop(0.35, 'rgba(230,240,255,0)'); gl.addColorStop(0.47, 'rgba(230,240,255,0.22)'); gl.addColorStop(0.6, 'rgba(230,240,255,0)');
+      oc.globalCompositeOperation = 'source-atop'; oc.fillStyle = gl; oc.fillRect(0, 0, 128, 128); oc.globalCompositeOperation = 'source-over';
+      c.drawImage(o, 0, 0); if (deco) deco(c);
+    };
+  }
+  // caja eléctrica de estaño con contactos de oro
+  function elecBox(c, x, y, w, hh) {
+    c.fillStyle = '#1d2024'; c.fillRect(x - 2, y - 2, w + 4, hh + 4); c.fillStyle = '#aeb3b8'; c.fillRect(x, y, w, hh); c.fillStyle = 'rgba(255,255,255,0.4)'; c.fillRect(x, y, w, 2);
+    var n = Math.max(2, Math.floor(w / 9)); for (var k = 0; k < n; k++) { var cx = x + (k + 0.5) * w / n; c.fillStyle = '#7a5a10'; c.fillRect(cx - 3, y + hh * 0.3, 6, hh * 0.45); c.fillStyle = '#f2c445'; c.fillRect(cx - 2, y + hh * 0.3, 4, hh * 0.4); }
+  }
   root.ExorCraneArt = {
-    copperize: copperize,
+    copperize: copperize, titanize: titanize,
     // ícono del menú: dos rieles, el puente cruzando y el carro al medio
     icon: function (k, c, col) {
-      var w = k === 'gruaB', R = w ? railW : rail, V = w ? girderW : girder, C = w ? function (cc) { trolleyW(cc, 0, col); } : function (cc) { trolley(cc, 0, col); };
+      var w = k === 'gruaB', R = w ? railW : rail, tt = k === 'gruaA'; V = w ? girderW : girder, C = w ? function (cc) { trolleyW(cc, 0, col); } : function (cc) { trolley(cc, 0, col); };
       [[6, 0], [86, 0]].forEach(function (p) { c.save(); c.translate(p[0], 4); c.scale(0.28, 0.94); c.translate(-30, 0); R(c); c.restore(); });
       c.save(); c.translate(4, 44); c.scale(0.94, 0.32); V(c); c.restore();
       c.save(); c.translate(46, 40); c.scale(0.36, 0.36); C(c); c.restore();
@@ -355,9 +379,13 @@
         ['wCarro0', function (c) { trolleyW(c, 0, col); }], ['wCarro1', function (c) { trolleyW(c, 1, col); }], ['wCarro2', function (c) { trolleyW(c, 2, col); }],
         ['wCabeza', function (c) { headW(c, col); }], ['wCorte', auger], ['wGarra0', function (c) { bucketW(c, false); }], ['wGarra1', function (c) { bucketW(c, true); }],
         ['wTolva', function (c) { hopperW(c, col); }], ['wBoca', chuteW], ['gEsquina', cornerM], ['wEsquina', cornerW]];
+      // la grúa alta de titanio (t*): las piezas de la media en titanio, con cajas eléctricas de estaño y contactos de oro
+      var G0 = {}; L.forEach(function (e) { G0[e[0]] = e[1]; });
+      var TD = { Cabezal: function (c) { elecBox(c, 40, 50, 48, 22); }, Carro0: function (c) { elecBox(c, 14, 14, 30, 16); elecBox(c, 84, 14, 30, 16); }, Carro1: function (c) { elecBox(c, 14, 14, 30, 16); elecBox(c, 84, 14, 30, 16); }, Carro2: function (c) { elecBox(c, 14, 14, 30, 16); elecBox(c, 84, 14, 30, 16); }, Cabeza: function (c) { c.strokeStyle = '#f2c445'; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 30, 0, 7); c.stroke(); }, Tolva: function (c) { elecBox(c, 46, 6, 36, 14); } };
+      var TT = ['Riel', 'Tope', 'Viga', 'Cabezal', 'Carro0', 'Carro1', 'Carro2', 'Cabeza', 'Corte', 'Garra0', 'Garra1', 'Tolva', 'Boca', 'Esquina'].filter(function (n) { return G0['g' + n]; }).map(function (n) { return ['t' + n, titanize(G0['g' + n], TD[n])]; });
       // la misma grúa básica con piezas de cobre (c*)
       var W = L.filter(function (e) { return e[0].charAt(0) === 'w'; }).map(function (e) { return ['c' + e[0].slice(1), copperize(e[1])]; });
-      return L.concat(W);
+      return L.concat(W, TT);
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
