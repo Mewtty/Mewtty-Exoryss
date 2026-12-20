@@ -712,45 +712,51 @@
     c.restore();
   }
   // Núcleo: módulo humano de acero, cuadrado con esquinas cortadas, escotilla, rejillas y luces de la facción.
+  // núcleo (V0.7.5): losa de cemento, carcasa de placas de metal con pernos y piezas de cobre (anillo de la escotilla, tubos y el conector del panel)
+  var CU_D = '#6e2a12', CU_M = '#b65428', CU_L = '#f0a070';
+  function cuStroke(c, w) { c.lineCap = 'butt'; c.strokeStyle = CU_D; c.lineWidth = w + 3; c.stroke(); c.strokeStyle = CU_M; c.lineWidth = w; c.stroke(); c.strokeStyle = 'rgba(255,214,170,0.55)'; c.lineWidth = Math.max(1, w * 0.3); c.stroke(); }
   function core(c, color) {
-    var x = 14, y = 14, w = 100, h = 100;
-    // patas de anclaje (placas en las esquinas)
-    c.fillStyle = '#1b1f26';
-    [[6, 6], [100, 6], [6, 100], [100, 100]].forEach(function (p) { c.fillRect(p[0], p[1], 22, 22); });
-    c.fillStyle = '#4b5462'; [[8, 8], [102, 8], [8, 102], [102, 102]].forEach(function (p) { c.fillRect(p[0], p[1], 18, 18); });
-    hazard(c, 10, 10, 14, 4); hazard(c, 104, 10, 14, 4); hazard(c, 10, 114, 14, 4); hazard(c, 104, 114, 14, 4);
-    // casco
-    chamfer(c, x, y, w, h, 18); c.fillStyle = '#161a20'; c.fill();
-    chamfer(c, x + 3, y + 3, w - 6, h - 6, 16); c.fillStyle = metal(c, x, y, x + w, y + h, 44); c.fill();
-    // placas del techo
-    c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(x + 8, y + 8, 38, 30); c.fillRect(x + 54, y + 62, 38, 30);
-    c.strokeStyle = 'rgba(10,14,20,0.45)'; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(x + 3, y + 46); c.lineTo(x + w - 3, y + 46); c.moveTo(x + 3, y + 56); c.lineTo(x + w - 3, y + 56);
-    c.moveTo(x + 46, y + 3); c.lineTo(x + 46, y + 46); c.moveTo(x + 54, y + 56); c.lineTo(x + 54, y + h - 3); c.stroke();
-    // rejillas de ventilación
-    c.fillStyle = '#1e232b'; c.fillRect(x + 10, y + 64, 30, 26);
-    c.fillStyle = '#5d6674'; for (var k = 0; k < 6; k++) c.fillRect(x + 11, y + 66 + k * 4, 28, 1.6);
-    c.fillStyle = '#1e232b'; c.fillRect(x + 60, y + 10, 30, 26);
-    c.fillStyle = '#5d6674'; for (k = 0; k < 7; k++) c.fillRect(x + 62 + k * 4, y + 11, 1.6, 24);
-    // franja de peligro y conector del panel (lado derecho)
-    hazard(c, x + 20, y + h - 9, 60, 5);
-    c.fillStyle = '#20252d'; c.fillRect(x + w - 8, y + 36, 10, 28); c.fillStyle = '#7a8492'; c.fillRect(x + w - 6, y + 40, 6, 20);
-    // escotilla central con ventana del reactor
-    c.fillStyle = '#12161c'; rrect(c, x + 30, y + 30, 40, 40, 5); c.fill();
-    c.fillStyle = metal(c, x + 32, y + 32, x + 68, y + 68, 30); rrect(c, x + 33, y + 33, 34, 34, 4); c.fill();
-    c.shadowColor = color; c.shadowBlur = 10;
-    var g = c.createLinearGradient(0, y + 40, 0, y + 60); g.addColorStop(0, mixHex('#ffffff', color, 0.45)); g.addColorStop(1, mixHex('#0c1015', color, 0.7));
-    c.fillStyle = g; c.fillRect(x + 38, y + 40, 24, 20); c.shadowBlur = 0;
-    c.fillStyle = 'rgba(10,14,20,0.55)'; for (k = 0; k < 3; k++) c.fillRect(x + 38, y + 44 + k * 6, 24, 1.5);
-    // luces de la facción en los bordes cortados
-    c.shadowColor = color; c.shadowBlur = 7; c.strokeStyle = color; c.lineWidth = 2.4; c.lineCap = 'butt';
-    c.beginPath(); c.moveTo(x + 6, y + 18); c.lineTo(x + 18, y + 6); c.moveTo(x + w - 18, y + 6); c.lineTo(x + w - 6, y + 18);
-    c.moveTo(x + 6, y + h - 18); c.lineTo(x + 18, y + h - 6); c.moveTo(x + w - 18, y + h - 6); c.lineTo(x + w - 6, y + h - 18); c.stroke();
-    c.shadowBlur = 0;
+    var R = rng(4401);
+    // losa de cemento con juntas
+    c.fillStyle = '#26241f'; c.fillRect(0, 0, 128, 128); var g0 = c.createLinearGradient(0, 0, 128, 128); g0.addColorStop(0, '#d2cfc7'); g0.addColorStop(1, '#aeaba3'); c.fillStyle = g0; c.fillRect(3, 3, 122, 122);
+    for (var n = 0; n < 260; n++) { c.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'; c.fillRect(3 + R() * 122, 3 + R() * 122, 2, 2); }
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(3, 63, 122, 2); c.fillRect(63, 3, 2, 122);
+    // carcasa de placas de metal (2 x 2), con sombra sobre el cemento
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(17, 19, 98, 98);
+    c.fillStyle = '#1a1e24'; c.fillRect(13, 13, 100, 100);
+    [[16, 16], [65, 16], [16, 65], [65, 65]].forEach(function (p, k) { var g = c.createLinearGradient(p[0], p[1], p[0] + 47, p[1] + 47); g.addColorStop(0, k % 3 ? '#a3acb7' : '#b4bcc6'); g.addColorStop(1, '#79828e'); c.fillStyle = g; c.fillRect(p[0], p[1], 47, 47); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(p[0], p[1], 47, 2);
+      c.fillStyle = '#3a4048'; [[5, 5], [42, 5], [5, 42], [42, 42]].forEach(function (b) { c.beginPath(); c.arc(p[0] + b[0], p[1] + b[1], 2.6, 0, 7); c.fill(); }); c.fillStyle = 'rgba(255,255,255,0.6)'; [[5, 5], [42, 5], [5, 42], [42, 42]].forEach(function (b) { c.fillRect(p[0] + b[0] - 2, p[1] + b[1] - 2, 2, 1); }); });
+    // tubos de cobre por dos bordes
+    c.beginPath(); c.moveTo(20, 110); c.lineTo(20, 86); c.moveTo(20, 40); c.lineTo(20, 22); c.lineTo(44, 22); c.moveTo(84, 22); c.lineTo(106, 22); cuStroke(c, 4);
+    // conector de cobre hacia el panel (lado derecho)
+    c.fillStyle = '#20252d'; c.fillRect(110, 48, 18, 32); c.beginPath(); c.moveTo(108, 56); c.lineTo(128, 56); c.moveTo(108, 72); c.lineTo(128, 72); cuStroke(c, 5);
+    // escotilla central con anillo de cobre y la ventana del reactor
+    c.beginPath(); c.arc(64, 64, 25, 0, 7); c.fillStyle = '#12161c'; c.fill(); c.beginPath(); c.arc(64, 64, 22, 0, 7); cuStroke(c, 5);
+    c.beginPath(); c.arc(64, 64, 17, 0, 7); var g2 = c.createLinearGradient(0, 47, 0, 81); g2.addColorStop(0, '#9aa3ae'); g2.addColorStop(1, '#5d6672'); c.fillStyle = g2; c.fill();
+    c.shadowColor = color; c.shadowBlur = 10; var g = c.createLinearGradient(0, 56, 0, 72); g.addColorStop(0, mixHex('#ffffff', color, 0.45)); g.addColorStop(1, mixHex('#0c1015', color, 0.7)); c.fillStyle = g; c.fillRect(54, 56, 20, 16); c.shadowBlur = 0;
+    c.fillStyle = 'rgba(10,14,20,0.55)'; for (var k = 0; k < 3; k++) c.fillRect(54, 59 + k * 5, 20, 1.5);
+    // luces de la facción en las esquinas de la carcasa
+    c.shadowColor = color; c.shadowBlur = 7; c.fillStyle = color; [[18, 18], [104, 18], [18, 104], [104, 104]].forEach(function (p) { c.fillRect(p[0] - 2, p[1] - 2, 6, 6); }); c.shadowBlur = 0;
+    // rejillas de ventilación en las placas de abajo a la izquierda y arriba a la derecha
+    c.fillStyle = '#1e232b'; c.fillRect(28, 78, 26, 22); c.fillStyle = '#6d7684'; for (k = 0; k < 5; k++) c.fillRect(29, 80 + k * 4, 24, 1.6);
+    c.fillStyle = '#1e232b'; c.fillRect(74, 28, 26, 22); c.fillStyle = '#6d7684'; for (k = 0; k < 6; k++) c.fillRect(76 + k * 4, 29, 1.6, 20);
     // antena
-    c.fillStyle = '#2a3039'; c.fillRect(x + 14, y + 14, 12, 12); c.fillStyle = '#aab3bf'; c.fillRect(x + 18, y + 4, 3, 14);
-    c.fillStyle = '#ff5a4a'; c.fillRect(x + 17, y + 3, 5, 3);
-    bolts(c, [[x + 8, y + 30], [x + 8, y + 40], [x + w - 8, y + 70], [x + w - 8, y + 80], [x + 30, y + 8], [x + 40, y + 8], [x + 60, y + h - 14], [x + 70, y + h - 14]]);
+    c.fillStyle = '#2a3039'; c.fillRect(96, 92, 12, 12); c.fillStyle = '#aab3bf'; c.fillRect(100, 82, 3, 14); c.fillStyle = '#ff5a4a'; c.fillRect(99, 81, 5, 3);
+  }
+  // panel solar del núcleo (3 x 3, al lado derecho): marco de cemento, bastidor de metal, celdas y barra de cobre que llega al conector del núcleo
+  function corePanel(c) {
+    c.fillStyle = '#26241f'; c.fillRect(0, 0, 128, 128); var g0 = c.createLinearGradient(0, 0, 128, 128); g0.addColorStop(0, '#d2cfc7'); g0.addColorStop(1, '#aeaba3'); c.fillStyle = g0; c.fillRect(3, 3, 122, 122);
+    c.fillStyle = '#2a2f36'; c.fillRect(10, 10, 108, 108); c.fillStyle = '#6f7884'; c.fillRect(12, 12, 104, 104);
+    for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { var x = 16 + i * 33.4, y = 16 + j * 33.4, g = c.createLinearGradient(x, y, x + 30, y + 30); g.addColorStop(0, '#36659a'); g.addColorStop(1, '#16304f'); c.fillStyle = g; c.fillRect(x, y, 30, 30);
+      c.strokeStyle = 'rgba(160,200,240,0.35)'; c.lineWidth = 1; c.beginPath(); for (var t = 1; t < 3; t++) { c.moveTo(x + t * 10, y); c.lineTo(x + t * 10, y + 30); c.moveTo(x, y + t * 10); c.lineTo(x + 30, y + t * 10); } c.stroke(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 2, y + 2, 12, 3); }
+    c.beginPath(); c.moveTo(0, 56); c.lineTo(10, 56); c.moveTo(0, 72); c.lineTo(10, 72); cuStroke(c, 5);
+    c.beginPath(); c.moveTo(8, 14); c.lineTo(8, 114); cuStroke(c, 3);
+  }
+  // tapa del panel (se corre al aterrizar)
+  function coreCover(c) {
+    c.fillStyle = '#1a1e24'; c.fillRect(8, 8, 112, 112); var g = c.createLinearGradient(0, 10, 0, 118); g.addColorStop(0, '#a8b0bb'); g.addColorStop(1, '#727b87'); c.fillStyle = g; c.fillRect(11, 11, 106, 106);
+    c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 2; for (var x = 36; x < 117; x += 26) { c.beginPath(); c.moveTo(x, 11); c.lineTo(x, 117); c.stroke(); }
+    hazard(c, 11, 11, 8, 106);
   }
   // una hoja del panel solar (se despliegan en acordeón al costado del núcleo)
   function panelLeaf(c) {
@@ -1416,7 +1422,7 @@
     place('nucleo', function (cc) { core(cc, factionColor || '#8dff9e'); });
     FC.forEach(function (col, i) { place('nucleo_' + i, function (cc) { core(cc, col); }); });
     place('minera', function (cc) { miner(cc, factionColor || '#8dff9e'); });
-    place('panelHoja', panelLeaf);
+    place('panelHoja', panelLeaf); place('panelN', corePanel); place('panelTapa', coreCover);
     for (var f4 = 0; f4 < 4; f4++) (function (f) { place('oruga' + f, function (cc) { track(cc, f); }); })(f4);
     for (var f = 0; f < 3; f++) (function (f) { place('rueda' + f, function (cc) { wheel(cc, f); }); place('taladro' + f, function (cc) { drill(cc, f); }); })(f);
     place('brazo', armSeg);

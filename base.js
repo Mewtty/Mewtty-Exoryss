@@ -43,7 +43,7 @@
     minera: { name: 'Máquina minera', cap: 48, speed: 2.6, turn: 2.5, stripSpeed: 0.55, drainMove: 0.0012, drainDig: 0.004, charge: 1 / 90, digTime: [0, 2.5, 4, 5.5], creep: 1.0, back: 0.65, lane: 2 }
   };
   var QB = 2048;
-  var CORE_S = 3, LEAF_W = 1.0, LEAF_H = 1.7, HINGE = 1.32; // el núcleo mide lo mismo colgando y en el suelo
+  var CORE_S = 3, PAN_DX = 3; // el núcleo mide 6 x 3: el cuerpo (3 x 3, centrado en core.x) y a su derecha el panel solar (3 x 3, en core.x + 3); lo mismo colgando y en el suelo
   var ARM1 = 0.95, ARM2 = 0.85;
 
   function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
@@ -254,7 +254,7 @@
       var i = Math.floor(x) - zone.x0, j = Math.floor(y) - zone.y0;
       return i >= 0 && j >= 0 && i < zone.N && j < zone.N && zone.mask[j * zone.N + i] > 0;
     }
-    function panelPos() { return { x: st.core.x + HINGE + LEAF_W * 1.5, y: st.core.y }; }
+    function panelPos() { return { x: st.core.x + PAN_DX, y: st.core.y }; }
 
     // ---------- árboles talados por todos ----------
     function onCut(tx, ty) { R.removeObj(tx, ty); }
@@ -280,13 +280,13 @@
         var px = x + (a % 3 - 1) * 1.6, py = y + ((a / 3 | 0) - 1) * 1.6;
         if (world.tileInfo(px, py).water) return 'Aquí no: hay agua muy cerca.';
       }
-      for (var q = 0; q < 3; q++) if (world.tileInfo(x + HINGE + LEAF_W * (q + 0.5), y).water) return 'Aquí no: el panel solar quedaría en el agua.';
+      for (var q = 0; q < 9; q++) if (world.tileInfo(x + PAN_DX + (q % 3 - 1) * 1.1, y + ((q / 3 | 0) - 1) * 1.1).water) return 'Aquí no: el panel solar quedaría en el agua.';
       // nada importante debajo: otros núcleos con su panel
       if (Net && Net.uid()) {
         var oc = Net.cores();
         for (var k = 0; k < oc.length; k++) {
-          // huella de cada núcleo con su panel: de x - CORE_S/2 a x + HINGE + 3 hojas
-          var c = oc[k], ax0 = x - CORE_S / 2, ax1 = x + HINGE + LEAF_W * 3, bx0 = c.x - CORE_S / 2, bx1 = c.x + HINGE + LEAF_W * 3;
+          // huella de cada núcleo con su panel: de x - CORE_S/2 a x + PAN_DX + CORE_S/2
+          var c = oc[k], ax0 = x - CORE_S / 2, ax1 = x + PAN_DX + CORE_S / 2, bx0 = c.x - CORE_S / 2, bx1 = c.x + PAN_DX + CORE_S / 2;
           if (ax0 < bx1 + 0.6 && bx0 < ax1 + 0.6 && Math.abs(c.y - y) < CORE_S + 0.6) return 'Aquí no: está el núcleo de ' + Net.nameOf(c.id) + '.';
         }
       }
@@ -322,7 +322,7 @@
     }
     function dropCore() {
       if (!st || st.core || drop) return;
-      var x = hook.x, y = hook.y, why = canDrop(x, y);
+      var x = hook.x - PAN_DX / 2, y = hook.y, why = canDrop(x, y); // el gancho va al medio de los 6 x 3
       if (why) { toast(why); return; }
       // ¿dentro de la zona de otro jugador?
       var oz = otherZoneAt(x, y);
@@ -355,7 +355,7 @@
     function canLift() { return st && st.core && !st.bld.length && Math.hypot(pos.x - st.core.x, pos.y - st.core.y) < 4; }
     function liftCore() {
       if (!canLift()) return;
-      hook.x = st.core.x; hook.y = st.core.y; hook.vx = hook.vy = 0;
+      hook.x = st.core.x + PAN_DX / 2; hook.y = st.core.y; hook.vx = hook.vy = 0;
       st.core = null; zone = null; st.j = []; R.setZone(new Uint8Array(1), 0, 0, 1);
       if (Net) Net.setCore(null, fi);
       toast('Núcleo levantado. Suéltalo donde quieras.');
@@ -443,7 +443,7 @@
       if (!st.core) return 'Primero suelta el núcleo.';
       for (var i = 0; i < 4; i++) { var px = b.x + CX[i] * 0.9, py = b.y + CY[i] * 0.9; if (!inZoneB(px, py)) return 'Fuera de tu zona de construcción.'; if (world.tileInfo(px, py).water) return 'Hay agua debajo.'; }
       if (Math.abs(b.x - st.core.x) < CORE_S / 2 + 1.2 && Math.abs(b.y - st.core.y) < CORE_S / 2 + 1.2) return 'Choca con el núcleo.';
-      var pp = panelPos(); if (Math.abs(b.x - pp.x) < LEAF_W * 1.5 + 1.1 && Math.abs(b.y - pp.y) < LEAF_H / 2 + 1.2) return 'Choca con el panel solar.';
+      var pp = panelPos(); if (Math.abs(b.x - pp.x) < CORE_S / 2 + 1.1 && Math.abs(b.y - pp.y) < CORE_S / 2 + 1.2) return 'Choca con el panel solar.';
       for (var j = 0; j < st.bld.length; j++) if (Math.hypot(b.x - st.bld[j].x, b.y - st.bld[j].y) < 2.3) return 'Choca con otra máquina.';
       for (var yy = -1; yy <= 1; yy++) for (var xx = -1; xx <= 1; xx++) { var tx2 = Math.floor(b.x + xx * 0.9), ty2 = Math.floor(b.y + yy * 0.9); if (qAt(tx2, ty2)) return 'Choca con una cantera.'; if (wallSet.has(tx2 + ',' + ty2)) return 'Choca con un muro.'; }
       var obs = R.objectsNear(b.x, b.y, 1.5, near);
@@ -463,17 +463,12 @@
 
     // núcleo con su panel solar: las hojas se despliegan en acordeón (u de 0 a 1)
     function drawCore(AM, x, y, uv, u, fc) {
-      quad(high, x + 0.45, y + 0.55, CORE_S * 1.18, CORE_S * 1.18, 0, AM.sombra, 0, 0, 0, 0.55, 0);
-      var left = x + HINGE - 0.05;
-      for (var i = 0; i < 3; i++) {
-        var e = clamp(u * 3.2 - i * 0.9, 0, 1); e = e * e * (3 - 2 * e);
-        if (e <= 0.01) break;
-        var w = LEAF_W * e, cx = left + w / 2;
-        quad(high, cx + 0.25, y + 0.35, w, LEAF_H, 0, AM.sombra, 0, 0, 0, 0.35 * e, 0);
-        quad(high, cx, y, w, LEAF_H, 0, AM.panelHoja, 0.75 + 0.25 * e, 0.75 + 0.25 * e, 0.75 + 0.25 * e, 1, 0);
-        left += w;
-      }
-      if (u > 0.02 && u < 1) seg(high, x + HINGE - 0.1, y, left, y, 0.12, null, 0.25, 0.28, 0.32, 1, 3);
+      // núcleo de 6 x 3: el cuerpo a la izquierda y el panel solar a la derecha; al aterrizar, la tapa del panel se corre hacia el núcleo (u de 0 a 1)
+      var px = x + PAN_DX;
+      quad(high, x + PAN_DX / 2 + 0.45, y + 0.55, CORE_S * 2 + 0.5, CORE_S * 1.18, 0, AM.sombra, 0, 0, 0, 0.55, 0);
+      quad(high, px, y, CORE_S, CORE_S, 0, AM.panelN || AM.panelHoja, 1, 1, 1, 1, 0);
+      var e = clamp(u, 0, 1); e = e * e * (3 - 2 * e);
+      if (e < 0.999 && AM.panelTapa) { var cw = CORE_S * (1 - e); quad(high, px - CORE_S / 2 + cw / 2, y, cw, CORE_S, 0, AM.panelTapa, 1, 1, 1, 1, 0); }
       quad(high, x, y, CORE_S, CORE_S, 0, uv, 1, 1, 1, 1, 0);
       if (fc) quad(high, x, y, 1.1, 1.0, 0, AM.brillo, fc[0], fc[1], fc[2], 0.3 + 0.12 * Math.sin(time * 2.2), 1);
     }
@@ -509,14 +504,14 @@
         if (unfold < 1) { var u0 = unfold; unfold = Math.min(1, unfold + dt / 1.8); if (u0 < 0.2 && unfold >= 0.2) o.audio && o.audio.blip && o.audio.blip('hover'); }
         drawCore(AM, c.x, c.y, AM.nucleo, unfold, FC);
         if (sun > 0.05 && unfold >= 1) quad(high, pp.x, pp.y, 3.4, 2.2, 0, AM.brillo, 0.5, 0.7, 1, 0.1 * sun, 1);
-        if (sel === 'core') outlineRect({ x0: c.x - CORE_S / 2 - 0.15, y0: c.y - CORE_S / 2 - 0.15, w: CORE_S + 0.3, h: CORE_S + 0.3 }, FC, 1, 0.12);
+        if (sel === 'core') outlineRect({ x0: c.x - CORE_S / 2 - 0.15, y0: c.y - CORE_S / 2 - 0.15, w: CORE_S + PAN_DX + 0.3, h: CORE_S + 0.3 }, FC, 1, 0.12);
       }
       // núcleo cayendo
       if (drop) {
         drop.t += dt; var f = clamp(drop.t / 0.45, 0, 1), e = f * f;
         var sh = 0.4 + (1 - e) * 0.9;
-        quad(high, drop.x + sh, drop.y + sh * 1.15, CORE_S * 1.15, CORE_S * 1.15, 0, AM.sombra, 0, 0, 0, 0.3 + 0.25 * e, 0);
-        quad(high, drop.x, drop.y, CORE_S, CORE_S, 0, AM.nucleo, 1, 1, 1, 1, 0);
+        quad(high, drop.x + PAN_DX / 2 + sh, drop.y + sh * 1.15, CORE_S * 2.2, CORE_S * 1.15, 0, AM.sombra, 0, 0, 0, 0.3 + 0.25 * e, 0);
+        drawCore(AM, drop.x, drop.y, AM.nucleo, 0, null);
         if (f >= 1) landCore();
       }
       // canteras, rampas, muros y puentes; el proyector y la bomba de agua
@@ -581,8 +576,8 @@
       var hookA = carrying ? 1 : 0.85;
       if (carrying) {
         // colgando: la sombra cae lejos porque va en el aire; el tamaño es el mismo que en el suelo
-        quad(high, hook.x + 1.3, hook.y + 1.5, CORE_S * 1.1, CORE_S * 1.1, 0, AM.sombra, 0, 0, 0, 0.3, 0);
-        quad(high, hook.x, hook.y, CORE_S, CORE_S, Math.sin(time * 1.3) * 0.08 + hook.vx * 0.03, AM.nucleo, 1, 1, 1, 1, 0);
+        quad(high, hook.x + 1.3, hook.y + 1.5, CORE_S * 2.1, CORE_S * 1.1, 0, AM.sombra, 0, 0, 0, 0.3, 0);
+        drawCore(AM, hook.x - PAN_DX / 2, hook.y, AM.nucleo, 0, null);
       }
       if (!drv) {
         seg(high, pos.x, pos.y, hook.x, hook.y, 0.09, null, 0.16, 0.18, 0.2, hookA, 3);
@@ -996,7 +991,7 @@
     function solidObj(tx, ty, rocksOk) { var ob = R.objectsNear(tx + 0.5, ty + 0.5, 0.8, near); for (var i = 0; i < ob.length; i++) if (BLOCK.test(ob[i].type) && !(rocksOk && ROCK.test(ob[i].type)) && Math.floor(ob[i].x) === tx && Math.floor(ob[i].y) === ty) return TREES[ob[i].type] ? 'Hay un árbol: tálalo primero.' : 'Hay una roca en el lugar.'; return ''; }
     function nearCoreOrPanel(tx, ty, m) {
       if (!st.core) return false; var c = st.core, pp = panelPos(), x = tx + 0.5, y = ty + 0.5;
-      return (Math.abs(x - c.x) < CORE_S / 2 + m && Math.abs(y - c.y) < CORE_S / 2 + m) || (Math.abs(x - pp.x) < LEAF_W * 1.5 + m && Math.abs(y - pp.y) < LEAF_H / 2 + m);
+      return (Math.abs(x - c.x) < CORE_S / 2 + m && Math.abs(y - c.y) < CORE_S / 2 + m) || (Math.abs(x - pp.x) < CORE_S / 2 + m && Math.abs(y - pp.y) < CORE_S / 2 + m);
     }
     function nearMachine(tx, ty, m) { for (var i = 0; i < st.bld.length; i++) if (Math.hypot(st.bld[i].x - tx - 0.5, st.bld[i].y - ty - 0.5) < m) return true; return false; }
     function checkQuarry(r, self, ext) {
@@ -3186,7 +3181,7 @@
       b.ld = b.ld || {}; b.ln = b.ln || 0; if (b !== drv || !drvDrill) b.digging = false;
       if (b.st === 'mover' || b.st === 'cargar') {
         var gx = b.tx, gy = b.ty;
-        if (b.st === 'cargar' && st.core) { var pp = panelPos(); gx = pp.x; gy = pp.y + LEAF_H / 2 + 1.5; }
+        if (b.st === 'cargar' && st.core) { var pp = panelPos(); gx = pp.x; gy = pp.y + CORE_S / 2 + 1.3; }
         var r = goTo(b, gx, gy, dt, 0.4);
         if (r === 'arrived' || (b.st === 'cargar' && st.core && Math.hypot(b.x - gx, b.y - gy) < 1.6)) { b.st = 'quieta'; b.path = null; save(); refreshUI(true); }
         else if (r === 'batería') { b.st = 'quieta'; toast('La máquina se quedó sin batería.'); refreshUI(true); }
@@ -3482,7 +3477,7 @@
     return {
       give: function (res, n) { if (!st || RES.indexOf(res) < 0) return false; st.inv[res] = (st.inv[res] || 0) + Math.max(1, Math.min(100000, n | 0)); save(); refreshUI(true); return true; }, resList: function () { return RES.map(function (k) { return [k, NAMES[k]]; }); },
       update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return (mode === 'construir' && tool === 'borrar') || (mode === 'vista' && !probeOn && !drv); }, wantsPaint: function () { return mode === 'construir' && !!tool && tool.slice(0, 2) === 'i:' && !!IND && !!IND.paintOk && IND.paintOk(tool.slice(2)); }, paint: function (pt, phase) { if (!IND || !tool || tool.slice(0, 2) !== 'i:') return; IND.paint(tool.slice(2), Math.floor(pt.x), Math.floor(pt.y), phase); refreshUI(true); }, rect: function (a, bb, done) { var kd = mode === 'vista' ? 'mina' : 'borrar'; if (!a) { delRect = null; return; } delRect = done ? null : { a: a, b: bb, k: kd }; if (done) { pendR = { a: a, b: bb, k: kd, n: kd === 'mina' ? objsInRect(a, bb).length : countDelRect(a, bb) }; refreshUI(true); } }, autoSteer: autoSteer, autoStop: function () { if (auto) { auto = false; toast('Tomaste el control: lo marcado sigue marcado.'); } }, setMode: setMode, mode: function () { return mode; },
-      speedMul: function () { return carryB ? 0.3 : st && loaded && !st.core ? 0.72 : 1; },
+      speedMul: function () { return carryB ? 0.3 : st && loaded && !st.core ? 0.5 : 1; }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
