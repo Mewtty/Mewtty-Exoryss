@@ -315,14 +315,17 @@
     c.strokeStyle = ROPE; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 25, 0, 7); c.stroke();
   }
   // versión de cobre de una pieza de madera (la grúa básica mejorada con cobre): lo que es madera pasa a cobre, el resto queda igual
-  function copperize(draw) {
+  // gray = true: para piezas de acero (granja). Lo gris pasa a la misma rampa de cobre que la madera de la grúa básica
+  function copperize(draw, gray) {
     return function (c) {
       var o = document.createElement('canvas'); o.width = o.height = 128; var oc = o.getContext('2d'); draw(oc);
       var id = oc.getImageData(0, 0, 128, 128), d = id.data;
       for (var i = 0; i < d.length; i += 4) {
         if (d[i + 3] < 8) continue; var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-        if (!(r >= g && g >= b - 6 && r - b > 22 && (mx - mn) / (mx + 1) > 0.18)) continue; // solo lo café (madera)
-        var t = Math.min(1, (0.3 * r + 0.59 * g + 0.11 * b) / 200), A, B, u;
+        var sat = (mx - mn) / (mx + 1), lum = 0.3 * r + 0.59 * g + 0.11 * b;
+        if (gray) { if (lum < 58 || (g > r + 18 && g > b)) continue; lum = lum * 0.66; } // todo el acero y la pintura pasa a cobre; las luces verdes de la facción quedan
+        else if (!(r >= g && g >= b - 6 && r - b > 22 && sat > 0.18)) continue; // solo lo café (madera)
+        var t = Math.min(1, lum / 200), A, B, u;
         t = Math.min(1, Math.pow(t, 0.8) * 1.15); if (t < 0.4) { A = [48, 16, 8]; B = [182, 84, 40]; u = t / 0.4; } else { A = [182, 84, 40]; B = [248, 178, 120]; u = (t - 0.4) / 0.6; }
         d[i] = A[0] + (B[0] - A[0]) * u; d[i + 1] = A[1] + (B[1] - A[1]) * u; d[i + 2] = A[2] + (B[2] - A[2]) * u;
       }
@@ -334,6 +337,7 @@
     };
   }
   root.ExorCraneArt = {
+    copperize: copperize,
     // ícono del menú: dos rieles, el puente cruzando y el carro al medio
     icon: function (k, c, col) {
       var w = k === 'gruaB', R = w ? railW : rail, V = w ? girderW : girder, C = w ? function (cc) { trolleyW(cc, 0, col); } : function (cc) { trolley(cc, 0, col); };

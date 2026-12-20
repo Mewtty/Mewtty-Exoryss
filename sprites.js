@@ -1180,11 +1180,12 @@
     else if (k === 'metal') { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo(24, 86); c.lineTo(112, 86); c.lineTo(100, 60); c.lineTo(36, 60); c.fill(); c.fillStyle = '#7d838c'; c.beginPath(); c.moveTo(18, 80); c.lineTo(106, 80); c.lineTo(94, 52); c.lineTo(30, 52); c.fill(); c.fillStyle = '#d4d9e0'; c.beginPath(); c.moveTo(30, 52); c.lineTo(94, 52); c.lineTo(88, 62); c.lineTo(36, 62); c.fill(); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(40, 54, 30, 3); }
     else if (k === 'silicio') { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(68, 70, 38, 0, 7); c.fill(); var g4 = c.createLinearGradient(30, 30, 100, 100); g4.addColorStop(0, '#6a7090'); g4.addColorStop(0.5, '#a7aed0'); g4.addColorStop(1, '#3c4160'); c.fillStyle = g4; c.beginPath(); c.arc(64, 64, 36, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; for (i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(40, 64 + i * 10); c.lineTo(88, 64 + i * 10); c.stroke(); c.beginPath(); c.moveTo(64 + i * 10, 40); c.lineTo(64 + i * 10, 88); c.stroke(); } }
     else if (k === 'fertilizante') fertBag(c);
+    else if (k.slice(0, 2) === 's_') seedDraw(c, k);
     else if (OREHEX[k]) chunk(OREHEX[k][0], OREHEX[k][1], OREHEX[k][2]);
     else chunk('#9a9a9e', '#5e5e63');
   }
   var OREHEX = { cobre: ['#c87a45', '#7a4024', 'rgba(255,255,255,0.4)'], azufre: ['#e6cf4a', '#9a8420', 'rgba(255,240,170,0.55)'], cobalto: ['#4a64b8', '#25306a', 'rgba(255,255,255,0.4)'], plata: ['#d4d8de', '#8a8e96', 'rgba(255,255,255,0.4)'], oro: ['#f0c040', '#9a7420', 'rgba(255,240,170,0.55)'], bauxita: ['#b4644a', '#6a3424', 'rgba(255,255,255,0.4)'], wolframio: ['#6c7078', '#3a3c42', 'rgba(255,255,255,0.4)'], estano: ['#b0b4b8', '#6a6e72', 'rgba(255,255,255,0.4)'], niquel: ['#a0a490', '#5a5e4e', 'rgba(255,255,255,0.4)'], titanio: ['#a4acbc', '#5c6474', 'rgba(255,255,255,0.4)'], cromo: ['#c4cad2', '#747a84', 'rgba(255,255,255,0.4)'], uranio: ['#7cd04c', '#3a7420', 'rgba(255,240,170,0.55)'], platino: ['#dcdcd2', '#8c8c84', 'rgba(255,255,255,0.4)'], molibdeno: ['#848a9c', '#464a58', 'rgba(255,255,255,0.4)'], iridio: ['#b4b8cc', '#646878', 'rgba(255,255,255,0.4)'], osmio: ['#7088b4', '#38465e', 'rgba(255,255,255,0.4)'], pizarra: ['#40444f', '#23262d', null], granito: ['#b4a29c', '#6c5c58', null], basalto: ['#36363a', '#1c1c1f', null], obsidiana: ['#24202e', '#0c0a12', null] };
-  var ITEM_KEYS = ['piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio', 'fertilizante', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana'];
+  var ITEM_KEYS = ['piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana'];
   // letrero NO MINAR: tabla amarilla con borde negro, en dos postes
   function signBoard(c, n) {
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(30, 70, 8, 52); c.fillRect(90, 70, 8, 52);
@@ -1206,6 +1207,67 @@
     c.fillStyle = '#e0b62b'; c.fillRect(0, 10, 128, 6); c.fillStyle = '#1d1d1f'; for (var k = 0; k < 8; k++) c.fillRect(k * 16 + 4, 10, 8, 6);
     c.fillStyle = '#2b3138'; rrect(c, 34, 30, 60, 74, 6); c.fill(); var w = c.createLinearGradient(0, 34, 0, 100); w.addColorStop(0, '#5f6d7a'); w.addColorStop(1, '#3c4651'); c.fillStyle = w; c.fillRect(40, 36, 48, 62);
     c.fillStyle = 'rgba(255,255,255,0.18)'; for (k = 0; k < 5; k++) c.fillRect(40, 40 + k * 12, 48, 2); c.fillStyle = '#9aa4b0'; c.fillRect(30, 30, 6, 74); c.fillRect(92, 30, 6, 74); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(0, 108, 128, 3); }
+  // ---------- puente y presa nuevos ----------
+  // tablero de hormigón: calzada de asfalto con la línea del medio, veredas claras y junta de dilatación al borde
+  function deckC2(c) {
+    var R = rng(2101), g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#c9c4b8'); g.addColorStop(1, '#a9a498'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    c.fillStyle = '#3b3d40'; c.fillRect(0, 22, 128, 84); for (var i = 0; i < 260; i++) { c.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)'; c.fillRect(R() * 128, 22 + R() * 84, 2, 2); }
+    c.fillStyle = '#e6c25a'; c.fillRect(30, 62, 44, 4); c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillRect(0, 25, 128, 2); c.fillRect(0, 101, 128, 2);
+    c.fillStyle = '#56585c'; c.fillRect(0, 0, 3, 128); c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(3, 0, 1, 128);
+    for (i = 0; i < 80; i++) { c.fillStyle = 'rgba(0,0,0,0.08)'; c.fillRect(R() * 128, R() < 0.5 ? R() * 20 : 108 + R() * 20, 2, 2); }
+  }
+  // tablero de acero: chapa estriada con remaches
+  function deckH2(c) {
+    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#8c939c'); g.addColorStop(1, '#646b74'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = 'rgba(255,255,255,0.26)'; c.lineWidth = 3; for (var y = 10; y < 128; y += 14) for (var x = (y / 14) % 2 ? 6 : 14; x < 128; x += 16) { c.beginPath(); c.moveTo(x - 4, y - 3); c.lineTo(x + 4, y + 3); c.stroke(); }
+    c.fillStyle = '#3e444b'; c.fillRect(0, 0, 4, 128); c.fillStyle = '#2e3338'; for (y = 8; y < 128; y += 16) { c.beginPath(); c.arc(10, y, 2, 0, 7); c.fill(); c.beginPath(); c.arc(118, y, 2, 0, 7); c.fill(); }
+  }
+  // baranda de hormigón: muro bajo con tapa clara y juntas
+  function railC2(c) {
+    c.fillStyle = '#26241f'; c.fillRect(0, 26, 128, 76); var g = c.createLinearGradient(0, 30, 0, 98); g.addColorStop(0, '#ebe6da'); g.addColorStop(0.5, '#cdc7ba'); g.addColorStop(1, '#9e998d'); c.fillStyle = g; c.fillRect(0, 30, 128, 68);
+    c.fillStyle = 'rgba(255,255,255,0.4)'; c.fillRect(0, 32, 128, 6); c.fillStyle = 'rgba(40,36,30,0.45)'; c.fillRect(62, 30, 3, 68);
+  }
+  // baranda de acero: cordón arriba y abajo con diagonales en zigzag (reticulado)
+  function railH2(c) {
+    c.strokeStyle = '#1e2227'; c.lineWidth = 24; c.beginPath(); c.moveTo(0, 30); c.lineTo(128, 30); c.moveTo(0, 98); c.lineTo(128, 98); c.stroke();
+    c.lineWidth = 17; c.beginPath(); c.moveTo(0, 98); c.lineTo(64, 30); c.lineTo(128, 98); c.stroke();
+    c.strokeStyle = '#a7afb9'; c.lineWidth = 16; c.beginPath(); c.moveTo(0, 30); c.lineTo(128, 30); c.moveTo(0, 98); c.lineTo(128, 98); c.stroke();
+    c.strokeStyle = '#c3cad3'; c.lineWidth = 10; c.beginPath(); c.moveTo(0, 98); c.lineTo(64, 30); c.lineTo(128, 98); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, 26); c.lineTo(128, 26); c.moveTo(0, 94); c.lineTo(128, 94); c.stroke();
+    c.fillStyle = '#3a4047'; [[0, 30], [64, 30], [128, 30], [0, 98], [128, 98]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 9, 0, 7); c.fill(); });
+  }
+  // pila del puente vista desde arriba: alargada y con punta para cortar el agua
+  function pier2(c) {
+    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.moveTo(12, 70); c.quadraticCurveTo(30, 40, 64, 42); c.quadraticCurveTo(98, 40, 116, 70); c.quadraticCurveTo(98, 100, 64, 98); c.quadraticCurveTo(30, 100, 12, 70); c.fill();
+    var g = c.createLinearGradient(0, 36, 0, 92); g.addColorStop(0, '#e6e0d3'); g.addColorStop(1, '#9a958a'); c.fillStyle = g;
+    c.beginPath(); c.moveTo(8, 64); c.quadraticCurveTo(28, 34, 64, 36); c.quadraticCurveTo(100, 34, 120, 64); c.quadraticCurveTo(100, 94, 64, 92); c.quadraticCurveTo(28, 94, 8, 64); c.fill();
+    c.strokeStyle = 'rgba(60,56,50,0.4)'; c.lineWidth = 2; c.stroke(); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(30, 42, 68, 5);
+  }
+  // estribo: bloque de hormigón con aletas escalonadas hacia la orilla
+  function abut2(c) {
+    c.fillStyle = '#24221e'; c.fillRect(6, 4, 116, 120); var g = c.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, '#b9b3a6'); g.addColorStop(1, '#dcd6c9'); c.fillStyle = g; c.fillRect(10, 8, 108, 112);
+    c.fillStyle = 'rgba(0,0,0,0.15)'; c.fillRect(10, 8, 30, 112); c.fillStyle = 'rgba(0,0,0,0.1)'; c.fillRect(10, 8, 14, 112);
+    c.strokeStyle = 'rgba(50,46,40,0.4)'; c.lineWidth = 2; for (var y = 28; y < 120; y += 22) { c.beginPath(); c.moveTo(10, y); c.lineTo(118, y); c.stroke(); }
+  }
+  // presa: la cresta (camino arriba con parapetos) y la cara de aguas abajo (hormigón inclinado con juntas)
+  function damCrest(c) {
+    c.fillStyle = '#2a2824'; c.fillRect(0, 0, 128, 128); var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#d8d2c5'); g.addColorStop(1, '#bdb7aa'); c.fillStyle = g; c.fillRect(0, 6, 128, 116);
+    c.fillStyle = '#44464a'; c.fillRect(0, 30, 128, 68); c.fillStyle = '#e6c25a'; c.fillRect(34, 62, 40, 4);
+    c.fillStyle = '#efe9dc'; c.fillRect(0, 6, 128, 12); c.fillRect(0, 110, 128, 12); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 18, 128, 3); c.fillRect(0, 107, 128, 3); c.fillStyle = 'rgba(60,56,50,0.45)'; c.fillRect(62, 6, 3, 116);
+  }
+  function damFace(c) {
+    var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#d2ccbf'); g.addColorStop(1, '#8a857a'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    c.strokeStyle = 'rgba(60,56,50,0.35)'; c.lineWidth = 2; for (var y = 24; y < 128; y += 26) { c.beginPath(); c.moveTo(0, y); c.lineTo(128, y); c.stroke(); } c.beginPath(); c.moveTo(63, 0); c.lineTo(63, 128); c.stroke();
+    var R = rng(2111); for (var i = 0; i < 140; i++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)'; c.fillRect(R() * 128, R() * 128, 2, 2); }
+  }
+  // casa de máquinas al pie de la presa: techo oscuro con rejillas y una luz
+  function powerHouse(c) {
+    c.fillStyle = '#1e2024'; rrect(c, 4, 14, 120, 100, 8); c.fill(); var g = c.createLinearGradient(0, 18, 0, 110); g.addColorStop(0, '#6c737c'); g.addColorStop(1, '#3e444b'); c.fillStyle = g; rrect(c, 8, 18, 112, 92, 6); c.fill();
+    c.fillStyle = '#2a2e33'; for (var k = 0; k < 3; k++) { rrect(c, 18 + k * 34, 30, 26, 40, 4); c.fill(); } c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 2; for (k = 0; k < 3; k++) for (var y = 36; y < 68; y += 7) { c.beginPath(); c.moveTo(21 + k * 34, y); c.lineTo(41 + k * 34, y); c.stroke(); }
+    c.fillStyle = '#d9b13a'; c.fillRect(8, 84, 112, 6); c.fillStyle = '#2a2e33'; c.fillRect(8, 84, 14, 6); c.fillRect(36, 84, 14, 6); c.fillRect(64, 84, 14, 6); c.fillRect(92, 84, 14, 6);
+  }
+  // espuma suave para el pie de la presa y las estelas
+  function foamPuff(c) { var R = rng(2121); for (var i = 0; i < 26; i++) { var x = 64 + (R() - 0.5) * 70, y = 64 + (R() - 0.5) * 70, r = 8 + R() * 18, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } }
   function foam(c) { var R = rng(1401); for (var i = 0; i < 40; i++) { var x = R() * 128, y = 20 + R() * 88, r = 3 + R() * 8; c.fillStyle = 'rgba(255,255,255,' + (0.3 + R() * 0.6) + ')'; c.beginPath(); c.ellipse(x, y, r, r * 0.7, R() * 3, 0, 7); c.fill(); } }
   // torre de vigilancia (2x2): plataforma con parapeto almenado, escotilla y reflector
   function tower(c) {
@@ -1346,7 +1408,7 @@
     place('garra1', function (cc) { claw(cc, true); });
     place('torreta', turret);
     place('capa1', layer1); place('capa2', layer2); place('capa3', layer3); place('pared', wallStrip); place('grieta', cracks);
-    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('muroS', wallStripC); place('muroP', wallPost); place('muroM', wallMetal); place('musgo', mossPatch); place('pteM', deckWood); place('pteC', deckCement); place('pteH', deckMetal); place('barM', railWood); place('barC', railCement); place('barH', railMetal); place('estribo', abutment); place('pilar', pillar); place('presa', damPiece); place('espuma', foam); place('puertaH', doorLeaf); place('puente', bridgeDeck); place('camino', gravelPath); place('caminoB', pathEdge); place('iJoin', beltJoin); place('iPort', corePort); ITEM_KEYS.forEach(function (k2) { place('it_' + k2, function (cc) { itemDraw(cc, k2); }); }); place('caminoL', pathLip); place('caminoC', pathLipC); place('caminoS', pathShade); place('caminoP', pathPebbles); place('cartel1', function (cc) { signBoard(cc, 1); }); place('cartel2', function (cc) { signBoard(cc, 2); });
+    place('rampa', ramp); place('muro', wallBlock); place('muroJ', wallJoin); place('torre', tower); place('muroS', wallStripC); place('muroP', wallPost); place('muroM', wallMetal); place('musgo', mossPatch); place('pteM', deckWood); place('pteC', deckCement); place('pteH', deckMetal); place('barM', railWood); place('barC', railCement); place('barH', railMetal); place('estribo', abutment); place('pilar', pillar); place('presa', damPiece); place('pteC2', deckC2); place('pteH2', deckH2); place('barC2', railC2); place('barH2', railH2); place('pilar2', pier2); place('estribo2', abut2); place('presaC', damCrest); place('presaF', damFace); place('casaMaq', powerHouse); place('espumaB', foamPuff); place('espuma', foam); place('puertaH', doorLeaf); place('puente', bridgeDeck); place('camino', gravelPath); place('caminoB', pathEdge); place('iJoin', beltJoin); place('iPort', corePort); ITEM_KEYS.forEach(function (k2) { place('it_' + k2, function (cc) { itemDraw(cc, k2); }); }); place('caminoL', pathLip); place('caminoC', pathLipC); place('caminoS', pathShade); place('caminoP', pathPebbles); place('cartel1', function (cc) { signBoard(cc, 1); }); place('cartel2', function (cc) { signBoard(cc, 2); });
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('cuesta', slopeNat);
     place('tronco', logSprite);
@@ -1360,6 +1422,10 @@
     place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('sierraF', sawEdge); place('iAbono', fertPlant); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
     place('iFaro', function (cc) { beaconBase(cc, factionColor || '#8dff9e'); }); place('iFaroA', function (cc) { beaconHead(cc, factionColor || '#8dff9e'); });
     if (root.ExorCraneArt) root.ExorCraneArt.list(factionColor || '#8dff9e').forEach(function (e) { place(e[0], e[1]); });
+    // las piezas de la sierra de la granja con el mismo cobre de la grúa básica (u*)
+    if (root.ExorCraneArt && root.ExorCraneArt.copperize) { var CA = root.ExorCraneArt, GL = {}; CA.list(factionColor || '#8dff9e').forEach(function (e) { GL[e[0]] = e[1]; });
+      [['uViga', GL.gViga], ['uCabezal', GL.gCabezal], ['uCarro0', GL.gCarro0], ['uTolva', GL.gTolva], ['uSierra', sawBlade], ['uSierraF', sawEdge]].forEach(function (e) { if (e[1]) place(e[0], CA.copperize(e[1], true)); }); }
+    if (root.__atlasLog) root.__atlasLog(si, smallCount);
     return { canvas: cv, map: map };
   }
 
@@ -1417,6 +1483,12 @@
     c.strokeStyle = '#b9c3cf'; c.lineWidth = 6; c.beginPath(); c.moveTo(76, 47); c.lineTo(96, 47); c.lineTo(96, 44); c.stroke();
     c.save(); c.translate(80, 70); c.scale(0.36, 0.36); fertBag(c); c.restore();
     bolts(c, 6, 6, 116, 116);
+  }
+  // semillas: un puñado del color de su árbol; el coco de la palmera es una bola peluda
+  function seedDraw(c, k) {
+    var R = rng(6100 + k.length * 7 + k.charCodeAt(2)), col = { s_roble: ['#9a6a34', '#5a3a18'], s_pino: ['#7a5632', '#3e2a16'], s_acacia: ['#b48448', '#6a4a22'], s_ceiba: ['#c8a46e', '#7a5a30'], s_arbolPantano: ['#6a7a44', '#3a4622'], s_arbusto: ['#7a9a44', '#42561e'] }[k];
+    if (k === 's_palmera') { c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(68, 72, 34, 0, 7); c.fill(); var g = c.createRadialGradient(54, 54, 4, 64, 66, 34); g.addColorStop(0, '#a07040'); g.addColorStop(1, '#4e3018'); c.fillStyle = g; c.beginPath(); c.arc(64, 66, 32, 0, 7); c.fill(); c.strokeStyle = 'rgba(40,24,10,0.6)'; c.lineWidth = 1.5; for (var i = 0; i < 40; i++) { var a = R() * 6.28, d = R() * 28; c.beginPath(); c.moveTo(64 + Math.cos(a) * d, 66 + Math.sin(a) * d); c.lineTo(64 + Math.cos(a) * d + 4, 66 + Math.sin(a) * d + 2); c.stroke(); } c.fillStyle = '#2a180a'; [[56, 54], [70, 54], [63, 66]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 3.5, 0, 7); c.fill(); }); return; }
+    for (var n = 0; n < 7; n++) { var x = 40 + R() * 48, y = 44 + R() * 44, a2 = R() * 3; c.save(); c.translate(x, y); c.rotate(a2); c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(2, 3, 11, 7, 0, 0, 7); c.fill(); c.fillStyle = col[1]; c.beginPath(); c.ellipse(0, 0, 11, 7, 0, 0, 7); c.fill(); c.fillStyle = col[0]; c.beginPath(); c.ellipse(-1, -1, 8, 5, 0, 0, 7); c.fill(); if (k === 's_roble') { c.fillStyle = '#4a2e12'; c.beginPath(); c.ellipse(-8, 0, 4, 6, 0, 0, 7); c.fill(); } c.restore(); }
   }
   function fertBag(c) {
     c.fillStyle = 'rgba(0,0,0,0.3)'; rrect(c, 34, 34, 66, 78, 16); c.fill();
