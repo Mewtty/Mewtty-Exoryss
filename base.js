@@ -80,13 +80,13 @@
         s.inv = s.inv || {}; s.hold = s.hold || {}; s.bld = Array.isArray(s.bld) ? s.bld.slice(0, 40) : [];
         RES.forEach(function (k) { s.inv[k] = Math.max(0, +s.inv[k] || 0); });
         ['madera', 'hojas', 'agua', 'piedra', 'hierro', 'carbon'].forEach(function (k) { s.hold[k] = Math.max(0, +s.hold[k] || 0); });
-        s.bld.forEach(function (b) { b.ld = b.ld || {}; b.ln = 0; for (var k in b.ld) b.ln += b.ld[k]; if (typeof b.lq !== 'string') delete b.lq; });
-        s.q = (Array.isArray(s.q) ? s.q : []).slice(0, QN).filter(function (q) { return q && q.w >= 2 && q.h >= 2 && q.w <= QMAX && q.h <= QMAX; }).map(function (q) {
+        s.bld.forEach(function (b) { b.ld = b.ld || {}; b.ln = 0; for (var k in b.ld) b.ln += b.ld[k]; if (typeof b.lq !== 'string') delete b.lq; if (b.na) b.noAuto = true; });
+        s.q = (Array.isArray(s.q) ? s.q : []).slice(0, QN * 2).filter(function (q) { return q && q.w >= 2 && q.h >= 2 && q.w <= QMAX && q.h <= QMAX; }).map(function (q) {
           var n2 = q.w * q.h, dd = new Uint8Array(n2), sp = new Uint8Array(n2), rs = new Uint8Array(n2);
           if (typeof q.c === 'string') { for (var k = 0; k < n2; k++) { var cv = Math.max(0, B32.indexOf(q.c.charAt(k))); dd[k] = cv & 3; rs[k] = (cv >> 2) & 3; sp[k] = (cv >> 4) & 1; } }
           else { var d = String(q.d || ''), sps = String(q.sp || ''), rss = String(q.rs || ''); for (k = 0; k < n2; k++) { dd[k] = Math.min(3, +d.charAt(k) || 0); sp[k] = sps.charAt(k) === '1' ? 1 : 0; rs[k] = Math.min(3, +rss.charAt(k) || 0); } }
           var mxd = 0; for (k = 0; k < n2; k++) mxd = Math.max(mxd, dd[k]);
-          return { id: typeof q.id === 'string' ? q.id.slice(0, 12) : qid(), ok: Math.min(3, Math.max(1, q.ok | 0 || mxd)), x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, lc: Array.isArray(q.lc) && q.lc.length === 2 ? [q.lc[0] & 3, q.lc[1] & 1] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
+          return { par: typeof q.par === 'string' ? q.par.slice(0, 12) : undefined, id: typeof q.id === 'string' ? q.id.slice(0, 12) : qid(), ok: Math.min(3, Math.max(1, q.ok | 0 || mxd)), x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, lc: Array.isArray(q.lc) && q.lc.length === 2 ? [q.lc[0] & 3, q.lc[1] & 1] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
         });
         s.pad = s.pad && typeof s.pad.x === 'number' && typeof s.pad.y === 'number' ? { x: s.pad.x | 0, y: s.pad.y | 0, p: Math.min(1, Math.max(0, +s.pad.p || 0)) } : null;
         s.walls = (Array.isArray(s.walls) ? s.walls : []).slice(0, WALLS).filter(function (w) { return w && typeof w.x === 'number'; }).map(function (w) { return { x: w.x | 0, y: w.y | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: Math.min(3, Math.max(1, w.lv | 0 || 1)), dmg: +w.dmg || 0 }; });
@@ -134,8 +134,8 @@
     function save() { dirty = true; }
     function flush() {
       if (!dirty || !st || saveOff) return; dirty = false;
-      var copy = { v: 1, sn: season, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { var o2 = { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; if (b.lq) o2.lq = b.lq; return o2; }),
-        q: st.q.map(function (q) { var cc = ''; for (var k = 0; k < q.dd.length; k++) cc += B32.charAt(q.dd[k] | (q.rs[k] << 2) | (q.sp[k] << 4)); return { id: q.id, ok: q.ok || 1, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
+      var copy = { v: 1, sn: season, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { var o2 = { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; if (b.lq) o2.lq = b.lq; if (b.noAuto) o2.na = 1; return o2; }),
+        q: st.q.map(function (q) { var cc = ''; for (var k = 0; k < q.dd.length; k++) cc += B32.charAt(q.dd[k] | (q.rs[k] << 2) | (q.sp[k] << 4)); return { id: q.id, ok: q.ok || 1, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, par: q.par || undefined, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
         doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, ind: IND ? IND.serialize() : [], j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), cam: st.cam || [], br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3), w: b.w || 2, m: b.m || 'cemento' }; }) };
       var txt = JSON.stringify(copy);
       try { localStorage.setItem('exoryss_base1', txt); } catch (e) {}
@@ -327,6 +327,7 @@
       if (!loaded) return;
       // doble toque sobre una máquina lista: manejarla
       var dbl = lastTap && time - lastTap.t < 0.45 && Math.hypot(x - lastTap.x, y - lastTap.y) < 1.2; lastTap = dbl ? null : { t: time, x: x, y: y };
+      if (dbl && !drv && hookMachine(x, y)) return;
       if (false && dbl && !drv) { /* manejar a mano ya no existe: la máquina la maneja su IA */ var mb = null, md = 1.7; st.bld.forEach(function (b) { var d = Math.hypot(b.x - x, b.y - y); if (b.p >= 1 && d < md) { md = d; mb = b; } }); if (mb) { startDrive(mb); return; } }
       if (drv) {
         if (awaitArm) { var ab = lw(drv, 0, -0.6), ax = x - ab.x, ay = y - ab.y, aL = Math.hypot(ax, ay), mx = ARM1 + ARM2 - 0.05; if (aL > mx) { ax *= mx / aL; ay *= mx / aL; } drv.armGo = { x: ab.x + ax, y: ab.y + ay }; awaitArm = false; refreshUI(true); }
@@ -435,13 +436,14 @@
     // ---------- cada cuadro ----------
     function update(dt, ctx) {
       time += dt; pos.x = ctx.pos.x; pos.y = ctx.pos.y; view.zoom = ctx.zoom; view.zMin = ctx.zMin;
+      if (loaded && st && st.q && st.q.length > 1) checkMerges();
       low.n = 0; high.n = 0;
       if (!st) return ovl;
       var AM = R.amap(); solar(ctx.day);
       watchCuts();
       // gancho: péndulo que sigue al dron (con el núcleo pesa más y se balancea)
       if (!hook.init) { hook.x = pos.x; hook.y = pos.y + 0.3; hook.vx = hook.vy = 0; hook.init = true; }
-      var carrying = loaded && !st.core && !drop, kk = carrying ? 10 : 30, damp = carrying ? 1.4 : 5;
+      var carrying = loaded && !st.core && !drop, kk = carrying || carryB ? 10 : 30, damp = carrying || carryB ? 1.4 : 5;
       hook.vx += ((pos.x - hook.x) * kk - hook.vx * damp) * dt; hook.vy += ((pos.y + 0.25 - hook.y) * kk - hook.vy * damp) * dt;
       hook.x += hook.vx * dt; hook.y += hook.vy * dt;
       var hd = Math.hypot(hook.x - pos.x, hook.y - pos.y); if (hd > 3.2) { hook.x = pos.x + (hook.x - pos.x) * 3.2 / hd; hook.y = pos.y + (hook.y - pos.y) * 3.2 / hd; }
@@ -827,6 +829,8 @@
     function camOK(q) {
       if (!st.core) return { ok: false, why: 'Primero suelta el núcleo.' };
       var key = q.x0 + ',' + q.y0 + ',' + q.w + ',' + q.h; if (camOKc[key]) return camOKc[key];
+      // una ampliación usa el camino de su cantera (la máquina pasa por la orilla de afuera de las dos)
+      if (q.par) { var pq = st.q.filter(function (q2) { return q2.id === q.par; })[0]; if (pq && pq !== q) return (camOKc[key] = camOK(pq)); }
       var seen = new Set(), Qa = [], ok = false;
       for (var j = -2; j <= q.h + 1 && !ok; j++) for (var i = -2; i <= q.w + 1; i++) {
         if (i >= 0 && j >= 0 && i < q.w && j < q.h) continue; var tx = q.x0 + i, ty = q.y0 + j;
@@ -875,10 +879,10 @@
       return (Math.abs(x - c.x) < CORE_S / 2 + m && Math.abs(y - c.y) < CORE_S / 2 + m) || (Math.abs(x - pp.x) < LEAF_W * 1.5 + m && Math.abs(y - pp.y) < LEAF_H / 2 + m);
     }
     function nearMachine(tx, ty, m) { for (var i = 0; i < st.bld.length; i++) if (Math.hypot(st.bld[i].x - tx - 0.5, st.bld[i].y - ty - 0.5) < m) return true; return false; }
-    function checkQuarry(r, self) {
-      if (r.w < QMIN || r.h < QMIN) return 'Muy chica: al menos ' + QMIN + ' x ' + QMIN + ' (la bajada de 2 de ancho y lugar para cavar).';
+    function checkQuarry(r, self, ext) {
+      if (!ext && (r.w < QMIN || r.h < QMIN)) return 'Muy chica: al menos ' + QMIN + ' x ' + QMIN + ' (la bajada de 2 de ancho y lugar para cavar).';
       if (r.w > QMAX || r.h > QMAX) return 'Muy grande: hasta ' + QMAX + ' x ' + QMAX + '.';
-      if (!self && st.q.length >= QN) return 'Ya tienes ' + QN + ' canteras.';
+      if (!self && !ext && st.q.filter(function (q2) { return !q2.par; }).length >= QN) return 'Ya tienes ' + QN + ' canteras.';
       if (self && r.w === self.w && r.h === self.h) return 'Toca afuera de la cantera, hasta dónde quieres agrandarla.';
       for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) {
         var tx = r.x0 + i, ty = r.y0 + j, hq = qAt(tx, ty);
@@ -901,8 +905,56 @@
       qp = null; qa = null; save(); toast('Cantera marcada. Pon una máquina a MINAR en el modo COMANDO.'); refreshUI(true);
     }
     // agrandar una cantera ya hecha: lo cavado queda igual en su lugar; los escalones se reacomodan al nuevo tamaño
+    // ampliar una cantera ya cavada: el pedazo nuevo es una cantera propia (con su bajada en el lado de afuera);
+    // cuando llega a la misma profundidad, las dos se unen y la bajada que sobra se desarma
+    function extRect(q, r) {
+      var L = r.x0 < q.x0, R = r.x0 + r.w > q.x0 + q.w, T = r.y0 < q.y0, B = r.y0 + r.h > q.y0 + q.h, n = (L ? 1 : 0) + (R ? 1 : 0) + (T ? 1 : 0) + (B ? 1 : 0);
+      if (n !== 1) return { why: 'Agranda hacia un solo lado a la vez (toca justo al lado de un borde de la cantera).' };
+      var c = L ? { x0: r.x0, y0: q.y0, w: q.x0 - r.x0, h: q.h, side: 'L' } : R ? { x0: q.x0 + q.w, y0: q.y0, w: r.x0 + r.w - q.x0 - q.w, h: q.h, side: 'R' } : T ? { x0: q.x0, y0: r.y0, w: q.w, h: q.y0 - r.y0, side: 'T' } : { x0: q.x0, y0: q.y0 + q.h, w: q.w, h: r.y0 + r.h - q.y0 - q.h, side: 'B' };
+      var d = c.side === 'L' || c.side === 'R' ? c.w : c.h; if (d < 4) return { why: 'Agranda al menos 4 casillas: el pedazo nuevo necesita su propia bajada y lugar para que la máquina gire.' };
+      return c;
+    }
+    // profundidad pareja de una cantera (sin contar su escalera de bajadas)
+    function fullDepth(q) { var m = 9; for (var k = 0; k < q.dd.length; k++) { if (onLane(q, k % q.w, (k / q.w) | 0)) continue; if (q.dd[k] < m) m = q.dd[k]; } return m === 9 ? 0 : m; }
+    // la ampliación llegó a la profundidad de la cantera: se unen en una sola, con una sola bajada
+    function mergeExt(p, c) {
+      var x0 = Math.min(p.x0, c.x0), y0 = Math.min(p.y0, c.y0), W = Math.max(p.x0 + p.w, c.x0 + c.w) - x0, H = Math.max(p.y0 + p.h, c.y0 + c.h) - y0, n = W * H;
+      var U = { id: p.id, ok: Math.max(p.ok || 1, c.ok || 1), x0: x0, y0: y0, w: W, h: H, dd: new Uint8Array(n), sp: new Uint8Array(n), rs: new Uint8Array(n), heap: (p.heap || 0) + (c.heap || 0), mr: [] };
+      [p, c].forEach(function (q) { for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) { var a = j * q.w + i, b2 = (q.y0 + j - y0) * W + (q.x0 + i - x0); U.dd[b2] = q.dd[a]; U.sp[b2] = q.sp[a]; U.rs[b2] = q.rs[a]; } q.mr.forEach(function (m) { U.mr.push({ i: m.i + q.x0 - x0, j: m.j + q.y0 - y0, p: m.p }); }); });
+      // la bajada que se queda: la que en la cantera unida sigue en una esquina (primero la de la cantera vieja, que llega más hondo)
+      function laneOf(q) { if (!q.lc) return null; var bl = rampBlock(q, 1); if (!bl) return null; var key = bl.all.map(function (t) { return (q.x0 + t.i) + ',' + (q.y0 + t.j); }).sort().join('|');
+        for (var k = 0; k < 8; k++) { var lc = [k >> 1, k & 1], b3 = rampBlock(U, 1, lc); if (b3 && b3.dir === bl.dir && b3.all.map(function (t) { return (U.x0 + t.i) + ',' + (U.y0 + t.j); }).sort().join('|') === key) return lc; } return null; }
+      U.lc = laneOf(p) || laneOf(c) || chooseLane(U);
+      var i0 = st.q.indexOf(p), i1 = st.q.indexOf(c); st.q[i0] = U; st.q.splice(i1, 1);
+      st.bld.forEach(function (b) { if (b.lq === c.id || b.lq === p.id) { b.lq = U.id; b.mq = U; b.job = null; b.path = null; b.bad = null; } });
+      if (selQ === p || selQ === c) selQ = U;
+      cleanupOld(U); save(); refreshUI(true);
+      toast('La ampliación llegó a la misma profundidad: las canteras se unieron en una de ' + W + ' x ' + H + ' y la bajada que sobra se desarma (te devuelve el cemento).');
+    }
+    var mergeT = 0;
+    function checkMerges() {
+      if (time - mergeT < 1) return; mergeT = time;
+      for (var i = 0; i < st.q.length; i++) { var c = st.q[i]; if (!c.par) continue; var p = st.q.filter(function (q2) { return q2.id === c.par; })[0]; if (!p) { delete c.par; continue; }
+        var fp = fullDepth(p), fc = fullDepth(c); if (fc >= 1 && fc >= fp) { mergeExt(p, c); return; } }
+    }
+    function dugAny(q) { for (var k = 0; k < q.dd.length; k++) if (q.dd[k]) return true; return false; }
+    function extLane(c) {
+      // la bajada va a lo largo del borde compartido, en el lado de afuera (así queda en una esquina de la cantera unida)
+      var f = function (lc) { var S = lcSign(c, lc[0]); if (c.side === 'L' || c.side === 'R') return lc[1] === 1 && (c.side === 'R' ? S.sx < 0 : S.sx > 0); return lc[1] === 0 && (c.side === 'B' ? S.sy < 0 : S.sy > 0); };
+      var lc = chooseLane(c, null, f); return f(lc) && rampBlock(c, 1, lc) ? lc : chooseLane(c);
+    }
     function growQuarry() {
       var q = growQ; if (!q || !qp) return; var why = checkQuarry(qp, q); if (why) { toast(why); return; }
+      if (dugAny(q)) {
+        var c = extRect(q, qp); if (c.why) { toast(c.why); return; }
+        var w2 = checkQuarry({ x0: c.x0, y0: c.y0, w: c.w, h: c.h }, null, true); if (w2) { toast(w2); return; }
+        var nn2 = c.w * c.h, ch = { id: qid(), par: q.id, ok: q.ok || 1, x0: c.x0, y0: c.y0, w: c.w, h: c.h, dd: new Uint8Array(nn2), sp: new Uint8Array(nn2), rs: new Uint8Array(nn2), heap: 0, mr: [] };
+        ch.side = c.side; ch.lc = extLane(ch); delete ch.side; st.q.push(ch);
+        st.bld.forEach(function (b) { if (b.lq === q.id) { b.lq = ch.id; b.mq = ch; b.job = null; b.path = null; } });
+        growQ = null; qp = null; qa = null; selQ = ch; save(); refreshUI(true);
+        toast('Ampliación de ' + c.w + ' x ' + c.h + ': se cava como una cantera nueva con su propia bajada. Cuando llegue a la misma profundidad se une con la otra y la bajada que sobra se desarma.');
+        return;
+      }
       var W = qp.w, H = qp.h, nn = W * H, dd = new Uint8Array(nn), sp = new Uint8Array(nn), rs = new Uint8Array(nn), ox = q.x0 - qp.x0, oy = q.y0 - qp.y0;
       for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) { var a = j * q.w + i, b2 = (j + oy) * W + (i + ox); dd[b2] = q.dd[a]; sp[b2] = q.sp[a]; rs[b2] = q.rs[a]; }
       q.mr.forEach(function (m) { m.i += ox; m.j += oy; });
@@ -1253,6 +1305,11 @@
       return null;
     }
     // vista previa de la escalera (dónde quedan las bajadas) al marcar, agrandar o ver una cantera
+    // vista previa del plan: los 3 de adelante (desde abajo) y el bolsillo (desde arriba) donde la máquina gira
+    function drawPlanPrev(r, lc) {
+      if (!lc) return; var q = { x0: r.x0, y0: r.y0, w: r.w, h: r.h, lc: lc }, L = laneLen(q, lc), WD = lc[1] ? r.w : r.h, tEnd = Math.min(4, L - 1), pEnd = Math.min(tEnd + 2, L - 1);
+      for (var t = 2; t <= pEnd; t++) for (var x = 0; x < Math.min(4, WD); x++) { if (x < 2 && t > tEnd) continue; var p = lij(q, t, x); quad(low, r.x0 + p[0] + 0.5, r.y0 + p[1] + 0.5, 0.92, 0.92, 0, null, x < 2 ? 0.55 : 1, x < 2 ? 0.8 : 0.82, x < 2 ? 1 : 0.4, 0.28, 7); }
+    }
     function drawLane(r, lc, a) {
       if (!lc) return;
       for (var nd = 1; nd <= 3; nd++) { var bl = rampBlock(r, nd, lc); if (!bl) continue; var D = DIRS[bl.dir], ang = Math.atan2(-D[0], D[1]), cx = 0, cy = 0; bl.all.forEach(function (t) { cx += t.i + 0.5; cy += t.j + 0.5; }); quad(high, r.x0 + cx / 4, r.y0 + cy / 4, 1.96, 1.96, ang, AM_.rampa, 0.35, 0.75, 1, a * (nd === 1 ? 1 : 0.6), 4); }
@@ -1553,7 +1610,7 @@
       // vistas previas
       if (mode === 'construir' && tool === 'cantera') {
         var pr = qp || (qa ? { x0: qa[0], y0: qa[1], w: 1, h: 1 } : null);
-        if (pr) { var ok = qp && !qp.why; var col = !qp ? [1, 1, 1] : ok ? [0.35, 0.75, 1] : [1, 0.32, 0.3]; quad(low, pr.x0 + pr.w / 2, pr.y0 + pr.h / 2, pr.w, pr.h, 0, null, col[0], col[1], col[2], 0.16, 7); outlineRect(pr, col, 1, 0.16); if (qp && !qp.why) drawLane(qp, growQ ? growLane(growQ, qp) : chooseLane(qp), 0.8); }
+        if (pr) { var ok = qp && !qp.why; var col = !qp ? [1, 1, 1] : ok ? [0.35, 0.75, 1] : [1, 0.32, 0.3]; quad(low, pr.x0 + pr.w / 2, pr.y0 + pr.h / 2, pr.w, pr.h, 0, null, col[0], col[1], col[2], 0.16, 7); outlineRect(pr, col, 1, 0.16); if (qp && !qp.why) { if (growQ && dugAny(growQ)) { var ce = extRect(growQ, qp); if (!ce.why) { var cr = { x0: ce.x0, y0: ce.y0, w: ce.w, h: ce.h, side: ce.side }; cr.lc = extLane(cr); outlineRect(cr, [1, 0.85, 0.35], 1, 0.16); drawLane(cr, cr.lc, 0.8); drawPlanPrev(cr, cr.lc); } } else { var lc0 = growQ ? growLane(growQ, qp) : chooseLane(qp); drawLane(qp, lc0, 0.8); if (!growQ) drawPlanPrev(qp, lc0); } } }
       }
       if (mode === 'construir' && tool === 'puente' && brA) {
         // en tiempo real: hasta la segunda orilla, o hasta donde está el dron mientras no la tocas
@@ -2029,10 +2086,10 @@
       return true;
     }
     // la mejor esquina: entrada libre y cerca del núcleo (el viaje a descargar es corto); si se puede, la misma de antes
-    function chooseLane(r, keep) {
+    function chooseLane(r, keep, filt) {
       var c = st.core || { x: r.x0 + r.w / 2, y: r.y0 + r.h + 10 }, best = [0, 0], bs = 1e9;
       for (var k = 0; k < 8; k++) {
-        var lc = [k >> 1, k & 1], bl = rampBlock(r, 1, lc); if (!bl) continue; var D = DIRS[bl.dir];
+        var lc = [k >> 1, k & 1], bl = rampBlock(r, 1, lc); if (!bl || (filt && !filt(lc))) continue; var D = DIRS[bl.dir];
         var ex = r.x0 + (bl.A[0].i + bl.A[1].i) / 2 + 0.5 - D[0], ey = r.y0 + (bl.A[0].j + bl.A[1].j) / 2 + 0.5 - D[1];
         var sc = Math.hypot(ex - c.x, ey - c.y) + (laneOpen(r, lc) ? 0 : 1000) + (3 - Math.max(1, Math.min(3, (laneLen(r, lc) / 2) | 0))) * 40 + (keep && keep[0] === lc[0] && keep[1] === lc[1] ? -6 : 0);
         if (sc < bs) { bs = sc; best = lc; }
@@ -2208,7 +2265,7 @@
       //     así abajo queda un hoyo de 4 de ancho donde la máquina se da vuelta, y el resto lo cava desde adentro del hoyo
       var tEnd = Math.min(4, L - 1), fwDone = nd === 1 && laneDone(q, 1);
       for (var tf = 2; tf <= tEnd && fwDone; tf++) { var F0 = lij(q, tf, 0), F1 = lij(q, tf, 1); if (q.dd[F0[1] * W + F0[0]] < 1 || q.dd[F1[1] * W + F1[0]] < 1) fwDone = false; }
-      if (fwDone && WD >= 5 && !b.noPocket) {
+      if (fwDone && WD >= 4 && !b.noPocket) {
         // el bolsillo es 2 más largo que la zanja: así abajo queda lugar para que la máquina retroceda en curva y gire entera
         for (var tp = Math.min(tEnd + 2, L - 1); tp >= 2; tp--) {
           var PA = lij(q, tp, 2), PC2 = lij(q, tp, 3), kpa = PA[1] * W + PA[0], kpc = PC2[1] * W + PC2[0];
@@ -2223,8 +2280,11 @@
           if (!ppk) { (b.bad = b.bad || {})[PA[0] + ',' + PA[1] + ',' + DT[0] + ',' + DT[1]] = time; if (!b.pkF) b.pkF = 0; if (++b.pkF > 6) b.noPocket = true; return { busy: true }; }
           return { i: PA[0], j: PA[1], i2: PC2[0], j2: PC2[1], nd: 1, dir: DT, fromTop: true, pocket: true, plan: true, stx: spk[0], sty: spk[1], pth: ppk.length ? ppk : null };
         }
-        // 1c) el resto de la capa 1, desde adentro del hoyo (parada en el piso de la capa 1):
-        //     primero alarga la zanja de 4 hasta la pared del fondo, después ensancha columna por columna hacia el costado
+        // 1c) el resto de la capa 1, desde adentro del hoyo, con un plan fijo (siempre el mismo orden, todo alcanzable)
+        var scp = pickScript(b, q, g, todo, S);
+        if (scp && !scp.busy) { b.scF = 0; return scp; }
+        if (scp && scp.busy && (b.scF = (b.scF || 0) + 1) < 240) return scp;
+        // (rescate: si el plan fijo no avanza, elige lo que pueda desde adentro)
         var inb = pickIn(b, q, g, nd, todo, S);
         if (inb && !inb.busy) { b.inF = 0; return inb; }
         if (inb && inb.busy && (b.inF = (b.inF || 0) + 1) < 300) return inb;
@@ -2327,6 +2387,50 @@
       // 4) lo que queda, desde abajo (ya hay piso amplio para girar)
       return pickReach(b, function () { return pickDig(b, q, g, false, nd, true); });
     }
+    // El plan fijo de la capa 1 (después de la bajada, los 3 de adelante y el bolsillo), en coordenadas de la bajada
+    // (t a lo largo desde la entrada, x a lo ancho; x 0-1 es la bajada). Cada paso: casillas a cavar y hacia dónde mira.
+    //  1) alarga la zanja (x 0-1) hasta la pared del fondo;  2) igual con x 2-3 (ya hay un hoyo de 4 donde girar);
+    //  3) pasadas de 2 a lo ancho (hacia x más grande), de la del fondo a la de adelante, cada una de corrido;
+    //  4) la fila del fondo, de a 2;  5) las filas de adelante (junto a la entrada), hacia la entrada, de a 2.
+    function scriptSteps(q) {
+      var L = laneLen(q, q.lc), WD = q.lc[1] ? q.w : q.h, out = [], tEnd = Math.min(4, L - 1), pEnd = Math.min(tEnd + 2, L - 1);
+      function add(t, x, t2, x2, dt, dx) { out.push({ t: t, x: x, t2: t2, x2: x2, dt: dt, dx: dx }); }
+      for (var t = tEnd + 1; t < L; t++) add(t, 0, t, 1, 1, 0);
+      for (t = pEnd + 1; t < L; t++) add(t, 2, t, 3, 1, 0);
+      var cMin = 99;
+      for (var c = L - 2; c >= 4; c -= 2) { cMin = c; for (var x = 4; x < WD; x++) add(c - 1, x, c, x, 0, 1); }
+      // la fila del fondo: de a 2 (la que sobra en un ancho impar, sola junto a la pared)
+      for (x = 4; x < WD; x += 2) add(L - 1, x, x + 1 < WD ? L - 1 : undefined, x + 1 < WD ? x + 1 : undefined, 1, 0);
+      // las filas de adelante: cada par de columnas desde la pasada más cercana hacia la entrada
+      var near = cMin < 99 ? cMin - 2 : L - 2;
+      for (x = 2; x < WD; x += 2) { var top = x < 4 ? 1 : near; for (t = top; t >= 0; t--) add(t, x, x + 1 < WD ? t : undefined, x + 1 < WD ? x + 1 : undefined, -1, 0); }
+      return out;
+    }
+    function pickScript(b, q, g, todo, S) {
+      var W = q.w, steps = scriptSteps(q), L = laneLen(q, q.lc), WD = q.lc[1] ? q.w : q.h;
+      var eb = rampBlock(q, 1), eD = eb ? DIRS[eb.dir] : [0, 0];
+      var EX = eb ? q.x0 + (eb.A[0].i + eb.A[1].i) / 2 + 0.5 - eD[0] * 1.5 : 0, EY = eb ? q.y0 + (eb.A[0].j + eb.A[1].j) / 2 + 0.5 - eD[1] * 1.5 : 0;
+      function kOf(t, x) { if (t === undefined || t < 0 || x < 0 || t >= L || x >= WD) return -1; var p = lij(q, t, x); return p[1] * W + p[0]; }
+      for (var n = 0; n < steps.length; n++) {
+        var c = steps[n], k1 = kOf(c.t, c.x), k2 = kOf(c.t2, c.x2), d1 = k1 >= 0 && todo(k1), d2 = k2 >= 0 && todo(k2);
+        if (!d1 && !d2) continue;
+        if (!d1) { k1 = k2; c = { t: c.t2, x: c.x2, dt: c.dt, dx: c.dx }; k2 = -1; } else if (!d2) k2 = -1;
+        // el paso que sigue: desde dónde se cava (las casillas de atrás deben estar cavadas; si no, todavía no toca)
+        var st1 = kOf(c.t - c.dt, c.x - c.dx); if (st1 < 0 || q.dd[st1] !== 1) return { busy: true, why: 'orden' };
+        var A = [k1 % W, (k1 / W) | 0], Sa = [st1 % W, (st1 / W) | 0], dir = [A[0] - Sa[0], A[1] - Sa[1]];
+        var mx = q.x0 + Sa[0] + 0.5, my = q.y0 + Sa[1] + 0.5, A2 = null;
+        if (k2 >= 0) { var st2 = kOf(c.t2 - c.dt, c.x2 - c.dx); if (st2 >= 0) { mx = (mx + q.x0 + st2 % W + 0.5) / 2; my = (my + q.y0 + ((st2 / W) | 0) + 0.5) / 2; A2 = [k2 % W, (k2 / W) | 0]; } }
+        var spp = standXY(mx, my, dir, S), ang = Math.atan2(dir[0], -dir[1]);
+        // casilla sola: la máquina se para medio corrida hacia un lado (en su carril de siempre; el taladro igual la alcanza)
+        if (!A2) { var pxs = dir[1], pys = -dir[0], c0 = spp; spp = null; for (var so = -1; so <= 1 && !spp; so += 2) { var sx2 = c0[0] + pxs * so * 0.5, sy2 = c0[1] + pys * so * 0.5; if (!fpBad(sx2, sy2, ang)) spp = [sx2, sy2]; } if (!spp) spp = c0; }
+        if (badJob(b, A[0], A[1], dir)) return { busy: true };
+        var near = Math.hypot(spp[0] - b.x, spp[1] - b.y) < 0.6 && Math.abs(Math.atan2(Math.sin(b.a - ang), Math.cos(b.a - ang))) < 0.3;
+        var pth = near ? [] : plan(b, spp[0], spp[1], null, undefined, dir);
+        if (!pth) { (b.bad = b.bad || {})[A[0] + ',' + A[1] + ',' + dir[0] + ',' + dir[1]] = time - 21; return { busy: true }; } // vuelve a intentar en 4 s
+        return { i: A[0], j: A[1], i2: A2 ? A2[0] : undefined, j2: A2 ? A2[1] : undefined, nd: 1, dir: dir, fromTop: false, inside: true, plan: true, stx: spp[0], sty: spp[1], pth: pth.length ? pth : null };
+      }
+      return null;
+    }
     // desde adentro del hoyo: la máquina en el piso de la capa nd cava las casillas de al lado (de a 2), en un orden fijo
     function pickIn(b, q, g, nd, todo, S) {
       var W = q.w, H = q.h, L = laneLen(q, q.lc), WD = q.lc[1] ? W : H, DT = lDirT(q), cand = [];
@@ -2411,7 +2515,9 @@
     }
     // ¿queda algo por cavar?
     function digLeft(q) { for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) if (q.dd[j * q.w + i] < maxD(q, i, j)) return true; return false; }
-    function startMine(b, q) { b.noPocket = false; b.pkF = 0; b.inF = 0; b.spOn = false; b.waitCam = false; b.revOut = false; b.lastFw = false; b.lq = q.id; b.mq = q; b.st = 'minar'; b.job = null; b.path = null; b.armGo = null; b.goHome = false; b.resume = null; b.fail = 0; b.sp = null; b.bad = null; save(); toast('Máquina ligada a la cantera ' + q.w + ' x ' + q.h + '.'); }
+    // batería para volver al panel desde aquí, más lo que gasta en cavar el próximo par y un margen
+    function batNeed(b) { var S = spec(b), d = st.core ? Math.hypot(b.x - panelPos().x, b.y - panelPos().y) : 10; return 0.04 + d * S.drainMove * 1.8 + S.drainDig * 4; }
+    function startMine(b, q) { if (carryB === b) return; b.noPocket = false; b.pkF = 0; b.inF = 0; b.spOn = false; b.waitCam = false; b.revOut = false; b.lastFw = false; b.lq = q.id; b.mq = q; b.st = 'minar'; b.job = null; b.path = null; b.armGo = null; b.goHome = false; b.resume = null; b.fail = 0; b.sp = null; b.bad = null; save(); toast('Máquina ligada a la cantera ' + q.w + ' x ' + q.h + '.'); }
     function nearestQuarry(b) { var best = null, bd = 1e9; st.q.forEach(function (q) { var d = Math.hypot(q.x0 + q.w / 2 - b.x, q.y0 + q.h / 2 - b.y); if (d < bd) { bd = d; best = q; } }); return best; }
     // dónde se puede descargar: en el suelo (capa 0), al lado del núcleo, en una casilla libre
     function coreGoal(tx, ty) { var c = st.core; return c && !depthAt(tx, ty) && Math.abs(tx + 0.5 - c.x) < CORE_S / 2 + 2.2 && Math.abs(ty + 0.5 - c.y) < CORE_S / 2 + 2.2 && !nearCoreOrPanel(tx, ty, 0.3); }
@@ -2426,7 +2532,9 @@
       if (b.lq) { if (!b.mq || b.mq.id !== b.lq) b.mq = st.q.filter(function (q2) { return q2.id === b.lq; })[0] || null; if (!b.mq) b.lq = null; }
       if (!b.lq) { b.mq = nearestQuarry(b); if (b.mq) b.lq = b.mq.id; }
       var q = b.mq; if (!q) { b.st = 'quieta'; toast('Primero marca una cantera (modo CONSTRUIR).'); return; }
-      if (b.b < 0.06 && !b.job) { b.st = 'cargar'; b.resume = 'minar'; b.path = null; toast('A la máquina le queda poca batería: va a cargarse y después sigue.'); return; }
+      if (b.b <= 0.004) { b.st = 'quieta'; b.resume = 'minar'; b.job = null; b.path = null; toast('La máquina se quedó sin batería. Llévala con el dron (toca dos veces sobre ella) junto al panel para cargarla.'); refreshUI(true); return; }
+      // antes de cada viaje: ¿le alcanza para volver al panel? (se puede apagar en su tarjeta: AUTOCARGA)
+      if (!b.job && !b.noAuto && b.b < batNeed(b)) { b.st = 'cargar'; b.resume = 'minar'; b.path = null; toast('A la máquina no le alcanzaría la batería para volver: va a cargarse y después sigue.'); return; }
       // llena: a dejarlo al núcleo (descarga apenas llega cerca, por cualquier lado)
       if (b.ln >= S.cap || b.goHome) {
         if (!st.core) { b.st = 'quieta'; return; }
@@ -2752,6 +2860,32 @@
     var TRX = 0.66, TRW = 0.36, TRL = 1.6, MBODY = 2.0, MDRILL = 1.15;
     var WHEELS = [[-TRX, 0.6], [TRX, 0.6], [-TRX, 0.2], [TRX, 0.2], [-TRX, -0.2], [TRX, -0.2], [-TRX, -0.6], [TRX, -0.6]];
     // dibuja la máquina; ghost: plano (azul o rojo) con alfa; p: cuánto está armada
+    // el dron se lleva una máquina colgando del gancho (doble toque), muy despacio; doble toque otra vez para soltarla
+    var carryB = null;
+    function canDropMachine(b, x, y) {
+      var tx = Math.floor(x), ty = Math.floor(y);
+      if (world.tileInfo(x, y).water && !bridgeSet.has(tx + ',' + ty)) return 'Ahí hay agua: se arruinaría.';
+      if (st.core && Math.abs(x - st.core.x) < CORE_S / 2 + 1.1 && Math.abs(y - st.core.y) < CORE_S / 2 + 1.1) return 'Ahí está el núcleo.';
+      var a = Math.round(b.a / (Math.PI / 2)) * (Math.PI / 2);
+      if (fpBad(x, y, a)) return 'No cabe ahí (muros, árboles, rocas o un desnivel debajo).';
+      for (var i = 0; i < st.bld.length; i++) { var o = st.bld[i]; if (o !== b && Math.hypot(o.x - x, o.y - y) < 1.9) return 'Ahí hay otra máquina.'; }
+      return '';
+    }
+    function hookMachine(x, y) {
+      if (carryB) {
+        var b = carryB, a = Math.round(b.a / (Math.PI / 2)) * (Math.PI / 2), why = canDropMachine(b, b.x, b.y);
+        if (why) { toast('No puedes soltarla aquí: ' + why); return true; }
+        b.a = a; b.st = 'quieta'; b.hung = false; carryB = null; b.path = null; b.job = null; b.bad = null; save();
+        toast(b.resume ? 'Máquina en el suelo. Si queda junto al panel se carga y después sigue minando sola.' : 'Máquina en el suelo.'); refreshUI(true); return true;
+      }
+      var best = null, bd = 1.8;
+      st.bld.forEach(function (b) { var d = Math.hypot(b.x - x, b.y - y); if (b.p >= 1 && d < bd) { bd = d; best = b; } });
+      if (!best) return false;
+      if (Math.hypot(best.x - pos.x, best.y - pos.y) > 6) { toast('Acerca el dron a la máquina para engancharla.'); return true; }
+      if (best.st === 'minar' || best.resume) best.resume = 'minar';
+      best.st = 'colgando'; best.hung = true; best.job = null; best.path = null; best.goHome = false; best.armGo = null; carryB = best; sel = null;
+      toast('Llevas la máquina colgando del gancho: el dron va muy lento. Toca dos veces para soltarla.'); refreshUI(true); return true;
+    }
     function drawMachine(b, AM, ghost, gcol) {
       var dsh = ghost ? 1 : 1 - 0.12 * depthAt(Math.floor(b.x), Math.floor(b.y));
       // el motor siempre vibra un poco y suelta humo (más cuando trabaja)
@@ -2845,6 +2979,8 @@
         else if (r === 'batería') { b.st = 'quieta'; toast('La máquina se quedó sin batería.'); refreshUI(true); }
         else if (r !== 'moving') { b.st = 'quieta'; b.path = null; toast('La máquina se detuvo: hay ' + r + ' en el camino.'); refreshUI(true); }
       } else if (b.st === 'minar') mineStep(b, dt);
+      // colgando del dron: sigue al gancho (balanceándose un poco)
+      if (b.st === 'colgando') { if (carryB !== b) carryB = b; b.x += (hook.x - b.x) * Math.min(1, dt * 6); b.y += (hook.y + 0.4 - b.y) * Math.min(1, dt * 6); b.mvT = time; }
       // le hicieron el camino que esperaba: sigue sola
       if (b.waitCam && b.st === 'quieta' && b.mq && camOK(b.mq).ok) { b.waitCam = false; b.st = 'minar'; b.path = null; toast('La máquina encontró el camino al núcleo y sigue trabajando.'); refreshUI(true); }
       else if (b.waitCam && b.st !== 'quieta') b.waitCam = false;
@@ -2854,6 +2990,7 @@
       updArm(b, dt);
       // cargarse con el panel
       if (st.core) { var p2 = panelPos(); b.chg = Math.hypot(b.x - p2.x, b.y - p2.y) < 3.6 && sun > 0.02 && b.b < 1 && unfold >= 1; if (b.chg) b.b = Math.min(1, b.b + dt * sun * spec(b).charge); }
+      if (b.st === 'colgando') quad(high, b.x + 1.2, b.y + 1.4, 2.2, 2.4, b.a, AM.sombra, 0, 0, 0, 0.3, 0);
       drawMachine(b, AM, 0, null);
       if (b.chg) { var bp2 = lw(b, 0, -0.2); quad(high, bp2.x, bp2.y, 0.9, 0.9, 0, AM.brillo, 0.5, 0.85, 1, 0.4 + 0.3 * Math.sin(time * 4), 1); }
       if (sel === b) {
@@ -3043,15 +3180,15 @@
       if (sel === 'core') return coreCard();
       if (!sel && selQ) return quarryCard(selQ, false);
       if (sel && sel.k === 'minera') {
-        var stt = sel.p < 1 ? 'En construcción (' + Math.round(sel.p * 100) + '%)' : sel.st === 'mover' ? 'En camino' : sel.st === 'cargar' ? 'Yendo al panel solar' : sel.chg ? 'Cargándose con el panel' : 'Quieta';
+        var stt = sel.p < 1 ? 'En construcción (' + Math.round(sel.p * 100) + '%)' : sel.st === 'mover' ? 'En camino' : sel.st === 'cargar' ? 'Yendo al panel solar' : sel.st === 'colgando' ? 'Colgando del dron' : sel.chg ? 'Cargándose con el panel' : sel.b <= 0.01 ? 'Sin batería: llévala con el dron al panel' : 'Quieta';
         if (awaitMove) return { t: 'MÁQUINA MINERA', b: [['CANCELAR', function () { awaitMove = false; }]], h: 'Toca el suelo a donde debe ir.' };
         if (awaitQ) return { t: 'MÁQUINA MINERA', b: [['CANCELAR', function () { awaitQ = false; }]], h: 'Toca la cantera que debe minar: queda ligada a ella.' };
         if (awaitArm) return { t: 'MÁQUINA MINERA', b: [['CANCELAR', function () { awaitArm = false; }]], h: 'Toca dónde debe llegar el brazo (el círculo naranja es su alcance).' };
         if (sel.st === 'minar') stt = sel.ln >= spec(sel).cap || sel.goHome ? 'Llevando lo cavado al núcleo' : sel.digging ? 'Cavando' : 'Minando';
         var mq0 = sel.mq || st.q.filter(function (q2) { return q2.id === sel.lq; })[0], wl = mq0 && sel.st === 'quieta' && waitsLayer(mq0);
         if (wl) stt = 'Esperando tu permiso: capa ' + (mq0.ok || 1) + ' lista'; else if (sel.waitCam) stt = 'Esperando un camino al núcleo';
-        return { t: 'MÁQUINA MINERA', l: (wl ? nextLayerLines(mq0) : []).concat(['Batería ' + Math.round(sel.b * 100) + '% · ' + stt, 'Carga ' + (sel.ln || 0) + '/' + spec(sel).cap]),
-          b: (wl ? [['BAJAR A CAPA ' + ((mq0.ok || 1) + 1), function () { allowNext(mq0); }, false, 'prim']] : []).concat([['MINAR', function () { if (st.q.length > 1) { awaitQ = true; awaitMove = false; return; } startMine(sel, st.q[0]); }, sel.p < 1 || !st.q.length, wl ? '' : 'prim'], ['MOVER', function () { awaitMove = true; awaitArm = false; }, sel.p < 1], ['CARGAR', function () { sel.st = 'cargar'; sel.armGo = null; sel.path = null; sel.job = null; }, sel.p < 1 || !st.core], ['QUIETA', function () { sel.st = 'quieta'; sel.armGo = null; sel.path = null; sel.job = null; sel.resume = null; sel.waitCam = false; }, sel.p < 1]]) };
+        return { t: 'MÁQUINA MINERA', l: (wl ? nextLayerLines(mq0) : []).concat(['Batería ' + Math.round(sel.b * 100) + '% · ' + stt, 'Carga ' + (sel.ln || 0) + '/' + spec(sel).cap, sel.noAuto ? 'Autocarga apagada: usa toda la batería y después la llevas con el dron (doble toque).' : 'Autocarga: vuelve a cargarse antes de quedarse sin batería.']),
+          b: (wl ? [['BAJAR A CAPA ' + ((mq0.ok || 1) + 1), function () { allowNext(mq0); }, false, 'prim']] : []).concat([['MINAR', function () { if (st.q.length > 1) { awaitQ = true; awaitMove = false; return; } startMine(sel, st.q[0]); }, sel.p < 1 || !st.q.length, wl ? '' : 'prim'], ['MOVER', function () { awaitMove = true; awaitArm = false; }, sel.p < 1], ['CARGAR', function () { sel.st = 'cargar'; sel.armGo = null; sel.path = null; sel.job = null; }, sel.p < 1 || !st.core], [sel.noAuto ? 'AUTOCARGA: NO' : 'AUTOCARGA: SÍ', function () { sel.noAuto = !sel.noAuto; save(); }, sel.p < 1], ['QUIETA', function () { sel.st = 'quieta'; sel.armGo = null; sel.path = null; sel.job = null; sel.resume = null; sel.waitCam = false; }, sel.p < 1]]) };
       }
       return { h: 'Toca una de tus máquinas para darle órdenes.' };
     }
@@ -3081,12 +3218,13 @@
     function quarryCard(q, build) {
       var lines = [quarryInfo(q), depInfo(q)], nm = st.bld.filter(function (b) { return b.lq === q.id; }).length, cam = camOK(q);
       lines.push('Permiso hasta la capa ' + (q.ok || 1) + ' · máquinas ligadas: ' + nm);
+      if (q.par) lines.push('Ampliación: se cava como cantera propia y se une con la otra cuando llegue a su profundidad.');
       if (!cam.ok) lines.push(cam.why);
       var w = waitsLayer(q); if (w) lines = nextLayerLines(q).concat(lines);
       var B = [];
       if (w) B.push(['BAJAR A CAPA ' + ((q.ok || 1) + 1), function () { allowNext(q); }, false, 'prim']);
       if (build) {
-        B.push(['AGRANDAR', function () { growQ = q; qp = null; }, q.w >= QMAX && q.h >= QMAX, w ? '' : 'prim']);
+        B.push(['AGRANDAR', function () { growQ = q; qp = null; }, (q.w >= QMAX && q.h >= QMAX) || !!q.par || st.q.some(function (q2) { return q2.par === q.id; }), w ? '' : 'prim']);
         B.push(['QUITAR', function () { st.q.splice(st.q.indexOf(q), 1); q.mr.forEach(function () { pay(COST2.rampa, 1, -1); }); selQ = null; save(); }, dugAny(q)]);
       }
       B.push(['CERRAR', function () { selQ = null; }]);
@@ -3122,7 +3260,7 @@
     return {
       give: function (res, n) { if (!st || RES.indexOf(res) < 0) return false; st.inv[res] = (st.inv[res] || 0) + Math.max(1, Math.min(100000, n | 0)); save(); refreshUI(true); return true; }, resList: function () { return RES.map(function (k) { return [k, NAMES[k]]; }); },
       update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return mode === 'construir' && tool === 'borrar'; }, rect: function (a, bb, done) { delRect = done ? null : { a: a, b: bb }; if (done) { markRect(a, bb); refreshUI(true); } }, setMode: setMode, mode: function () { return mode; },
-      speedMul: function () { return st && loaded && !st.core ? 0.72 : 1; },
+      speedMul: function () { return carryB ? 0.3 : st && loaded && !st.core ? 0.72 : 1; },
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
