@@ -61,7 +61,7 @@
     function oreAt(tx, ty, layer) {
       var W = root.ExorWorld, S = h.world.seed | 0; if (!W || layer < 1) return null;
       if (layer === 1 && W.noise(tx / 5.5, ty / 5.5, S + 417) > 0.27 && W.noise(tx / 13, ty / 13, S + 475) > 0.05) return 'carbon';
-      var n = W.noise(tx / 5.5, ty / 5.5, S + 400 + layer * 17); if (n < 0.27) return null;
+      var n = W.noise(tx / 5.5, ty / 5.5, S + 400 + layer * 17); if (n < (layer === 2 ? 0.2 : 0.27)) return null;
       var k = W.noise(tx / 13, ty / 13, S + 470 + layer * 5);
       if (layer === 1) return k > 0.25 ? 'carbon' : 'hierro';
       if (layer === 2) return k > 0.2 ? 'carbon' : 'hierro';
@@ -112,6 +112,25 @@
       }
       if (d.filt) b.f = 'hierro';
       plan.push(b); lastPlace = { b: b, t: time };
+    }
+    // cintas como en Mindustry: mantener apretado y arrastrar pinta una línea en el plano; cada cinta mira hacia donde va el dedo
+    var pnt = null;
+    function paintOk(t) { return t === 'cinta'; }
+    function paintAdd(x, y) {
+      var P = pnt; if (P.last && P.last[0] === x && P.last[1] === y) return;
+      var pi = planIdx(x, y), nb = null;
+      if (pi >= 0 && plan[pi].t === P.t) nb = plan[pi];
+      else if (pi < 0) { var why = canPlace(P.t, x, y, true); if (why) { P.why = why; P.prev = null; P.last = [x, y]; return; } nb = { t: P.t, x: x, y: y, r: rot }; plan.push(nb); P.n++; }
+      if (P.prev && nb) { var dx = x - P.prev.x, dy = y - P.prev.y; for (var k = 0; k < 4; k++) if (DIRV[k][0] === dx && DIRV[k][1] === dy) { P.prev.r = k; nb.r = k; rot = k; } }
+      P.prev = nb; P.last = [x, y]; if (nb) lastPlace = { b: nb, t: time };
+    }
+    function paint(t, tx, ty, phase) {
+      if (phase === 'start') { if (!paintOk(t)) return false; pnt = { t: t, last: null, prev: null, n: 0, why: '' }; paintAdd(tx, ty); return true; }
+      if (!pnt) return false;
+      // camina casilla por casilla hasta el dedo (sin diagonales), por el eje más largo primero
+      var g = 0; while (pnt.last && (pnt.last[0] !== tx || pnt.last[1] !== ty) && g++ < 80) { var lx = pnt.last[0], ly = pnt.last[1], dx = tx - lx, dy = ty - ly; if (Math.abs(dx) >= Math.abs(dy)) lx += dx > 0 ? 1 : -1; else ly += dy > 0 ? 1 : -1; paintAdd(lx, ly); }
+      if (phase === 'end') { var P = pnt; pnt = null; if (P.n) h.toast(P.n + (P.n === 1 ? ' cinta' : ' cintas') + ' en el plano. Toca ✓ para construir.' + (P.why ? ' Algunas casillas no se pudieron: ' + P.why : '')); else if (P.why) h.toast(P.why); }
+      return true;
     }
     var plan = [];
     function planIdx(tx, ty) { for (var i = 0; i < plan.length; i++) { var p = plan[i], n = (T[p.t] || {}).s || 1; if (tx >= p.x && ty >= p.y && tx < p.x + n && ty < p.y + n) return i; } return -1; }
@@ -261,8 +280,8 @@
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
         if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u;
           // en la esquina lo que lleva sigue el cuarto de círculo de la curva
-          if (cin >= 0) { var px0 = c.x + (DIRV[cin][0] + DIRV[b.r][0]) * 0.5, py0 = c.y + (DIRV[cin][1] + DIRV[b.r][1]) * 0.5, a0 = Math.atan2(-DIRV[b.r][1], -DIRV[b.r][0]), a1 = Math.atan2(-DIRV[cin][1], -DIRV[cin][0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), aa = a0 + da * b.it[m].p; ix = px0 + Math.cos(aa) * 0.5; iy = py0 + Math.sin(aa) * 0.5; } itemQ(lo, AM, b.it[m].k, ix, iy, 0.42, (i * 1.7 + m * 2.3) % 6.28); }
-        if (b.buf && b.buf.k) itemQ(lo, AM, b.buf.k, c.x, c.y, 0.38, i * 1.3);
+          if (cin >= 0) { var px0 = c.x + (DIRV[cin][0] + DIRV[b.r][0]) * 0.5, py0 = c.y + (DIRV[cin][1] + DIRV[b.r][1]) * 0.5, a0 = Math.atan2(-DIRV[b.r][1], -DIRV[b.r][0]), a1 = Math.atan2(-DIRV[cin][1], -DIRV[cin][0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), aa = a0 + da * b.it[m].p; ix = px0 + Math.cos(aa) * 0.5; iy = py0 + Math.sin(aa) * 0.5; } itemQ(lo, AM, b.it[m].k, ix, iy, 0.58, (i * 1.7 + m * 2.3) % 6.28); }
+        if (b.buf && b.buf.k) itemQ(lo, AM, b.buf.k, c.x, c.y, 0.52, i * 1.3);
         if (b.out && (d.rec || t === 'taladro' || t === 'bomba')) itemQ(lo, AM, b.out, c.x + 0.55, c.y + 0.55, 0.46, 0.4);
         // las piezas de transporte se unen entre sí y con el núcleo (placa en la junta, boca hacia el núcleo)
         if (LOGI[t] && !remote) for (var e3 = 0; e3 < 4; e3++) { var ex = b.x + DIRV[e3][0], ey = b.y + DIRV[e3][1], jx = c.x + DIRV[e3][0] * 0.5, jy = c.y + DIRV[e3][1] * 0.5, ja = e3 % 2 ? 0 : Math.PI / 2;
@@ -275,6 +294,9 @@
       // el plano: fantasmas azules, con una flecha en las piezas que tienen dirección
       if (!remote) plan.forEach(function (p) {
         var d2 = T[p.t], n3 = d2.s || 1, cx3 = p.x + n3 / 2, cy3 = p.y + n3 / 2, sp3 = p.t === 'cinta' ? AM.iCinta0 : AM['i' + p.t.charAt(0).toUpperCase() + p.t.slice(1)];
+        if (p.t === 'cinta') { var lk = function (x, y) { var i4 = planIdx(x, y); return i4 >= 0 ? plan[i4] : at(x, y); }, bk4 = lk(p.x - DIRV[p.r][0], p.y - DIRV[p.r][1]), cin4 = -1;
+          if (!(bk4 && (bk4.t === 'cinta' ? bk4.r === p.r : true))) for (var sd4 = 1; sd4 <= 3; sd4 += 2) { var sdr = (p.r + sd4) % 4, nb4 = lk(p.x + DIRV[sdr][0], p.y + DIRV[sdr][1]); if (nb4 && nb4.t === 'cinta' && nb4.r === (sdr + 2) % 4) cin4 = cin4 < 0 ? sdr : -2; }
+          if (cin4 >= 0) sp3 = AM[(cin4 === (p.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + '0'] || sp3; }
         quad(hi, cx3, cy3, n3, n3, d2.dir ? p.r * Math.PI / 2 : 0, sp3, 0.35, 0.75, 1, 0.75, 4);
         if (d2.dir) { var dv = DIRV[p.r], ax = cx3 - dv[0] * 0.28, ay = cy3 - dv[1] * 0.28, bx = cx3 + dv[0] * 0.3, by = cy3 + dv[1] * 0.3, nx = -dv[1], ny = dv[0];
           seg(hi, ax, ay, bx, by, 0.12, null, 1, 1, 1, 0.95, 3); seg(hi, bx + dv[0] * 0.04, by + dv[1] * 0.04, bx - dv[0] * 0.2 + nx * 0.18, by - dv[1] * 0.2 + ny * 0.18, 0.12, null, 1, 1, 1, 0.95, 3); seg(hi, bx + dv[0] * 0.04, by + dv[1] * 0.04, bx - dv[0] * 0.2 - nx * 0.18, by - dv[1] * 0.2 - ny * 0.18, 0.12, null, 1, 1, 1, 0.95, 3); }
@@ -305,8 +327,12 @@
       // vetas de los depósitos al fondo de cada capa (solo en lo que se ve)
       for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) {
         var k = j * q.w + i, d = q.dd[k]; if (!d || q.rs[k]) continue; var tx = q.x0 + i, ty = q.y0 + j; if (!inView(tx + 0.5, ty + 0.5, ctx, 1)) continue;
-        var r = oreAt(tx, ty, d); if (!r) continue; var c2 = ITEMC[r];
-        quad(h.low, tx + 0.5, ty + 0.5, 1.0, 1.0, ((tx * 7 + ty * 3) % 4) * Math.PI / 2, AM.iVeta, c2[0] * 1.3 + 0.1, c2[1] * 1.3 + 0.1, c2[2] * 1.3 + 0.1, 1, 0);
+        var r = oreAt(tx, ty, d); if (!r) continue; var c2 = ITEMC[r], sh = 1 - 0.1 * d, cx = tx + 0.5, cy = ty + 0.5, hs = (tx * 73856093 ^ ty * 19349663) >>> 0;
+        // el depósito es parte del piso del hoyo: mancha del color del mineral, la veta y trozos incrustados (oscurecidos con la profundidad)
+        quad(h.low, cx, cy, 0.86, 0.86, (hs % 628) / 100, AM.mancha, c2[0] * sh * 0.9, c2[1] * sh * 0.9, c2[2] * sh * 0.9, 0.75, 0);
+        quad(h.low, cx, cy, 0.84, 0.84, ((tx * 7 + ty * 3) % 4) * Math.PI / 2, AM.iVeta, Math.min(1, c2[0] * 1.5 + 0.12) * sh, Math.min(1, c2[1] * 1.5 + 0.12) * sh, Math.min(1, c2[2] * 1.5 + 0.12) * sh, 1, 0);
+        var sp = AM['it_' + r]; if (sp) for (var n = 0; n < 4; n++) { var a = n * 1.57 + (hs % 97) / 30, rr = 0.12 + ((hs >> (n * 3)) % 7) * 0.025; quad(h.low, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 0.24 + (n % 2) * 0.06, 0.24 + (n % 2) * 0.06, a * 2, sp, sh, sh, sh, 1, 0); }
+        if (r === 'hierro') { var gl = 0.5 + 0.5 * Math.sin(time * 2 + hs % 31); quad(h.high, cx + 0.12, cy - 0.1, 0.35, 0.35, 0, AM.brillo, 1, 0.75, 0.5, 0.12 * gl, 1); }
       }
     }
     function oreCount(q) {
@@ -385,7 +411,7 @@
       update: function (dt, AM, ctx, pos) { time += dt; if (dirty) rebuild(); acc += dt; var n = 0; while (acc >= 0.05 && n++ < 4) { step(0.05); acc -= 0.05; } if (acc > 0.2) acc = 0; buildTick(dt, pos, AM); drawList(list(), AM, ctx, false); },
       drawRemote: function (L, AM, ctx) { drawList(L || [], AM, ctx, true); },
       drawOres: drawOres, oreAt: oreAt, oreCount: oreCount, sandAt: sandAt,
-      tap: place, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
+      tap: place, paint: paint, paintOk: paintOk, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
       at: at, occupied: function (tx, ty) { var s = st(); return !!(s && s.ind && s.ind.length) && !!at(tx, ty); }, markDirty: function () { dirty = true; }, parse: parse, serialize: serialize,
       setRot: function (r) { rot = r & 3; }, rot: function () { return rot; }
     };

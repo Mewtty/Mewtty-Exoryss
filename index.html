@@ -267,6 +267,14 @@
     background: rgba(5, 9, 18, .62); border: 1px solid var(--line); border-bottom: 2px solid var(--accent); max-width: min(460px, 56vw);
     opacity: 0; transition: opacity .25s, transform .25s; }
   .ghint.on { opacity: 1; transform: translate(-50%, 0); }
+  /* aviso de capa lista (grúa): en la pantalla, no en el mundo */
+  .glayer { position: absolute; left: 50%; top: calc(62px + var(--sat)); transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 7px 8px 7px 14px; z-index: 6;
+    background: rgba(8, 12, 22, .9); border: 1px solid var(--line); border-left: 3px solid #f2c23a; border-radius: 10px; pointer-events: auto; max-width: min(560px, 92vw); }
+  .glayer.on { display: flex; }
+  .glayer .glt { font-size: 10px; letter-spacing: .2em; font-weight: 700; color: #f2c23a; }
+  .glayer .gld { font-size: 11px; color: var(--text); margin-top: 2px; }
+  .glayer button { height: 30px; padding: 0 12px; border: 1px solid rgba(var(--accent-rgb), .85); background: rgba(5,9,18,.62); color: var(--accent); font-size: 10px; letter-spacing: .14em; font-weight: 600; border-radius: 15px; white-space: nowrap; }
+  .glayer button.x { border-color: var(--line); color: var(--dim); padding: 0 10px; }
   .ghn { font-size: 10px; letter-spacing: .28em; font-weight: 600; color: var(--accent); }
   .ghn:empty { display: none; }
   .ghd { font-size: 12px; color: var(--text); margin-top: 2px; letter-spacing: .02em; line-height: 1.4; }
@@ -309,6 +317,7 @@
   #ghud > .gdock { right: calc(14px + var(--sar)); bottom: calc(18px + var(--sab)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; z-index: 3; max-width: calc(100vw - 28px); }
   .gdock > * { pointer-events: auto; }
   .gdock .gbtns { position: static; }
+  .gmrow { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
   .gmode { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: rgba(5,9,18,.55); }
   .gmode button { height: 28px; padding: 0 11px; border: 0; background: transparent; color: var(--dim); font-size: 9.5px; letter-spacing: .16em; font-weight: 600; }
   .gmode button + button { border-left: 1px solid var(--line); }
@@ -344,15 +353,15 @@
   .gcard { max-height: calc(100vh - 110px - var(--sat) - var(--sab)); overflow-y: auto; }
   /* celular acostado (poca altura): en CONSTRUIR la tarjeta va al lado del menú, así nunca se sale por arriba */
   @media (max-height: 560px) {
-    body.m-construir #ghud > .gdock { display: grid; grid-template-columns: auto auto; grid-template-areas: "del mode" "card build" "btns btns"; justify-items: end; align-items: end; column-gap: 8px; row-gap: 6px; }
+    body.m-construir .gdock .gmrow { display: contents; } body.m-construir #ghud > .gdock { display: grid; grid-template-columns: auto auto; grid-template-areas: "del mode" "card build" "btns btns"; justify-items: end; align-items: end; column-gap: 8px; row-gap: 6px; }
     body.m-construir .gdock .gmode { grid-area: mode; } body.m-construir .gdock .gdel { grid-area: del; } body.m-construir .gdock .gcard { grid-area: card; max-height: calc(100vh - 80px - var(--sat) - var(--sab)); }
     body.m-construir .gdock .gbuild { grid-area: build; max-height: calc(100vh - 130px - var(--sat) - var(--sab)); } body.m-construir .gdock .gbtns { grid-area: btns; }
   }
   .gct { font-size: 10px; letter-spacing: .24em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
   .gcl { font-size: 11px; line-height: 1.4; color: var(--text); }
   .gca { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  .gdel { display: none; height: 30px; padding: 0 12px 0 9px; align-items: center; gap: 6px; border: 1px solid rgba(255,110,95,.55); border-radius: 15px; background: rgba(5,9,18,.6); color: #ffb3a8; font-size: 9.5px; letter-spacing: .16em; font-weight: 600; }
-  .gdel svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .gdel { display: none; width: 30px; height: 30px; padding: 0; justify-content: center; align-items: center; gap: 0; border: 1px solid rgba(255,110,95,.55); border-radius: 15px; background: rgba(5,9,18,.6); color: #ffb3a8; font-size: 9.5px; letter-spacing: .16em; font-weight: 600; }
+  .gdel span { display: none; } .gdel svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   body.m-construir .gdel { display: flex; } .gdel.on { background: rgba(255,80,60,.35); color: #fff; border-color: #ff6b5a; }
   body.m-construir .gdock .gbtns { flex-direction: row; } body.m-construir #gTurbo { display: none; }
   /* ---- Chat ---- */
@@ -540,7 +549,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.6.4</div>
+    <div class="ver"><b>EXORYSS</b> · V0.6.5</div>
     <div class="icons">
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
         <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i class="nbadge" id="nBadge"></i>
@@ -665,6 +674,7 @@
     <div id="ghud">
       <div class="gvig"></div>
       <button class="ibtn gmenu" id="gMenu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+      <div class="glayer" id="gLayer"></div>
       <div class="ghint" id="gHint"><div class="ghn" id="gHintT"></div><div class="ghd" id="gHintD"></div></div>
       <div class="gmap" id="gMapBox"><canvas id="gMini" width="176" height="176"></canvas><div class="gbio" id="gBio"><i id="gBioDot"></i><span id="gBiomeName"></span></div><div class="gcoord" id="gCoord"></div><div class="gtime"><b id="gHora">--:--</b><span id="gClima"></span></div></div>
       <div class="gbanner" id="gBanner"><div class="gk">ENTRANDO EN</div><div class="gt" id="gBannerT"></div><div class="gd" id="gBannerD"></div></div>
@@ -679,8 +689,8 @@
       <div class="ginv" id="gInv"></div>
       <div class="gjoy" id="gJoy"><i></i></div>
       <div class="gdock" id="gDock">
-        <button class="gdel" id="gDel" aria-label="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>BORRAR</span></button>
-        <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando" style="display:none">COMANDO</button></div>
+        <div class="gmrow"><button class="gdel" id="gDel" aria-label="Borrar" title="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>BORRAR</span></button>
+        <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando" style="display:none">COMANDO</button></div></div>
         <div class="gcard" id="gCard"></div>
         <div class="gbuild" id="gBuild"></div>
         <div class="gbtns" id="gBtns"><button id="gTurbo">TURBO</button></div>
@@ -727,21 +737,21 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.6.4"></script>
-<script src="planet.js?v=0.6.4"></script>
-<script src="worldgen.js?v=0.6.4"></script>
-<script src="cranesprites.js?v=0.6.4"></script>
-<script src="sprites.js?v=0.6.4"></script>
-<script src="mesh.js?v=0.6.4"></script>
-<script src="world.js?v=0.6.4"></script>
-<script src="hq.js?v=0.6.4"></script>
-<script src="industry.js?v=0.6.4"></script>
-<script src="crane.js?v=0.6.4"></script>
-<script src="base.js?v=0.6.4"></script>
-<script src="space.js?v=0.6.4"></script>
-<script src="game.js?v=0.6.4"></script>
-<script src="auth.js?v=0.6.4"></script>
-<script src="net.js?v=0.6.4"></script>
-<script src="main.js?v=0.6.4"></script>
+<script src="shaders.js?v=0.6.5"></script>
+<script src="planet.js?v=0.6.5"></script>
+<script src="worldgen.js?v=0.6.5"></script>
+<script src="cranesprites.js?v=0.6.5"></script>
+<script src="sprites.js?v=0.6.5"></script>
+<script src="mesh.js?v=0.6.5"></script>
+<script src="world.js?v=0.6.5"></script>
+<script src="hq.js?v=0.6.5"></script>
+<script src="industry.js?v=0.6.5"></script>
+<script src="crane.js?v=0.6.5"></script>
+<script src="base.js?v=0.6.5"></script>
+<script src="space.js?v=0.6.5"></script>
+<script src="game.js?v=0.6.5"></script>
+<script src="auth.js?v=0.6.5"></script>
+<script src="net.js?v=0.6.5"></script>
+<script src="main.js?v=0.6.5"></script>
 </body>
 </html>

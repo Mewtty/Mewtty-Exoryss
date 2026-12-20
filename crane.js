@@ -7,12 +7,15 @@
   var DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   var KIND = {
     b: { n: 'Grúa básica', wMin: 5, wMax: 9, lMin: 5, lMax: 15, layers: 2, sU: 1.0, sV: 1.3, sZ: 0.9, drill: 4.2, grab: 4.5, pw: 0, art: 'w', HB: 1.35, cap: 30,
-      d: 'De madera y piedra, a manivela: no necesita energía. Cava hasta la capa 2. No se mejora.' },
+      d: 'De madera y piedra, a manivela: no necesita energía. Cava hasta la capa 2. Se mejora con hierro: moverse, capacidad y taladro.' },
     m: { n: 'Grúa media', wMin: 5, wMax: 15, lMin: 5, lMax: 30, layers: 3, sU: 1.8, sV: 2.4, sZ: 1.6, drill: 2.4, grab: 2.6, pw: 1.5, art: 'g', HB: 1.7, cap: 60,
-      d: 'De metal, más grande y más rápida. Cava hasta la capa 3. Necesita energía: un nodo a 7 casillas de la tolva.' }
+      d: 'De metal, más grande y más rápida. Cava hasta la capa 3. Necesita energía: un nodo a 7 casillas de la tolva. Se mejora: cuatro taladros o rápida.' }
   };
-  // mejoras de la grúa básica (con hierro): cada nivel es un 25% más rápida y lleva una casilla más por viaje
-  var UPB = { 2: { hierro: 15 }, 3: { hierro: 30 } }, LVMAX = 3;
+  // árbol de mejoras. Básica: tres ramas de 2 niveles que se pueden tener todas (moverse, capacidad, taladro).
+  // Media: dos caminos que se excluyen: 'a' cuatro taladros (cava 2x2 a la vez, se mueve más lento) o 'b' rápida (2 niveles).
+  var UPB = { v: [{ hierro: 10 }, { hierro: 20 }], c: [{ hierro: 10 }, { hierro: 20 }], t: [{ hierro: 10 }, { hierro: 20 }] };
+  var UPM = { a: [{ hierro: 40, piezas: 10 }], b: [{ hierro: 30, piezas: 6 }, { hierro: 60, piezas: 12 }] };
+  var UPN = { v: 'MOVERSE', c: 'CAPACIDAD', t: 'TALADRO' };
   var MAXN = 4, RAIL_T = 0.45, PARTS = [['bp', 3.5], ['hp', 1.5], ['tp', 3]];
   function cost(k, W, L) {
     var n = 2 * (L + 2);
@@ -62,7 +65,7 @@
       return { b: b, q: q, L: L, W: W };
     }
     function railTiles(b, g, from) { var o = []; for (var r = from || 0; r < g.nr; r++) { var a = b.he ? g.L + 1 - r : r - 2; o.push(g.T(a, -1)); o.push(g.T(a, g.W)); } return o; }
-    function frameTiles(g) { var o = [], aH = g.he ? g.aMax + 1 : g.aMin - 1; [g.aMin - 1, g.aMax + 1].forEach(function (a) { for (var c = -1; c <= g.W; c++) { if (a === aH && c >= g.c0 && c <= g.c0 + 2) continue; o.push(g.T(a, c)); } }); return o; }
+    function frameTiles(g) { var o = [], a = g.he ? g.aMin - 1 : g.aMax + 1; for (var c = -1; c <= g.W; c++) o.push(g.T(a, c)); return o; }
     function hopTiles(g) { var o = []; for (var a = 0; a < 2; a++) for (var c = 0; c < 3; c++) o.push(g.T(g.hA + a, g.c0 + c)); return o; }
     function ports(g) {
       var fa = g.he ? g.hA + 2 : g.hA - 1, o = [];
@@ -160,9 +163,15 @@
 
     // ---- trabajo ----
     function sat(b) { return b.k === 'm' ? h.sat(b) : 1; }
-    function lvl(b) { return b.k === 'b' ? Math.min(LVMAX, b.lv || 1) : 1; }
-    function spd(b) { return 1 + 0.25 * (lvl(b) - 1); }
-    function loadN(b) { return lvl(b); }
+    function up(b) { if (!b.up) b.up = b.k === 'm' ? { p: '', n: 0 } : { v: 0, c: 0, t: 0 }; return b.up; }
+    // lo que dan las mejoras: mv velocidad al moverse, dr rapidez del taladro, cap casillas por viaje, g2 cava 2x2
+    function eff(b) {
+      var u = up(b);
+      if (b.k === 'm') { if (u.p === 'a' && u.n >= 1) return { mv: 0.75, dr: 1, cap: 4, g2: true }; if (u.p === 'b' && u.n >= 1) return { mv: u.n >= 2 ? 2 : 1.5, dr: u.n >= 2 ? 2 : 1.5, cap: u.n >= 2 ? 3 : 2 }; return { mv: 1, dr: 1, cap: 1 }; }
+      return { mv: 1 + 0.15 * u.v, dr: 1 + 0.25 * u.t, cap: 1 + u.c };
+    }
+    function loadN(b) { return eff(b).cap; }
+    function upCostAll(b) { var u = up(b), o = {}; function addc(c) { for (var k in c) o[k] = (o[k] || 0) + c[k]; } if (b.k === 'm') { for (var i = 0; i < u.n; i++) if (UPM[u.p] && UPM[u.p][i]) addc(UPM[u.p][i]); } else ['v', 'c', 't'].forEach(function (r) { for (var i = 0; i < u[r]; i++) addc(UPB[r][i]); }); return o; }
     function maxL(b, q) { return Math.min(K(b).layers, q.ok || 1); }
     function reach(b, g, a) { var r = g.row(a); return r >= 0 && r < b.rn; }
     function objsOf(b, g) {
@@ -181,18 +190,23 @@
       if (mn === 9) return null;
       for (var r = 0; r < g.L; r++) {
         var a = b.he ? g.L - 1 - r : r; if (!reach(b, g, a)) continue;
-        for (var s = 0; s < g.W; s++) { var c2 = r % 2 ? g.W - 1 - s : s, t = g.T(a, c2), kk = (t[1] - q.y0) * q.w + (t[0] - q.x0); if (q.dd[kk] === mn) return { t: 'dig', a: a + 0.5, c: c2 + 0.5, i: t[0] - q.x0, j: t[1] - q.y0, d: mn }; }
+        for (var s = 0; s < g.W; s++) { var c2 = r % 2 ? g.W - 1 - s : s, t = g.T(a, c2), kk = (t[1] - q.y0) * q.w + (t[0] - q.x0); if (q.dd[kk] !== mn) continue;
+          var tl = [{ i: t[0] - q.x0, j: t[1] - q.y0, a: a, c: c2 }];
+          if (eff(b).g2) { var dc = c2 + 1 < g.W ? 1 : -1, da = b.he ? -1 : 1; [[0, dc], [da, 0], [da, dc]].forEach(function (o9) { var a9 = a + o9[0], c9 = c2 + o9[1]; if (a9 < 0 || a9 >= g.L || c9 < 0 || c9 >= g.W || !reach(b, g, a9)) return; var t9 = g.T(a9, c9), k9 = (t9[1] - q.y0) * q.w + (t9[0] - q.x0); if (q.dd[k9] === mn) tl.push({ i: t9[0] - q.x0, j: t9[1] - q.y0, a: a9, c: c9 }); }); }
+          var sa = 0, sc = 0; tl.forEach(function (t9) { sa += t9.a; sc += t9.c; });
+          return { t: 'dig', a: sa / tl.length + 0.5, c: sc / tl.length + 0.5, i: tl[0].i, j: tl[0].j, tl: tl, d: mn }; }
       }
       return null;
     }
     function domOf(it) { var best = '', n = -1; for (var k in it) if (it[k] > n) { n = it[k]; best = k; } return best; }
     function hopRoomN(b, n) { var cap = K(b).cap; for (var k in b.hop) if (b.hop[k] + 3 * n > cap) return false; return true; }
     function hopRoom(b, it) { var cap = K(b).cap; for (var k in it) if ((b.hop[k] || 0) + it[k] > cap) return false; return true; }
-    function assignPorts(b, it) { for (var k in it) { if (b.pm.indexOf(k) >= 0) continue; var f = b.pm.indexOf(''); if (f >= 0) b.pm[f] = k; } }
+    function portConn(b, g) { return ports(g).map(function (p) { var t = g.T(p.a, p.c); return h.canTake(t[0], t[1]); }); }
+    function assignPorts(b, it, g) { var cn = portConn(b, g); for (var k in it) { if (b.pm.indexOf(k) >= 0) continue; var f = -1; for (var i = 0; i < 7; i++) if (!b.pm[i] && cn[i]) { f = i; break; } if (f < 0) f = b.pm.indexOf(''); if (f >= 0) b.pm[f] = k; } }
     function work(b, g, dt) {
       var KD = K(b), s = sat(b), q = g.q, HB = KD.HB, zT = HB - 0.45;
       b.on = s > 0; if (!b.on) { b.ph2 = 'energia'; return; }
-      s *= spd(b);
+      var E = eff(b), sDr = s * E.dr; s *= E.mv;
       var aU = 2.2 * s, aV = 3 * s, aZ = 2.4 * s, sp;
       function moveUV(tu, tv) { sp = approach(b.u, b.vu || 0, tu, KD.sU * s, aU, dt); b.u = sp[0]; b.vu = sp[1]; sp = approach(b.v, b.vv || 0, tv, KD.sV * s, aV, dt); b.v = sp[0]; b.vv = sp[1]; return Math.abs(b.u - tu) < 0.01 && Math.abs(b.v - tv) < 0.01 && !b.vu && !b.vv; }
       function moveZ(tz) { sp = approach(b.z, b.vz || 0, tz, KD.sZ * s, aZ, dt); b.z = sp[0]; b.vz = sp[1]; b.drum = (b.drum || 0) + Math.abs(b.vz) * dt * 6; return Math.abs(b.z - tz) < 0.01 && !b.vz; }
@@ -216,28 +230,28 @@
         moveZ(zT);
         if (moveUV(jb.a, jb.c)) { b.ph = 'bajar'; }
       } else if (b.ph === 'bajar') {
-        if (jb.t === 'dig') { var k = jb.j * q.w + jb.i; if (q.dd[k] !== jb.d) { b.ph = 'subir'; b.job = null; return; } }
+        if (jb.t === 'dig') { var bad = jb.tl.some(function (t9) { return q.dd[t9.j * q.w + t9.i] !== jb.d; }); if (bad) { b.ph = 'subir'; b.job = null; return; } }
         else if (!h.objAlive(jb.o)) { b.ph = 'subir'; b.job = null; return; }
         if (moveZ(jb.t === 'dig' ? -jb.d : 0.15)) { b.ph = jb.t === 'dig' ? 'cavar' : 'agarrar'; b.tm = 0; }
       } else if (b.ph === 'cavar') {
-        var T = KD.drill / s; b.tm += dt; b.z = -jb.d - 0.55 * Math.min(1, b.tm / T); b.spin = (b.spin || 0) + dt * (b.k === 'm' ? 14 : 6);
+        var T = KD.drill * (jb.tl && jb.tl.length > 1 ? 1.4 : 1) / sDr; b.tm += dt; b.z = -jb.d - 0.55 * Math.min(1, b.tm / T); b.spin = (b.spin || 0) + dt * (b.k === 'm' ? 14 : 6);
         var p = g.W2(jb.a, jb.c), dk = jb.d === 0 ? 1 : 0;
         if (Math.random() < dt * 22 * h.Q()) h.dust(p.x + (Math.random() - 0.5) * 0.9, p.y + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 1.8, 0.8 + Math.random() * 0.5, 0.45 + Math.random() * 0.4, dk);
         if (Math.random() < dt * 3 * h.Q()) h.clods(p.x + (Math.random() - 0.5) * 0.6, p.y + (Math.random() - 0.5) * 0.6, jb.d === 0 ? 0 : 1, 2);
         if (b.tm >= T) {
-          var it = h.digTile(q, jb.i, jb.j, jb.d + 1);
-          if (b.carry && b.carry.dig) { for (var ki in it) b.carry.it[ki] = (b.carry.it[ki] || 0) + it[ki]; b.carry.n++; b.carry.vis = domOf(b.carry.it); b.carry.sz = Math.min(1.05, 0.7 + 0.15 * (b.carry.n - 1)); }
-          else b.carry = { it: it, vis: domOf(it), sz: 0.7, n: 1, dig: true };
+          var it = {}; jb.tl.forEach(function (t9) { var it9 = h.digTile(q, t9.i, t9.j, jb.d + 1); for (var k9 in it9) it[k9] = (it[k9] || 0) + it9[k9]; });
+          if (b.carry && b.carry.dig) { for (var ki in it) b.carry.it[ki] = (b.carry.it[ki] || 0) + it[ki]; b.carry.n += jb.tl.length; b.carry.vis = domOf(b.carry.it); b.carry.sz = Math.min(1.05, 0.7 + 0.15 * (b.carry.n - 1)); }
+          else b.carry = { it: it, vis: domOf(it), sz: jb.tl.length > 1 ? 1.05 : 0.7, n: jb.tl.length, dig: true };
           b.claw = time; b.ph = 'subir'; b.job = null;
           for (var n = 0; n < 8 * h.Q() + 3; n++) h.dust(p.x + (Math.random() - 0.5), p.y + (Math.random() - 0.5), (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, 1.2, 0.8, dk);
         }
       } else if (b.ph === 'agarrar') {
-        var T2 = KD.grab / s, o = jb.o; b.tm += dt; b.shake = Math.sin(time * 30) * 0.03 * Math.min(1, b.tm);
+        var T2 = KD.grab / sDr, o = jb.o; b.tm += dt; b.shake = Math.sin(time * 30) * 0.03 * Math.min(1, b.tm);
         if (Math.random() < dt * 10 * h.Q()) { if (o.tree) h.leaves(o.x, o.y); else h.dust(o.x + (Math.random() - 0.5) * 0.6, o.y + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5), (Math.random() - 0.5), 0.8, 0.5, 1); }
         if (b.tm >= T2) { var it2 = h.takeObj(o); b.carry = { it: it2, vis: o.tree ? 'tronco' : o.bush ? 'hojas' : 'roca', sz: o.tree ? 1.0 : 0.75 }; b.claw = time; b.shake = 0; b.ph = 'subir'; b.job = null; objC[b.id] = null; }
       } else if (b.ph === 'subir') {
         if (moveZ(zT)) {
-          if (b.carry && b.carry.dig && b.carry.n < loadN(b)) { var jn = pickJob(b, g); if (jn && jn.t === 'dig' && hopRoomN(b, b.carry.n + 1)) { b.job = jn; b.ph = 'ir'; return; } }
+          if (b.carry && b.carry.dig && b.carry.n < loadN(b)) { var jn = pickJob(b, g); if (jn && jn.t === 'dig' && b.carry.n + jn.tl.length <= loadN(b) && hopRoomN(b, b.carry.n + jn.tl.length)) { b.job = jn; b.ph = 'ir'; return; } }
           b.ph = b.carry ? 'tolva' : 'idle';
         }
       } else if (b.ph === 'tolva') {
@@ -249,14 +263,17 @@
         if (!hopRoom(b, b.carry.it)) { b.ph2 = 'llena'; if (!b.fullN) { b.fullN = 1; h.toast('La tolva de tu ' + KD.n.toLowerCase() + ' está llena: pon una cinta en cada boca o vacíala con el dron.'); } return; }
         b.fullN = 0;
         var hp = g.W2(g.hu, g.hv); fx.push({ t: 0, x: hp.x, y: hp.y - 0.55 * 0.42, k: b.carry.vis, sz: b.carry.sz, b: b });
-        assignPorts(b, b.carry.it); for (var k2 in b.carry.it) b.hop[k2] = (b.hop[k2] || 0) + b.carry.it[k2];
+        assignPorts(b, b.carry.it, g); for (var k2 in b.carry.it) b.hop[k2] = (b.hop[k2] || 0) + b.carry.it[k2];
         b.carry = null; b.claw = time; b.hj = time; b.ph = 'subir'; h.save();
       }
     }
     // la tolva saca lo suyo por cada boca, hacia la cinta (o el núcleo) que tenga al frente
     function hopperOut(b, g, dt) {
       b.ot = (b.ot || 0) + dt; if (b.ot < 0.3) return; b.ot = 0;
-      var P = ports(g);
+      var P = ports(g), cn = portConn(b, g);
+      // lo que espera sin una boca con cinta pasa a una boca con cinta que esté libre (así un material sin cinta no traba la tolva)
+      for (var k0 in b.hop) { if (!(b.hop[k0] > 0)) continue; var ix = b.pm.indexOf(k0); if (ix >= 0 && cn[ix]) continue;
+        for (var j0 = 0; j0 < P.length; j0++) if (cn[j0] && (!b.pm[j0] || !(b.hop[b.pm[j0]] > 0))) { if (ix >= 0) b.pm[ix] = ''; b.pm[j0] = k0; break; } }
       for (var i = 0; i < P.length; i++) {
         var k = b.pm[i]; if (!k) continue; if (!(b.hop[k] > 0)) continue;
         var t = g.T(P[i].a, P[i].c);
@@ -285,7 +302,9 @@
       // marco cerrado: los rieles siguen hasta una viga en cada extremo y se unen en las esquinas
       var frOK = rn >= g.nr, aLo = g.aMin - 0.5, aHi = g.aMax + 1.5, aHop = b.he ? aHi : aLo;
       [-1, g.W].forEach(function (c) { [[g.aMin - 0.25], [g.aMax + 1.25]].forEach(function (e) { var p = g.W2(e[0], c + 0.5); Q(lo, p, 1.02, 0.52, aA + Math.PI / 2, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); }); });
-      [aLo, aHi].forEach(function (aE) { for (var c = 0; c < g.W; c++) { if (aE === aHop && c >= g.c0 && c <= g.c0 + 2) continue; var p = g.W2(aE, c + 0.5); Q(lo, p, 1.02, 1.0, aA + Math.PI, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); }
+      // del lado de la tolva no hay viga (las bocas tienen que quedar libres para las cintas): ahí los rieles terminan en un tope
+      [-1, g.W].forEach(function (c) { var p = g.W2(b.he ? g.aMax + 1.38 : g.aMin - 0.38, c + 0.5); Q(lo, p, 0.8, 0.8, aA + (b.he ? -Math.PI / 2 : Math.PI / 2), sprite(AM, b, 'Tope'), 1, 1, 1, 1, 0, frOK); });
+      [b.he ? aLo : aHi].forEach(function (aE) { for (var c = 0; c < g.W; c++) { var p = g.W2(aE, c + 0.5); Q(lo, p, 1.02, 1.0, aA + Math.PI, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); }
         [-1, g.W].forEach(function (c) { var p = g.W2(aE, c + 0.5); Q(lo, p, 0.9, 0.9, aA, sprite(AM, b, 'Esquina'), 1, 1, 1, 1, 0, frOK); }); });
       // tolva y sus bocas (con el material que sale por cada una)
       var hp = g.W2(g.hu, g.hv), hb = !ghost && b.tp >= 1, jit = hb && time - (b.hj || -9) < 0.7 ? Math.sin(time * 60) * 0.02 : 0, hpAng = b.he ? aA - Math.PI / 2 : aA + Math.PI / 2;
@@ -309,12 +328,12 @@
         if (z < HB - 0.5) seg(lo, tp.x, tp.y + 0.08, hs.x, hs.y, art === 'w' ? 0.07 : 0.06, null, art === 'w' ? 0.78 * sh : 0.2, art === 'w' ? 0.68 * sh : 0.21, art === 'w' ? 0.45 * sh : 0.23, 1, 3);
         if (z > 0.05) quad(lo, hpos.x + 0.12 * z, hpos.y + 0.18 * z, 0.8 * sc, 0.8 * sc, 0, AM.sombra, 0, 0, 0, 0.3, 0);
         var drilling = b.ph === 'cavar', open = (b.ph === 'bajar' || b.ph === 'agarrar') && !b.carry || (b.ph === 'soltar' && Math.abs(b.z - 0.55) < 0.05) || time - (b.claw || -9) < 0.35;
-        if (drilling) { quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh, sh, sh, 1, 0); quad(lo, hs.x, hs.y, 1.25 * sc, 1.25 * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / (KD.drill / Math.max(0.1, sat(b)))), 0); }
+        if (drilling) { if (grp > 1) [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(function (o9, i9) { quad(lo, hs.x + o9[0] * sc, hs.y + o9[1] * sc, 0.8 * sc, 0.8 * sc, (b.spin || 0) * (i9 % 2 ? -1 : 1), sprite(AM, b, 'Corte'), sh, sh, sh, 1, 0); }); else quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh, sh, sh, 1, 0); quad(lo, hs.x, hs.y, 1.25 * grp * sc, 1.25 * grp * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / Math.max(0.3, KD.drill / Math.max(0.1, sat(b) * eff(b).dr))), 0); }
         if (b.carry) drawCarry(AM, b.carry, hs.x, hs.y + 0.04 * sc, sc * 0.95, sh);
-        var bk2 = art === 'w' ? 0.8 * (1 + 0.1 * (lvl(b) - 1)) : 0.9;
+        var bk2 = art === 'w' ? 0.8 * (1 + 0.06 * (up(b).c || 0)) : 0.9, grp = b.job && b.job.tl && b.job.tl.length > 1 ? 1.7 : 1;
         if (!drilling) quad(lo, hs.x, hs.y, bk2 * sc, bk2 * sc, art === 'w' ? aC : 0.4, sprite(AM, b, 'Garra' + (open ? 1 : 0)), sh, sh, sh, 1, 0);
         if (b.carry && art === 'w') drawCarry(AM, b.carry, hs.x, hs.y, sc * 0.6, sh);
-        quad(lo, hs.x, hs.y, (art === 'w' ? 0.72 : 0.6) * sc, (art === 'w' ? 0.72 : 0.6) * sc, art === 'w' ? aC : 0, sprite(AM, b, 'Cabeza'), sh, sh, sh, 1, 0);
+        quad(lo, hs.x, hs.y, (art === 'w' ? 0.72 : 0.6) * sc * (up(b).p === 'a' ? 1.35 : 1), (art === 'w' ? 0.72 : 0.6) * sc * (up(b).p === 'a' ? 1.35 : 1), art === 'w' ? aC : 0, sprite(AM, b, 'Cabeza'), sh, sh, sh, 1, 0);
         if (b.carry && art !== 'w' && b.carry.vis === 'tronco') drawCarry(AM, b.carry, hs.x, hs.y, sc, sh);
         if (drilling && (b.k === 'm' || night)) quad(hi, hs.x, hs.y, 1.6 * sc, 1.6 * sc, 0, AM.brillo, 1, 0.8, 0.5, 0.18, 1);
       } else if (ghost || b.bp >= 1) { var hh0 = scr(g.W2(u, v), z); Q(lo, hh0, 0.55, 0.55, 0, sprite(AM, b, 'Cabeza'), 1, 1, 1, 1, 0, false); }
@@ -375,7 +394,7 @@
     function stateTxt(b, g) {
       if (!built(b)) { var nb = nextBuild(b, g); return 'Armándose: ' + (nb.k === 'r' ? 'rieles ' + b.rn + ' de ' + g.nr : nb.k === 'bp' ? 'el puente ' + Math.round(b.bp * 100) + '%' : nb.k === 'hp' ? 'el carro y la cabeza' : 'la tolva ' + Math.round(b.tp * 100) + '%') + '. Acerca el dron.'; }
       if (b.k === 'm' && !b.on) return 'Sin energía: pon un nodo a 7 casillas de la tolva, conectado a una central.';
-      if (b.ph2 === 'llena') return 'La tolva está llena: conecta una cinta en cada boca para que salga lo que tiene.';
+      if (b.ph2 === 'llena') { var cnn = portConn(b, g), miss = []; for (var km in b.hop) { var ixm = b.pm.indexOf(km); if (ixm < 0 || !cnn[ixm]) miss.push(h.NAMES[km].toLowerCase()); } return 'La tolva está llena: ' + (miss.length ? 'falta una cinta para ' + miss.join(', ') + '.' : 'las cintas no alcanzan a sacar todo (revisa que lleven a algún lado).'); }
       if (b.ph2 === 'permiso') return 'Capa ' + (g.q.ok || 1) + ' lista: espera tu permiso para bajar.';
       if (b.ph2 === 'fin') return 'Terminó: cavó hasta la capa ' + K(b).layers + ' (lo más hondo que llega su cable).';
       if (b.job && b.job.t === 'obj') return 'Quitando ' + (b.job.o.tree ? 'un árbol' : b.job.o.bush ? 'un arbusto' : 'una roca') + ' antes de cavar.';
@@ -389,19 +408,47 @@
       var loose = []; for (var k in b.hop) if (b.pm.indexOf(k) < 0) loose.push(h.NAMES[k] + ' ' + b.hop[k]);
       return (o.length ? 'Tolva: ' + o.join(' · ') : 'Tolva vacía') + (loose.length ? ' · sin boca: ' + loose.join(', ') : '');
     }
+    function upTxt(b) {
+      var u = up(b), E = eff(b);
+      if (b.k === 'b') return 'Mejoras: moverse ' + u.v + '/2 · capacidad ' + u.c + '/2 · taladro ' + u.t + '/2 (lleva ' + E.cap + (E.cap === 1 ? ' casilla' : ' casillas') + ' por viaje).';
+      if (u.p === 'a') return 'Mejora: cuatro taladros (cava 4 casillas a la vez, se mueve más lento).';
+      if (u.p === 'b') return 'Mejora: rápida ' + u.n + '/2 (' + Math.round((E.mv - 1) * 100) + '% más rápida y lleva ' + E.cap + ' casillas por viaje).';
+      return 'Sin mejoras.';
+    }
+    // tarjeta de mejoras: el árbol de cada grúa
+    function upCard(b) {
+      var u = up(b), l = [upTxt(b)], B = [];
+      function buy(cst, fn, nm) { return function () { if (!h.payable(cst)) { h.toast('La mejora cuesta ' + h.costTxt(cst) + '.'); return; } h.pay(cst); fn(); b.upT = time; h.save(); h.toast('Mejora lista: ' + nm + '. ' + upTxt(b)); }; }
+      if (b.k === 'b') {
+        l.push('Puedes tener las tres ramas. Cada nivel: moverse +15%, capacidad +1 casilla por viaje, taladro rompe un 25% más rápido.');
+        ['v', 'c', 't'].forEach(function (r) { if (u[r] >= 2) return; var cst = UPB[r][u[r]]; B.push([UPN[r] + ' ' + (u[r] + 1) + ' (' + h.costTxt(cst).toUpperCase() + ')', buy(cst, function () { u[r]++; }, UPN[r].toLowerCase() + ' ' + (u[r] + 1)), !h.payable(cst)]); });
+      } else if (!u.p) {
+        l.push('Elige un camino (no se puede cambiar después):');
+        l.push('CUATRO TALADROS: cava 4 casillas a la vez (2 x 2), pero se mueve un 25% más lento. Cuesta ' + h.costTxt(UPM.a[0]) + '.');
+        l.push('RÁPIDA: sigue de a una casilla, pero se mueve y rompe un 50% más rápido y lleva 2 por viaje (nivel 2: el doble de rápida y 3 por viaje). Cuesta ' + h.costTxt(UPM.b[0]) + ' (nivel 2: ' + h.costTxt(UPM.b[1]) + ').');
+        B.push(['CUATRO TALADROS', buy(UPM.a[0], function () { u.p = 'a'; u.n = 1; }, 'cuatro taladros'), !h.payable(UPM.a[0])]);
+        B.push(['RÁPIDA', buy(UPM.b[0], function () { u.p = 'b'; u.n = 1; }, 'rápida 1'), !h.payable(UPM.b[0])]);
+      } else if (u.p === 'b' && u.n < 2) { var c2 = UPM.b[1]; B.push(['RÁPIDA 2 (' + h.costTxt(c2).toUpperCase() + ')', buy(c2, function () { u.n = 2; }, 'rápida 2'), !h.payable(c2), 'prim']); }
+      else l.push('Ya tiene todas las mejoras de su camino.');
+      B.push(['VOLVER', function () { upM = null; }]);
+      return { t: 'MEJORAS · ' + K(b).n.toUpperCase(), l: l, b: B };
+    }
+    var upM = null, rmAsk = null;
     function cardFor(b) {
-      var g = G(b); if (!g) return null; var q = g.q, KD = K(b), l = [stateTxt(b, g), hopTxt(b, g), 'Cada boca de la tolva saca un material: pon una cinta al frente de la boca (o el núcleo pegado).', 'Cantera de ' + g.W + ' x ' + g.L + ' · permiso hasta la capa ' + (q.ok || 1) + ' de ' + KD.layers];
+      var g = G(b); if (!g) return null; var q = g.q, KD = K(b), l = [stateTxt(b, g), upTxt(b), hopTxt(b, g), 'Cada boca de la tolva con una cinta al frente (o el núcleo pegado) saca lo que hay.', 'Cantera de ' + g.W + ' x ' + g.L + ' · permiso hasta la capa ' + (q.ok || 1) + ' de ' + KD.layers];
       if (b.k === 'm' && built(b) && b.net) l.push('Energía de su red: ' + Math.round(b.net.prod * 10) / 10 + ' / ' + Math.round(b.net.dem * 10) / 10);
-      if (b.k === 'b') { var lv = lvl(b); l.splice(1, 0, 'Nivel ' + lv + ' de ' + LVMAX + (lv > 1 ? ': ' + Math.round((spd(b) - 1) * 100) + '% más rápida y lleva ' + loadN(b) + ' casillas por viaje.' : ': lleva 1 casilla por viaje.')); }
+      if (upM === b) return upCard(b);
+      if (rmAsk === b) return { t: '¿QUITAR LA GRÚA?', l: ['Se desarman los rieles, el puente, el carro y la tolva, y te devuelvo lo que costaron (también las mejoras y lo que haya en la tolva).', 'El hoyo queda cavado: puedes poner taladros sobre los depósitos del fondo y sacarlos con cintas y ascensores.'], b: [['CONFIRMAR', function () { rmAsk = null; h.removeCrane(b); }, false, 'prim'], ['CANCELAR', function () { rmAsk = null; }]] };
       var B = [], w = h.waitsLayer(q);
       if (w) { B.push(['BAJAR A CAPA ' + ((q.ok || 1) + 1), function () { h.allowNext(q); b.wl = null; }, false, 'prim']); l = h.nextLines(q).concat(l); }
       if (ext && ext.b === b) return { t: 'ALARGAR ' + KD.n.toUpperCase(), l: [ext.n ? (ext.why || 'Alargar ' + ext.n + ' casillas: ' + h.costTxt(rowCost(b.k, ext.n)) + '.') : 'Toca hasta dónde alargar, más allá del extremo sin tolva (hasta ' + KD.lMax + ' de largo).'], b: [['CONFIRMAR', extConfirm, !ext.n || !!ext.why, 'prim'], ['CANCELAR', function () { ext = null; }]], h: ext.why || '' };
       var hpP = g.W2(g.hu, g.hv), near = Math.hypot(hpP.x - h.pos().x, hpP.y - h.pos().y) <= h.BUILD_RANGE, any = Object.keys(b.hop).length > 0;
+      B.push(['MEJORAS', function () { upM = b; }, !built(b), w ? '' : 'prim']);
       B.push(['VACIAR CON EL DRON', function () { if (!near) { h.toast('Acerca el dron a la tolva.'); return; } var parts = []; for (var k in b.hop) { st().inv[k] = (st().inv[k] || 0) + b.hop[k]; parts.push('+' + b.hop[k] + ' ' + h.NAMES[k].toLowerCase()); } b.hop = {}; b.vac = time; h.save(); h.toast('El dron llevó al núcleo: ' + parts.join(', ') + '.'); }, !any]);
-      if (b.k === 'b' && lvl(b) < LVMAX) { var nl = lvl(b) + 1, uc = UPB[nl]; B.push(['MEJORAR (' + h.costTxt(uc).toUpperCase() + ')', function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = nl; b.upT = time; h.save(); h.toast('Grúa básica en nivel ' + nl + ': ' + Math.round((spd(b) - 1) * 100) + '% más rápida y lleva ' + loadN(b) + ' casillas por viaje.'); }, !built(b) || !h.payable(uc), w ? '' : 'prim']); }
       B.push(['ALARGAR', function () { ext = { b: b, n: 0, why: '' }; }, g.L >= KD.lMax || !built(b)]);
+      B.push(['QUITAR LA GRÚA', function () { rmAsk = b; }]);
       B.push(['CERRAR', function () { sel = null; }]);
-      return { t: (w ? 'NO MINAR · CAPA ' + (q.ok || 1) + ' LISTA' : KD.n.toUpperCase() + (b.k === 'b' ? ' · NIVEL ' + lvl(b) : '') + ' · ' + g.W + ' x ' + g.L), l: l, b: B, h: w ? 'La grúa terminó la capa ' + (q.ok || 1) + ' y espera. Si bajas, cava la siguiente y se lleva parte de los depósitos de esta.' : '' };
+      return { t: (w ? 'CAPA ' + (q.ok || 1) + ' LISTA' : KD.n.toUpperCase() + ' · ' + g.W + ' x ' + g.L), l: l, b: B, h: w ? 'La grúa terminó la capa ' + (q.ok || 1) + ' y espera. Si bajas, cava la siguiente y se lleva parte de los depósitos de esta.' : '' };
     }
     function card(tool) {
       var k = tool === 'gruaM' ? 'm' : 'b', KD = KIND[k];
@@ -418,21 +465,25 @@
     function serialize() {
       return list().map(function (b) {
         var o = { id: b.id, q: b.q, k: b.k, ax: b.ax, he: b.he, rn: b.rn, bp: +(+b.bp).toFixed(2), hp: +(+b.hp).toFixed(2), tp: +(+b.tp).toFixed(2), u: +b.u.toFixed(2), v: +b.v.toFixed(2), z: +b.z.toFixed(2), pm: b.pm.join('|'), hop: b.hop };
-        if (b.carry) { o.ca = b.carry.it; if (b.carry.dig) o.cn = b.carry.n; } if (b.wl) o.wl = b.wl; if (b.lv > 1) o.lv = b.lv; return o;
+        if (b.carry) { o.ca = b.carry.it; if (b.carry.dig) o.cn = b.carry.n; } if (b.wl) o.wl = b.wl; o.up = up(b); return o;
       });
     }
     function parse(arr, Q) {
       return (Array.isArray(arr) ? arr : []).slice(0, MAXN).filter(function (o) { return o && typeof o.q === 'string' && Q.some(function (q) { return q.id === o.q; }); }).map(function (o) {
         var hop = {}; if (o.hop && typeof o.hop === 'object') for (var k in o.hop) if (h.NAMES[k]) hop[k] = Math.max(0, Math.min(999, o.hop[k] | 0));
         var pm = String(o.pm || '').split('|').slice(0, 7).map(function (k) { return h.NAMES[k] ? k : ''; }); while (pm.length < 7) pm.push('');
-        var b = { id: String(o.id || o.q).slice(0, 12), q: o.q, k: o.k === 'm' ? 'm' : 'b', ax: o.ax ? 1 : 0, he: o.he ? 1 : 0, rn: Math.max(0, o.rn | 0), bp: Math.min(1, Math.max(0, +o.bp || 0)), hp: Math.min(1, Math.max(0, +o.hp || 0)), tp: Math.min(1, Math.max(0, +o.tp || 0)), u: +o.u || 0, v: +o.v || 0, z: +o.z || 1, pm: pm, hop: hop, ph: 'idle', wl: o.wl || null, lv: Math.min(LVMAX, Math.max(1, o.lv | 0 || 1)) };
+        var b = { id: String(o.id || o.q).slice(0, 12), q: o.q, k: o.k === 'm' ? 'm' : 'b', ax: o.ax ? 1 : 0, he: o.he ? 1 : 0, rn: Math.max(0, o.rn | 0), bp: Math.min(1, Math.max(0, +o.bp || 0)), hp: Math.min(1, Math.max(0, +o.hp || 0)), tp: Math.min(1, Math.max(0, +o.tp || 0)), u: +o.u || 0, v: +o.v || 0, z: +o.z || 1, pm: pm, hop: hop, ph: 'idle', wl: o.wl || null };
+        var u0 = o.up && typeof o.up === 'object' ? o.up : null, olv = Math.min(3, Math.max(1, o.lv | 0 || 1));
+        // mejoras: las de antes (nivel 2 y 3) pasan al árbol nuevo sin perder lo pagado
+        if (b.k === 'm') b.up = u0 && (u0.p === 'a' || u0.p === 'b') ? { p: u0.p, n: Math.min(u0.p === 'a' ? 1 : 2, Math.max(0, u0.n | 0)) } : { p: '', n: 0 };
+        else b.up = u0 ? { v: Math.min(2, Math.max(0, u0.v | 0)), c: Math.min(2, Math.max(0, u0.c | 0)), t: Math.min(2, Math.max(0, u0.t | 0)) } : { v: olv - 1, c: olv - 1, t: 0 };
         if (o.ca && typeof o.ca === 'object') { var it = {}; for (var k2 in o.ca) if (h.NAMES[k2]) it[k2] = o.ca[k2] | 0; b.carry = { it: it, vis: domOf(it), sz: 0.7, n: o.cn | 0 || 1, dig: !!o.cn }; }
         return b;
       });
     }
     function remove(b) {
       var i = list().indexOf(b); if (i < 0) return; var g = G(b);
-      if (g) { h.refund(cost(b.k, g.W, g.L)); for (var lv2 = 2; lv2 <= (b.lv || 1); lv2++) h.refund(UPB[lv2]); for (var k in b.hop) st().inv[k] = (st().inv[k] || 0) + b.hop[k]; }
+      if (g) { h.refund(cost(b.k, g.W, g.L)); h.refund(upCostAll(b)); for (var k in b.hop) st().inv[k] = (st().inv[k] || 0) + b.hop[k]; }
       list().splice(i, 1); if (sel === b) sel = null; fpMap = null; h.markPw(); h.save();
     }
 
@@ -457,7 +508,7 @@
       selectPit: function (q) { var b = this.forPit(q); sel = b; return !!b; },
       selected: function () { return sel && list().indexOf(sel) >= 0 ? sel : null; },
       busy: function () { return !!(pa || pr || ext); },
-      clear: function () { pa = pr = null; ext = null; sel = null; },
+      clear: function () { pa = pr = null; ext = null; sel = null; upM = null; rmAsk = null; },
       remove: remove, serialize: serialize, parse: parse, layers: function (q) { var b = this.forPit(q); return b ? K(b).layers : 0; },
       pwList: function () { return list().filter(function (b) { return b.k === 'm'; }).map(function (b) { b.t = 'grua'; b.p = built(b) ? 1 : 0; var g = G(b); if (g) { var p = g.W2(g.hu, g.hv); b.pcx = p.x; b.pcy = p.y; } return b; }); },
       cost: cost

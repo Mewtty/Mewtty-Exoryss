@@ -74,6 +74,22 @@
 
     // ---------- guardar y cargar ----------
     function fresh() { var inv = {}; RES.forEach(function (k) { inv[k] = KIT[k] || 0; }); return { v: 1, sn: season, core: null, inv: inv, hold: { madera: 0, hojas: 0, agua: 0, piedra: 0, hierro: 0 }, bld: [], q: [], cr: [], walls: [], wr: [], br: [], j: [], pad: null, doors: [], cam: [] }; }
+    // aviso en la pantalla cuando una grúa terminó su capa y espera permiso para bajar
+    var layerT = 0, layerKey = '', layerHide = {};
+    function layerNotice() {
+      var el = $('gLayer'); if (!el) return;
+      var q = st && st.q ? st.q.filter(function (q2) { return q2.cr && waitsLayer(q2) && !layerHide[q2.id + ':' + (q2.ok || 1)]; })[0] : null;
+      var key = q ? q.id + ':' + (q.ok || 1) : '';
+      if (key === layerKey) return; layerKey = key;
+      if (!q) { el.classList.remove('on'); el.innerHTML = ''; return; }
+      var ok = q.ok || 1, nm = CR && CR.KIND[q.cr] ? CR.KIND[q.cr].n : 'Grúa';
+      el.innerHTML = '<div><div class="glt">CAPA ' + ok + ' LISTA</div><div class="gld">Tu ' + nm.toLowerCase() + ' de ' + q.w + ' x ' + q.h + ' espera tu permiso para bajar a la capa ' + (ok + 1) + '.</div></div>';
+      var b1 = document.createElement('button'); b1.textContent = 'BAJAR A CAPA ' + (ok + 1); b1.onclick = function (e) { e.stopPropagation(); allowNext(q, true); layerKey = '_'; layerNotice(); };
+      var b2 = document.createElement('button'); b2.textContent = 'VER'; b2.onclick = function (e) { e.stopPropagation(); if (CR && CR.selectPit(q)) { if (mode !== 'construir') setMode('construir'); sel = 'crane'; refreshUI(true); } };
+      var b3 = document.createElement('button'); b3.className = 'x'; b3.textContent = '✕'; b3.onclick = function (e) { e.stopPropagation(); layerHide[key] = 1; layerKey = '_'; layerNotice(); };
+      [b1, b2, b3].forEach(function (bb) { ['pointerdown', 'pointerup'].forEach(function (t) { bb.addEventListener(t, function (e) { e.stopPropagation(); }); }); el.appendChild(bb); });
+      el.classList.add('on');
+    }
     var remoteParse = false;
     function parse(txt) {
       try {
@@ -503,6 +519,7 @@
       drawDigFaces(AM);
       edgesOverMachines(AM);
       if (CR) { CR.update(dt, AM, ctx); if (mode === 'construir') CR.drawPreview(AM, ctx); }
+      layerT -= dt; if (layerT <= 0) { layerT = 0.4; layerNotice(); }
       // planos sin confirmar: muros, puerta y lanzadera en azul
       if (mode === 'construir') {
         wPlan.forEach(function (k) { var m = /^(-?\d+),(-?\d+)$/.exec(k); if (m) quad(high, +m[1] + 0.5, +m[2] + 0.5, 1, 1, 0, AM.muro, 0.35, 0.75, 1, 0.75, 4); });
@@ -768,6 +785,8 @@
       growPit: function (q, r) { var n = r.w * r.h, dd = new Uint8Array(n), sp = new Uint8Array(n), rs = new Uint8Array(n), ox = q.x0 - r.x0, oy = q.y0 - r.y0; for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) { var a = j * q.w + i, b2 = (j + oy) * r.w + (i + ox); dd[b2] = q.dd[a]; sp[b2] = q.sp[a]; rs[b2] = q.rs[a]; } q.x0 = r.x0; q.y0 = r.y0; q.w = r.w; q.h = r.h; q.dd = dd; q.sp = sp; q.rs = rs; },
       dust: function (x, y, vx, vy, life, s2, c) { dust.push({ x: x, y: y, vx: vx, vy: vy, t: 0, life: life, s: s2, c: c }); }, clods: function (x, y, nd, n) { clods(x, y, nd, n); }, leaves: function (x, y) { leafFx(x, y, 'roble', 2); },
       beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
+      canTake: function (tx, ty) { if (coreTile(tx, ty)) return true; var o3 = IND && IND.at(tx, ty); return !!(o3 && o3.p >= 1); },
+      removeCrane: function (b) { var qg = st.q.filter(function (q2) { return q2.id === b.q; })[0]; CR.remove(b); if (qg) { if (dugAny(qg)) delete qg.cr; else st.q.splice(st.q.indexOf(qg), 1); } if (sel === 'crane') sel = null; save(); toast('Quitaste la grúa: te devolví lo que costó. El hoyo queda cavado para poner taladros.'); refreshUI(true); },
       sat: function (b) { return b.net ? b.net.sat : 0; }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; },
       itemQ: function (lay, AM, k, x, y, sz, rot) { if (IND) IND.itemQ(lay, AM, k, x, y, sz, rot); },
       outlineR: function (r, col) { outlineRect(r, col || FCD, 1, 0.12); }
@@ -792,6 +811,7 @@
     function coreTile(tx, ty) { return !!st.core && Math.abs(tx + 0.5 - st.core.x) < CORE_S / 2 && Math.abs(ty + 0.5 - st.core.y) < CORE_S / 2; }
     function indBlocked(tx, ty) {
       if (CR && CR.at(tx, ty)) return 'Ahí está una grúa.';
+      var qcr = qAt(tx, ty); if (qcr && qcr.cr) return 'Ahí cava una grúa: quítala primero para poner cosas en el hoyo.';
       if (wallSet.has(tx + ',' + ty)) return 'Ahí hay un muro.';
       if (nearCoreOrPanel(tx, ty, 0.05)) return 'Choca con el núcleo o su panel.';
       if (bridgeSet.has(tx + ',' + ty)) return 'Ahí hay un puente.';
@@ -1683,13 +1703,6 @@
         }
         if (mode === 'construir' && !q.cr) { outlineRect(q, FCD, selQ === q || growQ === q ? 1 : 0.8, selQ === q || growQ === q ? 0.2 : 0.13); if (selQ === q && !growQ && !q.cr) { ensureLane(q); drawLane(q, q.lc, 0.55); } }
         q.mr.forEach(function (m) { quad(low, q.x0 + m.i + 0.5, q.y0 + m.j + 0.5, 1.02, 1.02, 0, AM.rampa, 0.35, 0.75, 1, 0.5 + 0.4 * m.p, 4); });
-      });
-      // letrero NO MINAR: la cantera terminó la capa permitida y espera tu permiso para la siguiente
-      st.q.forEach(function (q) {
-        var cx = q.x0 + q.w / 2, cy = q.y0 + q.h / 2; if (cx < vx0 - 4 || cx > vx1 + 4 || cy < vy0 - 4 || cy > vy1 + 4 || !waitsLayer(q)) return;
-        var sw = 1 + Math.sin(time * 2.2) * 0.015;
-        quad(high, cx + 0.3, cy + 0.55, 2.3, 0.9, 0, AM.sombra, 0, 0, 0, 0.45, 0);
-        quad(high, cx, cy - 0.3, 2.6 * sw, 2.6 * sw, 0, AM['cartel' + Math.min(2, q.ok || 1)], 1, 1, 1, 1, 0);
       });
       drawWalls(AM, vx0, vx1, vy0, vy1);
       // puertas: dos hojas que se corren hacia los lados cuando una máquina tuya se acerca
@@ -3246,7 +3259,7 @@
           var ic = IND.card(); if (ic) return ic;
           if (tool && tool.slice(0, 2) === 'i:') { var it = tool.slice(2), td = IND.T[it];
             return { t: td.n.toUpperCase(), l: [td.d, it === 'hidro' ? 'Cada casilla: ' + costTxt(td.costTile) : 'Cuesta ' + costTxt(td.cost)], b: td.dir ? [['GIRAR', function () { IND.setRot(IND.rot() + 1); }]] : [],
-              h: it === 'hidro' ? 'Toca una orilla del río.' : td.dir ? 'Toca donde ponerlo; mira hacia ' + ['la derecha', 'abajo', 'la izquierda', 'arriba'][IND.rot()] + '. Toca al lado del último para seguir la línea.' : 'Toca donde ponerlo.' }; }
+              h: it === 'hidro' ? 'Toca una orilla del río.' : td.dir ? 'Toca donde ponerlo; mira hacia ' + ['la derecha', 'abajo', 'la izquierda', 'arriba'][IND.rot()] + (it === 'cinta' ? '. Mantén apretado y arrastra para pintar una línea de cintas.' : '. Toca al lado del último para seguir la línea.') : 'Toca donde ponerlo.' }; }
         }
         if (tool === 'rampa') return { h: 'Toca una casilla cavada al pie de un talud: queda una rampa de cemento (las máquinas suben y bajan más rápido). La máquina igual hace sus bajadas sola.' };
         if (selW && (tool === 'muro' || !tool)) {
@@ -3326,7 +3339,7 @@
       toast('Listo: la máquina baja a la capa ' + q.ok + '. Cuando la termine, vuelve a esperar tu permiso.');
     }
     function quarryCard(q, build) {
-      if (!q.cr) return { t: 'CANTERA VIEJA ' + q.w + ' x ' + q.h, l: [quarryInfo(q), 'La cavó la máquina de minería, que salió del juego por ahora.'], b: [['CERRAR', function () { selQ = null; }]], h: 'Para seguir cavándola, pon una grúa que la cubra entera: lo cavado queda igual.' };
+      if (!q.cr) return { t: 'CANTERA CAVADA ' + q.w + ' x ' + q.h, l: [quarryInfo(q), depInfo(q), 'Pon taladros sobre los depósitos del fondo (hierro o carbón) y saca lo que salga con cintas y un ascensor.'], b: [['CERRAR', function () { selQ = null; }]], h: 'Para seguir cavándola, pon una grúa que la cubra entera: lo cavado queda igual.' };
       var lines = [quarryInfo(q), depInfo(q)], nm = st.bld.filter(function (b) { return b.lq === q.id; }).length, cam = camOK(q);
       lines.push('Permiso hasta la capa ' + (q.ok || 1) + ' · máquinas ligadas: ' + nm);
       if (q.par) lines.push('Ampliación: se cava como cantera propia y se une con la otra cuando llegue a su profundidad.');
@@ -3370,7 +3383,7 @@
     load();
     return {
       give: function (res, n) { if (!st || RES.indexOf(res) < 0) return false; st.inv[res] = (st.inv[res] || 0) + Math.max(1, Math.min(100000, n | 0)); save(); refreshUI(true); return true; }, resList: function () { return RES.map(function (k) { return [k, NAMES[k]]; }); },
-      update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return mode === 'construir' && tool === 'borrar'; }, rect: function (a, bb, done) { delRect = done ? null : { a: a, b: bb }; if (done) { markRect(a, bb); refreshUI(true); } }, setMode: setMode, mode: function () { return mode; },
+      update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return mode === 'construir' && tool === 'borrar'; }, wantsPaint: function () { return mode === 'construir' && !!tool && tool.slice(0, 2) === 'i:' && !!IND && !!IND.paintOk && IND.paintOk(tool.slice(2)); }, paint: function (pt, phase) { if (!IND || !tool || tool.slice(0, 2) !== 'i:') return; IND.paint(tool.slice(2), Math.floor(pt.x), Math.floor(pt.y), phase); refreshUI(true); }, rect: function (a, bb, done) { delRect = done ? null : { a: a, b: bb }; if (done) { markRect(a, bb); refreshUI(true); } }, setMode: setMode, mode: function () { return mode; },
       speedMul: function () { return carryB ? 0.3 : st && loaded && !st.core ? 0.72 : 1; },
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
