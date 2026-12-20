@@ -262,6 +262,43 @@
     // granos y brillos sobre las vetas
     veins.forEach(function (pts) { for (var g2 = 0; g2 < (k === 'oro' ? 7 : 6); g2++) { var q = pts[2 + Math.floor(R() * (pts.length - 4))], gx = q[0] + (R() - 0.5) * 5, gy = q[1] + (R() - 0.5) * 5, gs = (k === 'oro' ? 1.4 : 1.8) + R() * 2.2; c.fillStyle = ST.grain[R() < 0.6 ? 0 : 1]; c.beginPath(); for (var e = 0; e < 5; e++) { var ea = e / 5 * 6.28 + R() * 0.6, er = gs * (0.7 + R() * 0.5); e ? c.lineTo(gx + Math.cos(ea) * er, gy + Math.sin(ea) * er) : c.moveTo(gx + Math.cos(ea) * er, gy + Math.sin(ea) * er); } c.fill(); if (R() < 0.5) { c.fillStyle = ST.glint; c.fillRect(gx - gs * 0.4, gy - gs * 0.4, 1.4, 1.4); } } });
   }
+  // oro: vetas finas de oro dentro de una roca oscura, con pepitas redondeadas que brillan
+  function goldRock(c, R, cx, cy, r) {
+    function nugget(x, y, s) {
+      var pts = []; for (var e = 0; e < 7; e++) { var a = e / 7 * 6.28 + R() * 0.5, d = s * (0.7 + R() * 0.45); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d * 0.85]); }
+      c.fillStyle = 'rgba(30,18,4,0.6)'; c.beginPath(); pts.forEach(function (p, i) { i ? c.lineTo(p[0] + 1.2, p[1] + 1.6) : c.moveTo(p[0] + 1.2, p[1] + 1.6); }); c.fill();
+      var g = c.createRadialGradient(x - s * 0.35, y - s * 0.4, 0.5, x, y, s * 1.2); g.addColorStop(0, '#fff2b0'); g.addColorStop(0.3, '#f2c232'); g.addColorStop(0.75, '#b8820e'); g.addColorStop(1, '#6e4a06');
+      c.fillStyle = g; c.beginPath(); pts.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.fill();
+      c.fillStyle = 'rgba(255,252,225,0.95)'; c.fillRect(x - s * 0.45, y - s * 0.5, Math.max(1.2, s * 0.35), Math.max(1, s * 0.22));
+    }
+    var nv = 2; for (var v = 0; v < nv; v++) {
+      var a = R() * 3.14, x = cx + (v ? 0.25 : -0.25) * r - Math.cos(a) * r * 0.9, y = cy + (R() - 0.5) * r * 0.5 - Math.sin(a) * r * 0.9, pts = [];
+      for (var t = 0; t < 9; t++) { pts.push([x, y]); a += (R() - 0.5) * 0.6; x += Math.cos(a) * r * 0.22; y += Math.sin(a) * r * 0.22; }
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      c.strokeStyle = 'rgba(20,14,8,0.75)'; c.lineWidth = 3.2; c.beginPath(); pts.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke();
+      c.strokeStyle = '#c8961c'; c.lineWidth = 1.6; c.beginPath(); pts.forEach(function (p, i) { i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke();
+      c.strokeStyle = 'rgba(255,236,150,0.8)'; c.lineWidth = 0.7; c.beginPath(); pts.slice(1, 6).forEach(function (p, i) { i ? c.lineTo(p[0] - 0.6, p[1] - 0.6) : c.moveTo(p[0] - 0.6, p[1] - 0.6); }); c.stroke();
+      for (var n = 0; n < 3; n++) { var q = pts[2 + Math.floor(R() * 5)]; nugget(q[0] + (R() - 0.5) * 4, q[1] + (R() - 0.5) * 4, 3.6 + R() * 3.4); }
+    }
+    for (var f = 0; f < 10; f++) { c.fillStyle = R() < 0.5 ? '#e2b02a' : '#ffe27a'; c.fillRect(cx + (R() - 0.5) * r * 1.2, cy + (R() - 0.5) * r * 1.1, 1.3, 1.3); }
+  }
+  // azufre: costra opaca amarillo pálido, como polvo, con cristalitos sin brillo
+  function sulfurCrust(c, R, cx, cy, r) {
+    // azufre: costras lisas de cristal amarillo pálido pegadas a la roca, con un brillo muy suave
+    for (var pch = 0; pch < 3; pch++) {
+      var pa0 = pch * 2.094 + R() * 0.5, px = cx + Math.cos(pa0) * r * 0.48, py = cy + Math.sin(pa0) * r * 0.42, pr = r * (0.15 + R() * 0.06), n = 12 + Math.floor(R() * 4), pts = [];
+      for (var e = 0; e < n; e++) { var a = e / n * 6.28 + (R() - 0.5) * 0.3, d = pr * (0.55 + R() * 0.6); pts.push([px + Math.cos(a) * d * 1.15, py + Math.sin(a) * d]); }
+      function path(dx, dy, sc) { c.beginPath(); pts.forEach(function (p, i) { var x = px + (p[0] - px) * sc + dx, y = py + (p[1] - py) * sc + dy; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); }
+      c.fillStyle = 'rgba(70,64,20,0.45)'; path(1.4, 2, 1); c.fill();
+      var g = c.createLinearGradient(px - pr, py - pr, px + pr, py + pr); g.addColorStop(0, '#e6e4a4'); g.addColorStop(0.55, '#cfcc84'); g.addColorStop(1, '#a8a660');
+      c.fillStyle = g; path(0, 0, 1); c.fill();
+      // caras de los cristales: líneas suaves desde el centro, un poco más claras de un lado
+      for (var f = 0; f < 0; f += 2) { c.fillStyle = 'rgba(255,252,200,0.16)'; c.beginPath(); c.moveTo(px, py); c.lineTo(pts[f][0], pts[f][1]); c.lineTo(pts[(f + 1) % pts.length][0], pts[(f + 1) % pts.length][1]); c.closePath(); c.fill(); }
+      c.strokeStyle = 'rgba(120,110,30,0.5)'; c.lineWidth = 1; path(0, 0, 1); c.stroke();
+      // brillo muy leve en el borde de arriba a la izquierda
+      c.strokeStyle = 'rgba(255,255,225,0.35)'; c.lineWidth = 1; c.beginPath(); var a0 = Math.floor(n * 0.45), a1 = Math.floor(n * 0.75); for (var k = a0; k <= a1; k++) { var p = pts[k % n]; k === a0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]); } c.stroke();
+    }
+  }
   function rock(c, R, base, opt) {
     opt = opt || {};
     var cx = 60, cy = 60, r = 44;
@@ -293,11 +330,8 @@
       for (var cm = 0; cm < 10; cm++) { var ca = R() * 6.28, cd = R() * r * 0.7, ccx = cx + Math.cos(ca) * cd, ccy = cy + Math.sin(ca) * cd, cr = 3 + R() * 7; c.fillStyle = 'rgba(14,14,16,0.92)'; c.beginPath(); c.ellipse(ccx, ccy, cr * 1.3, cr * 0.7, R() * 3, 0, 7); c.fill(); c.fillStyle = 'rgba(190,200,220,0.35)'; c.fillRect(ccx - cr * 0.4, ccy - cr * 0.3, 2, 1.5); }
     }
     if (opt.copper) oreRock(c, R, cx, cy, r, 'cobre');
-    if (opt.gold) oreRock(c, R, cx, cy, r, 'oro');
-    if (opt.sulfur) {
-      // azufre: costras amarillas cristalinas
-      for (var sm = 0; sm < 9; sm++) { var sx = cx + (R() - 0.5) * r * 1.2, sy = cy + (R() - 0.5) * r * 1.1, sr = 4 + R() * 8; c.fillStyle = 'rgba(80,70,10,0.5)'; c.beginPath(); c.ellipse(sx + 1.5, sy + 2, sr, sr * 0.75, R() * 3, 0, 7); c.fill(); c.fillStyle = R() < 0.5 ? '#e8d24a' : '#f4e27a'; c.beginPath(); for (var sk = 0; sk < 6; sk++) { var sa = sk / 6 * 6.28 + R() * 0.4, srr = sr * (0.7 + R() * 0.4); sk ? c.lineTo(sx + Math.cos(sa) * srr, sy + Math.sin(sa) * srr * 0.8) : c.moveTo(sx + Math.cos(sa) * srr, sy + Math.sin(sa) * srr * 0.8); } c.fill(); c.fillStyle = 'rgba(255,255,220,0.6)'; c.fillRect(sx - sr * 0.3, sy - sr * 0.3, 2, 2); }
-    }
+    if (opt.gold) goldRock(c, R, cx, cy, r);
+    if (opt.sulfur) sulfurCrust(c, R, cx, cy, r);
     if (opt.iron) oreRock(c, R, cx, cy, r, 'hierro');
     if (opt.moss) speckle(c, R, cx - 10, cy - 10, r * 0.6, 40, 2.4, 'rgba(90,130,60,0.55)');
     if (opt.snow) {
@@ -652,8 +686,8 @@
     rocaHierro: function (c, R) { rock(c, R, [20, 6, 40], { iron: true }); },
     rocaCarbon: function (c, R) { rock(c, R, [30, 6, 30], { coal: true }); },
     rocaCobre: function (c, R) { rock(c, R, [200, 4, 42], { copper: true }); },
-    rocaOro: function (c, R) { rock(c, R, [36, 10, 50], { gold: true }); },
-    rocaAzufre: function (c, R) { rock(c, R, [40, 36, 14], { sulfur: true }); }
+    rocaOro: function (c, R) { rock(c, R, [28, 12, 26], { gold: true }); },
+    rocaAzufre: function (c, R) { rock(c, R, [50, 8, 46], { sulfur: true }); }
   };
 
   // ---------- Base del jugador: núcleo, panel solar, máquina minera ----------
@@ -1145,11 +1179,12 @@
     else if (k === 'mortero') { c.fillStyle = 'rgba(0,0,0,0.3)'; rrect(c, 28, 32, 80, 70, 14); c.fill(); c.fillStyle = '#cfc4ad'; rrect(c, 24, 26, 80, 70, 14); c.fill(); c.fillStyle = '#b3a78e'; c.fillRect(24, 26, 80, 10); c.fillRect(24, 86, 80, 10); c.fillStyle = '#7d6f57'; rrect(c, 44, 48, 40, 22, 4); c.fill(); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(30, 40, 4, 40); }
     else if (k === 'metal') { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo(24, 86); c.lineTo(112, 86); c.lineTo(100, 60); c.lineTo(36, 60); c.fill(); c.fillStyle = '#7d838c'; c.beginPath(); c.moveTo(18, 80); c.lineTo(106, 80); c.lineTo(94, 52); c.lineTo(30, 52); c.fill(); c.fillStyle = '#d4d9e0'; c.beginPath(); c.moveTo(30, 52); c.lineTo(94, 52); c.lineTo(88, 62); c.lineTo(36, 62); c.fill(); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(40, 54, 30, 3); }
     else if (k === 'silicio') { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(68, 70, 38, 0, 7); c.fill(); var g4 = c.createLinearGradient(30, 30, 100, 100); g4.addColorStop(0, '#6a7090'); g4.addColorStop(0.5, '#a7aed0'); g4.addColorStop(1, '#3c4160'); c.fillStyle = g4; c.beginPath(); c.arc(64, 64, 36, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; for (i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(40, 64 + i * 10); c.lineTo(88, 64 + i * 10); c.stroke(); c.beginPath(); c.moveTo(64 + i * 10, 40); c.lineTo(64 + i * 10, 88); c.stroke(); } }
+    else if (k === 'fertilizante') fertBag(c);
     else if (OREHEX[k]) chunk(OREHEX[k][0], OREHEX[k][1], OREHEX[k][2]);
     else chunk('#9a9a9e', '#5e5e63');
   }
   var OREHEX = { cobre: ['#c87a45', '#7a4024', 'rgba(255,255,255,0.4)'], azufre: ['#e6cf4a', '#9a8420', 'rgba(255,240,170,0.55)'], cobalto: ['#4a64b8', '#25306a', 'rgba(255,255,255,0.4)'], plata: ['#d4d8de', '#8a8e96', 'rgba(255,255,255,0.4)'], oro: ['#f0c040', '#9a7420', 'rgba(255,240,170,0.55)'], bauxita: ['#b4644a', '#6a3424', 'rgba(255,255,255,0.4)'], wolframio: ['#6c7078', '#3a3c42', 'rgba(255,255,255,0.4)'], estano: ['#b0b4b8', '#6a6e72', 'rgba(255,255,255,0.4)'], niquel: ['#a0a490', '#5a5e4e', 'rgba(255,255,255,0.4)'], titanio: ['#a4acbc', '#5c6474', 'rgba(255,255,255,0.4)'], cromo: ['#c4cad2', '#747a84', 'rgba(255,255,255,0.4)'], uranio: ['#7cd04c', '#3a7420', 'rgba(255,240,170,0.55)'], platino: ['#dcdcd2', '#8c8c84', 'rgba(255,255,255,0.4)'], molibdeno: ['#848a9c', '#464a58', 'rgba(255,255,255,0.4)'], iridio: ['#b4b8cc', '#646878', 'rgba(255,255,255,0.4)'], osmio: ['#7088b4', '#38465e', 'rgba(255,255,255,0.4)'], pizarra: ['#40444f', '#23262d', null], granito: ['#b4a29c', '#6c5c58', null], basalto: ['#36363a', '#1c1c1f', null], obsidiana: ['#24202e', '#0c0a12', null] };
-  var ITEM_KEYS = ['piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana'];
+  var ITEM_KEYS = ['piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio', 'fertilizante', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana'];
   // letrero NO MINAR: tabla amarilla con borde negro, en dos postes
   function signBoard(c, n) {
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(30, 70, 8, 52); c.fillRect(90, 70, 8, 52);
@@ -1322,7 +1357,7 @@
     for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); place('iCintaK' + f, function (cc) { beltCorner(cc, f, false); }); place('iCintaJ' + f, function (cc) { beltCorner(cc, f, true); }); })(fb);
     place('iRouter', router); place('iCruce', junction); place('iPuenteC', beltBridge); place('iClasif', function (cc) { sorter(cc, false); }); place('iClasifI', function (cc) { sorter(cc, true); });
     place('iDescarga', unloader); place('iAscensor', lift); place('iTaladro', drillBase); place('iHorno', furnace); place('iRefineria', refinery); place('iHornoSi', siSmelter);
-    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
+    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('iAbono', fertPlant); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
     place('iFaro', function (cc) { beaconBase(cc, factionColor || '#8dff9e'); }); place('iFaroA', function (cc) { beaconHead(cc, factionColor || '#8dff9e'); });
     if (root.ExorCraneArt) root.ExorCraneArt.list(factionColor || '#8dff9e').forEach(function (e) { place(e[0], e[1]); });
     return { canvas: cv, map: map };
@@ -1342,6 +1377,48 @@
     var m = 2 + Math.floor(R() * 2);
     for (var j = 0; j < m; j++) { var side = Math.floor(R() * 4), t = 20 + R() * 88, sx = side === 0 ? 0 : side === 1 ? 128 : t, sy = side === 2 ? 0 : side === 3 ? 128 : t, ang = Math.atan2(64 + (R() - 0.5) * 50 - sy, 64 + (R() - 0.5) * 50 - sx); crack(sx, sy, ang, 120 + R() * 40, 3 + R() * 1.6, 0.75); }
     for (i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.45 + R() * 0.4) + ')'; c.beginPath(); c.arc(10 + R() * 108, 10 + R() * 108, 1 + R() * 1.6, 0, 7); c.fill(); }
+  }
+  // ---------- granja ----------
+  // tierra arada: surcos oscuros y lomos más claros, con algún terrón
+  function furrow(c) {
+    var R = rng(771); c.fillStyle = '#5a3d24'; c.fillRect(0, 0, 128, 128);
+    for (var y = 0; y < 128; y += 21) { var g = c.createLinearGradient(0, y, 0, y + 21); g.addColorStop(0, '#3f2a17'); g.addColorStop(0.35, '#6e4b2c'); g.addColorStop(0.7, '#7c5634'); g.addColorStop(1, '#4a311c'); c.fillStyle = g; c.fillRect(0, y, 128, 21); }
+    for (var i = 0; i < 140; i++) { c.fillStyle = R() < 0.5 ? 'rgba(30,18,8,0.35)' : 'rgba(170,130,90,0.25)'; c.fillRect(R() * 128, R() * 128, 2 + R() * 3, 2 + R() * 2); }
+  }
+  // borde de cemento de la granja
+  function farmCurb(c) {
+    var R = rng(772); c.fillStyle = '#a8a39a'; c.fillRect(0, 0, 128, 128);
+    for (var i = 0; i < 260; i++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'; c.fillRect(R() * 128, R() * 128, 2, 2); }
+    c.strokeStyle = 'rgba(60,56,50,0.45)'; c.lineWidth = 3; c.strokeRect(3, 3, 122, 122); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(6, 6, 116, 6);
+  }
+  // hoja de sierra circular: dientes, centro con pernos
+  function sawBlade(c) {
+    c.save(); c.translate(64, 64);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(4, 6, 50, 0, 7); c.fill();
+    c.fillStyle = '#c9ced6'; c.beginPath(); for (var k = 0; k < 24; k++) { var a = k / 24 * 6.283, a2 = a + 0.13; c.lineTo(Math.cos(a) * 54, Math.sin(a) * 54); c.lineTo(Math.cos(a2) * 46, Math.sin(a2) * 46); } c.closePath(); c.fill();
+    var g = c.createRadialGradient(-14, -14, 4, 0, 0, 46); g.addColorStop(0, '#f2f4f8'); g.addColorStop(1, '#8e959f'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(60,64,72,0.35)'; c.lineWidth = 2; for (k = 0; k < 4; k++) { c.beginPath(); c.arc(0, 0, 18 + k * 7, k, k + 2); c.stroke(); }
+    c.fillStyle = '#3a3f47'; c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fill(); c.fillStyle = '#d9b13a'; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill();
+    c.restore();
+  }
+  // refinería de abono: tanque verde, tolva de azufre amarilla y tubos
+  function fertPlant(c) {
+    metalBox(c, 6, 6, 116, 116, '#7c8a6c', '#3f4a36');
+    var g = c.createRadialGradient(40, 40, 4, 48, 48, 34); g.addColorStop(0, '#b6d27a'); g.addColorStop(1, '#5a7a2e'); c.fillStyle = '#26301c'; c.beginPath(); c.arc(48, 50, 34, 0, 7); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(46, 47, 30, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(30,40,20,0.5)'; c.lineWidth = 3; c.beginPath(); c.arc(46, 47, 20, 0, 7); c.stroke();
+    c.fillStyle = '#2b3138'; rrect(c, 80, 72, 34, 38, 6); c.fill(); c.fillStyle = '#d8d26a'; rrect(c, 84, 76, 26, 16, 4); c.fill();
+    c.strokeStyle = '#b9c3cf'; c.lineWidth = 6; c.beginPath(); c.moveTo(76, 47); c.lineTo(98, 47); c.lineTo(98, 70); c.stroke();
+    bolts(c, 6, 6, 116, 116);
+  }
+  function fertBag(c) {
+    c.fillStyle = 'rgba(0,0,0,0.3)'; rrect(c, 34, 34, 66, 78, 16); c.fill();
+    c.fillStyle = '#c8b88a'; rrect(c, 30, 28, 66, 78, 16); c.fill(); c.fillStyle = '#a6956a'; c.fillRect(30, 40, 66, 6);
+    c.fillStyle = '#6a9a34'; c.beginPath(); c.ellipse(63, 72, 16, 10, -0.5, 0, 7); c.fill(); c.strokeStyle = '#3e6a1c'; c.lineWidth = 3; c.beginPath(); c.moveTo(52, 80); c.lineTo(74, 64); c.stroke();
+  }
+  function farmIcon(c, k) {
+    farmCurb(c); c.save(); c.translate(18, 18); c.scale(0.72, 0.72); furrow(c); c.restore();
+    c.fillStyle = k === 'a' ? '#3f7a30' : '#66a64a'; [[40, 42], [86, 42], [40, 86], [86, 86]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], k === 'a' ? 16 : 11, 0, 7); c.fill(); });
+    c.save(); c.translate(64, 64); c.scale(0.3, 0.3); c.translate(-64, -64); sawBlade(c); c.restore();
   }
   // ---------- industria (vista desde arriba, la luz arriba a la izquierda) ----------
   function metalBox(c, x, y, w, h, a, b) { var g = c.createLinearGradient(x, y, x + w * 0.3, y + h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = '#1b1c1f'; rrect(c, x - 3, y - 3, w + 6, h + 6, 10); c.fill(); c.fillStyle = g; rrect(c, x, y, w, h, 8); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 6, y + 3, w - 12, 4); }
@@ -1438,6 +1515,7 @@
   }
   // un ícono suelto (para el menú de construcción)
   var ICONS = { lanzadera: function (c, col) { launchPad(c, col); rocketTop(c, col); }, nucleo: core, minera: minerIcon, talar: axeIcon, sonda: probeIcon, agua: waterIcon, cantera: quarryIcon, rampa: ramp, camino: pathIcon, muro: wallBlock, puerta: function (c) { c.save(); c.translate(0, 0); doorLeaf(c); c.restore(); }, puente: function (c) { deckCement(c); c.save(); c.translate(0, 0); c.scale(1, 0.2); railCement(c); c.restore(); c.save(); c.translate(0, 102); c.scale(1, 0.2); railCement(c); c.restore(); }, industria: function (c) { router(c); }, cinta: function (c) { belt(c, 0); }, router: router, cruce: junction, puenteC: beltBridge, clasif: function (c) { sorter(c, false); }, clasifI: function (c) { sorter(c, true); }, descarga: unloader, ascensor: lift, taladro: drillBase, horno: furnace, refineria: refinery, hornoSi: siSmelter, bomba: pump, nodo: powerNode, hidro: function (c) { dam(c, false); turbine(c); }, faro: function (c, col) { beaconBase(c, col); c.save(); c.translate(32, 32); c.scale(0.5, 0.5); beaconHead(c, col); c.restore(); },
+    abono: fertPlant, granjaA: function (c) { farmIcon(c, 'a'); }, granjaB: function (c) { farmIcon(c, 'b'); },
     gruaB: function (c, col) { if (root.ExorCraneArt) root.ExorCraneArt.icon('gruaB', c, col); }, gruaM: function (c, col) { if (root.ExorCraneArt) root.ExorCraneArt.icon('gruaM', c, col); } };
   function icon(key, color, size) {
     var cv = document.createElement('canvas'); cv.width = cv.height = size || 96;
