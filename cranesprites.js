@@ -364,7 +364,7 @@
     copperize: copperize, titanize: titanize,
     // ícono del menú: dos rieles, el puente cruzando y el carro al medio
     icon: function (k, c, col) {
-      var w = k === 'gruaB', R = w ? railW : rail, tt = k === 'gruaA'; V = w ? girderW : girder, C = w ? function (cc) { trolleyW(cc, 0, col); } : function (cc) { trolley(cc, 0, col); };
+      var w = k === 'gruaB', R = w ? railW : rail, tt = k === 'gruaA', V = w ? girderW : girder, C = w ? function (cc) { trolleyW(cc, 0, col); } : function (cc) { trolley(cc, 0, col); };
       [[6, 0], [86, 0]].forEach(function (p) { c.save(); c.translate(p[0], 4); c.scale(0.28, 0.94); c.translate(-30, 0); R(c); c.restore(); });
       c.save(); c.translate(4, 44); c.scale(0.94, 0.32); V(c); c.restore();
       c.save(); c.translate(46, 40); c.scale(0.36, 0.36); C(c); c.restore();
@@ -389,3 +389,5 @@
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+;(function (r) { (r.__EXV = r.__EXV || {})['cranesprites.js'] = '0.7.6'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

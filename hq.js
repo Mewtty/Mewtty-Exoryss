@@ -97,3 +97,5 @@
     upInfo: upInfo, upgrade: upgrade, receive: receive, sendDown: sendDown, takeDown: takeDown, setPad: setPad
   };
 })(window);
+
+;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.6'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

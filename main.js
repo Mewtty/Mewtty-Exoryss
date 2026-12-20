@@ -1,5 +1,8 @@
 (function () {
   'use strict';
+  // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.6'; /*EXV*/
+  if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
   var FACTIONS = [
@@ -849,3 +852,4 @@
   requestAnimationFrame(frame);
   requestAnimationFrame(pollPad);
 })();
+

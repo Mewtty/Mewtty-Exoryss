@@ -361,3 +361,5 @@
   }
   root.ExorSpace = { create: create };
 })(window);
+
+;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.6'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -690,7 +690,9 @@
         }
         landWait += dt;
         // espera también el suelo HD de lo que se ve (máximo 4 s), así no se pinta todo de golpe al empezar
-        if (prog >= 1 && warm >= 1 && (st.visHi >= st.vis || landWait > 4)) {
+        var bootOk = !base || !base.bootStep || base.bootStep(dt);
+        if (prog >= 1 && warm >= 1 && !bootOk) $('gLoadT').textContent = 'Revisando que todo esté listo';
+        if (prog >= 1 && warm >= 1 && bootOk && (st.visHi >= st.vis || landWait > 4)) {
           landT += dt;
           if (landT > 0.6) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders)
             landed = true; R.setLoading(false); $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
@@ -763,3 +765,5 @@
 
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
+
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.6'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
