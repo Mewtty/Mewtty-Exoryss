@@ -21,7 +21,7 @@
   // etapa 2: costos y tiempos
   var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { cobre: 3 }, muroLv3: { hierro: 3 }, muroLv4: { metal: 3 } };
   // puentes: material y lo que cuesta cada casilla del tablero (largo x ancho)
-  var BR_MAT = { cemento: { n: 'CEMENTO', c: { mortero: 2 } }, metal: { n: 'METAL', c: { metal: 1, hierro: 1 } } };
+  var BR_MAT = { cemento: { n: 'CEMENTO', c: { mortero: 2, hierro: 1 } } }; // un solo puente: losa y columnas de cemento, vigas de acero
   var B32 = '0123456789abcdefghijklmnopqrstuv';
   // muros: 1 cemento, 2 cobre, 3 hierro, 4 metal. Las partidas de antes (2 metal, 3 energía) pasan a metal.
   var WALL_OLD = false;
@@ -1676,30 +1676,33 @@
     // puente de verdad: estribos en las orillas, pilares en el agua repartidos parejos (con ondas), tablero según el material,
     // barandas a los dos lados y faroles simétricos que se prenden de noche; se arma tramo por tramo
     function drawBridge(AM, b, ghost) {
-      // cemento y metal tienen la misma forma (losa con bordes altos y juntas por tramo); solo cambia el color. Cimientos: un estribo ancho en cada orilla y pilares cuadrados si el puente es largo
-      var wd = b.w || 2, met = b.m === 'metal', c = bandCenter(b, wd), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), ca = L ? dx / L : 1, sa = L ? dy / L : 0, nx = -sa, ny = ca;
+      // un solo puente: losa de hormigón, columnas cuadradas de cemento en las 4 esquinas y al medio de cada lado (una cada ~6 casillas),
+      // y vigas reticuladas de acero (como la pluma de una grúa torre) por los dos lados largos y cruzando las dos puntas
+      var wd = b.w || 2, c = bandCenter(b, wd), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), ca = L ? dx / L : 1, sa = L ? dy / L : 0, nx = -sa, ny = ca;
       var Lt = L + 1, n = Math.max(1, Math.round(Lt)), sl = Lt / n, built = ghost ? 0 : b.p >= 1 ? n : Math.floor(b.p * n + 1e-6), night = sun < 0.35;
-      var deck = (met ? AM.pteH3 : AM.pteC3) || AM.pteC, pier = AM.pilarQ || AM.pilar, abut = AM.estribo2 || AM.estribo;
+      var deck = AM.pteC3 || AM.pteC, col = AM.pilarQ || AM.pilar, bm = AM.celosia, gc = ghost || [0.35, 0.75, 1], ga = ghost ? 0.5 : 0.45;
       function P(u, v) { return { x: c.x0 + ca * u + nx * v, y: c.y0 + sa * u + ny * v }; }
-      var gc = ghost || [0.35, 0.75, 1];
-      // pilares cuadrados: uno cada ~6 casillas, repartidos parejo
-      var np = Math.floor(L / 6);
-      if (!ghost && b.p > 0) for (var i = 1; i <= np; i++) {
-        var u = -0.5 + Lt * i / (np + 1), q = P(u, 0); if (u > -0.5 + built * sl + 0.4) continue;
-        [-1, 1].forEach(function (sd) { var tp = P(u, sd * (wd / 2 + 0.45)); if (!world.tileInfo(tp.x, tp.y).water) return; var r0 = (time * 0.5 + i * 0.37 + (sd > 0 ? 0.5 : 0)) % 1; quad(low, tp.x, tp.y, 0.9 + r0 * 0.9, 0.9 + r0 * 0.9, 0, null, 0.8, 0.92, 1, 0.18 * (1 - r0), 5); });
-        quad(low, q.x + 0.15, q.y + 0.22, 1.0, wd + 1.05, ang, AM.sombra, 0, 0, 0, 0.5, 0); quad(low, q.x, q.y, 0.9, wd + 0.9, ang, pier, 1, 1, 1, 1, 0);
+      var vb = wd / 2 + 0.25, u0 = -0.5 + 0.22, u1 = Lt - 0.5 - 0.22, uB = -0.5 + built * sl, done = b.p >= 1 && !ghost;
+      // columnas: las 4 esquinas y las del medio
+      var nm = L >= 4.5 ? Math.max(1, Math.round(L / 6)) : 0, cu = [u0]; for (var i = 1; i <= nm; i++) cu.push(u0 + (u1 - u0) * i / (nm + 1)); cu.push(u1);
+      // sombra sobre el agua (losa y vigas)
+      if (!ghost && built > 0) { var s0 = P(-0.5 + built * sl / 2, 0); quad(low, s0.x + 0.35, s0.y + 0.5, built * sl, wd + 0.8, ang, AM.sombra, 0, 0, 0, 0.42, 0); }
+      for (var k = 0; k < n; k++) { var uc = -0.5 + (k + 0.5) * sl, q2 = P(uc, 0); if (k < built) quad(low, q2.x, q2.y, sl + 0.02, wd, ang, deck, 1, 1, 1, 1, 0); else quad(low, q2.x, q2.y, sl + 0.02, wd, ang, deck, gc[0], gc[1], gc[2], ga, 4); }
+      // vigas por los lados largos (de a un tramo) y cruzando la losa en cada par de columnas (puntas y medio)
+      if (bm) {
+        for (k = 0; k < n; k++) { var uk = -0.5 + (k + 0.5) * sl, on = k < built; [-1, 1].forEach(function (sd) { var qb = P(uk, sd * vb); quad(low, qb.x, qb.y, sl + 0.02, 0.5, ang, bm, on ? 1 : gc[0], on ? 1 : gc[1], on ? 1 : gc[2], on ? 1 : ga, on ? 0 : 4); }); }
+        cu.forEach(function (u) { var on = !ghost && (u <= uB + 0.3 || done), cw = 2 * vb, ns = Math.max(1, Math.round(cw)), cs = cw / ns; for (var m2 = 0; m2 < ns; m2++) { var qe = P(u, -vb + (m2 + 0.5) * cs); quad(low, qe.x, qe.y, cs + 0.02, 0.5, ang + Math.PI / 2, bm, on ? 1 : gc[0], on ? 1 : gc[1], on ? 1 : gc[2], on ? 1 : ga, on ? 0 : 4); } });
       }
-      // sombra sobre el agua
-      if (!ghost && built > 0) { var s0 = P(-0.5 + built * sl / 2, 0); quad(low, s0.x + 0.35, s0.y + 0.5, built * sl, wd + 0.2, ang, AM.sombra, 0, 0, 0, 0.42, 0); }
-      for (var k = 0; k < n; k++) {
-        var uc = -0.5 + (k + 0.5) * sl, q2 = P(uc, 0);
-        if (k < built) quad(low, q2.x, q2.y, sl + 0.02, wd, ang, deck, 1, 1, 1, 1, 0);
-        else quad(low, q2.x, q2.y, sl + 0.02, wd, ang, deck, gc[0], gc[1], gc[2], ghost ? 0.5 : 0.45, 4);
-      }
-      // estribos anchos de hormigón en las dos orillas
-      [-0.5, Lt - 0.5].forEach(function (u, ei) { var q3 = P(u + (ei ? -0.35 : 0.35), 0); if (ghost) { quad(low, q3.x, q3.y, 0.9, wd + 0.8, ang, abut, gc[0], gc[1], gc[2], 0.5, 4); return; } if (b.p <= 0 && !ei) return; if (ei && b.p < 1) return; quad(low, q3.x + 0.12, q3.y + 0.18, 1.0, wd + 0.9, ang, AM.sombra, 0, 0, 0, 0.4, 0); quad(low, q3.x, q3.y, 0.9, wd + 0.8, ang + (ei ? Math.PI : 0), abut, 1, 1, 1, 1, 0);
-        // un poste cuadrado de luz en cada esquina del estribo
-        if (b.p >= 1) [-1, 1].forEach(function (sd) { var l2 = P(u + (ei ? -0.35 : 0.35), sd * (wd / 2 + 0.22)); quad(low, l2.x, l2.y, 0.2, 0.2, ang, null, 0.22, 0.22, 0.24, 1, 3); if (night) quad(high, l2.x, l2.y, 1.2, 1.2, 0, AM.brillo, 1, 0.85, 0.55, 0.45 * (1 - sun / 0.35), 1); else quad(low, l2.x, l2.y, 0.1, 0.1, ang, null, 1, 0.92, 0.7, 1, 3); }); });
+      cu.forEach(function (u, ci) {
+        var on = !ghost && (u <= uB + 0.3 || done); [-1, 1].forEach(function (sd) {
+          var q = P(u, sd * vb);
+          if (on && world.tileInfo(q.x, q.y).water) { var r0 = (time * 0.5 + ci * 0.37 + (sd > 0 ? 0.5 : 0)) % 1; quad(low, q.x, q.y, 0.8 + r0 * 0.8, 0.8 + r0 * 0.8, 0, null, 0.8, 0.92, 1, 0.18 * (1 - r0), 5); }
+          if (on) { quad(low, q.x + 0.12, q.y + 0.18, 0.78, 0.78, ang, AM.sombra, 0, 0, 0, 0.45, 0); quad(low, q.x, q.y, 0.72, 0.72, ang, col, 1, 1, 1, 1, 0); }
+          else quad(low, q.x, q.y, 0.72, 0.72, ang, col, gc[0], gc[1], gc[2], ga, 4);
+          // una luz arriba de las columnas de las esquinas
+          if (on && done && (ci === 0 || ci === cu.length - 1)) { if (night) quad(high, q.x, q.y, 1.2, 1.2, 0, AM.brillo, 1, 0.85, 0.55, 0.45 * (1 - sun / 0.35), 1); quad(low, q.x, q.y, 0.14, 0.14, ang, null, 1, 0.92, 0.7, 1, 3); }
+        });
+      });
     }
     function drawStage2(AM, ctx) {
       AM_ = AM;
@@ -3374,7 +3377,7 @@
           return { t: 'CAMINO DE 2 DE ANCHO', l: ['Cada casilla: ' + costTxt(COST_CAM) + '. La máquina lleva lo cavado al núcleo solo por un camino que vaya desde el borde de la cantera hasta el núcleo.', qs ? qs + (qs === 1 ? ' cantera todavía no tiene' : ' canteras todavía no tienen') + ' camino al núcleo.' : 'Todas tus canteras tienen camino al núcleo.'], h: 'Toca en la pantalla una esquina del camino y después la otra, como la cantera.' };
         }
         if (tool === 'puente') {
-          var brOpt = [['ANCHO ' + (brW === 2 ? 3 : 2), function () { brW = brW === 2 ? 3 : 2; }], [BR_MAT[brM === 'cemento' ? 'metal' : 'cemento'].n, function () { brM = brM === 'cemento' ? 'metal' : 'cemento'; }]];
+          var brOpt = [['ANCHO ' + (brW === 2 ? 3 : 2), function () { brW = brW === 2 ? 3 : 2; }], ];
           if (brA && brP) { var cb = checkBridge(brA, brP); return { t: 'PUENTE DE ' + BR_MAT[brM].n + ' · ' + (cb.n || 0) + ' x ' + brW, l: [cb.why ? cb.why : 'Cuesta ' + costTxt(brCost(cb.n, brW, brM)) + '.'], b: [['CONFIRMAR', confirmBridge, !!cb.why, 'prim']].concat(brOpt, [['CANCELAR', function () { brA = brP = null; }]]), h: cb.why || 'Al terminarlo, tu zona de construcción cruza al otro lado.' }; }
           if (brA) return { t: 'PUENTE DE ' + BR_MAT[brM].n + ' · ANCHO ' + brW, l: ['Cada casilla: ' + costTxt(brCost(1, 1, brM)) + '.'], b: [['HASTA EL DRON', function () { brP = [Math.floor(pos.x), Math.floor(pos.y)]; }, false, 'prim']].concat(brOpt, [['CANCELAR', function () { brA = brP = null; }]]), h: 'Toca la otra orilla, o vuela el dron hasta allá: el puente se dibuja en tiempo real (derecho o en diagonal).' };
           return { t: 'PUENTE DE ' + BR_MAT[brM].n + ' · ANCHO ' + brW, l: ['Cada casilla: ' + costTxt(brCost(1, 1, brM)) + '.'], b: brOpt, h: 'Toca la orilla donde empieza el puente (dentro de tu zona).' };
