@@ -1527,7 +1527,6 @@
         if (lv >= 2) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.84, AM.muroM, 1, 1, 1, 0.95, 0);
         var dc = lv === 1 ? biomeDirt((sg.x0 + sg.x1) / 2, (sg.y0 + sg.y1) / 2) : null;
         if (dc && hsh(Math.floor(sg.x0 * 2), Math.floor(sg.y0 * 2), 3) < 0.6) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.8, AM.musgo, dc[0], dc[1], dc[2], 0.45, 0);
-        seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.07, null, FC[0], FC[1], FC[2], lv === 3 ? 0 : 0.55, 8);
         if (lv === 3) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.34, null, 0.45, 0.85, 1, 0.45 + 0.25 * Math.sin(time * 4 + sg.x0 + sg.y0), 2);
       });
       // postes en cada unión

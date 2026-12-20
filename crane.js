@@ -11,6 +11,8 @@
     m: { n: 'Grúa media', wMin: 5, wMax: 15, lMin: 5, lMax: 30, layers: 3, sU: 1.8, sV: 2.4, sZ: 1.6, drill: 2.4, grab: 2.6, pw: 1.5, art: 'g', HB: 1.7, cap: 60,
       d: 'De metal, más grande y más rápida. Cava hasta la capa 3. Necesita energía: un nodo a 7 casillas de la tolva.' }
   };
+  // mejoras de la grúa básica (con hierro): cada nivel es un 25% más rápida y lleva una casilla más por viaje
+  var UPB = { 2: { hierro: 15 }, 3: { hierro: 30 } }, LVMAX = 3;
   var MAXN = 4, RAIL_T = 0.45, PARTS = [['bp', 3.5], ['hp', 1.5], ['tp', 3]];
   function cost(k, W, L) {
     var n = 2 * (L + 2);
@@ -60,6 +62,7 @@
       return { b: b, q: q, L: L, W: W };
     }
     function railTiles(b, g, from) { var o = []; for (var r = from || 0; r < g.nr; r++) { var a = b.he ? g.L + 1 - r : r - 2; o.push(g.T(a, -1)); o.push(g.T(a, g.W)); } return o; }
+    function frameTiles(g) { var o = [], aH = g.he ? g.aMax + 1 : g.aMin - 1; [g.aMin - 1, g.aMax + 1].forEach(function (a) { for (var c = -1; c <= g.W; c++) { if (a === aH && c >= g.c0 && c <= g.c0 + 2) continue; o.push(g.T(a, c)); } }); return o; }
     function hopTiles(g) { var o = []; for (var a = 0; a < 2; a++) for (var c = 0; c < 3; c++) o.push(g.T(g.hA + a, g.c0 + c)); return o; }
     function ports(g) {
       var fa = g.he ? g.hA + 2 : g.hA - 1, o = [];
@@ -89,6 +92,7 @@
       for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) { var w = h.pitWhy(r.x0 + i, r.y0 + j); if (w) return w; }
       var ow = h.oldPitsWhy ? h.oldPitsWhy(r) : ''; if (ow) return ow;
       var fp = railTiles(b, g).concat(hopTiles(g));
+      var fr = frameTiles(g); for (var n2 = 0; n2 < fr.length; n2++) { var w3 = h.padWhy(fr[n2][0], fr[n2][1]); if (w3) return w3 + ' (donde va el marco de la grúa)'; if (at(fr[n2][0], fr[n2][1])) return 'Choca con otra grúa.'; }
       for (var n = 0; n < fp.length; n++) { var w2 = h.padWhy(fp[n][0], fp[n][1]); if (w2) return w2 + ' (donde van los rieles o la tolva)'; if (at(fp[n][0], fp[n][1])) return 'Choca con otra grúa.'; }
       if (!h.payable(cost(k, W, L))) return 'Cuesta ' + h.costTxt(cost(k, W, L)) + '.';
       return '';
@@ -156,6 +160,9 @@
 
     // ---- trabajo ----
     function sat(b) { return b.k === 'm' ? h.sat(b) : 1; }
+    function lvl(b) { return b.k === 'b' ? Math.min(LVMAX, b.lv || 1) : 1; }
+    function spd(b) { return 1 + 0.25 * (lvl(b) - 1); }
+    function loadN(b) { return lvl(b); }
     function maxL(b, q) { return Math.min(K(b).layers, q.ok || 1); }
     function reach(b, g, a) { var r = g.row(a); return r >= 0 && r < b.rn; }
     function objsOf(b, g) {
@@ -179,11 +186,13 @@
       return null;
     }
     function domOf(it) { var best = '', n = -1; for (var k in it) if (it[k] > n) { n = it[k]; best = k; } return best; }
+    function hopRoomN(b, n) { var cap = K(b).cap; for (var k in b.hop) if (b.hop[k] + 3 * n > cap) return false; return true; }
     function hopRoom(b, it) { var cap = K(b).cap; for (var k in it) if ((b.hop[k] || 0) + it[k] > cap) return false; return true; }
     function assignPorts(b, it) { for (var k in it) { if (b.pm.indexOf(k) >= 0) continue; var f = b.pm.indexOf(''); if (f >= 0) b.pm[f] = k; } }
     function work(b, g, dt) {
       var KD = K(b), s = sat(b), q = g.q, HB = KD.HB, zT = HB - 0.45;
       b.on = s > 0; if (!b.on) { b.ph2 = 'energia'; return; }
+      s *= spd(b);
       var aU = 2.2 * s, aV = 3 * s, aZ = 2.4 * s, sp;
       function moveUV(tu, tv) { sp = approach(b.u, b.vu || 0, tu, KD.sU * s, aU, dt); b.u = sp[0]; b.vu = sp[1]; sp = approach(b.v, b.vv || 0, tv, KD.sV * s, aV, dt); b.v = sp[0]; b.vv = sp[1]; return Math.abs(b.u - tu) < 0.01 && Math.abs(b.v - tv) < 0.01 && !b.vu && !b.vv; }
       function moveZ(tz) { sp = approach(b.z, b.vz || 0, tz, KD.sZ * s, aZ, dt); b.z = sp[0]; b.vz = sp[1]; b.drum = (b.drum || 0) + Math.abs(b.vz) * dt * 6; return Math.abs(b.z - tz) < 0.01 && !b.vz; }
@@ -216,7 +225,10 @@
         if (Math.random() < dt * 22 * h.Q()) h.dust(p.x + (Math.random() - 0.5) * 0.9, p.y + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 1.8, 0.8 + Math.random() * 0.5, 0.45 + Math.random() * 0.4, dk);
         if (Math.random() < dt * 3 * h.Q()) h.clods(p.x + (Math.random() - 0.5) * 0.6, p.y + (Math.random() - 0.5) * 0.6, jb.d === 0 ? 0 : 1, 2);
         if (b.tm >= T) {
-          var it = h.digTile(q, jb.i, jb.j, jb.d + 1); b.carry = { it: it, vis: domOf(it), sz: 0.7 }; b.claw = time; b.ph = 'subir'; b.job = null;
+          var it = h.digTile(q, jb.i, jb.j, jb.d + 1);
+          if (b.carry && b.carry.dig) { for (var ki in it) b.carry.it[ki] = (b.carry.it[ki] || 0) + it[ki]; b.carry.n++; b.carry.vis = domOf(b.carry.it); b.carry.sz = Math.min(1.05, 0.7 + 0.15 * (b.carry.n - 1)); }
+          else b.carry = { it: it, vis: domOf(it), sz: 0.7, n: 1, dig: true };
+          b.claw = time; b.ph = 'subir'; b.job = null;
           for (var n = 0; n < 8 * h.Q() + 3; n++) h.dust(p.x + (Math.random() - 0.5), p.y + (Math.random() - 0.5), (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, 1.2, 0.8, dk);
         }
       } else if (b.ph === 'agarrar') {
@@ -224,7 +236,10 @@
         if (Math.random() < dt * 10 * h.Q()) { if (o.tree) h.leaves(o.x, o.y); else h.dust(o.x + (Math.random() - 0.5) * 0.6, o.y + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5), (Math.random() - 0.5), 0.8, 0.5, 1); }
         if (b.tm >= T2) { var it2 = h.takeObj(o); b.carry = { it: it2, vis: o.tree ? 'tronco' : o.bush ? 'hojas' : 'roca', sz: o.tree ? 1.0 : 0.75 }; b.claw = time; b.shake = 0; b.ph = 'subir'; b.job = null; objC[b.id] = null; }
       } else if (b.ph === 'subir') {
-        if (moveZ(zT)) b.ph = b.carry ? 'tolva' : 'idle';
+        if (moveZ(zT)) {
+          if (b.carry && b.carry.dig && b.carry.n < loadN(b)) { var jn = pickJob(b, g); if (jn && jn.t === 'dig' && hopRoomN(b, b.carry.n + 1)) { b.job = jn; b.ph = 'ir'; return; } }
+          b.ph = b.carry ? 'tolva' : 'idle';
+        }
       } else if (b.ph === 'tolva') {
         if (b.z < zT - 0.05) { moveZ(zT); return; }
         if (moveUV(g.hu, g.hv)) b.ph = 'soltar';
@@ -267,7 +282,11 @@
         var a = b.he ? g.L + 1 - r : r - 2, ok = r < rn;
         [-1, g.W].forEach(function (c) { var p = g.W2(a + 0.5, c + 0.5); Q(lo, p, 1.02, 1.0, aA + Math.PI / 2, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, ok); });
       }
-      [[g.aMin, -1], [g.aMax, 1]].forEach(function (e) { var ok = ghost ? false : rn >= g.nr || (e[1] === g.out ? rn > 0 : false); [-1, g.W].forEach(function (c) { var p = g.W2(e[0] + 0.5 + e[1] * 0.18, c + 0.5); Q(lo, p, 0.9, 0.9, aA + (e[1] > 0 ? -Math.PI / 2 : Math.PI / 2), sprite(AM, b, 'Tope'), 1, 1, 1, 1, 0, ok); }); });
+      // marco cerrado: los rieles siguen hasta una viga en cada extremo y se unen en las esquinas
+      var frOK = rn >= g.nr, aLo = g.aMin - 0.5, aHi = g.aMax + 1.5, aHop = b.he ? aHi : aLo;
+      [-1, g.W].forEach(function (c) { [[g.aMin - 0.25], [g.aMax + 1.25]].forEach(function (e) { var p = g.W2(e[0], c + 0.5); Q(lo, p, 1.02, 0.52, aA + Math.PI / 2, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); }); });
+      [aLo, aHi].forEach(function (aE) { for (var c = 0; c < g.W; c++) { if (aE === aHop && c >= g.c0 && c <= g.c0 + 2) continue; var p = g.W2(aE, c + 0.5); Q(lo, p, 1.02, 1.0, aA + Math.PI, sprite(AM, b, 'Riel'), 1, 1, 1, 1, 0, frOK); }
+        [-1, g.W].forEach(function (c) { var p = g.W2(aE, c + 0.5); Q(lo, p, 0.9, 0.9, aA, sprite(AM, b, 'Esquina'), 1, 1, 1, 1, 0, frOK); }); });
       // tolva y sus bocas (con el material que sale por cada una)
       var hp = g.W2(g.hu, g.hv), hb = !ghost && b.tp >= 1, jit = hb && time - (b.hj || -9) < 0.7 ? Math.sin(time * 60) * 0.02 : 0, hpAng = b.he ? aA - Math.PI / 2 : aA + Math.PI / 2;
       if (hb) quad(lo, hp.x + 0.2, hp.y + 0.28, 3.3, 2.3, hpAng + Math.PI / 2, AM.sombra, 0, 0, 0, 0.35, 0);
@@ -292,7 +311,8 @@
         var drilling = b.ph === 'cavar', open = (b.ph === 'bajar' || b.ph === 'agarrar') && !b.carry || (b.ph === 'soltar' && Math.abs(b.z - 0.55) < 0.05) || time - (b.claw || -9) < 0.35;
         if (drilling) { quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh, sh, sh, 1, 0); quad(lo, hs.x, hs.y, 1.25 * sc, 1.25 * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / (KD.drill / Math.max(0.1, sat(b)))), 0); }
         if (b.carry) drawCarry(AM, b.carry, hs.x, hs.y + 0.04 * sc, sc * 0.95, sh);
-        if (!drilling) quad(lo, hs.x, hs.y, (art === 'w' ? 0.8 : 0.9) * sc, (art === 'w' ? 0.8 : 0.9) * sc, art === 'w' ? aC : 0.4, sprite(AM, b, 'Garra' + (open ? 1 : 0)), sh, sh, sh, 1, 0);
+        var bk2 = art === 'w' ? 0.8 * (1 + 0.1 * (lvl(b) - 1)) : 0.9;
+        if (!drilling) quad(lo, hs.x, hs.y, bk2 * sc, bk2 * sc, art === 'w' ? aC : 0.4, sprite(AM, b, 'Garra' + (open ? 1 : 0)), sh, sh, sh, 1, 0);
         if (b.carry && art === 'w') drawCarry(AM, b.carry, hs.x, hs.y, sc * 0.6, sh);
         quad(lo, hs.x, hs.y, (art === 'w' ? 0.72 : 0.6) * sc, (art === 'w' ? 0.72 : 0.6) * sc, art === 'w' ? aC : 0, sprite(AM, b, 'Cabeza'), sh, sh, sh, 1, 0);
         if (b.carry && art !== 'w' && b.carry.vis === 'tronco') drawCarry(AM, b.carry, hs.x, hs.y, sc, sh);
@@ -317,8 +337,9 @@
       // balizas que giran mientras el puente se mueve; luz de trabajo de noche
       if (bridgeOK && (mv || night)) [-1, g.W].forEach(function (c) { var bp = g.W2(u, c + 0.5), bl = 0.5 + 0.5 * Math.sin(time * 9); quad(hi, bp.x, bp.y + 0.2, 0.7, 0.7, 0, AM.brillo, 1, 0.65, 0.2, (mv ? 0.5 * bl : 0.15), 1); });
       if (headOK && night) quad(hi, cp.x, cp.y, 2.2, 2.2, 0, AM.brillo, 1, 0.92, 0.75, 0.16, 1);
+      if (!ghost && b.upT && time - b.upT < 1.6) { var ua = 1 - (time - b.upT) / 1.6, up2 = scr(g.W2(u, v), HB); quad(hi, up2.x, up2.y, 2.5 * (1.4 - ua), 2.5 * (1.4 - ua), 0, null, 1, 0.85, 0.4, ua, 5); quad(hi, up2.x, up2.y, 2.2, 2.2, 0, AM.brillo, 1, 0.8, 0.4, 0.4 * ua, 1); }
       if (!ghost && b.vac && time - b.vac < 0.8) { var dp = h.pos(); seg(hi, dp.x, dp.y, hp.x, hp.y, 0.5 * (1 - (time - b.vac) / 0.8) + 0.1, null, 0.35, 0.75, 1, 0.5, 2); }
-      if (!ghost && sel === b) { var t0 = g.T(g.aMin, -1), t1 = g.T(g.aMax, g.W); h.outlineR({ x0: Math.min(t0[0], t1[0]), y0: Math.min(t0[1], t1[1]), w: Math.abs(t1[0] - t0[0]) + 1, h: Math.abs(t1[1] - t0[1]) + 1 }, null); }
+      if (!ghost && sel === b) { var t0 = g.T(g.aMin - 1, -1), t1 = g.T(g.aMax + 1, g.W); h.outlineR({ x0: Math.min(t0[0], t1[0]), y0: Math.min(t0[1], t1[1]), w: Math.abs(t1[0] - t0[0]) + 1, h: Math.abs(t1[1] - t0[1]) + 1 }, null); }
     }
     function drawCarry(AM, c, x, y, s, sh) {
       if (c.vis === 'tronco') { quad(h.low, x, y, 1.1 * s, 0.45 * s, 0.7, AM.tronco, sh, sh, sh, 1, 0); return; }
@@ -371,14 +392,16 @@
     function cardFor(b) {
       var g = G(b); if (!g) return null; var q = g.q, KD = K(b), l = [stateTxt(b, g), hopTxt(b, g), 'Cada boca de la tolva saca un material: pon una cinta al frente de la boca (o el núcleo pegado).', 'Cantera de ' + g.W + ' x ' + g.L + ' · permiso hasta la capa ' + (q.ok || 1) + ' de ' + KD.layers];
       if (b.k === 'm' && built(b) && b.net) l.push('Energía de su red: ' + Math.round(b.net.prod * 10) / 10 + ' / ' + Math.round(b.net.dem * 10) / 10);
+      if (b.k === 'b') { var lv = lvl(b); l.splice(1, 0, 'Nivel ' + lv + ' de ' + LVMAX + (lv > 1 ? ': ' + Math.round((spd(b) - 1) * 100) + '% más rápida y lleva ' + loadN(b) + ' casillas por viaje.' : ': lleva 1 casilla por viaje.')); }
       var B = [], w = h.waitsLayer(q);
       if (w) { B.push(['BAJAR A CAPA ' + ((q.ok || 1) + 1), function () { h.allowNext(q); b.wl = null; }, false, 'prim']); l = h.nextLines(q).concat(l); }
       if (ext && ext.b === b) return { t: 'ALARGAR ' + KD.n.toUpperCase(), l: [ext.n ? (ext.why || 'Alargar ' + ext.n + ' casillas: ' + h.costTxt(rowCost(b.k, ext.n)) + '.') : 'Toca hasta dónde alargar, más allá del extremo sin tolva (hasta ' + KD.lMax + ' de largo).'], b: [['CONFIRMAR', extConfirm, !ext.n || !!ext.why, 'prim'], ['CANCELAR', function () { ext = null; }]], h: ext.why || '' };
       var hpP = g.W2(g.hu, g.hv), near = Math.hypot(hpP.x - h.pos().x, hpP.y - h.pos().y) <= h.BUILD_RANGE, any = Object.keys(b.hop).length > 0;
       B.push(['VACIAR CON EL DRON', function () { if (!near) { h.toast('Acerca el dron a la tolva.'); return; } var parts = []; for (var k in b.hop) { st().inv[k] = (st().inv[k] || 0) + b.hop[k]; parts.push('+' + b.hop[k] + ' ' + h.NAMES[k].toLowerCase()); } b.hop = {}; b.vac = time; h.save(); h.toast('El dron llevó al núcleo: ' + parts.join(', ') + '.'); }, !any]);
+      if (b.k === 'b' && lvl(b) < LVMAX) { var nl = lvl(b) + 1, uc = UPB[nl]; B.push(['MEJORAR (' + h.costTxt(uc).toUpperCase() + ')', function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = nl; b.upT = time; h.save(); h.toast('Grúa básica en nivel ' + nl + ': ' + Math.round((spd(b) - 1) * 100) + '% más rápida y lleva ' + loadN(b) + ' casillas por viaje.'); }, !built(b) || !h.payable(uc), w ? '' : 'prim']); }
       B.push(['ALARGAR', function () { ext = { b: b, n: 0, why: '' }; }, g.L >= KD.lMax || !built(b)]);
       B.push(['CERRAR', function () { sel = null; }]);
-      return { t: (w ? 'NO MINAR · CAPA ' + (q.ok || 1) + ' LISTA' : KD.n.toUpperCase() + ' ' + g.W + ' x ' + g.L), l: l, b: B, h: w ? 'La grúa terminó la capa ' + (q.ok || 1) + ' y espera. Si bajas, cava la siguiente y se lleva parte de los depósitos de esta.' : '' };
+      return { t: (w ? 'NO MINAR · CAPA ' + (q.ok || 1) + ' LISTA' : KD.n.toUpperCase() + (b.k === 'b' ? ' · NIVEL ' + lvl(b) : '') + ' · ' + g.W + ' x ' + g.L), l: l, b: B, h: w ? 'La grúa terminó la capa ' + (q.ok || 1) + ' y espera. Si bajas, cava la siguiente y se lleva parte de los depósitos de esta.' : '' };
     }
     function card(tool) {
       var k = tool === 'gruaM' ? 'm' : 'b', KD = KIND[k];
@@ -395,21 +418,21 @@
     function serialize() {
       return list().map(function (b) {
         var o = { id: b.id, q: b.q, k: b.k, ax: b.ax, he: b.he, rn: b.rn, bp: +(+b.bp).toFixed(2), hp: +(+b.hp).toFixed(2), tp: +(+b.tp).toFixed(2), u: +b.u.toFixed(2), v: +b.v.toFixed(2), z: +b.z.toFixed(2), pm: b.pm.join('|'), hop: b.hop };
-        if (b.carry) o.ca = b.carry.it; if (b.wl) o.wl = b.wl; return o;
+        if (b.carry) { o.ca = b.carry.it; if (b.carry.dig) o.cn = b.carry.n; } if (b.wl) o.wl = b.wl; if (b.lv > 1) o.lv = b.lv; return o;
       });
     }
     function parse(arr, Q) {
       return (Array.isArray(arr) ? arr : []).slice(0, MAXN).filter(function (o) { return o && typeof o.q === 'string' && Q.some(function (q) { return q.id === o.q; }); }).map(function (o) {
         var hop = {}; if (o.hop && typeof o.hop === 'object') for (var k in o.hop) if (h.NAMES[k]) hop[k] = Math.max(0, Math.min(999, o.hop[k] | 0));
         var pm = String(o.pm || '').split('|').slice(0, 7).map(function (k) { return h.NAMES[k] ? k : ''; }); while (pm.length < 7) pm.push('');
-        var b = { id: String(o.id || o.q).slice(0, 12), q: o.q, k: o.k === 'm' ? 'm' : 'b', ax: o.ax ? 1 : 0, he: o.he ? 1 : 0, rn: Math.max(0, o.rn | 0), bp: Math.min(1, Math.max(0, +o.bp || 0)), hp: Math.min(1, Math.max(0, +o.hp || 0)), tp: Math.min(1, Math.max(0, +o.tp || 0)), u: +o.u || 0, v: +o.v || 0, z: +o.z || 1, pm: pm, hop: hop, ph: 'idle', wl: o.wl || null };
-        if (o.ca && typeof o.ca === 'object') { var it = {}; for (var k2 in o.ca) if (h.NAMES[k2]) it[k2] = o.ca[k2] | 0; b.carry = { it: it, vis: domOf(it), sz: 0.7 }; }
+        var b = { id: String(o.id || o.q).slice(0, 12), q: o.q, k: o.k === 'm' ? 'm' : 'b', ax: o.ax ? 1 : 0, he: o.he ? 1 : 0, rn: Math.max(0, o.rn | 0), bp: Math.min(1, Math.max(0, +o.bp || 0)), hp: Math.min(1, Math.max(0, +o.hp || 0)), tp: Math.min(1, Math.max(0, +o.tp || 0)), u: +o.u || 0, v: +o.v || 0, z: +o.z || 1, pm: pm, hop: hop, ph: 'idle', wl: o.wl || null, lv: Math.min(LVMAX, Math.max(1, o.lv | 0 || 1)) };
+        if (o.ca && typeof o.ca === 'object') { var it = {}; for (var k2 in o.ca) if (h.NAMES[k2]) it[k2] = o.ca[k2] | 0; b.carry = { it: it, vis: domOf(it), sz: 0.7, n: o.cn | 0 || 1, dig: !!o.cn }; }
         return b;
       });
     }
     function remove(b) {
       var i = list().indexOf(b); if (i < 0) return; var g = G(b);
-      if (g) { h.refund(cost(b.k, g.W, g.L)); for (var k in b.hop) st().inv[k] = (st().inv[k] || 0) + b.hop[k]; }
+      if (g) { h.refund(cost(b.k, g.W, g.L)); for (var lv2 = 2; lv2 <= (b.lv || 1); lv2++) h.refund(UPB[lv2]); for (var k in b.hop) st().inv[k] = (st().inv[k] || 0) + b.hop[k]; }
       list().splice(i, 1); if (sel === b) sel = null; fpMap = null; h.markPw(); h.save();
     }
 

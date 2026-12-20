@@ -296,6 +296,24 @@
     c.restore();
   }
   function chuteW(c) { var R = rng(5); plank(c, 26, 34, 90, 14, R, true); plank(c, 26, 80, 90, 14, R, true); c.fillStyle = '#140d06'; c.fillRect(30, 48, 86, 32); plank(c, 22, 34, 10, 60, R, false); lash(c, 22, 40, 10, 48); }
+
+  // esquinas del marco: bloque de hormigón con placa de acero (media) o piedra con un poste amarrado (básica)
+  function cornerM(c) {
+    c.fillStyle = 'rgba(0,0,0,0.3)'; rr(c, 22, 24, 90, 90, 10); c.fill();
+    c.fillStyle = lg(c, 18, 18, 110, 110, [[0, '#cbc7bd'], [1, '#8e897f']]); rr(c, 18, 18, 92, 92, 10); c.fill();
+    c.fillStyle = '#2a2c30'; rr(c, 34, 34, 60, 60, 6); c.fill();
+    c.fillStyle = lg(c, 36, 36, 92, 92, [[0, '#a7adb6'], [1, '#575c64']]); rr(c, 36, 36, 56, 56, 5); c.fill();
+    stripes(c, 40, 40, 48, 10, 6, Y0, DARK);
+    bolt(c, 44, 82, 3); bolt(c, 84, 82, 3); bolt(c, 44, 60, 3); bolt(c, 84, 60, 3);
+  }
+  function cornerW(c) {
+    var R = rng(919); stoneBlock(c, 16, 16, 96, 96, R);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(68, 68, 24, 0, 7); c.fill();
+    c.fillStyle = '#5a3b1d'; c.beginPath(); c.arc(64, 64, 24, 0, 7); c.fill();
+    var g = c.createRadialGradient(58, 58, 2, 64, 64, 22); g.addColorStop(0, '#d7a86d'); g.addColorStop(1, '#8a5f33'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 20, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(70,40,15,0.6)'; c.lineWidth = 1.5; for (var k = 1; k < 4; k++) { c.beginPath(); c.arc(64, 64, k * 5, 0, 7); c.stroke(); }
+    c.strokeStyle = ROPE; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 25, 0, 7); c.stroke();
+  }
   root.ExorCraneArt = {
     // ícono del menú: dos rieles, el puente cruzando y el carro al medio
     icon: function (k, c, col) {
@@ -313,7 +331,7 @@
         ['wRiel', railW], ['wTope', railStopW], ['wViga', girderW], ['wCabezal', function (c) { endTruckW(c, col); }],
         ['wCarro0', function (c) { trolleyW(c, 0, col); }], ['wCarro1', function (c) { trolleyW(c, 1, col); }], ['wCarro2', function (c) { trolleyW(c, 2, col); }],
         ['wCabeza', function (c) { headW(c, col); }], ['wCorte', auger], ['wGarra0', function (c) { bucketW(c, false); }], ['wGarra1', function (c) { bucketW(c, true); }],
-        ['wTolva', function (c) { hopperW(c, col); }], ['wBoca', chuteW]];
+        ['wTolva', function (c) { hopperW(c, col); }], ['wBoca', chuteW], ['gEsquina', cornerM], ['wEsquina', cornerW]];
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
