@@ -1286,7 +1286,7 @@
     place('gancho', hook);
     place('brillo', glow);
     place('sombra', function (cc) { softShadow(cc, 64, 64, 58, 58, 0.55); });
-    for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); })(fb);
+    for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); place('iCintaK' + f, function (cc) { beltCorner(cc, f, false); }); place('iCintaJ' + f, function (cc) { beltCorner(cc, f, true); }); })(fb);
     place('iRouter', router); place('iCruce', junction); place('iPuenteC', beltBridge); place('iClasif', function (cc) { sorter(cc, false); }); place('iClasifI', function (cc) { sorter(cc, true); });
     place('iDescarga', unloader); place('iAscensor', lift); place('iTaladro', drillBase); place('iHorno', furnace); place('iRefineria', refinery); place('iHornoSi', siSmelter);
     place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein);
@@ -1307,6 +1307,20 @@
     var g = c.createLinearGradient(0, 22, 0, 106); g.addColorStop(0, '#4b4e55'); g.addColorStop(0.5, '#383b41'); g.addColorStop(1, '#2c2e33'); c.fillStyle = g; c.fillRect(0, 22, 128, 84);
     for (var k = -1; k < 5; k++) { var x = k * 32 + f * 8; c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x, 22, 3, 84); c.fillStyle = 'rgba(150,155,165,0.35)'; c.beginPath(); c.moveTo(x + 8, 34); c.lineTo(x + 22, 64); c.lineTo(x + 8, 94); c.lineTo(x + 2, 94); c.lineTo(x + 16, 64); c.lineTo(x + 2, 34); c.fill(); }
     c.fillStyle = '#5a5e66'; for (k = 0; k < 4; k++) { c.fillRect(k * 32 + 12, 12, 8, 6); c.fillRect(k * 32 + 12, 110, 8, 6); }
+  }
+  // cinta de esquina: entra por abajo y sale por la derecha (curva de verdad); mir = entra por arriba
+  function beltCorner(c, f, mir) {
+    c.save(); if (mir) { c.translate(0, 128); c.scale(1, -1); }
+    function ring(r0, r1, col) { c.fillStyle = col; c.beginPath(); c.arc(128, 128, r1, Math.PI, Math.PI * 1.5); c.arc(128, 128, r0, Math.PI * 1.5, Math.PI, true); c.closePath(); c.fill(); }
+    ring(10, 118, '#26282c'); ring(10, 22, '#3d4046'); ring(106, 118, '#3d4046');
+    var g = c.createRadialGradient(128, 128, 22, 128, 128, 106); g.addColorStop(0, '#2c2e33'); g.addColorStop(0.5, '#383b41'); g.addColorStop(1, '#4b4e55'); c.fillStyle = g; c.beginPath(); c.arc(128, 128, 106, Math.PI, Math.PI * 1.5); c.arc(128, 128, 22, Math.PI * 1.5, Math.PI, true); c.closePath(); c.fill();
+    // flechas a lo largo de la curva (avanzan con el cuadro f)
+    for (var k = -1; k < 4; k++) { var th = Math.PI + (k * 32 + f * 8) / 64; if (th < Math.PI - 0.05 || th > Math.PI * 1.5 + 0.05) continue;
+      c.save(); c.translate(128, 128); c.rotate(th);
+      c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(22, -10, 84, 3);
+      c.fillStyle = 'rgba(150,155,165,0.35)'; c.beginPath(); c.moveTo(34, -7); c.lineTo(64, 7); c.lineTo(94, -7); c.lineTo(94, -13); c.lineTo(64, 1); c.lineTo(34, -13); c.fill(); c.restore(); }
+    c.fillStyle = '#5a5e66'; for (k = 0; k < 3; k++) { var a = Math.PI + (k + 0.5) * Math.PI / 6; c.fillRect(128 + Math.cos(a) * 112 - 4, 128 + Math.sin(a) * 112 - 3, 8, 6); }
+    c.restore();
   }
   function router(c) { metalBox(c, 10, 10, 108, 108, '#8b8f98', '#4d5058'); bolts(c, 10, 10, 108, 108); c.fillStyle = '#25272b'; c.beginPath(); c.arc(64, 64, 26, 0, 7); c.fill(); for (var i = 0; i < 4; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 2); arrow(c, 40, 0, 9, '#d9b13a'); c.restore(); } c.fillStyle = '#6b6f78'; c.beginPath(); c.arc(64, 64, 12, 0, 7); c.fill(); }
   function junction(c) { metalBox(c, 10, 10, 108, 108, '#7d828b', '#474a52'); c.fillStyle = '#2c2e33'; c.fillRect(46, 12, 36, 104); c.fillRect(12, 46, 104, 36); c.fillStyle = '#3c3f45'; c.fillRect(50, 16, 28, 96); c.fillStyle = '#34373c'; c.fillRect(16, 50, 96, 28); arrow(c, 100, 64, 8, '#d9b13a'); c.save(); c.translate(64, 64); c.rotate(Math.PI / 2); arrow(c, 36, 0, 8, '#d9b13a'); c.restore(); bolts(c, 10, 10, 108, 108); }

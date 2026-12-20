@@ -221,7 +221,8 @@
     // ---- dibujar ----
     function inView(x, y, ctx, m) { return Math.abs(x - ctx.cam.x) < ctx.hw + (m || 2) && Math.abs(y - ctx.cam.y) < ctx.hh + (m || 2); }
     function drawList(L, AM, ctx, remote) {
-      var lo = h.low, hi = h.high, fr = ((time * BELT_SP * 4) | 0) % 4;
+      var lo = h.low, hi = h.high, fr = ((time * BELT_SP * 4) | 0) % 4, RM = null;
+      function nbAt(x, y) { if (!remote) return at(x, y); if (!RM) { RM = new Map(); L.forEach(function (o) { if (o.x !== undefined) RM.set(o.x + ',' + o.y, o); }); } return RM.get(x + ',' + y) || null; }
       for (var i = 0; i < L.length; i++) {
         var b = L[i], t = b.t, d = T[t]; if (!d) continue;
         var ghost = b.p < 1, gc = ghost ? [0.35, 0.75, 1] : [1, 1, 1], ga = ghost ? 0.45 + 0.4 * b.p : 1, k = ghost ? 4 : 0;
@@ -230,7 +231,12 @@
         var n2 = d.s || 1, c = centerOf(b); if (!inView(c.x, c.y, ctx)) continue;
         var dsh = ghost ? 1 : 1 - 0.1 * depthOf(b.x, b.y), sp = AM['i' + t.charAt(0).toUpperCase() + t.slice(1)] || AM.muro;
         var ang2 = d.dir ? b.r * Math.PI / 2 : 0;
-        if (t === 'cinta') sp = AM['iCinta' + (b.p >= 1 && !remote ? fr : 0)];
+        // cinta de esquina: le llega otra cinta por un costado (y nada por detrás): se dibuja la curva
+        var cin = -1;
+        if (t === 'cinta') { var bk = nbAt(b.x - DIRV[b.r][0], b.y - DIRV[b.r][1]), fromBack = bk && (bk.t === 'cinta' ? bk.r === b.r : true);
+          if (!fromBack) for (var sd = 1; sd <= 3; sd += 2) { var sdir = (b.r + sd) % 4, nb3 = nbAt(b.x + DIRV[sdir][0], b.y + DIRV[sdir][1]); if (nb3 && nb3.t === 'cinta' && nb3.r === (sdir + 2) % 4) cin = cin < 0 ? sdir : -2; }
+          if (cin === -2) cin = -1;
+          var fk = b.p >= 1 && !remote ? fr : 0; sp = AM[(cin < 0 ? 'iCinta' : cin === (b.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + fk] || AM['iCinta' + fk]; }
         if (n2 === 2 && !ghost) quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
         quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         if (ghost) continue;
@@ -238,13 +244,15 @@
         if (b.on && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
         if (t === 'faro') { var fa = time * 0.8 + i; quad(lo, c.x, c.y, 1.3, 1.3, fa, AM.iFaroA, dsh, dsh, dsh, 1, 0); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 2.6, 2.6, 0, AM.brillo, h.FC[0], h.FC[1], h.FC[2], 0.12 + 0.12 * fp2, 1); if (selB === b && h.FARO_R) quad(hi, c.x, c.y, h.FARO_R * 2, h.FARO_R * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
-        if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u; itemQ(lo, AM, b.it[m].k, ix, iy, 0.42, (i * 1.7 + m * 2.3) % 6.28); }
+        if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u;
+          // en la esquina lo que lleva sigue el cuarto de círculo de la curva
+          if (cin >= 0) { var px0 = c.x + (DIRV[cin][0] + DIRV[b.r][0]) * 0.5, py0 = c.y + (DIRV[cin][1] + DIRV[b.r][1]) * 0.5, a0 = Math.atan2(-DIRV[b.r][1], -DIRV[b.r][0]), a1 = Math.atan2(-DIRV[cin][1], -DIRV[cin][0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), aa = a0 + da * b.it[m].p; ix = px0 + Math.cos(aa) * 0.5; iy = py0 + Math.sin(aa) * 0.5; } itemQ(lo, AM, b.it[m].k, ix, iy, 0.42, (i * 1.7 + m * 2.3) % 6.28); }
         if (b.buf && b.buf.k) itemQ(lo, AM, b.buf.k, c.x, c.y, 0.38, i * 1.3);
         if (b.out && (d.rec || t === 'taladro' || t === 'bomba')) itemQ(lo, AM, b.out, c.x + 0.55, c.y + 0.55, 0.46, 0.4);
         // las piezas de transporte se unen entre sí y con el núcleo (placa en la junta, boca hacia el núcleo)
         if (LOGI[t] && !remote) for (var e3 = 0; e3 < 4; e3++) { var ex = b.x + DIRV[e3][0], ey = b.y + DIRV[e3][1], jx = c.x + DIRV[e3][0] * 0.5, jy = c.y + DIRV[e3][1] * 0.5, ja = e3 % 2 ? 0 : Math.PI / 2;
           if (h.coreTile(ex, ey)) quad(lo, jx + DIRV[e3][0] * 0.04, jy + DIRV[e3][1] * 0.04, 0.66, 0.4, Math.atan2(DIRV[e3][1], DIRV[e3][0]) - Math.PI / 2, AM.iPort, dsh, dsh, dsh, 1, 0);
-          else if (e3 < 2) { var nb2 = at(ex, ey); if (nb2 && nb2.p >= 1 && LOGI[nb2.t]) quad(lo, jx, jy, 0.62, 0.26, ja, AM.iJoin, dsh, dsh, dsh, 1, 0); } }
+          else if (e3 < 2 && t !== 'cinta') { var nb2 = at(ex, ey); if (nb2 && nb2.p >= 1 && LOGI[nb2.t] && nb2.t !== 'cinta') quad(lo, jx, jy, 0.62, 0.26, ja, AM.iJoin, dsh, dsh, dsh, 1, 0); } }
         if (t === 'nodo' && b.links && !remote) b.links.forEach(function (o) { var oc2 = centerOf(o); if (o.t === 'hidro') { var e0 = [o.x0 + 0.5, o.y0 + 0.5], e1 = [o.x1 + 0.5, o.y1 + 0.5]; oc2 = Math.hypot(e0[0] - c.x, e0[1] - c.y) < Math.hypot(e1[0] - c.x, e1[1] - c.y) ? { x: e0[0], y: e0[1] } : { x: e1[0], y: e1[1] }; } seg(hi, c.x, c.y, oc2.x, oc2.y, 0.07, null, 1, 0.85, 0.3, 0.55 + 0.25 * Math.sin(time * 5), 2); });
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }
