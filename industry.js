@@ -195,6 +195,7 @@
     function accept(tx, ty, k, md, src, depthGuard) {
       var c = h.coreTile(tx, ty); if (c) { if (src && src.t === 'descarga') return false; if (h.coreRoom && h.coreRoom(k) < 1) return false; var s = st(); s.inv[k] = (s.inv[k] || 0) + 1; h.coreGot(k); return true; }
       if (h.farmAccept && h.farmAccept(tx, ty, k)) return true;
+      if (h.logiAccept && h.logiAccept(tx, ty, k)) return true;
       var b = at(tx, ty); if (!b || b.p < 1) return false;
       var sx = tx - DIRV[md][0], sy = ty - DIRV[md][1]; if (!canPass(src, b, sx, sy, tx, ty)) return false;
       var t = b.t;
