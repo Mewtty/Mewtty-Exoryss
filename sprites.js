@@ -1357,7 +1357,7 @@
     for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); place('iCintaK' + f, function (cc) { beltCorner(cc, f, false); }); place('iCintaJ' + f, function (cc) { beltCorner(cc, f, true); }); })(fb);
     place('iRouter', router); place('iCruce', junction); place('iPuenteC', beltBridge); place('iClasif', function (cc) { sorter(cc, false); }); place('iClasifI', function (cc) { sorter(cc, true); });
     place('iDescarga', unloader); place('iAscensor', lift); place('iTaladro', drillBase); place('iHorno', furnace); place('iRefineria', refinery); place('iHornoSi', siSmelter);
-    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('iAbono', fertPlant); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
+    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('sierraF', sawEdge); place('iAbono', fertPlant); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
     place('iFaro', function (cc) { beaconBase(cc, factionColor || '#8dff9e'); }); place('iFaroA', function (cc) { beaconHead(cc, factionColor || '#8dff9e'); });
     if (root.ExorCraneArt) root.ExorCraneArt.list(factionColor || '#8dff9e').forEach(function (e) { place(e[0], e[1]); });
     return { canvas: cv, map: map };
@@ -1391,23 +1391,31 @@
     for (var i = 0; i < 260; i++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'; c.fillRect(R() * 128, R() * 128, 2, 2); }
     c.strokeStyle = 'rgba(60,56,50,0.45)'; c.lineWidth = 3; c.strokeRect(3, 3, 122, 122); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(6, 6, 116, 6);
   }
-  // hoja de sierra circular: dientes, centro con pernos
+  // sierra vista desde arriba: la hoja va parada, así que se ve como una línea fina; encima, su carcasa con el motor
   function sawBlade(c) {
-    c.save(); c.translate(64, 64);
-    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(4, 6, 50, 0, 7); c.fill();
-    c.fillStyle = '#c9ced6'; c.beginPath(); for (var k = 0; k < 24; k++) { var a = k / 24 * 6.283, a2 = a + 0.13; c.lineTo(Math.cos(a) * 54, Math.sin(a) * 54); c.lineTo(Math.cos(a2) * 46, Math.sin(a2) * 46); } c.closePath(); c.fill();
-    var g = c.createRadialGradient(-14, -14, 4, 0, 0, 46); g.addColorStop(0, '#f2f4f8'); g.addColorStop(1, '#8e959f'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill();
-    c.strokeStyle = 'rgba(60,64,72,0.35)'; c.lineWidth = 2; for (k = 0; k < 4; k++) { c.beginPath(); c.arc(0, 0, 18 + k * 7, k, k + 2); c.stroke(); }
-    c.fillStyle = '#3a3f47'; c.beginPath(); c.arc(0, 0, 12, 0, 7); c.fill(); c.fillStyle = '#d9b13a'; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill();
-    c.restore();
+    c.fillStyle = 'rgba(0,0,0,0.35)'; rrect(c, 20, 40, 96, 56, 10); c.fill();
+    var g = c.createLinearGradient(0, 30, 0, 94); g.addColorStop(0, '#9aa2ac'); g.addColorStop(1, '#4e555e');
+    c.fillStyle = '#23272c'; rrect(c, 14, 32, 100, 58, 10); c.fill(); c.fillStyle = g; rrect(c, 17, 34, 94, 52, 9); c.fill();
+    c.fillStyle = '#e8b830'; for (var k = 0; k < 5; k++) { c.beginPath(); c.moveTo(22 + k * 14, 86); c.lineTo(30 + k * 14, 86); c.lineTo(38 + k * 14, 78); c.lineTo(30 + k * 14, 78); c.fill(); }
+    c.fillStyle = '#3a3f47'; c.beginPath(); c.arc(92, 60, 14, 0, 7); c.fill(); c.fillStyle = '#6c7380'; c.beginPath(); c.arc(90, 58, 9, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(20, 36, 88, 4);
+  }
+  // el filo de la hoja que asoma bajo la carcasa (se dibuja aparte, para que tiemble cuando corta)
+  function sawEdge(c) {
+    c.fillStyle = '#8e959f'; c.fillRect(6, 58, 116, 12); c.fillStyle = '#e6eaf0'; c.fillRect(6, 60, 116, 4);
+    c.fillStyle = '#4a4f57'; for (var k = 0; k < 20; k++) { c.beginPath(); c.moveTo(8 + k * 5.8, 70); c.lineTo(11 + k * 5.8, 76); c.lineTo(14 + k * 5.8, 70); c.fill(); }
   }
   // refinería de abono: tanque verde, tolva de azufre amarilla y tubos
   function fertPlant(c) {
-    metalBox(c, 6, 6, 116, 116, '#7c8a6c', '#3f4a36');
-    var g = c.createRadialGradient(40, 40, 4, 48, 48, 34); g.addColorStop(0, '#b6d27a'); g.addColorStop(1, '#5a7a2e'); c.fillStyle = '#26301c'; c.beginPath(); c.arc(48, 50, 34, 0, 7); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(46, 47, 30, 0, 7); c.fill();
-    c.strokeStyle = 'rgba(30,40,20,0.5)'; c.lineWidth = 3; c.beginPath(); c.arc(46, 47, 20, 0, 7); c.stroke();
-    c.fillStyle = '#2b3138'; rrect(c, 80, 72, 34, 38, 6); c.fill(); c.fillStyle = '#d8d26a'; rrect(c, 84, 76, 26, 16, 4); c.fill();
-    c.strokeStyle = '#b9c3cf'; c.lineWidth = 6; c.beginPath(); c.moveTo(76, 47); c.lineTo(98, 47); c.lineTo(98, 70); c.stroke();
+    // refinería de abono: caja de acero gris, un tanque de acero con aros de cobre, tolva del azufre y un saco del producto
+    metalBox(c, 6, 6, 116, 116, '#9aa3ad', '#555d66');
+    var g = c.createRadialGradient(38, 38, 4, 46, 46, 34); g.addColorStop(0, '#e2e6ec'); g.addColorStop(0.6, '#9ea6b0'); g.addColorStop(1, '#5c646e');
+    c.fillStyle = '#2b3036'; c.beginPath(); c.arc(48, 50, 34, 0, 7); c.fill(); c.fillStyle = g; c.beginPath(); c.arc(46, 47, 30, 0, 7); c.fill();
+    c.strokeStyle = '#b8703c'; c.lineWidth = 3.5; c.beginPath(); c.arc(46, 47, 22, 0, 7); c.stroke(); c.strokeStyle = 'rgba(255,220,180,0.5)'; c.lineWidth = 1; c.beginPath(); c.arc(46, 47, 22, 3.6, 5); c.stroke();
+    c.fillStyle = '#3a3f47'; c.beginPath(); c.arc(46, 47, 7, 0, 7); c.fill();
+    c.fillStyle = '#2b3138'; rrect(c, 80, 14, 32, 30, 6); c.fill(); c.fillStyle = '#d6d478'; rrect(c, 84, 18, 24, 14, 4); c.fill();
+    c.strokeStyle = '#b9c3cf'; c.lineWidth = 6; c.beginPath(); c.moveTo(76, 47); c.lineTo(96, 47); c.lineTo(96, 44); c.stroke();
+    c.save(); c.translate(80, 70); c.scale(0.36, 0.36); fertBag(c); c.restore();
     bolts(c, 6, 6, 116, 116);
   }
   function fertBag(c) {
@@ -1418,7 +1426,7 @@
   function farmIcon(c, k) {
     farmCurb(c); c.save(); c.translate(18, 18); c.scale(0.72, 0.72); furrow(c); c.restore();
     c.fillStyle = k === 'a' ? '#3f7a30' : '#66a64a'; [[40, 42], [86, 42], [40, 86], [86, 86]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], k === 'a' ? 16 : 11, 0, 7); c.fill(); });
-    c.save(); c.translate(64, 64); c.scale(0.3, 0.3); c.translate(-64, -64); sawBlade(c); c.restore();
+    c.save(); c.translate(64, 64); c.scale(0.45, 0.45); c.translate(-64, -64); sawEdge(c); sawBlade(c); c.restore();
   }
   // ---------- industria (vista desde arriba, la luz arriba a la izquierda) ----------
   function metalBox(c, x, y, w, h, a, b) { var g = c.createLinearGradient(x, y, x + w * 0.3, y + h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = '#1b1c1f'; rrect(c, x - 3, y - 3, w + 6, h + 6, 10); c.fill(); c.fillStyle = g; rrect(c, x, y, w, h, 8); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 6, y + 3, w - 12, 4); }

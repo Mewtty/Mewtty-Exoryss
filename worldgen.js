@@ -318,6 +318,13 @@
         }
       }
     }
+    // los árboles no se montan sobre las rocas: se quita el árbol que quede encima de una roca (o de una piedra con mineral)
+    var rocks = list.filter(function (o) { return /^roca/.test(o.type); });
+    if (rocks.length) list = list.filter(function (o) {
+      if (!/pino|roble|ceiba|acacia|palmera|arbolPantano|arbolMuerto/.test(o.type)) return true;
+      for (var r = 0; r < rocks.length; r++) { var k = rocks[r], d = Math.hypot(k.x - o.x, k.y - o.y); if (d < k.s * 0.45 + o.s * 0.5) return false; }
+      return true;
+    });
     list.sort(function (a, b) { return a.y - b.y; });
     return list;
   };

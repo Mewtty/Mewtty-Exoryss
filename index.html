@@ -317,6 +317,9 @@
   #ghud > .gdock { right: calc(14px + var(--sar)); bottom: calc(18px + var(--sab)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; z-index: 3; max-width: calc(100vw - 28px); }
   .gdock > * { pointer-events: auto; }
   .gdock .gbtns { position: static; }
+  .gprobe { display: none; width: 30px; height: 30px; padding: 0; justify-content: center; align-items: center; border: 1px solid rgba(120,200,255,.55); border-radius: 15px; background: rgba(5,9,18,.6); color: #a8dcff; }
+  .gprobe svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.m-vista .gprobe { display: flex; } .gprobe.on { background: rgba(60,160,255,.35); color: #fff; border-color: #6cc4ff; }
   .gmrow { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
   .gmode { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: rgba(5,9,18,.55); }
   .gmode button { height: 28px; padding: 0 11px; border: 0; background: transparent; color: var(--dim); font-size: 9.5px; letter-spacing: .16em; font-weight: 600; }
@@ -347,7 +350,7 @@
   .btile.prim { border-color: rgba(var(--accent-rgb), .75); box-shadow: 0 0 10px rgba(var(--accent-rgb), .35); }
   .btile[disabled] { opacity: .35; }
   .ginv { display: none !important; }
-  .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; } .ic-paja { background: #d8c06a; } .ic-agua { background: #3d8fd6; } .ic-tierra { background: #6b4a2e; } .ic-piedra { background: #7d7f83; } .ic-oscura { background: #34363c; } .ic-hierro { background: #a0522d; } .ic-mortero { background: #c2b49a; } .ic-carbon { background: #1e1f22; } .ic-arena { background: #dcc180; } .ic-metal { background: #c7ccd6; } .ic-silicio { background: #5c6180; } .ic-cobre { background: #c87a45; } .ic-azufre { background: #e6cf4a; } .ic-cobalto { background: #4a64b8; } .ic-plata { background: #d4d8de; } .ic-oro { background: #f0c040; } .ic-bauxita { background: #b4644a; } .ic-wolframio { background: #6c7078; } .ic-estano { background: #b0b4b8; } .ic-niquel { background: #a0a490; } .ic-titanio { background: #a4acbc; } .ic-cromo { background: #c4cad2; } .ic-uranio { background: #7cd04c; } .ic-platino { background: #dcdcd2; } .ic-molibdeno { background: #848a9c; } .ic-iridio { background: #b4b8cc; } .ic-osmio { background: #7088b4; } .ic-pizarra { background: #40444f; } .ic-granito { background: #b4a29c; } .ic-basalto { background: #36363a; } .ic-obsidiana { background: #24202e; }
+  .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; } .ic-paja { background: #d8c06a; } .ic-agua { background: #3d8fd6; } .ic-tierra { background: #6b4a2e; } .ic-piedra { background: #7d7f83; } .ic-oscura { background: #34363c; } .ic-hierro { background: #a0522d; } .ic-mortero { background: #c2b49a; } .ic-carbon { background: #1e1f22; } .ic-arena { background: #dcc180; } .ic-metal { background: #c7ccd6; } .ic-silicio { background: #5c6180; } .ic-fertilizante { background: #8cb04c; } .ic-cobre { background: #c87a45; } .ic-azufre { background: #e6cf4a; } .ic-cobalto { background: #4a64b8; } .ic-plata { background: #d4d8de; } .ic-oro { background: #f0c040; } .ic-bauxita { background: #b4644a; } .ic-wolframio { background: #6c7078; } .ic-estano { background: #b0b4b8; } .ic-niquel { background: #a0a490; } .ic-titanio { background: #a4acbc; } .ic-cromo { background: #c4cad2; } .ic-uranio { background: #7cd04c; } .ic-platino { background: #dcdcd2; } .ic-molibdeno { background: #848a9c; } .ic-iridio { background: #b4b8cc; } .ic-osmio { background: #7088b4; } .ic-pizarra { background: #40444f; } .ic-granito { background: #b4a29c; } .ic-basalto { background: #36363a; } .ic-obsidiana { background: #24202e; }
   .gcard { display: none; width: 232px; background: rgba(5,9,18,.78); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 8px 10px 10px; }
   .gcard.on { display: block; }
   .gcard { max-height: calc(100vh - 110px - var(--sat) - var(--sab)); overflow-y: auto; }
@@ -549,7 +552,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.1</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.2</div>
     <div class="icons">
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
         <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i class="nbadge" id="nBadge"></i>
@@ -689,7 +692,7 @@
       <div class="ginv" id="gInv"></div>
       <div class="gjoy" id="gJoy"><i></i></div>
       <div class="gdock" id="gDock">
-        <div class="gmrow"><button class="gdel" id="gDel" aria-label="Borrar" title="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>BORRAR</span></button>
+        <div class="gmrow"><button class="gprobe" id="gProbe" aria-label="Sonda" title="Sonda"><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M5 18c2-2 4-2 7 0s5 2 7 0M5 21c2-2 4-2 7 0s5 2 7 0"/></svg></button><button class="gdel" id="gDel" aria-label="Borrar" title="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>BORRAR</span></button>
         <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando" style="display:none">COMANDO</button></div></div>
         <div class="gcard" id="gCard"></div>
         <div class="gbuild" id="gBuild"></div>
@@ -737,21 +740,22 @@
   <div id="toast"></div>
 </div>
 
-<script src="shaders.js?v=0.7.1"></script>
-<script src="planet.js?v=0.7.1"></script>
-<script src="worldgen.js?v=0.7.1"></script>
-<script src="cranesprites.js?v=0.7.1"></script>
-<script src="sprites.js?v=0.7.1"></script>
-<script src="mesh.js?v=0.7.1"></script>
-<script src="world.js?v=0.7.1"></script>
-<script src="hq.js?v=0.7.1"></script>
-<script src="industry.js?v=0.7.1"></script>
-<script src="crane.js?v=0.7.1"></script>
-<script src="base.js?v=0.7.1"></script>
-<script src="space.js?v=0.7.1"></script>
-<script src="game.js?v=0.7.1"></script>
-<script src="auth.js?v=0.7.1"></script>
-<script src="net.js?v=0.7.1"></script>
-<script src="main.js?v=0.7.1"></script>
+<script src="shaders.js?v=0.7.2"></script>
+<script src="planet.js?v=0.7.2"></script>
+<script src="worldgen.js?v=0.7.2"></script>
+<script src="cranesprites.js?v=0.7.2"></script>
+<script src="sprites.js?v=0.7.2"></script>
+<script src="mesh.js?v=0.7.2"></script>
+<script src="world.js?v=0.7.2"></script>
+<script src="hq.js?v=0.7.2"></script>
+<script src="industry.js?v=0.7.2"></script>
+<script src="crane.js?v=0.7.2"></script>
+<script src="farm.js?v=0.7.2"></script>
+<script src="base.js?v=0.7.2"></script>
+<script src="space.js?v=0.7.2"></script>
+<script src="game.js?v=0.7.2"></script>
+<script src="auth.js?v=0.7.2"></script>
+<script src="net.js?v=0.7.2"></script>
+<script src="main.js?v=0.7.2"></script>
 </body>
 </html>
