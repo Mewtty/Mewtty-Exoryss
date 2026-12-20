@@ -1676,33 +1676,30 @@
     // puente de verdad: estribos en las orillas, pilares en el agua repartidos parejos (con ondas), tablero según el material,
     // barandas a los dos lados y faroles simétricos que se prenden de noche; se arma tramo por tramo
     function drawBridge(AM, b, ghost) {
-      var wd = b.w || 2, m = b.m === 'metal' ? 'metal' : 'cemento', c = bandCenter(b, wd), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), ca = L ? dx / L : 1, sa = L ? dy / L : 0, nx = -sa, ny = ca;
-      var Lt = L + 1, n = Math.max(1, Math.round(Lt)), sl = Lt / n, built = ghost ? 0 : b.p >= 1 ? n : Math.floor(b.p * n + 1e-6), night = sun < 0.35, met = m === 'metal';
-      var deck = (met ? AM.pteH2 : AM.pteC2) || AM.pteC, rail = (met ? AM.barH2 : AM.barC2) || AM.barC, pier = AM.pilar2 || AM.pilar, abut = AM.estribo2 || AM.estribo;
+      // cemento y metal tienen la misma forma (losa con bordes altos y juntas por tramo); solo cambia el color. Cimientos: un estribo ancho en cada orilla y pilares cuadrados si el puente es largo
+      var wd = b.w || 2, met = b.m === 'metal', c = bandCenter(b, wd), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), ca = L ? dx / L : 1, sa = L ? dy / L : 0, nx = -sa, ny = ca;
+      var Lt = L + 1, n = Math.max(1, Math.round(Lt)), sl = Lt / n, built = ghost ? 0 : b.p >= 1 ? n : Math.floor(b.p * n + 1e-6), night = sun < 0.35;
+      var deck = (met ? AM.pteH3 : AM.pteC3) || AM.pteC, pier = AM.pilarQ || AM.pilar, abut = AM.estribo2 || AM.estribo;
       function P(u, v) { return { x: c.x0 + ca * u + nx * v, y: c.y0 + sa * u + ny * v }; }
       var gc = ghost || [0.35, 0.75, 1];
-      // pilares: uno por fila, a lo ancho del puente, con tajamares en punta hacia el agua; en el agua dejan estela y espuma
-      var np = Math.max(0, Math.round(L / 3.2) - 1);
+      // pilares cuadrados: uno cada ~6 casillas, repartidos parejo
+      var np = Math.floor(L / 6);
       if (!ghost && b.p > 0) for (var i = 1; i <= np; i++) {
-        var u = -0.5 + Lt * i / (np + 1), q = P(u, 0); if (u > -0.5 + built * sl + 0.3) continue;
-        var wet = world.tileInfo(P(u, wd / 2 + 0.3).x, P(u, wd / 2 + 0.3).y).water || world.tileInfo(P(u, -wd / 2 - 0.3).x, P(u, -wd / 2 - 0.3).y).water;
-        if (wet) [-1, 1].forEach(function (sd) {
-          for (var e = 0; e < 3; e++) { var ph = (time * 0.45 + e / 3 + i * 0.29 + (sd > 0 ? 0.5 : 0)) % 1, t2 = P(u + (ph - 0.5) * 0.25 * Math.sin(i + e), sd * (wd / 2 + 0.75 + ph * 1.3)), sz = 0.3 + ph * 0.55; quad(low, t2.x, t2.y, sz * 1.6, sz, ang, AM.espumaB || null, 0.9, 0.96, 1, 0.38 * (1 - ph), AM.espumaB ? 0 : 7); }
-          var r0 = (time * 0.6 + i * 0.37 + sd) % 1, tp = P(u, sd * (wd / 2 + 0.7)); quad(low, tp.x, tp.y, 0.6 + r0, 0.6 + r0, 0, null, 0.8, 0.92, 1, 0.22 * (1 - r0), 5);
-        });
-        quad(low, q.x + 0.12, q.y + 0.18, 0.9, wd + 1.6, ang, AM.sombra, 0, 0, 0, 0.45, 0); quad(low, q.x, q.y, wd + 1.5, 0.78, ang + Math.PI / 2, pier, 1, 1, 1, 1, 0);
+        var u = -0.5 + Lt * i / (np + 1), q = P(u, 0); if (u > -0.5 + built * sl + 0.4) continue;
+        [-1, 1].forEach(function (sd) { var tp = P(u, sd * (wd / 2 + 0.45)); if (!world.tileInfo(tp.x, tp.y).water) return; var r0 = (time * 0.5 + i * 0.37 + (sd > 0 ? 0.5 : 0)) % 1; quad(low, tp.x, tp.y, 0.9 + r0 * 0.9, 0.9 + r0 * 0.9, 0, null, 0.8, 0.92, 1, 0.18 * (1 - r0), 5); });
+        quad(low, q.x + 0.15, q.y + 0.22, 1.0, wd + 1.05, ang, AM.sombra, 0, 0, 0, 0.5, 0); quad(low, q.x, q.y, 0.9, wd + 0.9, ang, pier, 1, 1, 1, 1, 0);
       }
       // sombra sobre el agua
-      if (!ghost && built > 0) { var s0 = P(-0.5 + built * sl / 2, 0); quad(low, s0.x + 0.35, s0.y + 0.5, built * sl, wd + 0.3, ang, AM.sombra, 0, 0, 0, 0.42, 0); }
+      if (!ghost && built > 0) { var s0 = P(-0.5 + built * sl / 2, 0); quad(low, s0.x + 0.35, s0.y + 0.5, built * sl, wd + 0.2, ang, AM.sombra, 0, 0, 0, 0.42, 0); }
       for (var k = 0; k < n; k++) {
-        var uc = -0.5 + (k + 0.5) * sl, q2 = P(uc, 0), done = k < built;
-        if (done) { quad(low, q2.x, q2.y, sl + 0.03, wd, ang, deck, 1, 1, 1, 1, 0); [-1, 1].forEach(function (sd) { var r2 = P(uc, sd * (wd / 2 - (met ? 0.14 : 0.1))); quad(low, r2.x, r2.y, sl + 0.03, met ? 0.42 : 0.32, ang + (sd > 0 ? Math.PI : 0), rail, 1, 1, 1, 1, 0); }); }
-        else quad(low, q2.x, q2.y, sl + 0.03, wd, ang, deck, gc[0], gc[1], gc[2], ghost ? 0.5 : 0.45, 4);
+        var uc = -0.5 + (k + 0.5) * sl, q2 = P(uc, 0);
+        if (k < built) quad(low, q2.x, q2.y, sl + 0.02, wd, ang, deck, 1, 1, 1, 1, 0);
+        else quad(low, q2.x, q2.y, sl + 0.02, wd, ang, deck, gc[0], gc[1], gc[2], ghost ? 0.5 : 0.45, 4);
       }
-      // estribos en las dos orillas
-      [-0.5, Lt - 0.5].forEach(function (u, ei) { var q3 = P(u + (ei ? -0.3 : 0.3), 0); if (ghost) { quad(low, q3.x, q3.y, 0.8, wd + 0.6, ang, abut, gc[0], gc[1], gc[2], 0.5, 4); return; } if (b.p <= 0 && !ei) return; if (ei && b.p < 1) return; quad(low, q3.x + 0.12, q3.y + 0.18, 0.9, wd + 0.7, ang, AM.sombra, 0, 0, 0, 0.4, 0); quad(low, q3.x, q3.y, 0.8, wd + 0.6, ang + (ei ? Math.PI : 0), abut, 1, 1, 1, 1, 0); });
-      // faroles: en las dos barandas, en las mismas posiciones a cada lado del centro
-      if (!ghost && b.p >= 1) { var nl = Math.max(1, Math.round(L / 2.5)); for (var j = 0; j <= nl; j++) { var u2 = -0.5 + 0.45 + (Lt - 0.9) * j / nl; [-1, 1].forEach(function (sd) { var l2 = P(u2, sd * (wd / 2 - 0.09)); quad(low, l2.x, l2.y, 0.24, 0.24, 0, null, 0.2, 0.2, 0.22, 1, 7); if (night) quad(high, l2.x, l2.y, 1.1, 1.1, 0, AM.brillo, 1, 0.85, 0.55, 0.45 * (1 - sun / 0.35), 1); else quad(low, l2.x, l2.y, 0.12, 0.12, 0, null, 1, 0.92, 0.7, 1, 7); }); } }
+      // estribos anchos de hormigón en las dos orillas
+      [-0.5, Lt - 0.5].forEach(function (u, ei) { var q3 = P(u + (ei ? -0.35 : 0.35), 0); if (ghost) { quad(low, q3.x, q3.y, 0.9, wd + 0.8, ang, abut, gc[0], gc[1], gc[2], 0.5, 4); return; } if (b.p <= 0 && !ei) return; if (ei && b.p < 1) return; quad(low, q3.x + 0.12, q3.y + 0.18, 1.0, wd + 0.9, ang, AM.sombra, 0, 0, 0, 0.4, 0); quad(low, q3.x, q3.y, 0.9, wd + 0.8, ang + (ei ? Math.PI : 0), abut, 1, 1, 1, 1, 0);
+        // un poste cuadrado de luz en cada esquina del estribo
+        if (b.p >= 1) [-1, 1].forEach(function (sd) { var l2 = P(u + (ei ? -0.35 : 0.35), sd * (wd / 2 + 0.22)); quad(low, l2.x, l2.y, 0.2, 0.2, ang, null, 0.22, 0.22, 0.24, 1, 3); if (night) quad(high, l2.x, l2.y, 1.2, 1.2, 0, AM.brillo, 1, 0.85, 0.55, 0.45 * (1 - sun / 0.35), 1); else quad(low, l2.x, l2.y, 0.1, 0.1, ang, null, 1, 0.92, 0.7, 1, 3); }); });
     }
     function drawStage2(AM, ctx) {
       AM_ = AM;

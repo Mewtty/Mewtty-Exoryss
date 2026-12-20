@@ -333,38 +333,37 @@
       function P(u, v) { return { x: c.x0 + ca * u + nx * v, y: c.y0 + sa * u + ny * v }; }
       var mid = P(Lt / 2 - 0.5, 0); if (!inView(mid.x, mid.y, ctx, Lt / 2 + 3)) return;
       if (built > 0) { var s0 = P(-0.5 + built * sl / 2, 0); quad(lo, s0.x + 0.35, s0.y + 0.5, built * sl, wd + 0.3, ang, AM.sombra, 0, 0, 0, 0.45, 0); }
-      // presa de gravedad: arriba el embalse quieto, la cresta con su camino, la cara inclinada de hormigón y al pie el agua que sale.
-      // En las casillas con agua se alternan vertederos (el agua corre por la cara y hace espuma) y casas de máquinas (el agua sale revuelta)
-      var CR = AM.presaC, FA = AM.presaF, crH = Math.min(0.75, wd * 0.36), vCr = -wd / 2 + crH / 2, faH = wd - crH, vFa = -wd / 2 + crH + faH / 2, run = b.p >= 1;
+      // presa de gravedad vista desde arriba: la cresta es solo hormigón con juntas por casilla y el borde del embalse mojado; aguas abajo, la cara en escalones.
+      // En las casillas con agua se alternan vertederos (agua blanca bajando por los escalones) y tomas (rejilla en el embalse y casa de turbinas al pie, con el agua saliendo por debajo)
+      var CR = AM.presaC2, FA = AM.presaE, crH = wd * 0.48, vCr = -wd / 2 + crH / 2, faH = wd - crH, vFa = -wd / 2 + crH + faH / 2, run = b.p >= 1;
       if (built >= n && CR) { var rv = P(Lt / 2 - 0.5, -(wd / 2 + 0.8)); quad(lo, rv.x, rv.y, Math.max(0.5, Lt - 1.6), 1.7, ang, null, 0.02, 0.06, 0.12, 0.42, 3); } // el embalse: agua más oscura y quieta
       for (var k = 0; k < n; k++) {
         var uc = -0.5 + (k + 0.5) * sl, q = P(uc, 0), wet = h.world.tileInfo(q.x, q.y).water || h.world.tileInfo(P(uc, wd / 2 + 0.6).x, P(uc, wd / 2 + 0.6).y).water;
         if (k >= built) { quad(lo, q.x, q.y, sl + 0.02, wd, ang, AM.presa, gc[0], gc[1], gc[2], ghost ? 0.5 : 0.45, 4); continue; }
         if (!CR || !FA) { quad(lo, q.x, q.y, sl + 0.02, wd, ang, AM.presa, 1, 1, 1, 1, 0); continue; }
-        if (wet) { // embalse: agua más oscura y quieta, con ondas lentas que se acercan a la presa
-          
-          for (var r = 0; r < 2; r++) { var ph = (time * 0.12 + r * 0.5 + k * 0.23) % 1, ur = P(uc, -(wd / 2 + 1.3 - ph * 1.1)); quad(lo, ur.x, ur.y, sl * 0.8, 0.05, ang, null, 0.75, 0.88, 1, 0.16 * Math.sin(ph * Math.PI), 7); }
-        }
+        if (wet) for (var r = 0; r < 2; r++) { var ph = (time * 0.12 + r * 0.5 + k * 0.23) % 1, ur = P(uc, -(wd / 2 + 1.3 - ph * 1.1)); quad(lo, ur.x, ur.y, sl * 0.8, 0.05, ang, null, 0.75, 0.88, 1, 0.14 * Math.sin(ph * Math.PI), 7); }
         var qc = P(uc, vCr), qf = P(uc, vFa); quad(lo, qf.x, qf.y, sl + 0.02, faH, ang, FA, 1, 1, 1, 1, 0); quad(lo, qc.x, qc.y, sl + 0.02, crH, ang, CR, 1, 1, 1, 1, 0);
         if (!wet) continue;
         var spill = k % 2 === 1 || n === 1;
-        if (spill && run) { // vertedero: una lámina de agua que baja por la cara, con hilos de espuma que corren hacia abajo
-          quad(lo, qf.x, qf.y, faH + 0.1, sl * 0.94, ang + Math.PI / 2, null, 0.42, 0.62, 0.82, 0.62, 3);
-          for (var st2 = 0; st2 < 6; st2++) { var us = uc + (st2 / 5 - 0.5) * sl * 0.8 + Math.sin(time * 2 + st2 * 1.7 + k) * 0.03, ps = P(us, vFa); quad(lo, ps.x, ps.y, faH, 0.09, ang + Math.PI / 2, null, 0.9, 0.96, 1, 0.55, 2); }
-          var lip = P(uc, -wd / 2 + crH + 0.04); quad(lo, lip.x, lip.y, sl * 0.94, 0.1, ang, null, 0.85, 0.94, 1, 0.7, 3);
-        } else { // casa de máquinas al pie, con el agua que sale de las turbinas
-          var ph3 = P(uc, wd / 2 + 0.4); quad(lo, ph3.x + 0.1, ph3.y + 0.14, sl * 0.9, 0.82, ang, AM.sombra, 0, 0, 0, 0.45, 0); quad(lo, ph3.x, ph3.y, sl * 0.88, 0.8, ang, AM.casaMaq || AM.presa, 1, 1, 1, 1, 0);
+        if (spill) { if (run) { // vertedero: agua blanca que cae por los escalones
+          quad(lo, qf.x, qf.y, faH + 0.06, sl * 0.9, ang + Math.PI / 2, null, 0.78, 0.88, 0.96, 0.55, 3);
+          for (var st2 = 0; st2 < 6; st2++) { var us = uc + (st2 / 5 - 0.5) * sl * 0.76 + Math.sin(time * 2 + st2 * 1.7 + k) * 0.03, ps = P(us, vFa); quad(lo, ps.x, ps.y, faH, 0.1, ang + Math.PI / 2, null, 1, 1, 1, 0.6, 2); }
+          for (var sp2 = 0; sp2 < 3; sp2++) { var sv = P(uc + (sp2 - 1) * sl * 0.28, -wd / 2 + crH + (sp2 + 0.5) / 3 * faH); quad(lo, sv.x, sv.y, sl * 0.3, 0.16, ang, AM.espumaB || null, 1, 1, 1, 0.5 + 0.2 * Math.sin(time * 6 + sp2 + k), AM.espumaB ? 0 : 7); }
+          var lip = P(uc, -wd / 2 + crH + 0.03); quad(lo, lip.x, lip.y, sl * 0.9, 0.08, ang, null, 0.9, 0.96, 1, 0.75, 3); }
+        } else { // toma: rejilla en el lado del embalse y casa de turbinas al pie
+          var gr = P(uc, -wd / 2 + 0.16); quad(lo, gr.x, gr.y, sl * 0.62, 0.36, ang, AM.presaR || null, 1, 1, 1, 1, 0);
+          var ph3 = P(uc, wd / 2 + 0.42); quad(lo, ph3.x + 0.1, ph3.y + 0.14, sl * 0.9, 0.86, ang, AM.sombra, 0, 0, 0, 0.45, 0); quad(lo, ph3.x, ph3.y, sl * 0.86, 0.84, ang, AM.casaMaq || AM.presa, 1, 1, 1, 1, 0);
           if (run && night) quad(hi, ph3.x, ph3.y, 0.9, 0.9, 0, AM.brillo, 1, 0.85, 0.55, 0.3, 1);
         }
         if (run) { // espuma al pie que se va río abajo y se deshace
-          var v0 = wd / 2 + (spill ? 0.15 : 0.85), fc = AM.espumaB || AM.espuma;
+          var v0 = wd / 2 + (spill ? 0.15 : 0.9), fc = AM.espumaB || AM.espuma;
           for (var f = 0; f < (spill ? 4 : 3); f++) { var pf = (time * (spill ? 0.55 : 0.4) + f / (spill ? 4 : 3) + k * 0.31) % 1, pq = P(uc + Math.sin(f * 2.3 + k) * 0.25 * sl, v0 + pf * 1.6), sz = (spill ? 0.6 : 0.45) + pf * 0.6; quad(lo, pq.x, pq.y, sz * 1.3, sz, ang + f, fc, 1, 1, 1, (spill ? 0.75 : 0.55) * (1 - pf), 0); }
         }
       }
       // estribos en las dos orillas
-      [-0.5, Lt - 0.5].forEach(function (u, ei) { var q3 = P(u + (ei ? -0.25 : 0.25), 0); if (ghost || (ei ? b.p < 1 : !built)) { if (ghost) quad(lo, q3.x, q3.y, 0.7, wd + 0.5, ang, AM.estribo, gc[0], gc[1], gc[2], 0.5, 4); return; } quad(lo, q3.x + 0.12, q3.y + 0.18, 0.8, wd + 0.6, ang, AM.sombra, 0, 0, 0, 0.4, 0); quad(lo, q3.x, q3.y, 0.7, wd + 0.5, ang + (ei ? Math.PI : 0), AM.estribo, 1, 1, 1, 1, 0); });
+      [-0.5, Lt - 0.5].forEach(function (u, ei) { var q3 = P(u + (ei ? -0.25 : 0.25), 0); if (ghost || (ei ? b.p < 1 : !built)) { if (ghost) quad(lo, q3.x, q3.y, 0.7, wd + 0.5, ang, (AM.estribo2 || AM.estribo), gc[0], gc[1], gc[2], 0.5, 4); return; } quad(lo, q3.x + 0.12, q3.y + 0.18, 0.8, wd + 0.6, ang, AM.sombra, 0, 0, 0, 0.4, 0); quad(lo, q3.x, q3.y, 0.7, wd + 0.5, ang + (ei ? Math.PI : 0), (AM.estribo2 || AM.estribo), 1, 1, 1, 1, 0); });
       // luces: en los dos bordes, a la misma distancia del centro
-      if (!ghost && b.p >= 1) { var nl = Math.max(1, Math.round(L / 2.5)); for (var j = 0; j <= nl; j++) { var u2 = -0.5 + 0.4 + (Lt - 0.8) * j / nl; [-1, 1].forEach(function (sd) { var l2 = P(u2, -wd / 2 + (sd < 0 ? 0.07 : Math.min(0.75, wd * 0.36) - 0.07)); quad(lo, l2.x, l2.y, 0.16, 0.16, 0, null, night ? 1 : 0.9, night ? 0.85 : 0.9, night ? 0.5 : 0.85, 1, 7); if (night) quad(hi, l2.x, l2.y, 1.0, 1.0, 0, AM.brillo, 1, 0.85, 0.55, 0.4, 1); }); } }
+      if (!ghost && b.p >= 1) { var nl = Math.max(1, Math.round(L / 2.5)); for (var j = 0; j <= nl; j++) { var u2 = -0.5 + 0.4 + (Lt - 0.8) * j / nl; [-1, 1].forEach(function (sd) { var l2 = P(u2, -wd / 2 + (sd < 0 ? 0.07 : wd * 0.48 - 0.07)); quad(lo, l2.x, l2.y, 0.16, 0.16, 0, null, night ? 1 : 0.9, night ? 0.85 : 0.9, night ? 0.5 : 0.85, 1, 7); if (night) quad(hi, l2.x, l2.y, 1.0, 1.0, 0, AM.brillo, 1, 0.85, 0.55, 0.4, 1); }); } }
     }
     function drawOres(q, AM, ctx) {
       // vetas de los depósitos al fondo de cada capa (solo en lo que se ve)
