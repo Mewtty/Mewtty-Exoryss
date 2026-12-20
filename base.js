@@ -1697,8 +1697,10 @@
         var on = !ghost && (u <= uB + 0.3 || done); [-1, 1].forEach(function (sd) {
           var q = P(u, sd * vb);
           if (on && world.tileInfo(q.x, q.y).water) { var r0 = (time * 0.5 + ci * 0.37 + (sd > 0 ? 0.5 : 0)) % 1; quad(low, q.x, q.y, 0.8 + r0 * 0.8, 0.8 + r0 * 0.8, 0, null, 0.8, 0.92, 1, 0.18 * (1 - r0), 5); }
-          if (on) { quad(low, q.x + 0.12, q.y + 0.18, 0.78, 0.78, ang, AM.sombra, 0, 0, 0, 0.45, 0); quad(low, q.x, q.y, 0.72, 0.72, ang, col, 1, 1, 1, 1, 0); }
-          else quad(low, q.x, q.y, 0.72, 0.72, ang, col, gc[0], gc[1], gc[2], ga, 4);
+          var bank = (ci === 0 || ci === cu.length - 1) && !!AM.pilarB, cz = bank ? 1.12 : 0.72, cs2 = bank ? AM.pilarB : col; // las de la orilla: más robustas, con zapata y contrafuertes
+          if (on) { quad(low, q.x + 0.12, q.y + 0.18, cz + 0.06, cz + 0.06, ang, AM.sombra, 0, 0, 0, 0.45, 0); quad(low, q.x, q.y, cz, cz, ang, cs2, 1, 1, 1, 1, 0);
+            if (bank && AM.placaAc) { var pt = b.m === 'hierro' ? [0.62, 0.6, 0.58] : b.m === 'metal' ? [1, 1, 1] : [1, 0.62, 0.42]; quad(low, q.x, q.y, 0.42, 0.42, ang, AM.placaAc, pt[0], pt[1], pt[2], 1, 0); } }
+          else quad(low, q.x, q.y, cz, cz, ang, cs2, gc[0], gc[1], gc[2], ga, 4);
           // una luz arriba de las columnas de las esquinas
           if (on && done && (ci === 0 || ci === cu.length - 1)) { if (night) quad(high, q.x, q.y, 1.2, 1.2, 0, AM.brillo, 1, 0.85, 0.55, 0.45 * (1 - sun / 0.35), 1); quad(low, q.x, q.y, 0.14, 0.14, ang, null, 1, 0.92, 0.7, 1, 3); }
         });
