@@ -79,20 +79,21 @@
     // ---- poner ----
     function free(tx, ty, allowWater) {
       if (at(tx, ty)) return 'Ahí ya hay algo.';
+      if (planAt(tx, ty)) return 'Ahí ya hay algo en el plano.';
       if (!h.inZone(tx + 0.5, ty + 0.5)) return 'Fuera de tu zona.';
       if (!allowWater && h.wet(tx, ty)) return 'Hay agua.';
       if (h.slopeAt(tx, ty)) return 'Ahí hay una bajada.';
       var w = h.blockedTile(tx, ty); if (w) return w;
       return '';
     }
-    function canPlace(t, tx, ty) {
+    function canPlace(t, tx, ty, noPay) {
       var d = T[t], n = d.s || 1, d0 = depthOf(tx, ty);
       for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var why = free(tx + i, ty + j); if (why) return why; if (depthOf(tx + i, ty + j) !== d0) return 'Tiene que quedar todo al mismo nivel.'; }
       if (t === 'taladro') { var c = 0, r = null; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { var rr = drillRes(tx + i, ty + j); if (rr) { c++; r = r || rr; } } if (!c) return 'Va sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena.'; }
       if (t === 'bomba') { var u = h.world.underground(tx + 1, ty + 1); if (u.litio < 0.15) return 'Aquí no hay litio bajo tierra: búscalo con la sonda.'; }
       if (t === 'descarga' && !nearCore(tx, ty)) return 'Va pegado al núcleo.';
       if (t === 'faro' && h.faroWhy) { var fw = h.faroWhy(tx + 1, ty + 1); if (fw) return fw; }
-      if (!h.payable(d.cost)) return 'Cuesta ' + h.costTxt(d.cost) + '.';
+      if (!noPay && !h.payable(d.cost)) return 'Cuesta ' + h.costTxt(d.cost) + '.';
       return '';
     }
     function nearCore(tx, ty) { var c = h.st().core; if (!c) return false; for (var k = 0; k < 4; k++) if (h.coreTile(tx + DIRV[k][0], ty + DIRV[k][1])) return true; return false; }
@@ -100,17 +101,31 @@
     function place(t, tx, ty) {
       if (t === 'hidro') return placeHidro(tx, ty);
       if (t === 'faro') { pendF = { x: tx, y: ty }; pendF.why = canPlace('faro', tx, ty); return; }
-      var why = canPlace(t, tx, ty); if (why) { h.toast(why); return; }
-      var d = T[t], b = { t: t, x: tx, y: ty, p: 0 };
+      // todo queda primero en el plano (fantasma azul): se construye solo al tocar ✓; tocar una pieza del plano la quita
+      var pi = planIdx(tx, ty); if (pi >= 0) { plan.splice(pi, 1); return; }
+      var why = canPlace(t, tx, ty, true); if (why) { h.toast(why); return; }
+      var d = T[t], b = { t: t, x: tx, y: ty };
       if (d.dir) {
         b.r = rot;
-        // tocar al lado de la cinta anterior: la anterior apunta hacia la nueva y la nueva sigue igual (como arrastrar)
-        if (lastPlace && time - lastPlace.t < 4 && list().indexOf(lastPlace.b) >= 0 && T[lastPlace.b.t].dir) { var pb = lastPlace.b, dx = tx - pb.x, dy = ty - pb.y; for (var k = 0; k < 4; k++) if (DIRV[k][0] === dx && DIRV[k][1] === dy) { pb.r = k; b.r = k; rot = k; } }
+        // tocar al lado de la pieza anterior: la anterior apunta hacia la nueva y la nueva sigue igual (como arrastrar)
+        if (lastPlace && time - lastPlace.t < 6 && plan.indexOf(lastPlace.b) >= 0 && T[lastPlace.b.t].dir) { var pb = lastPlace.b, dx = tx - pb.x, dy = ty - pb.y; for (var k = 0; k < 4; k++) if (DIRV[k][0] === dx && DIRV[k][1] === dy) { pb.r = k; b.r = k; rot = k; } }
       }
-      if (d.filt) b.f = t === 'descarga' ? 'hierro' : 'hierro';
-      h.pay(d.cost); list().push(b); dirty = true; if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); lastPlace = { b: b, t: time }; h.save();
-      h.toast('Plano puesto (' + d.n.toLowerCase() + '): el dron lo arma con su proyector.' + (d.dir ? ' Toca al lado para seguir la línea.' : ''));
+      if (d.filt) b.f = 'hierro';
+      plan.push(b); lastPlace = { b: b, t: time };
     }
+    var plan = [];
+    function planIdx(tx, ty) { for (var i = 0; i < plan.length; i++) { var p = plan[i], n = (T[p.t] || {}).s || 1; if (tx >= p.x && ty >= p.y && tx < p.x + n && ty < p.y + n) return i; } return -1; }
+    function planAt(tx, ty) { return planIdx(tx, ty) >= 0; }
+    function planCost() { var c = {}; plan.forEach(function (p) { var pc = T[p.t].cost; for (var k in pc) c[k] = (c[k] || 0) + pc[k]; }); return c; }
+    function confirmPlan() {
+      var all = plan, c = planCost(); if (!all.length) return;
+      if (!h.payable(c)) { h.toast('El plano cuesta ' + h.costTxt(c) + '.'); return; }
+      plan = []; var ok = 0, bad = 0;
+      all.forEach(function (p) { var why = canPlace(p.t, p.x, p.y, true); if (why || !h.payable(T[p.t].cost)) { bad++; return; } h.pay(T[p.t].cost); var b = { t: p.t, x: p.x, y: p.y, p: 0 }; if (p.r !== undefined) b.r = p.r; if (p.f) b.f = p.f; list().push(b); if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); ok++; });
+      dirty = true; h.save(); lastPlace = null;
+      h.toast(ok ? 'Plano confirmado: el dron arma ' + (ok === 1 ? 'la pieza' : 'las ' + ok + ' piezas') + ' con su proyector.' + (bad ? ' ' + bad + ' no se pudieron poner.' : '') : 'No se pudo poner nada del plano.');
+    }
+    function turn() { rot = (rot + 1) % 4; var lp = plan[plan.length - 1]; if (lp && T[lp.t].dir) lp.r = rot; }
     var hWd = 2;
     function hidroCheck(a, b) {
       var L = h.lineN(a[0], a[1], b[0], b[1]); if (L < 3) return 'Muy corta: toca la otra orilla del río.';
@@ -257,6 +272,13 @@
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }
       if (!remote && pendF && h.tool() === 'faro') { var fc0 = pendF.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; quad(hi, pendF.x + 1, pendF.y + 1, 2, 2, 0, AM.iFaro, fc0[0], fc0[1], fc0[2], 0.6, 4); var FR = h.FARO_R || 9; quad(hi, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, null, fc0[0], fc0[1], fc0[2], 0.9, 5); quad(lo, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, AM.sombra, fc0[0], fc0[1], fc0[2], 0.12, 1); }
+      // el plano: fantasmas azules, con una flecha en las piezas que tienen dirección
+      if (!remote) plan.forEach(function (p) {
+        var d2 = T[p.t], n3 = d2.s || 1, cx3 = p.x + n3 / 2, cy3 = p.y + n3 / 2, sp3 = p.t === 'cinta' ? AM.iCinta0 : AM['i' + p.t.charAt(0).toUpperCase() + p.t.slice(1)];
+        quad(hi, cx3, cy3, n3, n3, d2.dir ? p.r * Math.PI / 2 : 0, sp3, 0.35, 0.75, 1, 0.75, 4);
+        if (d2.dir) { var dv = DIRV[p.r], ax = cx3 - dv[0] * 0.28, ay = cy3 - dv[1] * 0.28, bx = cx3 + dv[0] * 0.3, by = cy3 + dv[1] * 0.3, nx = -dv[1], ny = dv[0];
+          seg(hi, ax, ay, bx, by, 0.12, null, 1, 1, 1, 0.95, 3); seg(hi, bx + dv[0] * 0.04, by + dv[1] * 0.04, bx - dv[0] * 0.2 + nx * 0.18, by - dv[1] * 0.2 + ny * 0.18, 0.12, null, 1, 1, 1, 0.95, 3); seg(hi, bx + dv[0] * 0.04, by + dv[1] * 0.04, bx - dv[0] * 0.2 - nx * 0.18, by - dv[1] * 0.2 - ny * 0.18, 0.12, null, 1, 1, 1, 0.95, 3); }
+      });
       // vista previa de la central: el plano sigue al dron hasta que tocas la otra orilla
       if (!remote && hA) { var p2 = hP || [Math.floor(h.pos().x), Math.floor(h.pos().y)], why2 = hidroCheck(hA, p2), gc2 = why2 ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; h.bandTiles(hA[0], hA[1], p2[0], p2[1], hWd).forEach(function (tt) { quad(hi, tt[0] + 0.5, tt[1] + 0.5, 1, 1, 0, null, gc2[0], gc2[1], gc2[2], 0.3, 5); }); if (Math.hypot(p2[0] - hA[0], p2[1] - hA[1]) > 0.5) drawDam({ x0: hA[0], y0: hA[1], x1: p2[0], y1: p2[1], wd: hWd, p: 0, n: 0 }, AM, ctx, gc2); }
     }
@@ -294,6 +316,11 @@
 
     // ---- tarjeta y selección ----
     function card() {
+      if (plan.length && h.tool() !== 'hidro' && h.tool() !== 'faro' && (!selB || h.tool())) {
+        var pc = planCost(), hasDir = plan.some(function (p) { return T[p.t].dir; }) || (T[h.tool()] && T[h.tool()].dir);
+        var bb = [['CONFIRMAR', confirmPlan, !h.payable(pc), 'prim'], ['CANCELAR', function () { plan = []; lastPlace = null; }]]; if (hasDir) bb.push(['GIRAR', turn]);
+        return { t: 'PLANO · ' + plan.length + (plan.length === 1 ? ' PIEZA' : ' PIEZAS'), l: ['Cuesta ' + h.costTxt(pc) + (h.payable(pc) ? '.' : ' (te falta).'), 'Toca más casillas para sumar piezas, o una pieza del plano para quitarla. El dron empieza al tocar ✓.'], b: bb, h: hasDir ? 'GIRAR cambia la dirección de la última pieza y de las que pongas después.' : '' };
+      }
       if (h.tool() === 'faro') {
         if (pendF) { pendF.why = canPlace('faro', pendF.x, pendF.y); return { t: 'FARO DE ZONA', l: [T.faro.d, pendF.why || 'Lugar válido. Cuesta ' + h.costTxt(T.faro.cost) + '. El círculo muestra lo que suma a tu zona.'], b: [['CONFIRMAR', function () { var f = pendF; pendF = null; var why = canPlace('faro', f.x, f.y); if (why) { h.toast(why); return; } var b = { t: 'faro', x: f.x, y: f.y, p: 0 }; h.pay(T.faro.cost); list().push(b); dirty = true; if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); h.save(); h.toast('Plano del faro puesto: el dron lo arma con su proyector.'); }, !!pendF.why, 'prim'], ['CANCELAR', function () { pendF = null; }]], h: pendF.why || '' }; }
         return { t: 'FARO DE ZONA', l: [T.faro.d, 'Cuesta ' + h.costTxt(T.faro.cost) + '.'], b: [], h: 'Toca dentro de tu zona, cerca del borde, donde quieras agrandarla.' };
@@ -358,7 +385,7 @@
       update: function (dt, AM, ctx, pos) { time += dt; if (dirty) rebuild(); acc += dt; var n = 0; while (acc >= 0.05 && n++ < 4) { step(0.05); acc -= 0.05; } if (acc > 0.2) acc = 0; buildTick(dt, pos, AM); drawList(list(), AM, ctx, false); },
       drawRemote: function (L, AM, ctx) { drawList(L || [], AM, ctx, true); },
       drawOres: drawOres, oreAt: oreAt, oreCount: oreCount, sandAt: sandAt,
-      tap: place, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
+      tap: place, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
       at: at, occupied: function (tx, ty) { var s = st(); return !!(s && s.ind && s.ind.length) && !!at(tx, ty); }, markDirty: function () { dirty = true; }, parse: parse, serialize: serialize,
       setRot: function (r) { rot = r & 3; }, rot: function () { return rot; }
     };

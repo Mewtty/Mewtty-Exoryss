@@ -748,6 +748,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.6.4', t: Date.UTC(2026, 11, 20, 3, 40), m: 'V0.6.4: nada se construye al tocar: lo que pones queda como plano azul y el dron empieza solo cuando tocas ✓ (verde); ✕ (rojo) lo cancela. Puedes poner muchas cintas, clasificadores y otras piezas en un mismo plano y confirmarlas juntas; tocar una pieza del plano la quita. GIRAR cambia la dirección (la flecha del plano muestra hacia dónde va). Muros, puertas y lanzadera también piden ✓.' },
     { id: '0.6.3', t: Date.UTC(2026, 11, 20, 3, 20), m: 'V0.6.3: los clasificadores (normal e inverso) ya no piden piezas: cuestan 4 hierro.' },
     { id: '0.6.2', t: Date.UTC(2026, 11, 20, 3, 10), m: 'V0.6.2: los rieles de la grúa forman un marco cerrado alrededor de la cantera, con vigas en los dos extremos y bloques en las esquinas. La grúa básica se puede mejorar con hierro (nivel 2: 15 hierro, nivel 3: 30 hierro): cada nivel es un 25% más rápida y lleva una casilla más por viaje antes de ir a la tolva. Los muros ya no tienen la línea verde en el medio.' },
     { id: '0.6.1', t: Date.UTC(2026, 11, 20, 3, 0), m: 'V0.6.1: las cintas que doblan ahora son una curva de verdad (lo que llevan sigue la curva), y las cintas pegadas ya no tienen la barra clara entre una y otra: se ven como una sola.' },

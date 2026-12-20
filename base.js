@@ -503,6 +503,12 @@
       drawDigFaces(AM);
       edgesOverMachines(AM);
       if (CR) { CR.update(dt, AM, ctx); if (mode === 'construir') CR.drawPreview(AM, ctx); }
+      // planos sin confirmar: muros, puerta y lanzadera en azul
+      if (mode === 'construir') {
+        wPlan.forEach(function (k) { var m = /^(-?\d+),(-?\d+)$/.exec(k); if (m) quad(high, +m[1] + 0.5, +m[2] + 0.5, 1, 1, 0, AM.muro, 0.35, 0.75, 1, 0.75, 4); });
+        if (doorPend) quad(high, doorPend.x + doorPend.w / 2, doorPend.y + doorPend.h / 2, doorPend.w, doorPend.h, 0, AM.gBlanco, 0.35, 0.75, 1, 0.35, 0);
+        if (padPend) quad(high, padPend.x + 1, padPend.y + 1, 2, 2, 0, AM.lanzadera, 0.35, 0.75, 1, 0.75, 4);
+      }
       // plano
       if (bp && mode === 'construir' && tool === 'minera') {
         var why = bpCheck(bp), ok = !why && hasCost(COST.minera);
@@ -1110,11 +1116,20 @@
     function tapWall(tx, ty) {
       var k = tx + ',' + ty, w = wallSet.get(k);
       if (w) { selW = selW === w ? null : w; return; }
-      if (st.walls.length >= WALLS) { toast('Llegaste al máximo de muros.'); return; }
-      var why = !inZoneB(tx + 0.5, ty + 0.5) ? 'Fuera de tu zona.' : wet(tx, ty) ? 'Hay agua.' : qAt(tx, ty) ? 'Ahí hay una cantera.' : nearCoreOrPanel(tx, ty, 0.2) ? 'Choca con el núcleo o el panel.' : nearMachine(tx, ty, 1.3) ? 'Hay una máquina.' : solidObj(tx, ty);
+      // queda en el plano (fantasma) hasta tocar ✓; tocar uno del plano lo quita
+      var pi = wPlan.indexOf(k); if (pi >= 0) { wPlan.splice(pi, 1); return; }
+      if (st.walls.length + wPlan.length >= WALLS) { toast('Llegaste al máximo de muros.'); return; }
+      var why = wallWhy(tx, ty);
       if (why) { toast(why); return; }
-      if (!payable(COST2.muro)) { toast('Cada muro cuesta ' + costTxt(COST2.muro) + '. Haz cemento en el núcleo.'); return; }
-      pay(COST2.muro); w = { x: tx, y: ty, p: 0, lv: 1, dmg: 0 }; st.walls.push(w); wallSet.set(k, w); clearTile(tx, ty); selW = w; save();
+      selW = null; wPlan.push(k);
+    }
+    var wPlan = [];
+    function wallWhy(tx, ty) { return !inZoneB(tx + 0.5, ty + 0.5) ? 'Fuera de tu zona.' : wet(tx, ty) ? 'Hay agua.' : CR && CR.at(tx, ty) ? 'Ahí hay una grúa.' : qAt(tx, ty) ? 'Ahí hay una cantera.' : nearCoreOrPanel(tx, ty, 0.2) ? 'Choca con el núcleo o el panel.' : nearMachine(tx, ty, 1.3) ? 'Hay una máquina.' : (IND && IND.occupied(tx, ty)) ? 'Hay una construcción.' : solidObj(tx, ty); }
+    function confirmWalls() {
+      var c = {}; for (var kk in COST2.muro) c[kk] = COST2.muro[kk] * wPlan.length;
+      if (!payable(c)) { toast('Los muros del plano cuestan ' + costTxt(c) + '. Haz cemento en el núcleo.'); return; }
+      var n = 0; wPlan.forEach(function (k) { var m = /^(-?\d+),(-?\d+)$/.exec(k); if (!m) return; var tx = +m[1], ty = +m[2]; if (wallSet.has(k) || wallWhy(tx, ty) || !payable(COST2.muro)) return; pay(COST2.muro); var w = { x: tx, y: ty, p: 0, lv: 1, dmg: 0 }; st.walls.push(w); wallSet.set(k, w); clearTile(tx, ty); n++; });
+      wPlan = []; save(); toast(n ? 'Plano confirmado: el dron arma ' + (n === 1 ? 'el muro' : 'los ' + n + ' muros') + '.' : 'No se pudo poner ningún muro.'); refreshUI(true);
     }
     // puertas de cemento: 2x2, 3x2 o 4x2 (para que entren y salgan máquinas grandes); se abren solas cuando una máquina tuya se acerca
     var doorN = 2, doorV = false;
@@ -1129,8 +1144,14 @@
         if (why) { toast(why); return; }
       }
       if (!payable(c)) { toast('Esta puerta cuesta ' + costTxt(c) + '.'); return; }
-      pay(c); st.doors.push({ x: tx, y: ty, w: w, h: h, p: 0 }); for (j = 0; j < h; j++) for (i = 0; i < w; i++) clearTile(tx + i, ty + j); save();
-      toast('Puerta de ' + w + ' x ' + h + ' planeada: el dron la arma con su proyector. Ponle muros a los lados.');
+      doorPend = { x: tx, y: ty, w: w, h: h, c: c };
+    }
+    var doorPend = null;
+    function confirmDoor() {
+      var d = doorPend; if (!d) return; doorPend = null; if (!payable(d.c)) { toast('Esta puerta cuesta ' + costTxt(d.c) + '.'); return; }
+      for (var j = 0; j < d.h; j++) for (var i = 0; i < d.w; i++) { var x = d.x + i, y = d.y + j; if (wallSet.has(x + ',' + y) || doorAt(x, y) || (IND && IND.occupied(x, y)) || (CR && CR.at(x, y))) { toast('Ahí ya hay algo.'); return; } }
+      pay(d.c); st.doors.push({ x: d.x, y: d.y, w: d.w, h: d.h, p: 0 }); for (j = 0; j < d.h; j++) for (i = 0; i < d.w; i++) clearTile(d.x + i, d.y + j); save();
+      toast('Puerta de ' + d.w + ' x ' + d.h + ' planeada: el dron la arma con su proyector. Ponle muros a los lados.'); refreshUI(true);
     }
     function checkBridge(a, b) {
       var L = bridgeN(a[0], a[1], b[0], b[1]), wd = brW;
@@ -1311,8 +1332,13 @@
       }
       if (why) { toast(why); return; }
       if (!payable(COST2.lanzadera)) { toast('La lanzadera cuesta ' + costTxt(COST2.lanzadera) + '.'); return; }
-      pay(COST2.lanzadera); st.pad = { x: x0, y: y0, p: 0 }; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) clearTile(x0 + i, y0 + j);
-      tool = null; sel = 'pad'; save(); toast('Lanzadera planeada: el dron la arma con su proyector.');
+      padPend = { x: x0, y: y0 };
+    }
+    var padPend = null;
+    function confirmPad() {
+      var p = padPend; padPend = null; if (!p || st.pad) return; if (!payable(COST2.lanzadera)) { toast('La lanzadera cuesta ' + costTxt(COST2.lanzadera) + '.'); return; }
+      pay(COST2.lanzadera); st.pad = { x: p.x, y: p.y, p: 0 }; for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) clearTile(p.x + i, p.y + j);
+      tool = null; sel = 'pad'; save(); toast('Lanzadera planeada: el dron la arma con su proyector.'); refreshUI(true);
     }
     function manN() { var n = 0; for (var k in man) n += man[k]; return n; }
     function padCard() {
@@ -3101,7 +3127,7 @@
       document.body.classList.toggle('m-vista', m === 'vista'); document.body.classList.toggle('m-construir', m === 'construir'); document.body.classList.toggle('m-comando', m === 'comando');
       hintMsg = null; refreshUI(true);
     }
-    function setTool(t) { if (IND) IND.clearSel(); if (CR) CR.clear(); if (t !== 'muro') selW = null; tool = tool === t ? null : t; bp = null; sel = null; qa = qp = null; brA = brP = null; camA = camP = null; selQ = null; growQ = null; if (pump && t !== 'agua') pump = null; if (tool === 'minera') bp = { x: Math.round((pos.x + 3) * 2) / 2, y: Math.round(pos.y * 2) / 2, a: 0 }; refreshUI(true); }
+    function setTool(t) { if (IND) IND.clearSel(); if (CR) CR.clear(); wPlan = []; doorPend = null; padPend = null; if (t !== 'muro') selW = null; tool = tool === t ? null : t; bp = null; sel = null; qa = qp = null; brA = brP = null; camA = camP = null; selQ = null; growQ = null; if (pump && t !== 'agua') pump = null; if (tool === 'minera') bp = { x: Math.round((pos.x + 3) * 2) / 2, y: Math.round(pos.y * 2) / 2, a: 0 }; refreshUI(true); }
     function iconEl(k) {
       if (!icons) icons = {};
       if (icons[k] === undefined) { icons[k] = null; try { icons[k] = root.ExorSprites.icon(k, o.color, 72); } catch (e) {} }
@@ -3181,7 +3207,7 @@
         if (show) {
           if (card.t) { var h = document.createElement('div'); h.className = 'gct'; h.textContent = card.t; el.appendChild(h); }
           (card.l || []).forEach(function (l) { var p = document.createElement('div'); p.className = 'gcl'; p.textContent = l; el.appendChild(p); });
-          if (card.b && card.b.length) { var a = document.createElement('div'); a.className = 'gca'; card.b.forEach(function (x) { a.appendChild(btn(x[0], x[1], x[3] || '', x[2])); }); el.appendChild(a); }
+          if (card.b && card.b.length) { var a = document.createElement('div'); a.className = 'gca'; card.b.forEach(function (x) { var lb = x[0], cl = x[3] || ''; if (lb === 'CONFIRMAR') { lb = '✓'; cl = 'ok'; } else if (lb === 'CANCELAR') { lb = '✕'; cl = 'no'; } var be = btn(lb, x[1], cl, x[2]); if (cl === 'ok' || cl === 'no') be.title = x[0]; a.appendChild(be); }); el.appendChild(a); }
         }
       }
       refreshHint(card);
@@ -3229,7 +3255,9 @@
             b: [['REFORZAR', function () { upgradeWall(selW); }, !wc || selW.p < 1 || !payable(wc), 'prim'], ['QUITAR', function () { removeWall(selW); refreshUI(true); }], ['CERRAR', function () { selW = null; }]],
             h: wd2 ? (wd2.why || 'Suelta para construir: ' + costTxt(COST2.muro, wd2.n) + '.') : 'Arrastra el punto brillante de un extremo para alargarlo hacia cualquier lado, también en diagonal.' };
         }
+        if (tool === 'muro' && wPlan.length) { var wc2 = {}; for (var kw in COST2.muro) wc2[kw] = COST2.muro[kw] * wPlan.length; return { t: 'PLANO · ' + wPlan.length + (wPlan.length === 1 ? ' MURO' : ' MUROS'), l: ['Cuesta ' + costTxt(wc2) + (payable(wc2) ? '.' : ' (te falta).'), 'Toca más casillas para sumar muros, o uno del plano para quitarlo. El dron empieza al tocar ✓.'], b: [['CONFIRMAR', confirmWalls, !payable(wc2), 'prim'], ['CANCELAR', function () { wPlan = []; }]] }; }
         if (tool === 'muro') return { h: 'Toca casillas para poner muros (' + costTxt(COST2.muro) + ' c/u). 4 muros juntos en cuadrado (2x2) se vuelven una torre de vigilancia. Toca un muro para quitarlo.' };
+        if (tool === 'puerta' && doorPend) return { t: 'PUERTA ' + doorPend.w + ' x ' + doorPend.h, l: ['Cuesta ' + costTxt(doorPend.c) + '. Se abre sola cuando pasa una máquina tuya.'], b: [['CONFIRMAR', confirmDoor, !payable(doorPend.c), 'prim'], ['CANCELAR', function () { doorPend = null; }]], h: 'El dron empieza al tocar ✓.' };
         if (tool === 'puerta') return { t: 'PUERTA ' + (doorV ? '2 x ' + doorN : doorN + ' x 2'), l: ['Cuesta ' + costTxt(doorCost(doorN)) + '. Se abre sola cuando pasa una máquina tuya.'], b: [['A ' + (doorN >= 4 ? 2 : doorN + 1) + ' x 2', function () { doorN = doorN >= 4 ? 2 : doorN + 1; }], ['GIRAR', function () { doorV = !doorV; }]], h: 'Toca la esquina de arriba a la izquierda de la puerta.' };
         if (tool === 'camino') {
           if (camA && camP) { var ck = checkCam(camA, camP); return { t: 'CAMINO · ' + ck.n + ' casillas', l: [ck.why ? ck.why : 'Cuesta ' + costTxt(COST_CAM, ck.n) + '.'], b: [['CONFIRMAR', confirmCam, !!ck.why, 'prim'], ['CANCELAR', function () { camA = camP = null; }]] }; }
@@ -3249,6 +3277,7 @@
             h: !bp ? 'Toca el suelo donde quieres la máquina.' : ok ? 'Lugar válido: confirma para armarla.' : (bp.why || 'Lugar no válido.') };
         }
         if (tool === 'borrar') return { t: 'BORRAR · ' + dels.length + ' marcado' + (dels.length === 1 ? '' : 's'), b: [['DESMARCAR TODO', function () { dels = []; }, !dels.length], ['LISTO', function () { tool = null; }]], h: 'Toca lo que quieres borrar, o mantén apretado y arrastra para marcar un cuadrado. El dron lo desarma de a uno con su rayo rojo y te devuelve todo lo que costó.' };
+        if (tool === 'lanzadera' && padPend) return { t: 'LANZADERA', l: ['Cuesta ' + costTxt(COST2.lanzadera) + '.'], b: [['CONFIRMAR', confirmPad, !payable(COST2.lanzadera), 'prim'], ['CANCELAR', function () { padPend = null; }]], h: 'El dron empieza al tocar ✓.' };
         if (tool === 'lanzadera') return { h: 'Toca un lugar libre de 2 x 2 dentro de tu zona (' + costTxt(COST2.lanzadera) + '). Desde ahí salen y llegan los cohetes de tu HQ.' };
         if (sel === 'pad') return padCard();
         if (sel === 'pad') return padCard();
