@@ -245,6 +245,23 @@
     return p;
   }
   function poly(c, p) { c.beginPath(); p.forEach(function (q, i) { i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath(); }
+  // roca con mineral, natural: vetas finas que cruzan la piedra siguiendo las caras, una mancha de color tenue alrededor
+  // de la veta (puntitos, sin círculos) y granos pequeños del mineral con algún brillo
+  function oreRock(c, R, cx, cy, r, k) {
+    var ST = {
+      hierro: { stain: [168, 74, 34], sa: 0.2, vo: 'rgba(24,20,20,0.7)', vi: 'rgba(52,44,44,0.95)', w: 1.9, grain: ['#2c2626', '#8a3e22'], glint: 'rgba(225,228,235,0.95)' },
+      cobre: { stain: [52, 150, 120], sa: 0.16, vo: 'rgba(22,70,58,0.75)', vi: 'rgba(66,176,146,0.95)', w: 2.1, grain: ['#c0703c', '#d9884a'], glint: 'rgba(255,200,150,1)' },
+      oro: { stain: [200, 170, 90], sa: 0.1, vo: 'rgba(120,112,98,0.6)', vi: 'rgba(236,230,214,0.95)', w: 4.2, grain: ['#e8b830', '#f6d76a'], glint: 'rgba(255,248,200,1)' }
+    }[k];
+    var veins = [], nv = k === 'oro' ? 2 : 3;
+    for (var v = 0; v < nv; v++) { var a = R() * 3.14, ox = (R() - 0.5) * r * 0.9, oy = (R() - 0.5) * r * 0.8, pts = [], x = cx + ox - Math.cos(a) * r, y = cy + oy - Math.sin(a) * r; for (var t = 0; t <= 9; t++) { pts.push([x, y]); a += (R() - 0.5) * 0.5; x += Math.cos(a) * r * 0.24; y += Math.sin(a) * r * 0.24; } veins.push(pts); }
+    // mancha tenue cerca de las vetas
+    veins.forEach(function (pts) { for (var n = 0; n < 230; n++) { var q = pts[Math.floor(R() * pts.length)], d = Math.pow(R(), 1.4) * r * 0.42, an = R() * 6.28; c.fillStyle = 'rgba(' + ST.stain[0] + ',' + ST.stain[1] + ',' + ST.stain[2] + ',' + (ST.sa + R() * 0.16) + ')'; c.fillRect(q[0] + Math.cos(an) * d, q[1] + Math.sin(an) * d, 1.5 + R() * 2.5, 1.5 + R() * 2); } });
+    function line(pts, col, w) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); pts.forEach(function (q, i) { i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.stroke(); }
+    veins.forEach(function (pts) { var sub = pts.slice(1 + Math.floor(R() * 2), pts.length - Math.floor(R() * 2)); line(sub, ST.vo, ST.w + 1.4); line(sub, ST.vi, ST.w); if (R() < 0.7) { var br = sub.slice(Math.floor(sub.length / 2)), ba = R() * 6.28, bp = [br[0]]; for (var bt = 1; bt < 4; bt++) bp.push([bp[bt - 1][0] + Math.cos(ba) * r * 0.16, bp[bt - 1][1] + Math.sin(ba) * r * 0.16]), ba += (R() - 0.5) * 0.8; line(bp, ST.vo, ST.w * 0.7 + 1); line(bp, ST.vi, ST.w * 0.7); } });
+    // granos y brillos sobre las vetas
+    veins.forEach(function (pts) { for (var g2 = 0; g2 < (k === 'oro' ? 7 : 6); g2++) { var q = pts[2 + Math.floor(R() * (pts.length - 4))], gx = q[0] + (R() - 0.5) * 5, gy = q[1] + (R() - 0.5) * 5, gs = (k === 'oro' ? 1.4 : 1.8) + R() * 2.2; c.fillStyle = ST.grain[R() < 0.6 ? 0 : 1]; c.beginPath(); for (var e = 0; e < 5; e++) { var ea = e / 5 * 6.28 + R() * 0.6, er = gs * (0.7 + R() * 0.5); e ? c.lineTo(gx + Math.cos(ea) * er, gy + Math.sin(ea) * er) : c.moveTo(gx + Math.cos(ea) * er, gy + Math.sin(ea) * er); } c.fill(); if (R() < 0.5) { c.fillStyle = ST.glint; c.fillRect(gx - gs * 0.4, gy - gs * 0.4, 1.4, 1.4); } } });
+  }
   function rock(c, R, base, opt) {
     opt = opt || {};
     var cx = 60, cy = 60, r = 44;
@@ -275,23 +292,13 @@
       // vetas negras brillantes de carbón
       for (var cm = 0; cm < 10; cm++) { var ca = R() * 6.28, cd = R() * r * 0.7, ccx = cx + Math.cos(ca) * cd, ccy = cy + Math.sin(ca) * cd, cr = 3 + R() * 7; c.fillStyle = 'rgba(14,14,16,0.92)'; c.beginPath(); c.ellipse(ccx, ccy, cr * 1.3, cr * 0.7, R() * 3, 0, 7); c.fill(); c.fillStyle = 'rgba(190,200,220,0.35)'; c.fillRect(ccx - cr * 0.4, ccy - cr * 0.3, 2, 1.5); }
     }
-    if (opt.iron) {
-      // manchas de óxido y vetas brillantes: avisan que hay hierro
-      for (var m = 0; m < 9; m++) {
-        var ix = cx + (R() - 0.5) * r * 1.3, iy = cy + (R() - 0.5) * r * 1.2, ir = 5 + R() * 9;
-        var gi = c.createRadialGradient(ix, iy, 1, ix, iy, ir);
-        gi.addColorStop(0, 'rgba(196,92,38,0.85)'); gi.addColorStop(0.6, 'rgba(150,64,30,0.5)'); gi.addColorStop(1, 'rgba(120,50,25,0)');
-        c.fillStyle = gi; c.beginPath(); c.arc(ix, iy, ir, 0, 7); c.fill();
-      }
-      c.lineCap = 'round';
-      for (var vv = 0; vv < 4; vv++) {
-        var vx = cx + (R() - 0.5) * r, vy = cy + (R() - 0.5) * r, va = R() * 3.14;
-        c.strokeStyle = 'rgba(70,74,82,0.9)'; c.lineWidth = 3.2;
-        c.beginPath(); c.moveTo(vx, vy); c.lineTo(vx + Math.cos(va) * 16, vy + Math.sin(va) * 16); c.stroke();
-        c.strokeStyle = 'rgba(215,222,232,0.85)'; c.lineWidth = 1.2;
-        c.beginPath(); c.moveTo(vx, vy); c.lineTo(vx + Math.cos(va) * 13, vy + Math.sin(va) * 13); c.stroke();
-      }
+    if (opt.copper) oreRock(c, R, cx, cy, r, 'cobre');
+    if (opt.gold) oreRock(c, R, cx, cy, r, 'oro');
+    if (opt.sulfur) {
+      // azufre: costras amarillas cristalinas
+      for (var sm = 0; sm < 9; sm++) { var sx = cx + (R() - 0.5) * r * 1.2, sy = cy + (R() - 0.5) * r * 1.1, sr = 4 + R() * 8; c.fillStyle = 'rgba(80,70,10,0.5)'; c.beginPath(); c.ellipse(sx + 1.5, sy + 2, sr, sr * 0.75, R() * 3, 0, 7); c.fill(); c.fillStyle = R() < 0.5 ? '#e8d24a' : '#f4e27a'; c.beginPath(); for (var sk = 0; sk < 6; sk++) { var sa = sk / 6 * 6.28 + R() * 0.4, srr = sr * (0.7 + R() * 0.4); sk ? c.lineTo(sx + Math.cos(sa) * srr, sy + Math.sin(sa) * srr * 0.8) : c.moveTo(sx + Math.cos(sa) * srr, sy + Math.sin(sa) * srr * 0.8); } c.fill(); c.fillStyle = 'rgba(255,255,220,0.6)'; c.fillRect(sx - sr * 0.3, sy - sr * 0.3, 2, 2); }
     }
+    if (opt.iron) oreRock(c, R, cx, cy, r, 'hierro');
     if (opt.moss) speckle(c, R, cx - 10, cy - 10, r * 0.6, 40, 2.4, 'rgba(90,130,60,0.55)');
     if (opt.snow) {
       c.fillStyle = 'rgba(244,248,255,0.96)';
@@ -642,8 +649,11 @@
     cristal: function (c, R) { crystals(c, R, 6, 1); },
     cristalChico: function (c, R) { crystals(c, R, 3, 0.6); },
     fumarola: vent,
-    rocaHierro: function (c, R) { rock(c, R, [24, 14, 36], { iron: true }); },
-    rocaCarbon: function (c, R) { rock(c, R, [30, 6, 30], { coal: true }); }
+    rocaHierro: function (c, R) { rock(c, R, [20, 6, 40], { iron: true }); },
+    rocaCarbon: function (c, R) { rock(c, R, [30, 6, 30], { coal: true }); },
+    rocaCobre: function (c, R) { rock(c, R, [200, 4, 42], { copper: true }); },
+    rocaOro: function (c, R) { rock(c, R, [36, 10, 50], { gold: true }); },
+    rocaAzufre: function (c, R) { rock(c, R, [40, 36, 14], { sulfur: true }); }
   };
 
   // ---------- Base del jugador: núcleo, panel solar, máquina minera ----------
@@ -938,6 +948,27 @@
     seamLines(c, R, 22, 2, 18, 'rgba(30,32,36,0.35)', 1);
   }
   // piedra oscura: casi negra, fracturas profundas y puntos de mineral (óxido y cristal)
+  // pizarra oscura: láminas finas y paralelas, gris azulado
+  function layerW4(c) {
+    var R = rng(604); seamNoise(c, R, '#3e434e', 2600, 4, ['#353a44', '#474c58', '#3a3f4a', '#4e5462']);
+    var ys = []; for (var y = 0; y < 256; y += 5 + R() * 9) ys.push([y, R()]);
+    wrapDraw(c, function (cc) { ys.forEach(function (L) { cc.strokeStyle = L[1] < 0.5 ? 'rgba(15,17,24,0.5)' : 'rgba(170,180,200,0.12)'; cc.lineWidth = L[1] < 0.5 ? 1.6 : 1; cc.beginPath(); cc.moveTo(0, L[0]); for (var x = 0; x <= 256; x += 32) cc.lineTo(x, L[0] + Math.sin(x / 40 + L[1] * 6) * 2); cc.stroke(); }); });
+    seamLines(c, R, 6, 4, 50, 'rgba(10,12,18,0.45)', 1.6);
+  }
+  // granito: grano claro moteado de rosa, gris y negro
+  function layerW5(c) {
+    var R = rng(605); seamNoise(c, R, '#a8989a', 3800, 4, ['#b8a6a2', '#9c8c8e', '#c4b2ac', '#8e8288']);
+    var g = []; for (var i = 0; i < 700; i++) g.push([R() * 256, R() * 256, 1 + R() * 2.6, R()]);
+    wrapDraw(c, function (cc) { g.forEach(function (p) { cc.fillStyle = p[3] < 0.35 ? 'rgba(30,28,32,0.75)' : p[3] < 0.6 ? 'rgba(220,170,160,0.6)' : p[3] < 0.8 ? 'rgba(245,240,235,0.55)' : 'rgba(110,100,105,0.6)'; cc.fillRect(p[0], p[1], p[2], p[2]); }); });
+    seamLines(c, R, 6, 5, 50, 'rgba(40,34,36,0.4)', 1.8);
+  }
+  // obsidiana: negra y vítrea, con fracturas curvas brillantes
+  function layerW6(c) {
+    var R = rng(606); seamNoise(c, R, '#1c1824', 2200, 6, ['#16131d', '#231e2d', '#1a1622', '#2a2436']);
+    seamBlobs(c, R, 14, 18, 44, 'rgba(120,100,160,0.07)');
+    var arcs = []; for (var i = 0; i < 26; i++) arcs.push([R() * 256, R() * 256, 8 + R() * 26, R() * 6.28, 0.8 + R() * 1.6]);
+    wrapDraw(c, function (cc) { arcs.forEach(function (a) { cc.strokeStyle = 'rgba(200,190,240,0.22)'; cc.lineWidth = 1.2; cc.beginPath(); cc.arc(a[0], a[1], a[2], a[3], a[3] + a[4]); cc.stroke(); cc.strokeStyle = 'rgba(0,0,0,0.5)'; cc.beginPath(); cc.arc(a[0] + 1.5, a[1] + 1.5, a[2], a[3], a[3] + a[4]); cc.stroke(); }); });
+  }
   function layerW3(c) {
     var R = rng(603); seamNoise(c, R, '#34363c', 3200, 5, ['#2a2c31', '#3e4047', '#30323a', '#45474f']);
     seamBlobs(c, R, 16, 16, 40, 'rgba(0,0,0,0.16)');
@@ -1114,9 +1145,11 @@
     else if (k === 'mortero') { c.fillStyle = 'rgba(0,0,0,0.3)'; rrect(c, 28, 32, 80, 70, 14); c.fill(); c.fillStyle = '#cfc4ad'; rrect(c, 24, 26, 80, 70, 14); c.fill(); c.fillStyle = '#b3a78e'; c.fillRect(24, 26, 80, 10); c.fillRect(24, 86, 80, 10); c.fillStyle = '#7d6f57'; rrect(c, 44, 48, 40, 22, 4); c.fill(); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(30, 40, 4, 40); }
     else if (k === 'metal') { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo(24, 86); c.lineTo(112, 86); c.lineTo(100, 60); c.lineTo(36, 60); c.fill(); c.fillStyle = '#7d838c'; c.beginPath(); c.moveTo(18, 80); c.lineTo(106, 80); c.lineTo(94, 52); c.lineTo(30, 52); c.fill(); c.fillStyle = '#d4d9e0'; c.beginPath(); c.moveTo(30, 52); c.lineTo(94, 52); c.lineTo(88, 62); c.lineTo(36, 62); c.fill(); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(40, 54, 30, 3); }
     else if (k === 'silicio') { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(68, 70, 38, 0, 7); c.fill(); var g4 = c.createLinearGradient(30, 30, 100, 100); g4.addColorStop(0, '#6a7090'); g4.addColorStop(0.5, '#a7aed0'); g4.addColorStop(1, '#3c4160'); c.fillStyle = g4; c.beginPath(); c.arc(64, 64, 36, 0, 7); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; for (i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(40, 64 + i * 10); c.lineTo(88, 64 + i * 10); c.stroke(); c.beginPath(); c.moveTo(64 + i * 10, 40); c.lineTo(64 + i * 10, 88); c.stroke(); } }
+    else if (OREHEX[k]) chunk(OREHEX[k][0], OREHEX[k][1], OREHEX[k][2]);
     else chunk('#9a9a9e', '#5e5e63');
   }
-  var ITEM_KEYS = ['piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio'];
+  var OREHEX = { cobre: ['#c87a45', '#7a4024', 'rgba(255,255,255,0.4)'], azufre: ['#e6cf4a', '#9a8420', 'rgba(255,240,170,0.55)'], cobalto: ['#4a64b8', '#25306a', 'rgba(255,255,255,0.4)'], plata: ['#d4d8de', '#8a8e96', 'rgba(255,255,255,0.4)'], oro: ['#f0c040', '#9a7420', 'rgba(255,240,170,0.55)'], bauxita: ['#b4644a', '#6a3424', 'rgba(255,255,255,0.4)'], wolframio: ['#6c7078', '#3a3c42', 'rgba(255,255,255,0.4)'], estano: ['#b0b4b8', '#6a6e72', 'rgba(255,255,255,0.4)'], niquel: ['#a0a490', '#5a5e4e', 'rgba(255,255,255,0.4)'], titanio: ['#a4acbc', '#5c6474', 'rgba(255,255,255,0.4)'], cromo: ['#c4cad2', '#747a84', 'rgba(255,255,255,0.4)'], uranio: ['#7cd04c', '#3a7420', 'rgba(255,240,170,0.55)'], platino: ['#dcdcd2', '#8c8c84', 'rgba(255,255,255,0.4)'], molibdeno: ['#848a9c', '#464a58', 'rgba(255,255,255,0.4)'], iridio: ['#b4b8cc', '#646878', 'rgba(255,255,255,0.4)'], osmio: ['#7088b4', '#38465e', 'rgba(255,255,255,0.4)'], pizarra: ['#40444f', '#23262d', null], granito: ['#b4a29c', '#6c5c58', null], basalto: ['#36363a', '#1c1c1f', null], obsidiana: ['#24202e', '#0c0a12', null] };
+  var ITEM_KEYS = ['piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana'];
   // letrero NO MINAR: tabla amarilla con borde negro, en dos postes
   function signBoard(c, n) {
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(30, 70, 8, 52); c.fillRect(90, 70, 8, 52);
@@ -1243,7 +1276,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil((bigNames.length * 3 + 3) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 170, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil((bigNames.length * 3 + 6) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 260, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -1260,7 +1293,7 @@
     bigNames.forEach(function (n, k) {
       for (var v = 0; v < 3; v++) placeBig(n + v, function (cc) { BIG[n](cc, rng(k * 977 + v * 131 + 7), v); });
     });
-    placeBig('capaW1', layerW1); placeBig('capaW2', layerW2); placeBig('capaW3', layerW3);
+    placeBig('capaW1', layerW1); placeBig('capaW2', layerW2); placeBig('capaW3', layerW3); placeBig('capaW4', layerW4); placeBig('capaW5', layerW5); placeBig('capaW6', layerW6);
     names.forEach(function (n, k) {
       for (var v = 0; v < 3; v++) place(n + v, function (cc) { DEFS[n](cc, rng(k * 911 + v * 137 + 3), v); });
     });
@@ -1289,13 +1322,27 @@
     for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); place('iCintaK' + f, function (cc) { beltCorner(cc, f, false); }); place('iCintaJ' + f, function (cc) { beltCorner(cc, f, true); }); })(fb);
     place('iRouter', router); place('iCruce', junction); place('iPuenteC', beltBridge); place('iClasif', function (cc) { sorter(cc, false); }); place('iClasifI', function (cc) { sorter(cc, true); });
     place('iDescarga', unloader); place('iAscensor', lift); place('iTaladro', drillBase); place('iHorno', furnace); place('iRefineria', refinery); place('iHornoSi', siSmelter);
-    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein);
+    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
     place('iFaro', function (cc) { beaconBase(cc, factionColor || '#8dff9e'); }); place('iFaroA', function (cc) { beaconHead(cc, factionColor || '#8dff9e'); });
     if (root.ExorCraneArt) root.ExorCraneArt.list(factionColor || '#8dff9e').forEach(function (e) { place(e[0], e[1]); });
     return { canvas: cv, map: map };
   }
 
 
+  // veta de mineral dentro del piso del hoyo (blanca, se tiñe al dibujar): manchas suaves sin borde y grietas finas que cruzan la casilla
+  function oreVein(c, sd) {
+    var R = function () { sd = (sd * 16807) % 2147483647; return (sd % 10000) / 10000; };
+    for (var i = 0; i < 7; i++) { var x = 14 + R() * 100, y = 14 + R() * 100, r = 18 + R() * 26, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    function crack(x, y, a, len, w, al) {
+      c.strokeStyle = 'rgba(255,255,255,' + al + ')'; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x, y);
+      var n = 6 + Math.floor(R() * 4), st = len / n;
+      for (var k = 0; k < n; k++) { a += (R() - 0.5) * 0.9; x += Math.cos(a) * st; y += Math.sin(a) * st; c.lineTo(x, y); if (w > 1.6 && R() < 0.25) { var sx = x, sy = y; c.stroke(); crack(sx, sy, a + (R() < 0.5 ? 1 : -1) * (0.6 + R() * 0.6), len * 0.35, w * 0.55, al * 0.8); c.strokeStyle = 'rgba(255,255,255,' + al + ')'; c.lineWidth = w; c.beginPath(); c.moveTo(sx, sy); } }
+      c.stroke();
+    }
+    var m = 2 + Math.floor(R() * 2);
+    for (var j = 0; j < m; j++) { var side = Math.floor(R() * 4), t = 20 + R() * 88, sx = side === 0 ? 0 : side === 1 ? 128 : t, sy = side === 2 ? 0 : side === 3 ? 128 : t, ang = Math.atan2(64 + (R() - 0.5) * 50 - sy, 64 + (R() - 0.5) * 50 - sx); crack(sx, sy, ang, 120 + R() * 40, 3 + R() * 1.6, 0.75); }
+    for (i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.45 + R() * 0.4) + ')'; c.beginPath(); c.arc(10 + R() * 108, 10 + R() * 108, 1 + R() * 1.6, 0, 7); c.fill(); }
+  }
   // ---------- industria (vista desde arriba, la luz arriba a la izquierda) ----------
   function metalBox(c, x, y, w, h, a, b) { var g = c.createLinearGradient(x, y, x + w * 0.3, y + h); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = '#1b1c1f'; rrect(c, x - 3, y - 3, w + 6, h + 6, 10); c.fill(); c.fillStyle = g; rrect(c, x, y, w, h, 8); c.fill(); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 6, y + 3, w - 12, 4); }
   function bolts(c, x, y, w, h) { c.fillStyle = '#2a2c30'; [[x + 9, y + 9], [x + w - 9, y + 9], [x + 9, y + h - 9], [x + w - 9, y + h - 9]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill(); }); c.fillStyle = 'rgba(255,255,255,0.25)'; [[x + 8, y + 8], [x + w - 10, y + 8]].forEach(function (p) { c.fillRect(p[0], p[1], 2, 2); }); }

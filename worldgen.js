@@ -255,7 +255,7 @@
     palmera: [2.4, 3.2], ceiba: [3.0, 4.2], arbolMuerto: [1.6, 2.3], cactus: [0.9, 1.4],
     arbusto: [0.9, 1.4], arbustoNieve: [0.9, 1.3], arbustoSeco: [0.8, 1.2], helecho: [0.9, 1.3], flores: [0.8, 1.2], juncos: [0.8, 1.2],
     roca: [1.4, 2.6], rocaNieve: [1.4, 2.6], rocaRoja: [1.5, 3.0], rocaArena: [1.2, 2.2], rocaVolcan: [1.3, 2.5],
-    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], rocaHierro: [1.1, 1.7], rocaCarbon: [1.0, 1.6], nenufar: [0.6, 0.9], guijarros: [0.7, 1.2]
+    hielo: [1.3, 2.4], cristal: [1.4, 2.4], cristalChico: [0.8, 1.2], fumarola: [1.2, 1.7], rocaHierro: [1.1, 1.7], rocaCarbon: [1.0, 1.6], rocaCobre: [1.1, 1.7], rocaOro: [0.9, 1.4], rocaAzufre: [0.9, 1.4], nenufar: [0.6, 0.9], guijarros: [0.7, 1.2]
   };
 
   var SHORE = {};
@@ -295,6 +295,14 @@
         if (biome[q] !== B.velun) {
           var ir = ironAt(wx + 0.5, wy + 0.5, S);
           if (ir > 0.35 && hash(wx, wy, S + 521) / 4294967296 < 0.035 * ir) { list.push(obj('rocaHierro', wx, wy, S)); continue; }
+          // piedras con cobre (lo más común) y con azufre (más escaso, más en lo volcánico y seco)
+          var cu = noise(wx / 70, wy / 70, S + 340) + 0.35 * noise(wx / 20, wy / 20, S + 341);
+          if (cu > 0.1 && hash(wx, wy, S + 523) / 4294967296 < 0.05 * Math.min(1, (cu - 0.1) / 0.25)) { list.push(obj('rocaCobre', wx, wy, S)); continue; }
+          // piedras con oro: escasas en casi todo el mundo, mucho más comunes en los biomas de arena
+          var sandy = biome[q] === B.askaran || biome[q] === B.ocreth;
+          if (hash(wx, wy, S + 531) / 4294967296 < (sandy ? 0.012 : 0.0012) && noise(wx / 30, wy / 30, S + 360) > (sandy ? -0.2 : 0.15)) { list.push(obj('rocaOro', wx, wy, S)); continue; }
+          var su = noise(wx / 60, wy / 60, S + 350) + ((biome[q] === B.pyraxis || biome[q] === B.askaran || biome[q] === B.ocreth) ? 0.25 : 0);
+          if (su > 0.3 && hash(wx, wy, S + 527) / 4294967296 < 0.022) { list.push(obj('rocaAzufre', wx, wy, S)); continue; }
           // piedras con carbón: donde hay un depósito de carbón en la primera capa
           if (noise(wx / 5.5, wy / 5.5, S + 417) > 0.3 && noise(wx / 13, wy / 13, S + 475) > 0.05 && hash(wx, wy, S + 529) / 4294967296 < 0.05) { list.push(obj('rocaCarbon', wx, wy, S)); continue; }
         }

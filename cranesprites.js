@@ -314,6 +314,25 @@
     c.strokeStyle = 'rgba(70,40,15,0.6)'; c.lineWidth = 1.5; for (var k = 1; k < 4; k++) { c.beginPath(); c.arc(64, 64, k * 5, 0, 7); c.stroke(); }
     c.strokeStyle = ROPE; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 25, 0, 7); c.stroke();
   }
+  // versión de cobre de una pieza de madera (la grúa básica mejorada con cobre): lo que es madera pasa a cobre, el resto queda igual
+  function copperize(draw) {
+    return function (c) {
+      var o = document.createElement('canvas'); o.width = o.height = 128; var oc = o.getContext('2d'); draw(oc);
+      var id = oc.getImageData(0, 0, 128, 128), d = id.data;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 8) continue; var r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        if (!(r >= g && g >= b - 6 && r - b > 22 && (mx - mn) / (mx + 1) > 0.18)) continue; // solo lo café (madera)
+        var t = Math.min(1, (0.3 * r + 0.59 * g + 0.11 * b) / 200), A, B, u;
+        t = Math.min(1, Math.pow(t, 0.8) * 1.15); if (t < 0.4) { A = [48, 16, 8]; B = [182, 84, 40]; u = t / 0.4; } else { A = [182, 84, 40]; B = [248, 178, 120]; u = (t - 0.4) / 0.6; }
+        d[i] = A[0] + (B[0] - A[0]) * u; d[i + 1] = A[1] + (B[1] - A[1]) * u; d[i + 2] = A[2] + (B[2] - A[2]) * u;
+      }
+      oc.putImageData(id, 0, 0);
+      // un brillo de metal pulido
+      var gl = oc.createLinearGradient(0, 0, 128, 128); gl.addColorStop(0.3, 'rgba(255,236,210,0)'); gl.addColorStop(0.42, 'rgba(255,236,210,0.34)'); gl.addColorStop(0.5, 'rgba(255,236,210,0.06)'); gl.addColorStop(0.58, 'rgba(255,236,210,0.26)'); gl.addColorStop(0.7, 'rgba(255,236,210,0)');
+      oc.globalCompositeOperation = 'source-atop'; oc.fillStyle = gl; oc.fillRect(0, 0, 128, 128); oc.globalCompositeOperation = 'source-over';
+      c.drawImage(o, 0, 0);
+    };
+  }
   root.ExorCraneArt = {
     // ícono del menú: dos rieles, el puente cruzando y el carro al medio
     icon: function (k, c, col) {
@@ -324,7 +343,7 @@
       c.save(); c.translate(50, 82); c.scale(0.22, 0.22); (w ? headW : head)(c, col); c.restore();
     },
     list: function (col) {
-      return [['gRiel', rail], ['gTope', railStop], ['gViga', girder], ['gCabezal', function (c) { endTruck(c, col); }],
+      var L = [['gRiel', rail], ['gTope', railStop], ['gViga', girder], ['gCabezal', function (c) { endTruck(c, col); }],
         ['gCarro0', function (c) { trolley(c, 0, col); }], ['gCarro1', function (c) { trolley(c, 1, col); }], ['gCarro2', function (c) { trolley(c, 2, col); }],
         ['gCabeza', function (c) { head(c, col); }], ['gCorte', cutter], ['gGarra0', function (c) { claw(c, false); }], ['gGarra1', function (c) { claw(c, true); }],
         ['gTolva', function (c) { hopper(c, col); }], ['gBoca', chute], ['gBlanco', white], ['gTerron', chunk],
@@ -332,6 +351,9 @@
         ['wCarro0', function (c) { trolleyW(c, 0, col); }], ['wCarro1', function (c) { trolleyW(c, 1, col); }], ['wCarro2', function (c) { trolleyW(c, 2, col); }],
         ['wCabeza', function (c) { headW(c, col); }], ['wCorte', auger], ['wGarra0', function (c) { bucketW(c, false); }], ['wGarra1', function (c) { bucketW(c, true); }],
         ['wTolva', function (c) { hopperW(c, col); }], ['wBoca', chuteW], ['gEsquina', cornerM], ['wEsquina', cornerW]];
+      // la misma grúa básica con piezas de cobre (c*)
+      var W = L.filter(function (e) { return e[0].charAt(0) === 'w'; }).map(function (e) { return ['c' + e[0].slice(1), copperize(e[1])]; });
+      return L.concat(W);
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

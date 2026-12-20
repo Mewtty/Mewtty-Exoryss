@@ -9,25 +9,34 @@
   var ROCK = /^roca|^guijarros/, QMIN = 9;
   // arbustos: el dron los corta y dan hojas (para hacer paja), como la copa de los árboles; hojas por cada casilla de tamaño
   var BUSH = { arbusto: 1.6, arbustoNieve: 1.1, arbustoSeco: 0.7 };
-  function rockYield(ob) { var s = ob.s || 1, iron = ob.type === 'rocaHierro'; if (ob.type === 'rocaCarbon') return { carbon: Math.max(1, Math.round(1.6 * s)), piedra: 1 }; return iron ? { hierro: Math.max(1, Math.round(1.6 * s)), piedra: 1 } : { piedra: Math.max(2, Math.round(3 * s)) }; }
+  function rockYield(ob) { var s = ob.s || 1, iron = ob.type === 'rocaHierro'; if (ob.type === 'rocaCobre') return { cobre: Math.max(3, Math.round(2.8 * s)), piedra: 1 }; if (ob.type === 'rocaOro') return { oro: Math.max(1, Math.round(1.2 * s)), piedra: 1 }; if (ob.type === 'rocaAzufre') return { azufre: Math.max(2, Math.round(1.8 * s)), piedra: 1 }; if (ob.type === 'rocaCarbon') return { carbon: Math.max(1, Math.round(1.6 * s)), piedra: 1 }; return iron ? { hierro: Math.max(1, Math.round(1.6 * s)), piedra: 1 } : { piedra: Math.max(2, Math.round(3 * s)) }; }
   var BLOCK = /pino|roble|ceiba|acacia|palmera|arbolPantano|arbolMuerto|cactus|roca|hielo|cristal|fumarola/;
   var COST = { minera: { hierro: 40, litio: 4 } };
   var KIT = {}; // se empieza sin recursos: solo el núcleo y el dron
-  var ZR = 16, HOLD = 40, CUT_RANGE = 9, PULL_RANGE = 11, PROBE_RANGE = 14, BUILD_RANGE = 13;
-  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Piedra oscura', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas', mortero: 'Cemento', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio' };
-  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio'];
+  var ZB = 23, ZR = ZB, HOLD = 40, CUT_RANGE = 9, PULL_RANGE = 11, PROBE_RANGE = 14, BUILD_RANGE = 13;
+  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Roca', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas mecánicas', mortero: 'Cemento', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio', cobre: 'Cobre', azufre: 'Azufre', cobalto: 'Cobalto', plata: 'Plata', oro: 'Oro', bauxita: 'Bauxita', wolframio: 'Wolframio', estano: 'Estaño', niquel: 'Níquel', titanio: 'Titanio', cromo: 'Cromo', uranio: 'Uranio', platino: 'Platino', molibdeno: 'Molibdeno', iridio: 'Iridio', osmio: 'Osmio', pizarra: 'Pizarra', granito: 'Granito', basalto: 'Basalto', obsidiana: 'Obsidiana' };
+  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana'];
   // etapa 2: costos y tiempos
-  var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { metal: 3, piezas: 1 }, muroLv3: { silicio: 2, metal: 1 } };
+  var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { cobre: 3 }, muroLv3: { hierro: 3 }, muroLv4: { metal: 3 } };
   // puentes: material y lo que cuesta cada casilla del tablero (largo x ancho)
   var BR_MAT = { madera: { n: 'MADERA', c: { madera: 2 } }, cemento: { n: 'CEMENTO', c: { mortero: 2 } }, metal: { n: 'METAL', c: { metal: 1, hierro: 1 } } };
   var B32 = '0123456789abcdefghijklmnopqrstuv';
+  // muros: 1 cemento, 2 cobre, 3 hierro, 4 metal. Las partidas de antes (2 metal, 3 energía) pasan a metal.
+  var WALL_OLD = false;
+  function wlvIn(v) { v = v | 0 || 1; if (WALL_OLD && v >= 2) return 4; return Math.min(4, Math.max(1, v)); }
   function qid() { return Math.random().toString(36).slice(2, 10); }
   var QMAX = 35, QN = 4, WALLS = 200, PUMP_R = 7.5;
   // Tipos de máquina minera. Cada máquina nueva es una entrada más: la IA, los caminos y los efectos son los mismos.
   //  cap: carga máxima · speed: casillas por segundo · turn: giro (rad/s) · stripSpeed: velocidad al quitar pasto
   //  drainMove: batería por casilla andada · drainDig: batería por casilla cavada · charge: carga por segundo a pleno sol
   //  digTime: segundos por casilla en cada capa · creep: cuánto avanza mientras cava una casilla · lane: casillas a lo ancho
-  var WALLC = [null, [1, 0.8, 0.6], [0.82, 0.82, 0.86], [0.5, 0.5, 0.56]];
+  var WALLC = [null, [1, 0.8, 0.6], [0.82, 0.82, 0.86], [0.68, 0.68, 0.72], [0.5, 0.5, 0.56], [0.4, 0.4, 0.45], [0.36, 0.39, 0.46], [0.8, 0.72, 0.7], [0.3, 0.3, 0.33], [0.2, 0.17, 0.25], [0.46, 0.33, 0.27], [0.52, 0.27, 0.2], [0.62, 0.3, 0.14]];
+  // cada capa: qué textura usa (1 tierra, 2 piedra, 3 roca, 4 pizarra, 5 granito, 6 obsidiana) y su tinte
+  var LTEX = [0, 1, 2, 2, 3, 3, 4, 5, 5, 6, 3, 6, 6];
+  var LTINT = [null, [1, 1, 1], [1, 1, 1], [0.8, 0.8, 0.84], [1, 1, 1], [0.78, 0.78, 0.82], [1, 1, 1], [1, 1, 1], [0.36, 0.36, 0.4], [1, 1, 1], [0.78, 0.56, 0.46], [1, 0.56, 0.42], [1, 0.48, 0.22]];
+  // el piso se oscurece de a poco con la profundidad (con 12 capas no puede bajar tan rápido)
+  function fsh(d) { return Math.pow(0.95, Math.max(0, d - 1)); }
+  function ltint(d, k) { var t = LTINT[d] || LTINT[1]; return t[k]; }
     var MACHINES = {
     minera: { name: 'Máquina minera', cap: 48, speed: 2.6, turn: 2.5, stripSpeed: 0.55, drainMove: 0.0012, drainDig: 0.004, charge: 1 / 90, digTime: [0, 2.5, 4, 5.5], creep: 1.0, back: 0.65, lane: 2 }
   };
@@ -83,8 +92,8 @@
       if (key === layerKey) return; layerKey = key;
       if (!q) { el.classList.remove('on'); el.innerHTML = ''; return; }
       var ok = q.ok || 1, nm = CR && CR.KIND[q.cr] ? CR.KIND[q.cr].n : 'Grúa';
-      el.innerHTML = '<div><div class="glt">CAPA ' + ok + ' LISTA</div><div class="gld">Tu ' + nm.toLowerCase() + ' de ' + q.w + ' x ' + q.h + ' espera tu permiso para bajar a la capa ' + (ok + 1) + '.</div></div>';
-      var b1 = document.createElement('button'); b1.textContent = 'BAJAR A CAPA ' + (ok + 1); b1.onclick = function (e) { e.stopPropagation(); allowNext(q, true); layerKey = '_'; layerNotice(); };
+      el.innerHTML = '<div><div class="glt">' + capa(ok).toUpperCase() + ' LISTA</div><div class="gld">Tu ' + nm.toLowerCase() + ' de ' + q.w + ' x ' + q.h + ' terminó la ' + capa(ok) + ' y espera tu permiso para bajar a la ' + capa(ok + 1) + '.</div></div>';
+      var b1 = document.createElement('button'); b1.textContent = 'BAJAR A ' + LN(ok + 1).toUpperCase(); b1.onclick = function (e) { e.stopPropagation(); allowNext(q, true); layerKey = '_'; layerNotice(); };
       var b2 = document.createElement('button'); b2.textContent = 'VER'; b2.onclick = function (e) { e.stopPropagation(); if (CR && CR.selectPit(q)) { if (mode !== 'construir') setMode('construir'); sel = 'crane'; refreshUI(true); } };
       var b3 = document.createElement('button'); b3.className = 'x'; b3.textContent = '✕'; b3.onclick = function (e) { e.stopPropagation(); layerHide[key] = 1; layerKey = '_'; layerNotice(); };
       [b1, b2, b3].forEach(function (bb) { ['pointerdown', 'pointerup'].forEach(function (t) { bb.addEventListener(t, function (e) { e.stopPropagation(); }); }); el.appendChild(bb); });
@@ -104,19 +113,22 @@
           var n2 = q.w * q.h, dd = new Uint8Array(n2), sp = new Uint8Array(n2), rs = new Uint8Array(n2);
           if (typeof q.c === 'string') { for (var k = 0; k < n2; k++) { var cv = Math.max(0, B32.indexOf(q.c.charAt(k))); dd[k] = cv & 3; rs[k] = (cv >> 2) & 3; sp[k] = (cv >> 4) & 1; } }
           else { var d = String(q.d || ''), sps = String(q.sp || ''), rss = String(q.rs || ''); for (k = 0; k < n2; k++) { dd[k] = Math.min(3, +d.charAt(k) || 0); sp[k] = sps.charAt(k) === '1' ? 1 : 0; rs[k] = Math.min(3, +rss.charAt(k) || 0); } }
+          if (typeof q.dz === 'string') for (k = 0; k < n2; k++) dd[k] = Math.min(12, Math.max(0, B32.indexOf(q.dz.charAt(k))));
+          var om = {}; if (q.om && typeof q.om === 'object') for (var ok2 in q.om) { var ov = +q.om[ok2]; if (/^\d+:\d+$/.test(ok2) && ov > 0 && ov <= 40) om[ok2] = ov | 0; }
           var mxd = 0; for (k = 0; k < n2; k++) mxd = Math.max(mxd, dd[k]);
-          return { cr: q.cr === 'b' || q.cr === 'm' ? q.cr : undefined, par: typeof q.par === 'string' ? q.par.slice(0, 12) : undefined, id: typeof q.id === 'string' ? q.id.slice(0, 12) : qid(), ok: Math.min(3, Math.max(1, q.ok | 0 || mxd)), x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, lc: Array.isArray(q.lc) && q.lc.length === 2 ? [q.lc[0] & 3, q.lc[1] & 1] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
+          return { cr: q.cr === 'b' || q.cr === 'm' ? q.cr : undefined, par: typeof q.par === 'string' ? q.par.slice(0, 12) : undefined, id: typeof q.id === 'string' ? q.id.slice(0, 12) : qid(), ok: Math.min(12, Math.max(1, q.ok | 0 || mxd)), om: om, x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, lc: Array.isArray(q.lc) && q.lc.length === 2 ? [q.lc[0] & 3, q.lc[1] & 1] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
         });
         s.q = s.q.filter(function (q) { if (q.cr) return true; for (var k = 0; k < q.dd.length; k++) if (q.dd[k]) return true; return false; });
         s.cr = CR ? CR.parse(s.cr, s.q) : [];
         s.q.forEach(function (q) { if (q.cr && !s.cr.some(function (b) { return b.q === q.id; })) delete q.cr; });
         s.pad = s.pad && typeof s.pad.x === 'number' && typeof s.pad.y === 'number' ? { x: s.pad.x | 0, y: s.pad.y | 0, p: Math.min(1, Math.max(0, +s.pad.p || 0)) } : null;
-        s.walls = (Array.isArray(s.walls) ? s.walls : []).slice(0, WALLS).filter(function (w) { return w && typeof w.x === 'number'; }).map(function (w) { return { x: w.x | 0, y: w.y | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: Math.min(3, Math.max(1, w.lv | 0 || 1)), dmg: +w.dmg || 0 }; });
-        s.wr = (Array.isArray(s.wr) ? s.wr : []).slice(0, 60).filter(function (w) { return w && typeof w.x0 === 'number'; }).map(function (w) { return { x0: w.x0 | 0, y0: w.y0 | 0, x1: w.x1 | 0, y1: w.y1 | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: Math.min(3, Math.max(1, w.lv | 0 || 1)), dmg: +w.dmg || 0 }; });
+        WALL_OLD = s.wv !== 2;
+        s.walls = (Array.isArray(s.walls) ? s.walls : []).slice(0, WALLS).filter(function (w) { return w && typeof w.x === 'number'; }).map(function (w) { return { x: w.x | 0, y: w.y | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: wlvIn(w.lv), dmg: +w.dmg || 0 }; });
+        s.wr = (Array.isArray(s.wr) ? s.wr : []).slice(0, 60).filter(function (w) { return w && typeof w.x0 === 'number'; }).map(function (w) { return { x0: w.x0 | 0, y0: w.y0 | 0, x1: w.x1 | 0, y1: w.y1 | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: wlvIn(w.lv), dmg: +w.dmg || 0 }; });
         s.doors = (Array.isArray(s.doors) ? s.doors : []).slice(0, 30).filter(function (d) { return d && typeof d.x === 'number' && d.w >= 2 && d.h >= 2 && d.w <= 4 && d.h <= 4; }).map(function (d) { return { x: d.x | 0, y: d.y | 0, w: d.w | 0, h: d.h | 0, p: Math.min(1, Math.max(0, +d.p || 0)) }; });
         s.cam = (Array.isArray(s.cam) ? s.cam : []).slice(0, CAM_MAX).filter(function (t) { return Array.isArray(t) && t.length === 2; }).map(function (t) { return [t[0] | 0, t[1] | 0]; });
         s.br = (Array.isArray(s.br) ? s.br : []).slice(0, 12).filter(function (b) { return b && typeof b.x0 === 'number'; }).map(function (b) { return { x0: b.x0 | 0, y0: b.y0 | 0, x1: b.x1 | 0, y1: b.y1 | 0, p: Math.min(1, Math.max(0, +b.p || 0)), w: b.w === 3 ? 3 : 2, m: BR_MAT[b.m] ? b.m : 'cemento' }; });
-        s.ind = IND ? IND.parse(s.ind) : []; s.lv = Math.min(4, Math.max(1, s.lv | 0 || 1));
+        s.ind = IND ? IND.parse(s.ind) : []; if (s.ind.gone && !remoteParse) { var gn = s.ind.gone, gnTxt = []; for (var gk in gn) { var gc = IND.T[gk].cost; for (var gr in gc) s.inv[gr] = (s.inv[gr] || 0) + gc[gr] * gn[gk]; gnTxt.push(gn[gk] + ' ' + (gk === 'taladro' ? 'taladro' : 'bomba') + (gn[gk] > 1 ? 's' : '')); } setTimeout(function () { toast('Los taladros y la bomba salieron del juego por ahora (todo sale de la grúa). Te devolví lo que costaron: ' + gnTxt.join(', ') + '.'); }, 3200); } delete s.ind.gone; s.lv = Math.min(4, Math.max(1, s.lv | 0 || 1));
         s.j = (Array.isArray(s.j) ? s.j : []).filter(function (id) { return typeof id === 'string' && /^[A-Za-z0-9]{6,64}$/.test(id); }).slice(0, 8);
         if (s.core && (typeof s.core.x !== 'number' || typeof s.core.y !== 'number')) s.core = null;
         return s;
@@ -136,7 +148,7 @@
     }
     var giftOff = null, giftSeen = {};
     function ready() {
-      loaded = true; ZR = 16 + 4 * ((st.lv || 1) - 1); if (IND) IND.markDirty();
+      loaded = true; ZR = ZB + 4 * ((st.lv || 1) - 1); if (IND) IND.markDirty();
       st.bld.forEach(function (b) { b.st = b.p >= 1 ? 'quieta' : 'armando'; });
       st.q.forEach(function (q) { for (var i = 0; i < q.dd.length; i++) if (q.dd[i] || q.sp[i]) clearTile(q.x0 + i % q.w, q.y0 + ((i / q.w) | 0)); });
       rebuildBridges(); rebuildCam();
@@ -158,8 +170,8 @@
       if (!dirty || !st || saveOff) return; dirty = false;
       var copy = { v: 1, sn: season, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { var o2 = { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; if (b.lq) o2.lq = b.lq; if (b.noAuto) o2.na = 1; return o2; }),
         cr: CR ? CR.serialize() : [],
-        q: st.q.map(function (q) { var cc = ''; for (var k = 0; k < q.dd.length; k++) cc += B32.charAt(q.dd[k] | (q.rs[k] << 2) | (q.sp[k] << 4)); return { cr: q.cr || undefined, id: q.id, ok: q.ok || 1, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, par: q.par || undefined, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
-        doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, ind: IND ? IND.serialize() : [], j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), cam: st.cam || [], br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3), w: b.w || 2, m: b.m || 'cemento' }; }) };
+        q: st.q.map(function (q) { var cc = ''; var dz = '', deep = false; for (var k = 0; k < q.dd.length; k++) { cc += B32.charAt((q.dd[k] & 3) | (q.rs[k] << 2) | (q.sp[k] << 4)); dz += B32.charAt(q.dd[k]); if (q.dd[k] > 3) deep = true; } var omk = q.om && Object.keys(q.om).length ? q.om : undefined; return { cr: q.cr || undefined, id: q.id, ok: q.ok || 1, dz: deep ? dz : undefined, om: omk, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, par: q.par || undefined, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
+        doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, wv: 2, ind: IND ? IND.serialize() : [], j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), cam: st.cam || [], br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3), w: b.w || 2, m: b.m || 'cemento' }; }) };
       var txt = JSON.stringify(copy);
       try { localStorage.setItem('exoryss_base1', txt); } catch (e) {}
       if (Net && Net.uid()) Net.save(txt);
@@ -732,12 +744,19 @@
       }
     }
     function level(v) { return v > 0.66 ? 'alto' : v > 0.33 ? 'medio' : v > 0.05 ? 'bajo' : 'nada'; }
+    // nombres de las capas: 1 Tierra, 2 Piedra, 3 Roca
+    var LAYN = ['Superficie', 'Tierra', 'Piedra', 'Piedra profunda', 'Roca', 'Roca profunda', 'Pizarra oscura', 'Granito', 'Basalto', 'Obsidiana', 'Manto rocoso', 'Roca magmática', 'Capa ígnea'];
+    function LN(n) { return LAYN[n] || ('Capa ' + n); }
+    function capa(n) { return 'capa de ' + LN(n); }
+    function cap1(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
     var probeCard = null;
     // depósitos para taladros alrededor del punto (radio 4): por capa, hierro y carbón; arena en la superficie
     function probeDeposits(p) {
-      if (!IND) return []; var out = [], cx = Math.floor(p.x), cy = Math.floor(p.y), c = { 1: {}, 2: {}, 3: {} }, sand = 0;
-      for (var y = cy - 4; y <= cy + 4; y++) for (var x = cx - 4; x <= cx + 4; x++) { if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > 17) continue; for (var L = 1; L <= 3; L++) { var r = IND.oreAt(x, y, L); if (r) c[L][r] = (c[L][r] || 0) + 1; } if (IND.sandAt(x, y)) sand++; }
-      for (var L2 = 1; L2 <= 3; L2++) { var a = []; for (var k in c[L2]) a.push(NAMES[k].toLowerCase() + ' ' + c[L2][k]); out.push('Capa ' + L2 + ': ' + (a.length ? a.join(', ') + ' casillas' : 'sin depósitos')); }
+      if (!IND) return []; var out = [], cx = Math.floor(p.x), cy = Math.floor(p.y), c = {}, sand = 0;
+      for (var L0 = 1; L0 <= 9; L0++) c[L0] = {};
+      for (var y = cy - 4; y <= cy + 4; y++) for (var x = cx - 4; x <= cx + 4; x++) { if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > 17) continue; for (var L = 1; L <= 9; L++) { var r = IND.oreAt(x, y, L); if (r) c[L][r] = (c[L][r] || 0) + 1; } if (IND.sandAt(x, y)) sand++; }
+      for (var L2 = 1; L2 <= 9; L2++) { var a = []; for (var k in c[L2]) a.push(NAMES[k].toLowerCase() + ' ' + c[L2][k]); if (a.length) out.push(LN(L2) + ': ' + a.join(', ')); }
+      if (!out.length) out.push('Sin menas cerca, hasta la obsidiana.');
       out.push(sand ? 'Arena en la superficie: ' + sand + ' casillas' : 'Sin arena en la superficie');
       return out;
     }
@@ -745,9 +764,7 @@
       var u = p.res, a = u.tierra, b = u.tierra + u.piedra;
       probeCard = {
         t: 'SONDA · X ' + Math.floor(p.x) + ' · Y ' + Math.floor(-p.y),
-        l: ['Tierra endurecida: de 0 a ' + fmt(a) + ' m', 'Piedra: de ' + fmt(a) + ' a ' + fmt(b) + ' m', 'Piedra oscura: desde ' + fmt(b) + ' m',
-          'Hierro que la máquina saca de la capa 3: ' + level(u.hierro) + (u.hierro > 0.05 ? ' (' + Math.round(u.hierro * 100) + '%)' : ''),
-          'Litio: ' + (u.litio > 0.3 ? 'una vetita' : u.litio > 0.02 ? 'rastros' : 'no hay')].concat(probeDeposits(p)),
+        l: ['Menas por capa en un radio de 4 casillas (cada casilla da de 15 a 35):'].concat(probeDeposits(p)),
         until: time + 25, p: p
       };
       refreshUI(true);
@@ -757,14 +774,14 @@
     // industria (industry.js): cintas, taladros, hornos, energía; vive en st.ind
     var IND = root.ExorIndustry ? root.ExorIndustry.create({
       st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, world: world, FC: FC, BUILD_RANGE: BUILD_RANGE, NAMES: NAMES, RES: RES,
-      lineTiles: lineTiles, depthAt: depthAt, qAt: qAt, inZone: inZoneB, bandTiles: bandTiles, bandCenter: bandCenter, lineN: bridgeN, pos: function () { return pos; }, sun: function () { return sun; }, wet: wet, slopeAt: slopeAt, laneNd: laneNd,
+      lineTiles: lineTiles, quarryMaxLayer: function (q) { return quarryMaxLayer(q); }, depthAt: depthAt, qAt: qAt, inZone: inZoneB, bandTiles: bandTiles, bandCenter: bandCenter, lineN: bridgeN, pos: function () { return pos; }, sun: function () { return sun; }, wet: wet, slopeAt: slopeAt, laneNd: laneNd,
       blockedTile: indBlocked, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt, refund: refund,
       coreTile: coreTile, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
       tool: function () { return tool && tool.slice(0, 2) === 'i:' ? tool.slice(2) : tool; },
       extraPw: function () { return CR ? CR.pwList() : []; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 9
     }) : null, cat = 'mineria';
     // grúas de cantera (crane.js): todo lo que necesitan de la base
-    var CR = root.ExorCrane ? root.ExorCrane.create({
+    var CR = root.ExorCrane ? root.ExorCrane.create({ capa: function (n) { return capa(n); }, LN: function (n) { return LN(n); },
       st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, BUILD_RANGE: BUILD_RANGE,
       pos: function () { return pos; }, sun: function () { return sun; }, lv: function () { return st.lv || 1; }, Q: function () { return Q; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, markPw: function () { if (IND) IND.markDirty(); },
@@ -772,9 +789,9 @@
       objsIn: function (x0, y0, w, h2) { return R.objectsNear(x0 + w / 2, y0 + h2 / 2, Math.hypot(w, h2) / 2 + 1, []).filter(function (o2) { var fx = Math.floor(o2.x), fy = Math.floor(o2.y); return fx >= x0 && fy >= y0 && fx < x0 + w && fy < y0 + h2 && (TREES[o2.type] || ROCK.test(o2.type) || BUSH[o2.type]); }).map(function (o2) { return { x: o2.x, y: o2.y, type: o2.type, s: o2.s || 1, tree: !!TREES[o2.type], bush: !!BUSH[o2.type] }; }); },
       objAlive: function (ob) { return R.objectsNear(ob.x, ob.y, 0.2, []).some(function (o2) { return o2.type === ob.type; }); },
       takeObj: function (ob) { cutTree(Math.floor(ob.x), Math.floor(ob.y)); if (ob.tree) { var y = TREES[ob.type] || [1, 0.5], o3 = { madera: Math.max(1, Math.round(y[0] * ob.s)) }, lf = Math.round(y[1] * ob.s); if (lf > 0) o3.hojas = lf; return o3; } if (ob.bush) return { hojas: Math.max(1, Math.round(BUSH[ob.type] * ob.s)) }; return rockYield(ob); },
-      digTile: craneDig, digLeft: function (q) { return digLeft(q); }, waitsLayer: function (q) { return waitsLayer(q); }, allowNext: function (q) { allowNext(q, true); },
+      digTile: craneDig, menaLeft: menaLeft, digLeft: function (q) { return digLeft(q); }, waitsLayer: function (q) { return waitsLayer(q); }, allowNext: function (q) { allowNext(q, true); },
       nextLines: function (q) { return nextLayerLines(q).map(function (l) { return l.replace(/la máquina/g, 'la grúa'); }); },
-      layerDone: function (q, nm) { var ok = q.ok || 1, key = q.id + ':' + ok; toast('Capa ' + ok + ' lista. La grúa no baja a la capa ' + (ok + 1) + ' sin tu permiso: tócala para decidir.'); if (!notedL[key]) { notedL[key] = 1; try { if (window.ExorLocalNotif) window.ExorLocalNotif('Tu ' + nm.toLowerCase() + ' terminó la capa ' + ok + '. Espera tu permiso para bajar a la capa ' + (ok + 1) + ' (tócala).', 'GRÚA'); } catch (e) {} } },
+      layerDone: function (q, nm) { var ok = q.ok || 1, key = q.id + ':' + ok; toast(cap1(capa(ok)) + ' lista. La grúa no baja a la ' + capa(ok + 1) + ' sin tu permiso.'); if (!notedL[key]) { notedL[key] = 1; try { if (window.ExorLocalNotif) window.ExorLocalNotif('Tu ' + nm.toLowerCase() + ' terminó la ' + capa(ok) + '. Espera tu permiso para bajar a la ' + capa(ok + 1) + '.', 'GRÚA'); } catch (e) {} } },
       oldPitsWhy: function (r) { for (var i = 0; i < st.q.length; i++) { var o2 = st.q[i]; if (o2.cr) continue; var ov = o2.x0 < r.x0 + r.w && o2.x0 + o2.w > r.x0 && o2.y0 < r.y0 + r.h && o2.y0 + o2.h > r.y0; if (ov && (o2.x0 < r.x0 || o2.y0 < r.y0 || o2.x0 + o2.w > r.x0 + r.w || o2.y0 + o2.h > r.y0 + r.h)) return 'Una cantera vieja queda a medias: la grúa tiene que cubrirla entera.'; } return ''; },
       newPit: function (r, k) { var n = r.w * r.h, q = { id: qid(), cr: k, ok: 1, x0: r.x0, y0: r.y0, w: r.w, h: r.h, dd: new Uint8Array(n), sp: new Uint8Array(n), rs: new Uint8Array(n), heap: 0, mr: [], lc: null };
         // una cantera vieja (de la máquina) que queda adentro pasa a ser parte de la nueva, con lo que ya tenía cavado
@@ -1059,8 +1076,9 @@
       growQ = null; qp = null; qa = null; selQ = q; save(); toast('Cantera agrandada a ' + W + ' x ' + H + '. Las máquinas siguen cavando con el nuevo tamaño.'); refreshUI(true);
     }
     function quarryInfo(q) {
-      var n = [0, 0, 0, 0], mx = quarryMaxLayer(q); for (var i = 0; i < q.dd.length; i++) n[q.dd[i]]++;
-      return 'Capa 1: ' + (n[1] + n[2] + n[3]) + ' · capa 2: ' + (n[2] + n[3]) + ' · capa 3: ' + n[3] + ' de ' + q.dd.length + ' · escombrera ' + (q.heap || 0) + ' · Capas posibles: ' + mx + (mx < 3 ? ' (la capa 3 pide 6 casillas de largo)' : '');
+      var mx = quarryMaxLayer(q), deep = 0, all = q.dd.length, n = 0; for (var i = 0; i < all; i++) if (q.dd[i] > deep) deep = q.dd[i];
+      for (i = 0; i < all; i++) if (q.dd[i] >= deep) n++;
+      return deep ? 'Cavada hasta la ' + capa(deep) + ' (' + n + ' de ' + all + ' casillas) · llega hasta la ' + capa(mx) : 'Sin cavar todavía · llega hasta la ' + capa(mx);
     }
     function dugDeeper(q, lim) { for (var i = 0; i < q.dd.length; i++) if (q.dd[i] > lim) return true; return false; }
     function dugAny(q) { for (var i = 0; i < q.dd.length; i++) if (q.dd[i]) return true; return false; }
@@ -1082,19 +1100,19 @@
       (st.wr || []).forEach(function (w) { bridgeTiles(w.x0, w.y0, w.x1, w.y1).forEach(function (t) { var k = t[0] + ',' + t[1]; if (!wallSet.has(k)) wallSet.set(k, w); }); });
     }
     // ---- muros: casillas sueltas (st.walls) y tramos de cualquier ángulo (st.wr), que se dibujan como una sola pieza ----
-    var selW = null, wDrag = null, WALL_RUN = 16, WLV = ['', 'CEMENTO', 'REFORZADO', 'DE ENERGÍA'];
+    var selW = null, wDrag = null, WALL_RUN = 16, WLV = ['', 'CEMENTO', 'DE COBRE', 'DE HIERRO', 'DE METAL'];
     function isRun(w) { return w && w.x0 !== undefined; }
     function wallUnits(w) { return isRun(w) ? bridgeN(w.x0, w.y0, w.x1, w.y1) : 1; }
     function wallEnds(w) { return isRun(w) ? [[w.x0, w.y0], [w.x1, w.y1]] : [[w.x, w.y]]; }
-    function upCost(w) { var c = w.lv === 1 ? COST2.muroLv2 : w.lv === 2 ? COST2.muroLv3 : null; if (!c) return null; var n = wallUnits(w), o2 = {}; for (var k in c) o2[k] = c[k] * n; return o2; }
+    function upCost(w) { var c = w.lv === 1 ? COST2.muroLv2 : w.lv === 2 ? COST2.muroLv3 : w.lv === 3 ? COST2.muroLv4 : null; if (!c) return null; var n = wallUnits(w), o2 = {}; for (var k in c) o2[k] = c[k] * n; return o2; }
     function upgradeWall(w) {
       var c = upCost(w); if (!c) return; if (w.p < 1) { toast('Primero deja que el dron lo termine.'); return; }
       if (!payable(c)) { toast('Reforzarlo cuesta ' + costTxt(c) + '.'); return; }
-      pay(c); w.lv++; save(); toast(w.lv === 2 ? 'Muro reforzado con placas de metal.' : 'Muro de energía: brilla y resiste más.'); refreshUI(true);
+      pay(c); w.lv++; save(); toast(w.lv === 2 ? 'Muro reforzado con cobre.' : w.lv === 3 ? 'Muro reforzado con hierro.' : 'Muro reforzado con placas de metal: está al máximo.'); refreshUI(true);
     }
     function removeWall(w) {
       if (isRun(w)) { var i = st.wr.indexOf(w); if (i < 0) return; st.wr.splice(i, 1); } else { var j = st.walls.indexOf(w); if (j < 0) return; st.walls.splice(j, 1); }
-      var n = wallUnits(w); refund(COST2.muro, w.p < 1 ? n : n); if (w.lv >= 2) refund(COST2.muroLv2, n); if (w.lv >= 3) refund(COST2.muroLv3, n);
+      var n = wallUnits(w); refund(COST2.muro, w.p < 1 ? n : n); if (w.lv >= 2) refund(COST2.muroLv2, n); if (w.lv >= 3) refund(COST2.muroLv3, n); if (w.lv >= 4) refund(COST2.muroLv4, n);
       rebuildWalls(); if (selW === w) selW = null; save();
     }
     function checkRun(a, b) {
@@ -1446,7 +1464,7 @@
           for (s = 0; s < 4; s++) {
             var nd = dep(i + nb[s][0], j + nb[s][1]); if (nd >= d) continue;
             // la pared muestra el material de esa capa (tierra, piedra gris, piedra oscura); arriba el borde, abajo el piso
-            var th = 0.22 * (d - nd) + 0.1, lit = s >= 2 ? 1 : 0.55, wc = WALLC[d] || WALLC[1];
+            var th = Math.min(0.46, 0.22 * Math.min(2, d - nd) + 0.04 * Math.max(0, d - nd - 2) + 0.1), lit = s >= 2 ? 1 : 0.55, wc = WALLC[d] || WALLC[1];
             var ex = nb[s][0] * (0.5 - th / 2), ey = nb[s][1] * (0.5 - th / 2), wl = 1.012, wsx = 0, wsy = 0;
             var ni4 = i + nb[s][0], nj4 = j + nb[s][1]; if (ni4 >= 0 && nj4 >= 0 && ni4 < q.w && nj4 < q.h && q.rs[nj4 * q.w + ni4]) { var ol4 = onLane(q, ni4, nj4); if (ol4 && laneDone(q, ol4)) continue; }
             var dg = digM.size ? digM.get((tx + nb[s][0]) + ',' + (ty + nb[s][1])) : null;
@@ -1457,7 +1475,7 @@
             if (dg) {
               // al costado: solo queda talud en lo que falta cavar (y uno más bajo en lo ya cavado)
               var rem = Math.max(0, 1 - dg.f); wl = 1.012 * rem; wsx = dg.D[0] * (0.5 - rem / 2); wsy = dg.D[1] * (0.5 - rem / 2);
-              if (d > dg.nd && rem < 0.98) { var th2 = 0.22 * (d - dg.nd) + 0.1, e2 = 1 - rem; quad(BB, cx + nb[s][0] * (0.5 - th2 / 2) - dg.D[0] * (0.5 - e2 / 2), cy + nb[s][1] * (0.5 - th2 / 2) - dg.D[1] * (0.5 - e2 / 2), 1.06 * e2, th2, Math.atan2(nb[s][0], -nb[s][1]), AM.pared, wc[0] * lit, wc[1] * lit, wc[2] * lit, 1, 0); }
+              if (d > dg.nd && rem < 0.98) { var th2 = Math.min(0.46, 0.22 * (d - dg.nd) + 0.1), e2 = 1 - rem; quad(BB, cx + nb[s][0] * (0.5 - th2 / 2) - dg.D[0] * (0.5 - e2 / 2), cy + nb[s][1] * (0.5 - th2 / 2) - dg.D[1] * (0.5 - e2 / 2), 1.06 * e2, th2, Math.atan2(nb[s][0], -nb[s][1]), AM.pared, wc[0] * lit, wc[1] * lit, wc[2] * lit, 1, 0); }
               if (rem < 0.02) continue;
             }
             quad(BB, cx + ex + wsx, cy + ey + wsy, wl, th, Math.atan2(nb[s][0], -nb[s][1]), AM.pared, wc[0] * lit, wc[1] * lit, wc[2] * lit, 1, 0);
@@ -1504,7 +1522,9 @@
     }
     // muros como una sola pieza: tiras de centro a centro entre vecinos (recta, esquina, T, cruce y diagonal lisa),
     // postes en cada unión, parapeto, franja de la facción, musgo o polvo según el bioma, luces de noche y niveles
-    function wallTint(lv) { return lv === 2 ? [0.86, 0.9, 0.96] : lv === 3 ? [0.82, 0.92, 1] : [1, 1, 1]; }
+    function wallTint(lv) { return lv === 2 ? [1, 0.84, 0.72] : lv === 3 ? [0.8, 0.8, 0.83] : lv === 4 ? [0.86, 0.9, 0.96] : [1, 1, 1]; }
+    // placas de cada refuerzo: cobre, hierro oscuro, metal claro
+    function plateTint(lv) { return lv === 2 ? [1.05, 0.62, 0.38] : lv === 3 ? [0.6, 0.58, 0.58] : [1, 1, 1]; }
     function biomeDirt(x, y) {
       var W = root.ExorWorld; if (!W) return null; var b = world.tileInfo(x, y).biome, B = W.B;
       if (b === B.verdalis || b === B.sylvaren || b === B.mirelos || b === B.velmora || b === B.lumivar) return [0.42, 0.62, 0.3];
@@ -1570,10 +1590,9 @@
         var lv = Math.min(sg.a.lv || 1, sg.b.lv || 1), tc = wallTint(lv), L = Math.hypot(sg.x1 - sg.x0, sg.y1 - sg.y0), ex = (sg.x1 - sg.x0) / (L || 1) * 0.06, ey = (sg.y1 - sg.y0) / (L || 1) * 0.06;
         if (!built(sg)) { seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.82, AM.muroS, 0.35, 0.75, 1, 0.5, 4); return; }
         seg(high, sg.x0 - ex, sg.y0 - ey, sg.x1 + ex, sg.y1 + ey, 0.84, AM.muroS, tc[0], tc[1], tc[2], 1, 0);
-        if (lv >= 2) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.84, AM.muroM, 1, 1, 1, 0.95, 0);
+        if (lv >= 2) { var pt = plateTint(lv); seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.84, AM.muroM, pt[0], pt[1], pt[2], 0.95, 0); }
         var dc = lv === 1 ? biomeDirt((sg.x0 + sg.x1) / 2, (sg.y0 + sg.y1) / 2) : null;
         if (dc && hsh(Math.floor(sg.x0 * 2), Math.floor(sg.y0 * 2), 3) < 0.6) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.8, AM.musgo, dc[0], dc[1], dc[2], 0.45, 0);
-        if (lv === 3) seg(high, sg.x0, sg.y0, sg.x1, sg.y1, 0.34, null, 0.45, 0.85, 1, 0.45 + 0.25 * Math.sin(time * 4 + sg.x0 + sg.y0), 2);
       });
       // postes en cada unión
       nodes.forEach(function (nd) {
@@ -1582,8 +1601,7 @@
         quad(high, nd.x + 0.16, nd.y + 0.22, sz + 0.06, sz + 0.06, 0, AM.sombra, 0, 0, 0, 0.4, 0);
         quad(high, nd.x, nd.y, sz, sz, 0, AM.muroP, tc[0], tc[1], tc[2], 1, 0);
         if (w.dmg > 0) quad(high, nd.x, nd.y, sz, sz, 0, AM.grieta, 1, 1, 1, Math.min(0.9, w.dmg), 0);
-        if (lv === 3) quad(high, nd.x, nd.y, 0.7, 0.7, 0, AM.brillo, 0.45, 0.85, 1, 0.55 + 0.2 * Math.sin(time * 3 + nd.x), 1);
-        else if (night && !nd.mid && hsh(Math.floor(nd.x), Math.floor(nd.y), 7) < 0.45) quad(high, nd.x, nd.y, 0.9, 0.9, 0, AM.brillo, 1, 0.85, 0.55, 0.4 * (1 - sun / 0.35), 1);
+        if (night && !nd.mid && hsh(Math.floor(nd.x), Math.floor(nd.y), 7) < 0.45) quad(high, nd.x, nd.y, 0.9, 0.9, 0, AM.brillo, 1, 0.85, 0.55, 0.4 * (1 - sun / 0.35), 1);
         if (selW === w && mode === 'construir') quad(high, nd.x, nd.y, sz + 0.25, sz + 0.25, 0, null, FC[0], FC[1], FC[2], 0.5, 5);
       });
       towers.forEach(function (T) {
@@ -1643,7 +1661,7 @@
         for (j = 0; j < q.h; j++) for (i = 0; i < q.w; i++) {
           k = j * q.w + i; d = q.dd[k]; if (!d && !q.sp[k]) continue;
           tx = q.x0 + i; ty = q.y0 + j; cx = tx + 0.5; cy = ty + 0.5;
-          var hh = hsh(tx, ty, 1), sh = Math.pow(0.76, Math.max(0, d - 1)) * (0.93 + hh * 0.12), rot = ((hsh(tx, ty, 2) * 4) | 0) * Math.PI / 2;
+          var hh = hsh(tx, ty, 1), sh = fsh(d) * (0.93 + hh * 0.12), rot = ((hsh(tx, ty, 2) * 4) | 0) * Math.PI / 2;
           var onl = q.rs[k] ? onLane(q, i, j) : 0;
           if (onl && laneDone(q, onl)) continue; // las bajadas de 2 x 2 se dibujan enteras más abajo
           if (q.rs[k]) {
@@ -1651,7 +1669,7 @@
             var ang = Math.atan2(-ux, uy);
             if (q.rs[k] === 3) quad(low, cx, cy, 1.04, 1.04, ang, AM.rampa, 1, 1, 1, 1, 0);
             else { var gr = q.rs[k] === 2 ? 0.72 : 1; quad(low, cx, cy, 1.04, 1.04, ang, AM.cuesta, gr, gr * (q.rs[k] === 2 ? 1.02 : 1), gr * (q.rs[k] === 2 ? 1.08 : 1), 1, 0); }
-          } else if (d) { var ssh = Math.pow(0.76, d - 1) * softShade(tx, ty); quad(low, cx, cy, 1.012, 1.012, 0, tileUV(d, tx, ty, -0.006, -0.006, 1.006, 1.006), ssh, ssh, ssh, 1, 0); }
+          } else if (d) { var ssh = fsh(d) * softShade(tx, ty); quad(low, cx, cy, 1.012, 1.012, 0, tileUV(d, tx, ty, -0.006, -0.006, 1.006, 1.006), ssh * ltint(d, 0), ssh * ltint(d, 1), ssh * ltint(d, 2), 1, 0); }
           else quad(low, cx, cy, 1.03, 1.03, rot, AM.capa0, sh, sh, sh, 1, 0);
         }
         // 1b) las bajadas del camino: una sola rampa de 2 x 2. A los costados, taludes en cuña que siguen la pendiente
@@ -1679,7 +1697,7 @@
               var df = hRamp - dn; if (Math.abs(df) < 0.04) continue;
               var thw = 0.22 * Math.abs(df) + 0.05, out = df > 0 ? -1 : 1; // df > 0: la rampa está más honda, el talud sube hacia el vecino
               var nbs = df > 0 ? [RP[0] * sg3, RP[1] * sg3] : [-RP[0] * sg3, -RP[1] * sg3], lit3 = (nbs[1] > 0 || nbs[0] > 0) ? 1 : 0.55;
-              var wcol = WALLC[Math.max(1, Math.min(3, Math.ceil(df > 0 ? hRamp : dn)))] || WALLC[1];
+              var wcol = WALLC[Math.max(1, Math.min(12, Math.ceil(df > 0 ? hRamp : dn)))] || WALLC[1];
               var wx = ex0 + RP[0] * sg3 * out * thw / 2, wy = ey0 + RP[1] * sg3 * out * thw / 2;
               quad(low, wx, wy, 0.52, thw, Math.atan2(nbs[0], -nbs[1]), AM.pared, wcol[0] * lit3, wcol[1] * lit3, wcol[2] * lit3, 1, 0);
             }
@@ -2786,7 +2804,7 @@
     function tileUV(d, tx, ty, x0, y0, x1, y1) {
       var AM = AM_ || R.amap(); if (x0 === undefined) { x0 = 0; y0 = 0; x1 = 1; y1 = 1; }
       if (!d) return subUV(AM.capa0, x0, y0, x1, y1);
-      var big = AM['capaW' + d]; if (!big) return subUV(AM['capa' + d], x0, y0, x1, y1);
+      var big = AM['capaW' + (LTEX[d] || 3)]; if (!big) return subUV(AM['capa' + Math.min(3, d)], x0, y0, x1, y1);
       return subUV(big, (m4(tx) + x0) / 4, (m4(ty) + y0) / 4, (m4(tx) + x1) / 4, (m4(ty) + y1) / 4);
     }
     // variación suave de color (manchas grandes, no casilla por casilla)
@@ -2892,15 +2910,28 @@
     // lo que sale de una casilla al cavarla: arriba el material del suelo (arena en la arena, tierra en lo demás),
     // en la capa 2 piedra, en la 3 piedra oscura con algo de hierro o litio; y si cruza el depósito de la capa de arriba, un poco de él
     function surfMat(tx, ty) { return IND && IND.sandAt(tx, ty) ? 'arena' : 'tierra'; }
+    // lo que sale de la roca de cada capa (sin contar las menas)
+    var LROCK = [null, null, ['piedra', 2], ['piedra', 3], ['oscura', 2], ['oscura', 3], ['pizarra', 2], ['granito', 2], ['basalto', 2], ['obsidiana', 2], ['basalto', 2], ['obsidiana', 2], ['obsidiana', 2]];
     function digYield(q, i, j, nd) {
-      var tx = q.x0 + i, ty = q.y0 + j, u = world.underground(tx + 0.5, ty + 0.5), add = {};
-      if (nd === 1) add[surfMat(tx, ty)] = 3;
-      else if (nd === 2) add.piedra = 2;
-      else { add.oscura = 1; if (Math.random() < u.hierro * 1.3) add.hierro = 1 + (Math.random() < u.hierro * 0.5 ? 1 : 0); if (Math.random() < u.litio * 0.7) add.litio = 1; }
-      var ro = IND && nd >= 2 ? IND.oreAt(tx, ty, nd - 1) : null; if (ro) add[ro] = (add[ro] || 0) + 2;
+      var tx = q.x0 + i, ty = q.y0 + j, add = {};
+      if (nd === 1) add[surfMat(tx, ty)] = 3; else { var lr = LROCK[nd] || LROCK[12]; add[lr[0]] = lr[1]; }
       return add;
     }
-    function craneDig(q, i, j, nd) { var k = j * q.w + i; q.dd[k] = nd; q.sp[k] = 1; clearTile(q.x0 + i, q.y0 + j); save(); return digYield(q, i, j, nd); }
+    // la grúa cava la casilla hasta la capa nd. Si en esa capa hay una mena, primero se lleva el mineral en varios viajes
+    // (hasta "take" por viaje); la casilla baja recién cuando la mena queda vacía.
+    function craneDig(q, i, j, nd, take) {
+      var k = j * q.w + i, tx = q.x0 + i, ty = q.y0 + j, ore = IND ? IND.oreAt(tx, ty, nd) : null, add = {};
+      if (ore) {
+        if (!q.om) q.om = {}; var key = k + ':' + nd, rem = q.om[key] !== undefined ? q.om[key] : IND.oreAmt(tx, ty, nd), got = Math.min(rem, Math.max(1, take || 8));
+        rem -= got; add[ore] = got;
+        if (rem > 0) { q.om[key] = rem; q.sp[k] = 1; save(); add._keep = 1; return add; }
+        delete q.om[key];
+      }
+      q.dd[k] = nd; q.sp[k] = 1; clearTile(tx, ty); save();
+      var y = digYield(q, i, j, nd); for (var kk in y) add[kk] = (add[kk] || 0) + y[kk];
+      return add;
+    }
+    function menaLeft(q, i, j, nd) { var tx = q.x0 + i, ty = q.y0 + j, ore = IND ? IND.oreAt(tx, ty, nd) : null; if (!ore) return null; var key = (j * q.w + i) + ':' + nd; return { k: ore, n: q.om && q.om[key] !== undefined ? q.om[key] : IND.oreAmt(tx, ty, nd) }; }
     function unloadMachine(b) {
       if (st.core) b.armUse = { x: st.core.x, y: st.core.y, until: time + 1.4 };
       var parts = []; for (var k in b.ld) if (b.ld[k]) { st.inv[k] += b.ld[k]; parts.push('+' + b.ld[k] + ' ' + NAMES[k].toLowerCase()); }
@@ -3171,7 +3202,7 @@
       function T2(k, lab, dis) { o.push([k, lab, function () { setTool(k); }, tool === k, nc || !!dis]); }
       function I2(k) { if (IND) o.push([k, SHORT[k] || IND.T[k].n.toUpperCase(), function () { setTool('i:' + k); }, tool === 'i:' + k, nc]); }
       if (t === 'estructuras') { T2('muro', 'MURO'); T2('puerta', 'PUERTA'); T2('puente', 'PUENTE'); T2('camino', 'CAMINO'); }
-      else if (t === 'mineria') { T2('talar', 'TALAR'); T2('sonda', 'SONDA'); T2('agua', 'AGUA'); T2('gruaB', 'GRÚA BÁSICA'); T2('gruaM', (st.lv || 1) >= 2 ? 'GRÚA MEDIA' : 'GRÚA MEDIA · NIVEL 2', (st.lv || 1) < 2); I2('taladro'); I2('bomba'); }
+      else if (t === 'mineria') { T2('talar', 'TALAR'); T2('sonda', 'SONDA'); T2('agua', 'AGUA'); T2('gruaB', 'GRÚA BÁSICA'); T2('gruaM', (st.lv || 1) >= 2 ? 'GRÚA MEDIA' : 'GRÚA MEDIA · NIVEL 2', (st.lv || 1) < 2); }
       else if (t === 'transporte') ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor'].forEach(I2);
       else if (t === 'produccion') ['horno', 'refineria', 'hornoSi'].forEach(I2);
       else if (t === 'energia') ['hidro', 'nodo'].forEach(I2);
@@ -3264,7 +3295,7 @@
         if (tool === 'rampa') return { h: 'Toca una casilla cavada al pie de un talud: queda una rampa de cemento (las máquinas suben y bajan más rápido). La máquina igual hace sus bajadas sola.' };
         if (selW && (tool === 'muro' || !tool)) {
           var wc = upCost(selW), wu = wallUnits(selW), wd2 = wDrag && wDrag.c;
-          return { t: 'MURO ' + WLV[selW.lv] + (isRun(selW) ? ' · TRAMO DE ' + wu : ''), l: [selW.p < 1 ? 'Armándose: ' + Math.round(selW.p * 100) + '%.' : selW.lv < 3 ? 'Reforzar: ' + costTxt(wc) + (selW.lv === 1 ? ' (placas de metal).' : ' (barrera de energía).') : 'Ya está al máximo.'],
+          return { t: 'MURO ' + WLV[selW.lv] + (isRun(selW) ? ' · TRAMO DE ' + wu : ''), l: [selW.p < 1 ? 'Armándose: ' + Math.round(selW.p * 100) + '%.' : selW.lv < 4 ? 'Reforzar: ' + costTxt(wc) + (selW.lv === 1 ? ' (placas de cobre).' : selW.lv === 2 ? ' (placas de hierro).' : ' (placas de metal).') : 'Ya está al máximo.'],
             b: [['REFORZAR', function () { upgradeWall(selW); }, !wc || selW.p < 1 || !payable(wc), 'prim'], ['QUITAR', function () { removeWall(selW); refreshUI(true); }], ['CERRAR', function () { selW = null; }]],
             h: wd2 ? (wd2.why || 'Suelta para construir: ' + costTxt(COST2.muro, wd2.n) + '.') : 'Arrastra el punto brillante de un extremo para alargarlo hacia cualquier lado, también en diagonal.' };
         }
@@ -3328,18 +3359,16 @@
     function nextLayerLines(q) {
       var ok = q.ok || 1, n = ok + 1, c = IND ? IND.oreCount(q) : { 1: {}, 2: {}, 3: {} }, now = oreList(c[ok] || {}), nx = oreList(c[n] || {}), lost = 0;
       for (var k in c[ok] || {}) lost += c[ok][k];
-      return ['¿Bajar a la capa ' + n + '?',
-        'En la capa ' + n + ': ' + (nx || 'sin depósitos para taladros') + (n < 3 ? '' : ' (y hierro suelto en la piedra oscura)') + '.',
-        now ? 'Se pierde lo de la capa ' + ok + ': ' + now + ' (casillas). Al cavar más abajo la máquina se lleva solo 2 por casilla; con taladros en la capa ' + ok + ' sacarías mucho más.' : 'En la capa ' + ok + ' no hay depósitos: no se pierde nada.'];
+      return ['¿Bajar a la ' + capa(n) + '?', 'Menas en la ' + capa(n) + ': ' + (nx || 'ninguna en esta cantera') + '. La grúa las saca enteras (de 15 a 35 cada una) antes de seguir cavando.'];
     }
     function allowNext(q, crane) {
       if (!waitsLayer(q)) return; q.ok = (q.ok || 1) + 1; save();
-      if (crane) { toast('Listo: la grúa baja a la capa ' + q.ok + '. Cuando la termine, vuelve a esperar tu permiso.'); refreshUI(true); return; }
+      if (crane) { toast('Listo: la grúa baja a la ' + capa(q.ok) + '. Cuando la termine, vuelve a esperar tu permiso.'); refreshUI(true); return; }
       st.bld.forEach(function (b) { if (b.lq === q.id && b.p >= 1 && (b.st === 'quieta' || b.st === 'minar')) { b.st = 'minar'; b.job = null; b.path = null; b.goHome = false; } });
       toast('Listo: la máquina baja a la capa ' + q.ok + '. Cuando la termine, vuelve a esperar tu permiso.');
     }
     function quarryCard(q, build) {
-      if (!q.cr) return { t: 'CANTERA CAVADA ' + q.w + ' x ' + q.h, l: [quarryInfo(q), depInfo(q), 'Pon taladros sobre los depósitos del fondo (hierro o carbón) y saca lo que salga con cintas y un ascensor.'], b: [['CERRAR', function () { selQ = null; }]], h: 'Para seguir cavándola, pon una grúa que la cubra entera: lo cavado queda igual.' };
+      if (!q.cr) return { t: 'CANTERA CAVADA ' + q.w + ' x ' + q.h, l: [quarryInfo(q), depInfo(q), 'Las menas de cada capa se sacan cavando con una grúa: cada casilla de mineral da de 15 a 35.'], b: [['CERRAR', function () { selQ = null; }]], h: 'Para seguir cavándola, pon una grúa que la cubra entera: lo cavado queda igual.' };
       var lines = [quarryInfo(q), depInfo(q)], nm = st.bld.filter(function (b) { return b.lq === q.id; }).length, cam = camOK(q);
       lines.push('Permiso hasta la capa ' + (q.ok || 1) + ' · máquinas ligadas: ' + nm);
       if (q.par) lines.push('Ampliación: se cava como cantera propia y se une con la otra cuando llegue a su profundidad.');
@@ -3356,12 +3385,12 @@
     }
     function depInfo(q) {
       if (!IND) return ''; var c = IND.oreCount(q), parts = [];
-      for (var L = 1; L <= Math.min(3, quarryMaxLayer(q)); L++) { var a = []; for (var k in c[L]) a.push(c[L][k] + ' ' + NAMES[k].toLowerCase()); if (a.length) parts.push('capa ' + L + ': ' + a.join(', ')); }
+      for (var L = 1; L <= Math.min(3, quarryMaxLayer(q)); L++) { var a = []; for (var k in c[L]) a.push(c[L][k] + ' ' + NAMES[k].toLowerCase()); if (a.length) parts.push(LN(L).toLowerCase() + ': ' + a.join(', ')); }
       return parts.length ? 'Depósitos (casillas) · ' + parts.join(' · ') : 'Sin depósitos para taladros en esta cantera.';
     }
     function coreUp() {
       var lv = st.lv || 1, up = CORE_UP[lv]; if (!up) return; if ((st.inv.silicio || 0) < up) { toast('Necesitas ' + up + ' de silicio.'); return; }
-      st.inv.silicio -= up; st.lv = lv + 1; ZR = 16 + 4 * (st.lv - 1); makeZone(); save(); toast('El núcleo subió a nivel ' + st.lv + ': tu zona ahora tiene radio ' + ZR + '.'); refreshUI(true);
+      st.inv.silicio -= up; st.lv = lv + 1; ZR = ZB + 4 * (st.lv - 1); makeZone(); save(); toast('El núcleo subió a nivel ' + st.lv + ': tu zona ahora tiene radio ' + ZR + '.'); refreshUI(true);
     }
     function coreCard() {
       var have = RES.filter(function (k) { return st.inv[k] >= 1; }).map(function (k) { return NAMES[k] + ' ' + Math.floor(st.inv[k]); }).join(' · ');

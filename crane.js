@@ -6,23 +6,25 @@
   'use strict';
   var DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   var KIND = {
-    b: { n: 'Grúa básica', wMin: 5, wMax: 9, lMin: 5, lMax: 15, layers: 2, sU: 1.0, sV: 1.3, sZ: 0.9, drill: 4.2, grab: 4.5, pw: 0, art: 'w', HB: 1.35, cap: 30,
-      d: 'De madera y piedra, a manivela: no necesita energía. Cava hasta la capa 2. Se mejora con hierro: moverse, capacidad y taladro.' },
-    m: { n: 'Grúa media', wMin: 5, wMax: 15, lMin: 5, lMax: 30, layers: 3, sU: 1.8, sV: 2.4, sZ: 1.6, drill: 2.4, grab: 2.6, pw: 1.5, art: 'g', HB: 1.7, cap: 60,
-      d: 'De metal, más grande y más rápida. Cava hasta la capa 3. Necesita energía: un nodo a 7 casillas de la tolva. Se mejora: cuatro taladros o rápida.' }
+    b: { n: 'Grúa básica', wMin: 5, wMax: 9, lMin: 5, lMax: 15, layers: 5, sU: 1.0, sV: 1.3, sZ: 0.9, drill: 4.2, grab: 4.5, pw: 0, art: 'w', HB: 1.35, cap: 40, ore: 8,
+      d: 'De madera y piedra, a manivela: no necesita energía. Llega hasta la roca profunda (capa 5), cada vez más lento en lo duro. Se mejora con cobre: moverse, capacidad y taladro.' },
+    m: { n: 'Grúa media', wMin: 5, wMax: 15, lMin: 5, lMax: 30, layers: 8, sU: 1.8, sV: 2.4, sZ: 1.6, drill: 2.4, grab: 2.6, pw: 1.5, art: 'g', HB: 1.7, cap: 80, ore: 12,
+      d: 'De cobre y metal, más grande y más rápida. Llega hasta el basalto (capa 8), lento en lo más duro. Necesita energía: un nodo a 7 casillas de la tolva. Se mejora: cuatro taladros o rápida.' }
   };
   // árbol de mejoras. Básica: tres ramas de 2 niveles que se pueden tener todas (moverse, capacidad, taladro).
   // Media: dos caminos que se excluyen: 'a' cuatro taladros (cava 2x2 a la vez, se mueve más lento) o 'b' rápida (2 niveles).
-  var UPB = { v: [{ hierro: 10 }, { hierro: 20 }], c: [{ hierro: 10 }, { hierro: 20 }], t: [{ hierro: 10 }, { hierro: 20 }] };
-  var UPM = { a: [{ hierro: 40, piezas: 10 }], b: [{ hierro: 30, piezas: 6 }, { hierro: 60, piezas: 12 }] };
+  var UPB = { v: [{ cobre: 10 }, { cobre: 20 }], c: [{ cobre: 10 }, { cobre: 20 }], t: [{ cobre: 10 }, { cobre: 20 }] };
+  var UPM = { a: [{ cobre: 40, piezas: 10 }], b: [{ cobre: 30, piezas: 6 }, { cobre: 60, piezas: 12 }] };
+  // dureza de cada capa: cuánto más demora el taladro (la tierra 1, el basalto más de 3 veces)
+  var HARD = [1, 1, 1, 1.25, 1.5, 1.85, 2.2, 2.7, 3.2, 3.8, 4.4, 5, 6];
   var UPN = { v: 'MOVERSE', c: 'CAPACIDAD', t: 'TALADRO' };
   var MAXN = 4, RAIL_T = 0.45, PARTS = [['bp', 3.5], ['hp', 1.5], ['tp', 3]];
   function cost(k, W, L) {
     var n = 2 * (L + 2);
     if (k === 'b') return { madera: Math.ceil(n / 2) + W + 2 + 8, piedra: Math.ceil(n / 2) + 10 };
-    return { hierro: Math.ceil(n / 2) + W + 2 + 10, piezas: 6, mortero: 6, piedra: Math.ceil(n / 2) + 6 };
+    return { cobre: Math.ceil(n / 2) + W + 2 + 10, piezas: 6, mortero: 6, piedra: Math.ceil(n / 2) + 6 };
   }
-  function rowCost(k, rows) { return k === 'b' ? { madera: rows, piedra: rows } : { hierro: rows, piedra: rows }; }
+  function rowCost(k, rows) { return k === 'b' ? { madera: rows, piedra: rows } : { cobre: rows, piedra: rows }; }
   function add(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = (o[k] || 0) + b[k]; return o; }
   function approach(cur, vel, tgt, vmax, acc, dt) {
     var d = tgt - cur, s = d > 0 ? 1 : -1, want = s * Math.min(vmax, Math.sqrt(2 * acc * Math.abs(d)) * 0.95);
@@ -234,14 +236,15 @@
         else if (!h.objAlive(jb.o)) { b.ph = 'subir'; b.job = null; return; }
         if (moveZ(jb.t === 'dig' ? -jb.d : 0.15)) { b.ph = jb.t === 'dig' ? 'cavar' : 'agarrar'; b.tm = 0; }
       } else if (b.ph === 'cavar') {
-        var T = KD.drill * (jb.tl && jb.tl.length > 1 ? 1.4 : 1) / sDr; b.tm += dt; b.z = -jb.d - 0.55 * Math.min(1, b.tm / T); b.spin = (b.spin || 0) + dt * (b.k === 'm' ? 14 : 6);
+        var T = KD.drill * (HARD[jb.d + 1] || 6) * (jb.tl && jb.tl.length > 1 ? 1.4 : 1) / sDr; b.tm += dt; b.z = -jb.d - 0.55 * Math.min(1, b.tm / T); b.spin = (b.spin || 0) + dt * (b.k === 'm' ? 14 : 6);
         var p = g.W2(jb.a, jb.c), dk = jb.d === 0 ? 1 : 0;
         if (Math.random() < dt * 22 * h.Q()) h.dust(p.x + (Math.random() - 0.5) * 0.9, p.y + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 1.8, 0.8 + Math.random() * 0.5, 0.45 + Math.random() * 0.4, dk);
         if (Math.random() < dt * 3 * h.Q()) h.clods(p.x + (Math.random() - 0.5) * 0.6, p.y + (Math.random() - 0.5) * 0.6, jb.d === 0 ? 0 : 1, 2);
         if (b.tm >= T) {
-          var it = {}; jb.tl.forEach(function (t9) { var it9 = h.digTile(q, t9.i, t9.j, jb.d + 1); for (var k9 in it9) it[k9] = (it[k9] || 0) + it9[k9]; });
+          var it = {}, oreHit = false, take = Math.round(KD.ore * E.cap / jb.tl.length); jb.tl.forEach(function (t9) { var it9 = h.digTile(q, t9.i, t9.j, jb.d + 1, take); if (it9._keep) { oreHit = true; delete it9._keep; } for (var k9 in it9) { if (h.NAMES[k9] && !/^(tierra|arena|piedra|oscura|pizarra|granito|basalto|obsidiana)$/.test(k9)) oreHit = true; it[k9] = (it[k9] || 0) + it9[k9]; } });
           if (b.carry && b.carry.dig) { for (var ki in it) b.carry.it[ki] = (b.carry.it[ki] || 0) + it[ki]; b.carry.n += jb.tl.length; b.carry.vis = domOf(b.carry.it); b.carry.sz = Math.min(1.05, 0.7 + 0.15 * (b.carry.n - 1)); }
           else b.carry = { it: it, vis: domOf(it), sz: jb.tl.length > 1 ? 1.05 : 0.7, n: jb.tl.length, dig: true };
+          if (oreHit) b.carry.ore = true;
           b.claw = time; b.ph = 'subir'; b.job = null;
           for (var n = 0; n < 8 * h.Q() + 3; n++) h.dust(p.x + (Math.random() - 0.5), p.y + (Math.random() - 0.5), (Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4, 1.2, 0.8, dk);
         }
@@ -251,7 +254,7 @@
         if (b.tm >= T2) { var it2 = h.takeObj(o); b.carry = { it: it2, vis: o.tree ? 'tronco' : o.bush ? 'hojas' : 'roca', sz: o.tree ? 1.0 : 0.75 }; b.claw = time; b.shake = 0; b.ph = 'subir'; b.job = null; objC[b.id] = null; }
       } else if (b.ph === 'subir') {
         if (moveZ(zT)) {
-          if (b.carry && b.carry.dig && b.carry.n < loadN(b)) { var jn = pickJob(b, g); if (jn && jn.t === 'dig' && b.carry.n + jn.tl.length <= loadN(b) && hopRoomN(b, b.carry.n + jn.tl.length)) { b.job = jn; b.ph = 'ir'; return; } }
+          if (b.carry && b.carry.dig && !b.carry.ore && b.carry.n < loadN(b)) { var jn = pickJob(b, g); if (jn && jn.t === 'dig' && b.carry.n + jn.tl.length <= loadN(b) && hopRoomN(b, b.carry.n + jn.tl.length)) { b.job = jn; b.ph = 'ir'; return; } }
           b.ph = b.carry ? 'tolva' : 'idle';
         }
       } else if (b.ph === 'tolva') {
@@ -285,9 +288,18 @@
     function inView(x, y, ctx, m) { return Math.abs(x - ctx.cam.x) < ctx.hw + (m || 2) && Math.abs(y - ctx.cam.y) < ctx.hh + (m || 2); }
     var LIFT = 0.75;
     function scr(p, z) { return { x: p.x, y: p.y - (z > 0 ? z * LIFT : 0) }; }
-    function zs(z) { return z > 0 ? 1 + 0.07 * z : 1 - 0.07 * -z; }
+    function zs(z) { return z > 0 ? 1 + 0.07 * z : Math.max(0.62, 1 - 0.07 * -z); }
     function zsh(z) { return z >= 0 ? 1 : Math.max(0.55, 1 - 0.13 * -z); }
-    function sprite(AM, b, n) { return AM[(K(b).art) + n]; }
+    // grúa básica mejorada con cobre: cada mejora pasa sus piezas a cobre, y con todo al máximo queda entera de cobre
+    function copperPart(b, n) {
+      if (b.k !== 'b' || !b.up) return false; var u = b.up, tot = (u.v || 0) + (u.c || 0) + (u.t || 0), p = n.replace(/\d+$/, '');
+      if (p === 'Carro') return u.v >= 1; if (p === 'Cabezal') return u.v >= 2;
+      if (p === 'Garra') return u.c >= 1; if (p === 'Tolva' || p === 'Boca') return u.c >= 2;
+      if (p === 'Corte') return u.t >= 1; if (p === 'Cabeza') return u.t >= 2;
+      if (p === 'Viga') return tot >= 4; if (p === 'Riel' || p === 'Tope' || p === 'Esquina') return tot >= 6;
+      return false;
+    }
+    function sprite(AM, b, n) { return (copperPart(b, n) && AM['c' + n]) || AM[(K(b).art) + n]; }
     function drawCrane(b, AM, ctx, ghost) {
       var g = G(b); if (!g) return; var q = g.q, lo = h.low, hi = h.high, KD = K(b), HB = KD.HB, art = KD.art;
       var mid = g.W2(g.L / 2, g.W / 2); if (!inView(mid.x, mid.y, ctx, Math.max(g.L, g.W) / 2 + 4)) return;
@@ -395,10 +407,10 @@
       if (!built(b)) { var nb = nextBuild(b, g); return 'Armándose: ' + (nb.k === 'r' ? 'rieles ' + b.rn + ' de ' + g.nr : nb.k === 'bp' ? 'el puente ' + Math.round(b.bp * 100) + '%' : nb.k === 'hp' ? 'el carro y la cabeza' : 'la tolva ' + Math.round(b.tp * 100) + '%') + '. Acerca el dron.'; }
       if (b.k === 'm' && !b.on) return 'Sin energía: pon un nodo a 7 casillas de la tolva, conectado a una central.';
       if (b.ph2 === 'llena') { var cnn = portConn(b, g), miss = []; for (var km in b.hop) { var ixm = b.pm.indexOf(km); if (ixm < 0 || !cnn[ixm]) miss.push(h.NAMES[km].toLowerCase()); } return 'La tolva está llena: ' + (miss.length ? 'falta una cinta para ' + miss.join(', ') + '.' : 'las cintas no alcanzan a sacar todo (revisa que lleven a algún lado).'); }
-      if (b.ph2 === 'permiso') return 'Capa ' + (g.q.ok || 1) + ' lista: espera tu permiso para bajar.';
-      if (b.ph2 === 'fin') return 'Terminó: cavó hasta la capa ' + K(b).layers + ' (lo más hondo que llega su cable).';
+      if (b.ph2 === 'permiso') return 'Terminó la ' + h.capa(g.q.ok || 1) + ': espera tu permiso para bajar.';
+      if (b.ph2 === 'fin') return 'Terminó: cavó hasta la ' + h.capa(K(b).layers) + ' (lo más hondo que llega su cable).';
       if (b.job && b.job.t === 'obj') return 'Quitando ' + (b.job.o.tree ? 'un árbol' : b.job.o.bush ? 'un arbusto' : 'una roca') + ' antes de cavar.';
-      if (b.ph === 'cavar' || (b.job && b.job.t === 'dig')) return 'Cavando la capa ' + ((b.job ? b.job.d : 0) + 1) + '.';
+      if (b.ph === 'cavar' || (b.job && b.job.t === 'dig')) return 'Cavando la ' + h.capa((b.job ? b.job.d : 0) + 1) + '.';
       if (b.ph === 'tolva' || b.ph === 'soltar') return 'Llevando lo cavado a la tolva.';
       return 'Trabajando.';
     }
@@ -435,12 +447,12 @@
     }
     var upM = null, rmAsk = null;
     function cardFor(b) {
-      var g = G(b); if (!g) return null; var q = g.q, KD = K(b), l = [stateTxt(b, g), upTxt(b), hopTxt(b, g), 'Cada boca de la tolva con una cinta al frente (o el núcleo pegado) saca lo que hay.', 'Cantera de ' + g.W + ' x ' + g.L + ' · permiso hasta la capa ' + (q.ok || 1) + ' de ' + KD.layers];
+      var g = G(b); if (!g) return null; var q = g.q, KD = K(b), l = [stateTxt(b, g), upTxt(b), hopTxt(b, g), 'Cada boca de la tolva con una cinta al frente (o el núcleo pegado) saca lo que hay.', 'Cantera de ' + g.W + ' x ' + g.L + ' · permiso hasta la ' + h.capa(q.ok || 1) + ' (llega hasta la ' + h.capa(KD.layers) + ')'];
       if (b.k === 'm' && built(b) && b.net) l.push('Energía de su red: ' + Math.round(b.net.prod * 10) / 10 + ' / ' + Math.round(b.net.dem * 10) / 10);
       if (upM === b) return upCard(b);
-      if (rmAsk === b) return { t: '¿QUITAR LA GRÚA?', l: ['Se desarman los rieles, el puente, el carro y la tolva, y te devuelvo lo que costaron (también las mejoras y lo que haya en la tolva).', 'El hoyo queda cavado: puedes poner taladros sobre los depósitos del fondo y sacarlos con cintas y ascensores.'], b: [['CONFIRMAR', function () { rmAsk = null; h.removeCrane(b); }, false, 'prim'], ['CANCELAR', function () { rmAsk = null; }]] };
+      if (rmAsk === b) return { t: '¿QUITAR LA GRÚA?', l: ['Se desarman los rieles, el puente, el carro y la tolva, y te devuelvo lo que costaron (también las mejoras y lo que haya en la tolva).', 'El hoyo queda cavado tal como está. Para seguir cavándolo, pon otra grúa que lo cubra entero.'], b: [['CONFIRMAR', function () { rmAsk = null; h.removeCrane(b); }, false, 'prim'], ['CANCELAR', function () { rmAsk = null; }]] };
       var B = [], w = h.waitsLayer(q);
-      if (w) { B.push(['BAJAR A CAPA ' + ((q.ok || 1) + 1), function () { h.allowNext(q); b.wl = null; }, false, 'prim']); l = h.nextLines(q).concat(l); }
+      if (w) { B.push(['BAJAR A ' + h.LN((q.ok || 1) + 1).toUpperCase(), function () { h.allowNext(q); b.wl = null; }, false, 'prim']); l = h.nextLines(q).concat(l); }
       if (ext && ext.b === b) return { t: 'ALARGAR ' + KD.n.toUpperCase(), l: [ext.n ? (ext.why || 'Alargar ' + ext.n + ' casillas: ' + h.costTxt(rowCost(b.k, ext.n)) + '.') : 'Toca hasta dónde alargar, más allá del extremo sin tolva (hasta ' + KD.lMax + ' de largo).'], b: [['CONFIRMAR', extConfirm, !ext.n || !!ext.why, 'prim'], ['CANCELAR', function () { ext = null; }]], h: ext.why || '' };
       var hpP = g.W2(g.hu, g.hv), near = Math.hypot(hpP.x - h.pos().x, hpP.y - h.pos().y) <= h.BUILD_RANGE, any = Object.keys(b.hop).length > 0;
       B.push(['MEJORAS', function () { upM = b; }, !built(b), w ? '' : 'prim']);
@@ -448,7 +460,7 @@
       B.push(['ALARGAR', function () { ext = { b: b, n: 0, why: '' }; }, g.L >= KD.lMax || !built(b)]);
       B.push(['QUITAR LA GRÚA', function () { rmAsk = b; }]);
       B.push(['CERRAR', function () { sel = null; }]);
-      return { t: (w ? 'CAPA ' + (q.ok || 1) + ' LISTA' : KD.n.toUpperCase() + ' · ' + g.W + ' x ' + g.L), l: l, b: B, h: w ? 'La grúa terminó la capa ' + (q.ok || 1) + ' y espera. Si bajas, cava la siguiente y se lleva parte de los depósitos de esta.' : '' };
+      return { t: (w ? h.capa(q.ok || 1).toUpperCase() + ' LISTA' : KD.n.toUpperCase() + ' · ' + g.W + ' x ' + g.L), l: l, b: B, h: w ? 'La grúa terminó la ' + h.capa(q.ok || 1) + ' y espera tu permiso para cavar la siguiente.' : '' };
     }
     function card(tool) {
       var k = tool === 'gruaM' ? 'm' : 'b', KD = KIND[k];

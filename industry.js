@@ -6,7 +6,7 @@
   var DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   var ITEMC = { madera: [0.55, 0.36, 0.2], hojas: [0.42, 0.66, 0.31], paja: [0.85, 0.75, 0.42], agua: [0.24, 0.56, 0.84], tierra: [0.42, 0.29, 0.18],
     piedra: [0.5, 0.5, 0.52], oscura: [0.22, 0.22, 0.25], hierro: [0.63, 0.32, 0.18], litio: [0.79, 0.84, 1], piezas: [0.62, 0.65, 0.7], mortero: [0.76, 0.7, 0.6],
-    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5] };
+    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5], cobre: [0.78, 0.45, 0.25], azufre: [0.9, 0.82, 0.25], cobalto: [0.25, 0.35, 0.75], plata: [0.82, 0.84, 0.88], oro: [0.95, 0.75, 0.25], bauxita: [0.7, 0.38, 0.28], wolframio: [0.4, 0.42, 0.45], estano: [0.68, 0.7, 0.72], niquel: [0.6, 0.62, 0.55], titanio: [0.62, 0.66, 0.74], cromo: [0.75, 0.78, 0.82], uranio: [0.45, 0.8, 0.3], platino: [0.86, 0.86, 0.82], molibdeno: [0.5, 0.52, 0.6], iridio: [0.7, 0.72, 0.8], osmio: [0.45, 0.55, 0.7], pizarra: [0.25, 0.27, 0.32], granito: [0.7, 0.62, 0.6], basalto: [0.2, 0.2, 0.22], obsidiana: [0.1, 0.08, 0.14] };
   // tipos: s tamaño, cost precio, dir con dirección, filt con filtro, pw energía que gasta, rec receta
   var T = {
     cinta: { n: 'Cinta', s: 1, cost: { hierro: 1 }, dir: true, d: 'Mueve recursos en una dirección.' },
@@ -22,11 +22,13 @@
     refineria: { n: 'Refinería', s: 2, cost: { hierro: 20, piezas: 6 }, pw: 1.5, rec: { i: { metal: 2 }, o: 'piezas', t: 3 }, d: '2 metal → 1 pieza. Usa energía.' },
     hornoSi: { n: 'Horno de silicio', s: 2, cost: { hierro: 20, piezas: 8, mortero: 10 }, pw: 2, rec: { i: { carbon: 1, arena: 2 }, o: 'silicio', t: 3 }, d: '1 carbón + 2 arena → 1 silicio. Usa energía.' },
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
-    nodo: { n: 'Nodo de energía', s: 1, cost: { hierro: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
+    nodo: { n: 'Nodo de energía', s: 1, cost: { cobre: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
     faro: { n: 'Faro de zona', s: 2, cost: { metal: 10, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 9 + ' casillas alrededor del faro. Va dentro de tu zona, cerca del borde.' },
     grua: { n: 'Grúa media', s: 0, pw: 1.5, d: '' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
+  // taladro y bomba salieron del juego (sacaban sin fin); siguen en ORDER para leer partidas viejas
+  var GONE = { taladro: 1, bomba: 1 };
   var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
@@ -58,15 +60,33 @@
     function depthOf(x, y) { return h.depthAt(x, y); }
 
     // ---- depósitos al fondo de cada capa y arena en la superficie ----
+    // menas: casillas de mineral dentro de cada capa (cada una da de 15 a 35). Van en grupos de un solo tipo.
+    // N1 (cobre, hierro, carbón, azufre): pocas en la tierra, muchas en la piedra, menos en la piedra profunda y algo en la roca.
+    // N2 (litio, cobalto, plata, oro, bauxita, wolframio, estaño, níquel): roca, roca profunda y pizarra; menos en el granito.
+    // N3 (titanio, cromo, uranio, platino, molibdeno, iridio, osmio): un poco en el granito, más en el basalto y más abajo.
+    var ORE_N = {
+      1: [['cobre', 0.4], ['hierro', 0.26], ['carbon', 0.22], ['azufre', 0.12]],
+      2: [['bauxita', 0.17], ['niquel', 0.15], ['estano', 0.15], ['cobalto', 0.14], ['litio', 0.11], ['wolframio', 0.1], ['plata', 0.11], ['oro', 0.07]],
+      3: [['titanio', 0.3], ['cromo', 0.2], ['molibdeno', 0.15], ['uranio', 0.12], ['platino', 0.1], ['iridio', 0.07], ['osmio', 0.06]]
+    };
+    // umbral de ruido por capa y grupo (más alto = menos menas)
+    var ORE_T = { 1: [0, 0.46, 0.14, 0.2, 0.4], 2: [0, 0, 0, 0, 0.24, 0.2, 0.22, 0.4], 3: [0, 0, 0, 0, 0, 0, 0, 0.38, 0.24, 0.2, 0.2, 0.2, 0.2] };
+    function oreHash(x, y, s) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+    function orePick(g, tx, ty, layer, S) {
+      var cx = Math.floor((tx + 1000003) / 7), cy = Math.floor((ty + 1000003) / 7), u = oreHash(cx, cy, S + layer * 31 + g * 7), L = ORE_N[g], acc = 0;
+      for (var i = 0; i < L.length; i++) { acc += L[i][1]; if (u < acc) return L[i][0]; }
+      return L[L.length - 1][0];
+    }
     function oreAt(tx, ty, layer) {
       var W = root.ExorWorld, S = h.world.seed | 0; if (!W || layer < 1) return null;
-      if (layer === 1 && W.noise(tx / 5.5, ty / 5.5, S + 417) > 0.27 && W.noise(tx / 13, ty / 13, S + 475) > 0.05) return 'carbon';
-      var n = W.noise(tx / 5.5, ty / 5.5, S + 400 + layer * 17); if (n < (layer === 2 ? 0.2 : 0.27)) return null;
-      var k = W.noise(tx / 13, ty / 13, S + 470 + layer * 5);
-      if (layer === 1) return k > 0.25 ? 'carbon' : 'hierro';
-      if (layer === 2) return k > 0.2 ? 'carbon' : 'hierro';
-      return 'hierro';
+      for (var g = 3; g >= 1; g--) {
+        var t = ORE_T[g][layer]; if (!t) continue;
+        if (W.noise(tx / 4.5, ty / 4.5, S + 400 + layer * 17 + g * 101) + 0.25 * W.noise(tx / 1.7, ty / 1.7, S + 433 + layer * 3 + g) > t) return orePick(g, tx, ty, layer, S);
+      }
+      return null;
     }
+    // cuánto tiene una mena (15 a 35)
+    function oreAmt(tx, ty, layer) { return 15 + Math.floor(oreHash(tx, ty, (h.world.seed | 0) + 900 + layer) * 21); }
     function sandAt(tx, ty) {
       var W = root.ExorWorld; if (!W) return false; var ti = h.world.tileInfo(tx + 0.5, ty + 0.5); if (ti.water) return false;
       if (ti.biome === W.B.askaran || ti.biome === W.B.ocreth) return true;
@@ -327,16 +347,15 @@
       // vetas de los depósitos al fondo de cada capa (solo en lo que se ve)
       for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) {
         var k = j * q.w + i, d = q.dd[k]; if (!d || q.rs[k]) continue; var tx = q.x0 + i, ty = q.y0 + j; if (!inView(tx + 0.5, ty + 0.5, ctx, 1)) continue;
-        var r = oreAt(tx, ty, d); if (!r) continue; var c2 = ITEMC[r], sh = 1 - 0.1 * d, cx = tx + 0.5, cy = ty + 0.5, hs = (tx * 73856093 ^ ty * 19349663) >>> 0;
-        // el depósito es parte del piso del hoyo: mancha del color del mineral, la veta y trozos incrustados (oscurecidos con la profundidad)
-        quad(h.low, cx, cy, 0.86, 0.86, (hs % 628) / 100, AM.mancha, c2[0] * sh * 0.9, c2[1] * sh * 0.9, c2[2] * sh * 0.9, 0.75, 0);
-        quad(h.low, cx, cy, 0.84, 0.84, ((tx * 7 + ty * 3) % 4) * Math.PI / 2, AM.iVeta, Math.min(1, c2[0] * 1.5 + 0.12) * sh, Math.min(1, c2[1] * 1.5 + 0.12) * sh, Math.min(1, c2[2] * 1.5 + 0.12) * sh, 1, 0);
-        var sp = AM['it_' + r]; if (sp) for (var n = 0; n < 4; n++) { var a = n * 1.57 + (hs % 97) / 30, rr = 0.12 + ((hs >> (n * 3)) % 7) * 0.025; quad(h.low, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 0.24 + (n % 2) * 0.06, 0.24 + (n % 2) * 0.06, a * 2, sp, sh, sh, sh, 1, 0); }
-        if (r === 'hierro') { var gl = 0.5 + 0.5 * Math.sin(time * 2 + hs % 31); quad(h.high, cx + 0.12, cy - 0.1, 0.35, 0.35, 0, AM.brillo, 1, 0.75, 0.5, 0.12 * gl, 1); }
+        if (d >= 12) continue; var r = oreAt(tx, ty, d + 1); if (!r) continue; d = d + 1; var c2 = ITEMC[r], sh = Math.pow(0.95, d - 2), cx = tx + 0.5, cy = ty + 0.5, hs = (tx * 73856093 ^ ty * 19349663) >>> 0;
+        // la veta va dentro del piso: manchas suaves y grietas finas del color del mineral, con la misma luz y oscuridad que el piso del hoyo
+        var tn = r === 'hierro' ? [0.62, 0.36, 0.24] : r === 'carbon' ? [0.09, 0.09, 0.1] : [c2[0] * 0.8, c2[1] * 0.8, c2[2] * 0.8], vs = AM['vetaF' + (hs % 4)] || AM.iVeta;
+        quad(h.low, cx, cy, 1, 1, ((hs >> 3) % 4) * Math.PI / 2, vs, tn[0] * sh, tn[1] * sh, tn[2] * sh, r === 'carbon' ? 0.8 : 0.85, 0);
+        if (r === 'hierro' && hs % 3 === 0) { var gl = Math.max(0, Math.sin(time * 0.8 + hs % 29)); if (gl > 0.6) quad(h.high, cx + ((hs >> 5) % 7 - 3) * 0.08, cy + ((hs >> 8) % 7 - 3) * 0.08, 0.16, 0.16, 0, AM.brillo, 1, 0.85, 0.65, 0.18 * (gl - 0.6) / 0.4 * sh, 1); }
       }
     }
     function oreCount(q) {
-      var c = { 1: {}, 2: {}, 3: {} }; for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) { if (q.lc && h.laneNd(q, i, j)) continue; for (var L = 1; L <= 3; L++) { var r = oreAt(q.x0 + i, q.y0 + j, L); if (r) c[L][r] = (c[L][r] || 0) + 1; } }
+      var c = {}; for (var L0 = 1; L0 <= 12; L0++) c[L0] = {}; var ML = h.quarryMaxLayer ? h.quarryMaxLayer(q) : 3; for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) { if (q.lc && h.laneNd(q, i, j)) continue; for (var L = 1; L <= ML; L++) { var r = oreAt(q.x0 + i, q.y0 + j, L); if (r) c[L][r] = (c[L][r] || 0) + 1; } }
       return c;
     }
 
@@ -394,6 +413,7 @@
           if (e.t === 'hidro') { b.x0 = e.x0 | 0; b.y0 = e.y0 | 0; b.x1 = e.x1 | 0; b.y1 = e.y1 | 0; b.n = e.n | 0; b.w = e.w | 0; } else { b.x = e.x | 0; b.y = e.y | 0; }
           if (T[e.t].dir) b.r = (e.r | 0) & 3; if (T[e.t].filt) b.f = h.NAMES[e.f] ? e.f : 'hierro';
         }
+        if (b && GONE[b.t]) { out.gone = out.gone || {}; out.gone[b.t] = (out.gone[b.t] || 0) + 1; return; }
         if (b) out.push(b);
       });
       return out;
@@ -411,7 +431,7 @@
       update: function (dt, AM, ctx, pos) { time += dt; if (dirty) rebuild(); acc += dt; var n = 0; while (acc >= 0.05 && n++ < 4) { step(0.05); acc -= 0.05; } if (acc > 0.2) acc = 0; buildTick(dt, pos, AM); drawList(list(), AM, ctx, false); },
       drawRemote: function (L, AM, ctx) { drawList(L || [], AM, ctx, true); },
       drawOres: drawOres, oreAt: oreAt, oreCount: oreCount, sandAt: sandAt,
-      tap: place, paint: paint, paintOk: paintOk, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
+      tap: place, oreAmt: oreAmt, paint: paint, paintOk: paintOk, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
       at: at, occupied: function (tx, ty) { var s = st(); return !!(s && s.ind && s.ind.length) && !!at(tx, ty); }, markDirty: function () { dirty = true; }, parse: parse, serialize: serialize,
       setRot: function (r) { rot = r & 3; }, rot: function () { return rot; }
     };
