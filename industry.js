@@ -23,9 +23,11 @@
     hornoSi: { n: 'Horno de silicio', s: 2, cost: { hierro: 20, piezas: 8, mortero: 10 }, pw: 2, rec: { i: { carbon: 1, arena: 2 }, o: 'silicio', t: 3 }, d: '1 carbón + 2 arena → 1 silicio. Usa energía.' },
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     nodo: { n: 'Nodo de energía', s: 1, cost: { hierro: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
+    faro: { n: 'Faro de zona', s: 2, cost: { metal: 10, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 9 + ' casillas alrededor del faro. Va dentro de tu zona, cerca del borde.' },
+    grua: { n: 'Grúa media', s: 0, pw: 1.5, d: '' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
-  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro'];
+  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
   function itemQ(lo, AM, k, x, y, sz, rot) { var sp = AM['it_' + k]; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, 1, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], 1, 7); }
@@ -42,7 +44,7 @@
     function rebuild() {
       grid = new Map(); list().forEach(function (b) { var tl = tilesOf(b); if (b.t === 'hidro') { b.wd = b.wd || 2; b.tot = tl.length; b.w = tl.filter(function (t) { return h.wet(t[0], t[1]); }).length; } tl.forEach(function (t) { grid.set(key(t[0], t[1]), b); }); });
       // energía: nodos unidos con lo que tienen a su alcance (y la central por sus orillas)
-      var L = list(), pw = L.filter(function (b) { return b.t === 'nodo' || b.t === 'hidro' || (T[b.t] && T[b.t].pw); });
+      var L = list(), pw = L.filter(function (b) { return b.t === 'nodo' || b.t === 'hidro' || (T[b.t] && T[b.t].pw); }).concat(h.extraPw ? h.extraPw() : []);
       pw.forEach(function (b) { b.net = null; b.links = []; });
       var nodes = pw.filter(function (b) { return b.t === 'nodo'; });
       nodes.forEach(function (n) { pw.forEach(function (o) { if (o === n || o.p < 1) return; var c = centerOf(o), dd = o.t === 'hidro' ? Math.min(Math.hypot(o.x0 + 0.5 - n.x - 0.5, o.y0 + 0.5 - n.y - 0.5), Math.hypot(o.x1 + 0.5 - n.x - 0.5, o.y1 + 0.5 - n.y - 0.5)) : Math.hypot(c.x - n.x - 0.5, c.y - n.y - 0.5); if (dd <= NODE_R) n.links.push(o); }); });
@@ -52,7 +54,7 @@
       dirty = false;
     }
     function at(x, y) { if (dirty) rebuild(); return grid.get(key(x, y)) || null; }
-    function centerOf(b) { if (b.t === 'hidro') return { x: (b.x0 + b.x1) / 2 + 0.5, y: (b.y0 + b.y1) / 2 + 0.5 }; var n = (T[b.t] || {}).s || 1; return { x: b.x + n / 2, y: b.y + n / 2 }; }
+    function centerOf(b) { if (b.t === 'grua') return { x: b.pcx, y: b.pcy }; if (b.t === 'hidro') return { x: (b.x0 + b.x1) / 2 + 0.5, y: (b.y0 + b.y1) / 2 + 0.5 }; var n = (T[b.t] || {}).s || 1; return { x: b.x + n / 2, y: b.y + n / 2 }; }
     function depthOf(x, y) { return h.depthAt(x, y); }
 
     // ---- depósitos al fondo de cada capa y arena en la superficie ----
@@ -89,12 +91,15 @@
       if (t === 'taladro') { var c = 0, r = null; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { var rr = drillRes(tx + i, ty + j); if (rr) { c++; r = r || rr; } } if (!c) return 'Va sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena.'; }
       if (t === 'bomba') { var u = h.world.underground(tx + 1, ty + 1); if (u.litio < 0.15) return 'Aquí no hay litio bajo tierra: búscalo con la sonda.'; }
       if (t === 'descarga' && !nearCore(tx, ty)) return 'Va pegado al núcleo.';
+      if (t === 'faro' && h.faroWhy) { var fw = h.faroWhy(tx + 1, ty + 1); if (fw) return fw; }
       if (!h.payable(d.cost)) return 'Cuesta ' + h.costTxt(d.cost) + '.';
       return '';
     }
     function nearCore(tx, ty) { var c = h.st().core; if (!c) return false; for (var k = 0; k < 4; k++) if (h.coreTile(tx + DIRV[k][0], ty + DIRV[k][1])) return true; return false; }
+    var pendF = null;
     function place(t, tx, ty) {
       if (t === 'hidro') return placeHidro(tx, ty);
+      if (t === 'faro') { pendF = { x: tx, y: ty }; pendF.why = canPlace('faro', tx, ty); return; }
       var why = canPlace(t, tx, ty); if (why) { h.toast(why); return; }
       var d = T[t], b = { t: t, x: tx, y: ty, p: 0 };
       if (d.dir) {
@@ -208,7 +213,7 @@
         var c = centerOf(b); if (Math.hypot(c.x - pos.x, c.y - pos.y) > h.BUILD_RANGE) continue;
         b.p = Math.min(1, b.p + dt / (T[b.t].s === 2 ? 4 : 1.2));
         seg(h.high, pos.x, pos.y, c.x, c.y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2);
-        if (b.p >= 1) { dirty = true; h.save(); }
+        if (b.p >= 1) { dirty = true; h.save(); if (b.t === 'faro' && h.zoneChanged) { h.zoneChanged(); h.toast('Faro de zona listo: tu zona de construcción creció.'); } }
         break; // de a uno
       }
     }
@@ -231,6 +236,7 @@
         if (ghost) continue;
         // luz de trabajo, filtro y lo que llevan las cintas
         if (b.on && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
+        if (t === 'faro') { var fa = time * 0.8 + i; quad(lo, c.x, c.y, 1.3, 1.3, fa, AM.iFaroA, dsh, dsh, dsh, 1, 0); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 2.6, 2.6, 0, AM.brillo, h.FC[0], h.FC[1], h.FC[2], 0.12 + 0.12 * fp2, 1); if (selB === b && h.FARO_R) quad(hi, c.x, c.y, h.FARO_R * 2, h.FARO_R * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
         if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u; itemQ(lo, AM, b.it[m].k, ix, iy, 0.42, (i * 1.7 + m * 2.3) % 6.28); }
         if (b.buf && b.buf.k) itemQ(lo, AM, b.buf.k, c.x, c.y, 0.38, i * 1.3);
@@ -242,6 +248,7 @@
         if (t === 'nodo' && b.links && !remote) b.links.forEach(function (o) { var oc2 = centerOf(o); if (o.t === 'hidro') { var e0 = [o.x0 + 0.5, o.y0 + 0.5], e1 = [o.x1 + 0.5, o.y1 + 0.5]; oc2 = Math.hypot(e0[0] - c.x, e0[1] - c.y) < Math.hypot(e1[0] - c.x, e1[1] - c.y) ? { x: e0[0], y: e0[1] } : { x: e1[0], y: e1[1] }; } seg(hi, c.x, c.y, oc2.x, oc2.y, 0.07, null, 1, 0.85, 0.3, 0.55 + 0.25 * Math.sin(time * 5), 2); });
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }
+      if (!remote && pendF && h.tool() === 'faro') { var fc0 = pendF.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; quad(hi, pendF.x + 1, pendF.y + 1, 2, 2, 0, AM.iFaro, fc0[0], fc0[1], fc0[2], 0.6, 4); var FR = h.FARO_R || 9; quad(hi, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, null, fc0[0], fc0[1], fc0[2], 0.9, 5); quad(lo, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, AM.sombra, fc0[0], fc0[1], fc0[2], 0.12, 1); }
       // vista previa de la central: el plano sigue al dron hasta que tocas la otra orilla
       if (!remote && hA) { var p2 = hP || [Math.floor(h.pos().x), Math.floor(h.pos().y)], why2 = hidroCheck(hA, p2), gc2 = why2 ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; h.bandTiles(hA[0], hA[1], p2[0], p2[1], hWd).forEach(function (tt) { quad(hi, tt[0] + 0.5, tt[1] + 0.5, 1, 1, 0, null, gc2[0], gc2[1], gc2[2], 0.3, 5); }); if (Math.hypot(p2[0] - hA[0], p2[1] - hA[1]) > 0.5) drawDam({ x0: hA[0], y0: hA[1], x1: p2[0], y1: p2[1], wd: hWd, p: 0, n: 0 }, AM, ctx, gc2); }
     }
@@ -279,6 +286,10 @@
 
     // ---- tarjeta y selección ----
     function card() {
+      if (h.tool() === 'faro') {
+        if (pendF) { pendF.why = canPlace('faro', pendF.x, pendF.y); return { t: 'FARO DE ZONA', l: [T.faro.d, pendF.why || 'Lugar válido. Cuesta ' + h.costTxt(T.faro.cost) + '. El círculo muestra lo que suma a tu zona.'], b: [['CONFIRMAR', function () { var f = pendF; pendF = null; var why = canPlace('faro', f.x, f.y); if (why) { h.toast(why); return; } var b = { t: 'faro', x: f.x, y: f.y, p: 0 }; h.pay(T.faro.cost); list().push(b); dirty = true; if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); h.save(); h.toast('Plano del faro puesto: el dron lo arma con su proyector.'); }, !!pendF.why, 'prim'], ['CANCELAR', function () { pendF = null; }]], h: pendF.why || '' }; }
+        return { t: 'FARO DE ZONA', l: [T.faro.d, 'Cuesta ' + h.costTxt(T.faro.cost) + '.'], b: [], h: 'Toca dentro de tu zona, cerca del borde, donde quieras agrandarla.' };
+      }
       if (h.tool() === 'hidro') {
         var gb = ['GROSOR ' + (hWd === 2 ? 3 : 2), function () { hWd = hWd === 2 ? 3 : 2; if (hP) hP.why = hidroCheck(hA, hP); }];
         if (!hA) return { t: 'CENTRAL HIDROELÉCTRICA · GROSOR ' + hWd, l: [T.hidro.d, 'Cada casilla: ' + h.costTxt(T.hidro.costTile) + '. Cada casilla sobre el agua da 1 de energía.'], b: [gb], h: 'Toca una orilla del río.' };
@@ -306,7 +317,7 @@
       if (b.t === 'hidro') { var n = b.n || 0; for (var k in T.hidro.costTile) st().inv[k] = (st().inv[k] || 0) + T.hidro.costTile[k] * n; }
       else h.refund(T[b.t].cost);
       if (b.it) b.it.forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; });
-      L.splice(i, 1); dirty = true; if (selB === b) selB = null; return T[b.t].n.toLowerCase();
+      L.splice(i, 1); dirty = true; if (selB === b) selB = null; if (b.t === 'faro' && h.zoneChanged) h.zoneChanged(); return T[b.t].n.toLowerCase();
     }
     // guardado compacto: una cadena por construcción ("tipo,x,y,giro,filtro,avance"); la central: "14,x0,y0,x1,y1,hechas,agua,avance"
     function parse(arr) {
@@ -339,7 +350,7 @@
       update: function (dt, AM, ctx, pos) { time += dt; if (dirty) rebuild(); acc += dt; var n = 0; while (acc >= 0.05 && n++ < 4) { step(0.05); acc -= 0.05; } if (acc > 0.2) acc = 0; buildTick(dt, pos, AM); drawList(list(), AM, ctx, false); },
       drawRemote: function (L, AM, ctx) { drawList(L || [], AM, ctx, true); },
       drawOres: drawOres, oreAt: oreAt, oreCount: oreCount, sandAt: sandAt,
-      tap: place, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; }, delAt: delAt, delDone: delDone,
+      tap: place, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
       at: at, occupied: function (tx, ty) { var s = st(); return !!(s && s.ind && s.ind.length) && !!at(tx, ty); }, markDirty: function () { dirty = true; }, parse: parse, serialize: serialize,
       setRot: function (r) { rot = r & 3; }, rot: function () { return rot; }
     };
