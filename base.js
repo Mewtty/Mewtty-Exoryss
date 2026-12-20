@@ -21,7 +21,7 @@
   // etapa 2: costos y tiempos
   var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { cobre: 3 }, muroLv3: { hierro: 3 }, muroLv4: { metal: 3 } };
   // puentes: material y lo que cuesta cada casilla del tablero (largo x ancho)
-  var BR_MAT = { cemento: { n: 'CEMENTO', c: { mortero: 2, hierro: 1 } } }; // un solo puente: losa y columnas de cemento, vigas de acero
+  var BR_MAT = { cobre: { n: 'COBRE', c: { mortero: 2, cobre: 1 }, max: 8 }, hierro: { n: 'HIERRO', c: { mortero: 2, hierro: 1 }, max: 12 }, metal: { n: 'METAL', c: { mortero: 2, metal: 1 }, max: 16 } }, BR_ORD = ['cobre', 'hierro', 'metal']; // losa y columnas siempre de cemento; las vigas reticuladas se eligen: más largo con mejor material
   var B32 = '0123456789abcdefghijklmnopqrstuv';
   // muros: 1 cemento, 2 cobre, 3 hierro, 4 metal. Las partidas de antes (2 metal, 3 energía) pasan a metal.
   var WALL_OLD = false;
@@ -129,7 +129,7 @@
         s.wr = (Array.isArray(s.wr) ? s.wr : []).slice(0, 60).filter(function (w) { return w && typeof w.x0 === 'number'; }).map(function (w) { return { x0: w.x0 | 0, y0: w.y0 | 0, x1: w.x1 | 0, y1: w.y1 | 0, p: Math.min(1, Math.max(0, +w.p || 0)), lv: wlvIn(w.lv), dmg: +w.dmg || 0 }; });
         s.doors = (Array.isArray(s.doors) ? s.doors : []).slice(0, 30).filter(function (d) { return d && typeof d.x === 'number' && d.w >= 2 && d.h >= 2 && d.w <= 4 && d.h <= 4; }).map(function (d) { return { x: d.x | 0, y: d.y | 0, w: d.w | 0, h: d.h | 0, p: Math.min(1, Math.max(0, +d.p || 0)) }; });
         s.cam = (Array.isArray(s.cam) ? s.cam : []).slice(0, CAM_MAX).filter(function (t) { return Array.isArray(t) && t.length === 2; }).map(function (t) { return [t[0] | 0, t[1] | 0]; });
-        s.br = (Array.isArray(s.br) ? s.br : []).slice(0, 12).filter(function (b) { return b && typeof b.x0 === 'number'; }).map(function (b) { return { x0: b.x0 | 0, y0: b.y0 | 0, x1: b.x1 | 0, y1: b.y1 | 0, p: Math.min(1, Math.max(0, +b.p || 0)), w: b.w === 3 ? 3 : 2, m: BR_MAT[b.m] ? b.m : 'cemento' }; });
+        s.br = (Array.isArray(s.br) ? s.br : []).slice(0, 12).filter(function (b) { return b && typeof b.x0 === 'number'; }).map(function (b) { return { x0: b.x0 | 0, y0: b.y0 | 0, x1: b.x1 | 0, y1: b.y1 | 0, p: Math.min(1, Math.max(0, +b.p || 0)), w: b.w === 3 ? 3 : 2, m: BR_MAT[b.m] ? b.m : 'cobre' }; });
         s.ind = IND ? IND.parse(s.ind) : []; if (s.ind.gone && !remoteParse) { var gn = s.ind.gone, gnTxt = []; for (var gk in gn) { var gc = IND.T[gk].cost; for (var gr in gc) s.inv[gr] = (s.inv[gr] || 0) + gc[gr] * gn[gk]; gnTxt.push(gn[gk] + ' ' + (gk === 'taladro' ? 'taladro' : 'bomba') + (gn[gk] > 1 ? 's' : '')); } setTimeout(function () { toast('Los taladros y la bomba salieron del juego por ahora (todo sale de la grúa). Te devolví lo que costaron: ' + gnTxt.join(', ') + '.'); }, 3200); } delete s.ind.gone; s.lv = Math.min(4, Math.max(1, s.lv | 0 || 1));
         s.j = (Array.isArray(s.j) ? s.j : []).filter(function (id) { return typeof id === 'string' && /^[A-Za-z0-9]{6,64}$/.test(id); }).slice(0, 8);
         if (s.core && (typeof s.core.x !== 'number' || typeof s.core.y !== 'number')) s.core = null;
@@ -882,7 +882,7 @@
       return out;
     }
     function bandCenter(b, wd) { var dx = b.x1 - b.x0, dy = b.y1 - b.y0, L = Math.hypot(dx, dy) || 1, o = wd === 2 ? 0.5 : 0; return { x0: b.x0 + 0.5 - dy / L * o, y0: b.y0 + 0.5 + dx / L * o, x1: b.x1 + 0.5 - dy / L * o, y1: b.y1 + 0.5 + dx / L * o }; }
-    var brW = 2, brM = 'cemento';
+    var brW = 2, brM = 'cobre';
     function brTiles(b) { return bandTiles(b.x0, b.y0, b.x1, b.y1, b.w || 2); }
     function brCost(n, wd, m) { var c = BR_MAT[m || 'cemento'].c, o2 = {}; for (var k in c) o2[k] = c[k] * n * (wd || 2); return o2; }
     function bridgeTiles(x0, y0, x1, y1) {
@@ -1205,7 +1205,7 @@
     function checkBridge(a, b) {
       var L = bridgeN(a[0], a[1], b[0], b[1]), wd = brW;
       if (L < 3) return { why: 'Muy corto.', n: L };
-      if (L > 13) return { why: 'Muy largo: hasta 12 casillas de largo (derecho o en diagonal).', n: L };
+      var mx = BR_MAT[brM].max; if (L > mx + 1) return { why: 'Muy largo para vigas de ' + BR_MAT[brM].n.toLowerCase() + ': hasta ' + mx + ' casillas' + (brM !== 'metal' ? ' (con mejor material llega más lejos).' : '.'), n: L };
       var off = bandOff(wd), dx = b[0] - a[0], dy = b[1] - a[1], LL = Math.hypot(dx, dy) || 1, nx = -dy / LL, ny = dx / LL, w = 0;
       for (var i = 0; i < off.length; i++) { var o = off[i]; if (world.tileInfo(a[0] + 0.5 + nx * o, a[1] + 0.5 + ny * o).water || world.tileInfo(b[0] + 0.5 + nx * o, b[1] + 0.5 + ny * o).water) return { why: 'Las dos puntas deben quedar en tierra firme (todo su ancho).', n: L }; }
       if (!inZoneB(a[0] + 0.5, a[1] + 0.5)) return { why: 'Debe empezar dentro de tu zona.', n: L };
@@ -1680,7 +1680,7 @@
       // y vigas reticuladas de acero (como la pluma de una grúa torre) por los dos lados largos y cruzando las dos puntas
       var wd = b.w || 2, c = bandCenter(b, wd), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), ca = L ? dx / L : 1, sa = L ? dy / L : 0, nx = -sa, ny = ca;
       var Lt = L + 1, n = Math.max(1, Math.round(Lt)), sl = Lt / n, built = ghost ? 0 : b.p >= 1 ? n : Math.floor(b.p * n + 1e-6), night = sun < 0.35;
-      var deck = AM.pteC3 || AM.pteC, col = AM.pilarQ || AM.pilar, bm = AM.celosia, gc = ghost || [0.35, 0.75, 1], ga = ghost ? 0.5 : 0.45;
+      var deck = AM.pteC3 || AM.pteC, col = AM.pilarQ || AM.pilar, bm = (b.m === 'hierro' ? AM.celosiaFe : b.m === 'metal' ? AM.celosia : AM.celosiaCu) || AM.celosia, gc = ghost || [0.35, 0.75, 1], ga = ghost ? 0.5 : 0.45;
       function P(u, v) { return { x: c.x0 + ca * u + nx * v, y: c.y0 + sa * u + ny * v }; }
       var vb = wd / 2 + 0.25, u0 = -0.5 + 0.22, u1 = Lt - 0.5 - 0.22, uB = -0.5 + built * sl, done = b.p >= 1 && !ghost;
       // columnas: las 4 esquinas y las del medio
@@ -3377,10 +3377,10 @@
           return { t: 'CAMINO DE 2 DE ANCHO', l: ['Cada casilla: ' + costTxt(COST_CAM) + '. La máquina lleva lo cavado al núcleo solo por un camino que vaya desde el borde de la cantera hasta el núcleo.', qs ? qs + (qs === 1 ? ' cantera todavía no tiene' : ' canteras todavía no tienen') + ' camino al núcleo.' : 'Todas tus canteras tienen camino al núcleo.'], h: 'Toca en la pantalla una esquina del camino y después la otra, como la cantera.' };
         }
         if (tool === 'puente') {
-          var brOpt = [['ANCHO ' + (brW === 2 ? 3 : 2), function () { brW = brW === 2 ? 3 : 2; }], ];
-          if (brA && brP) { var cb = checkBridge(brA, brP); return { t: 'PUENTE DE ' + BR_MAT[brM].n + ' · ' + (cb.n || 0) + ' x ' + brW, l: [cb.why ? cb.why : 'Cuesta ' + costTxt(brCost(cb.n, brW, brM)) + '.'], b: [['CONFIRMAR', confirmBridge, !!cb.why, 'prim']].concat(brOpt, [['CANCELAR', function () { brA = brP = null; }]]), h: cb.why || 'Al terminarlo, tu zona de construcción cruza al otro lado.' }; }
-          if (brA) return { t: 'PUENTE DE ' + BR_MAT[brM].n + ' · ANCHO ' + brW, l: ['Cada casilla: ' + costTxt(brCost(1, 1, brM)) + '.'], b: [['HASTA EL DRON', function () { brP = [Math.floor(pos.x), Math.floor(pos.y)]; }, false, 'prim']].concat(brOpt, [['CANCELAR', function () { brA = brP = null; }]]), h: 'Toca la otra orilla, o vuela el dron hasta allá: el puente se dibuja en tiempo real (derecho o en diagonal).' };
-          return { t: 'PUENTE DE ' + BR_MAT[brM].n + ' · ANCHO ' + brW, l: ['Cada casilla: ' + costTxt(brCost(1, 1, brM)) + '.'], b: brOpt, h: 'Toca la orilla donde empieza el puente (dentro de tu zona).' };
+          var brNx = BR_ORD[(BR_ORD.indexOf(brM) + 1) % BR_ORD.length], brOpt = [['ANCHO ' + (brW === 2 ? 3 : 2), function () { brW = brW === 2 ? 3 : 2; }], ['VIGAS DE ' + BR_MAT[brNx].n, function () { brM = brNx; }]];
+          if (brA && brP) { var cb = checkBridge(brA, brP); return { t: 'PUENTE · VIGAS DE ' + BR_MAT[brM].n + ' · ' + (cb.n || 0) + ' x ' + brW, l: [cb.why ? cb.why : 'Cuesta ' + costTxt(brCost(cb.n, brW, brM)) + '.'], b: [['CONFIRMAR', confirmBridge, !!cb.why, 'prim']].concat(brOpt, [['CANCELAR', function () { brA = brP = null; }]]), h: cb.why || 'Al terminarlo, tu zona de construcción cruza al otro lado.' }; }
+          if (brA) return { t: 'PUENTE · VIGAS DE ' + BR_MAT[brM].n, l: ['Ancho ' + brW + ', hasta ' + BR_MAT[brM].max + ' casillas de largo.', 'Cada casilla: ' + costTxt(brCost(1, 1, brM)) + '.'], b: [['HASTA EL DRON', function () { brP = [Math.floor(pos.x), Math.floor(pos.y)]; }, false, 'prim']].concat(brOpt, [['CANCELAR', function () { brA = brP = null; }]]), h: 'Toca la otra orilla, o vuela el dron hasta allá: el puente se dibuja en tiempo real (derecho o en diagonal).' };
+          return { t: 'PUENTE · VIGAS DE ' + BR_MAT[brM].n, l: ['Ancho ' + brW + ', hasta ' + BR_MAT[brM].max + ' casillas de largo.', 'Cada casilla: ' + costTxt(brCost(1, 1, brM)) + '.'], b: brOpt, h: 'Toca la orilla donde empieza el puente (dentro de tu zona).' };
         }
         if (tool === 'minera') {
           var ok = bp && bp.ok;
