@@ -136,13 +136,13 @@
       t.wait = 0; resv[nk] = t.id;
       var dx = cx - t.x, dy = cy - t.y, d2 = Math.hypot(dx, dy), s = SPD * dt;
       if (d2 > 0.01) { var ta = Math.atan2(dy, dx), da = ((ta - t.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; t.a += da * Math.min(1, dt * 10); }
-      if (d2 <= s) { var old = K(Math.floor(t.x), Math.floor(t.y)); t.x = cx; t.y = cy; if (old !== nk && resv[old] === t.id) delete resv[old]; t.path.shift(); return !t.path.length; }
+      if (d2 <= s) { var old = t.cur || K(Math.floor(t.x - (cx - t.x) * 2), Math.floor(t.y - (cy - t.y) * 2)); t.x = cx; t.y = cy; if (old !== nk && resv[old] === t.id) delete resv[old]; t.cur = nk; t.path.shift(); return !t.path.length; }
       t.x += dx / d2 * s; t.y += dy / d2 * s; return false;
     }
     function bestAlm(k) { var A = L().al, best = null, bd = 1e9; for (var i = 0; i < A.length; i++) { var a = A[i]; if (almRoom(a, k) < 1) continue; var d = Math.hypot(a.x0 - st().core.x, a.y0 - st().core.y); if (d < bd) { bd = d; best = a; } } return best; }
     function mainItem(t) { var b = null, bn = 0; for (var k in t.load) if (t.load[k] > bn) { bn = t.load[k]; b = k; } return b; }
     function updTruck(t, dt) {
-      var lg = L(), c = tTile(t), ck = K(c[0], c[1]); if (!resv[ck]) resv[ck] = t.id;
+      var lg = L(), c = tTile(t), ck = K(c[0], c[1]); if (!t.cur) t.cur = ck; if (!resv[ck]) resv[ck] = t.id;
       if (t.ph === 'espera' || t.ph === 'cargar') {
         if (K(c[0], c[1]) !== t.home) { t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; goTo(t, t.goal, 'No hay pista de vuelta a su zona de carga.'); return; }
         // carga de a uno lo que haya en la zona de carga pegada
@@ -276,7 +276,7 @@
       return lg;
     }
     function selected() { return !!sel; }
-    return {
+    return { _resv: function () { return resv; },
       tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: selected, update: update, accept: accept, at: at, floor: floor, stock: stock, take: take,
       clear: clear, serialize: serialize, parse: parse, setToolFn: function (f) { setTool = f; }, resetResv: function () { resv = {}; }
     };
