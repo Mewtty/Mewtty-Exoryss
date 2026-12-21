@@ -13,8 +13,8 @@
     router: { n: 'Distribuidor', s: 1, cost: { hierro: 3 }, d: 'Reparte lo que recibe entre sus otras salidas.' },
     cruce: { n: 'Cruce', s: 1, cost: { hierro: 3 }, d: 'Dos cintas se cruzan sin mezclar lo que llevan.' },
     puenteC: { n: 'Cinta elevada', s: 1, cost: { hierro: 3, cobre: 1 }, dir: true, d: 'Pon una de entrada y otra de salida mirando para el mismo lado, con hasta 4 casillas entre medio: los recursos pasan por arriba de muros, cintas, tubos y otras cosas.' },
-    clasif: { n: 'Clasificador', s: 1, cost: { hierro: 4 }, filt: true, d: 'El recurso elegido sigue derecho; los demás salen por los costados.' },
-    clasifI: { n: 'Clasificador inverso', s: 1, cost: { hierro: 4 }, filt: true, d: 'El recurso elegido sale por los costados; los demás siguen derecho.' },
+    clasif: { n: 'Clasificador', s: 1, cost: { hierro: 4 }, filt: true, dir: true, d: 'Gíralo como una cinta: el recurso elegido sale por el frente (la flecha); los demás salen por los costados. Recibe por atrás y por los costados.' },
+    clasifI: { n: 'Clasificador inverso', s: 1, cost: { hierro: 4 }, filt: true, dir: true, d: 'Gíralo como una cinta: el recurso elegido sale por los costados; los demás salen por el frente (la flecha).' },
     descarga: { n: 'Descargador', s: 1, cost: { hierro: 6, piezas: 2 }, filt: true, d: 'Pegado al núcleo: saca el recurso elegido hacia las cintas de al lado.' },
     ascensor: { n: 'Ascensor', s: 1, cost: { hierro: 4, mortero: 2 }, dir: true, d: 'Como una cinta pero hacia arriba o abajo: sube o baja recursos de una capa a otra sin ocupar más lugar.' },
     taladro: { n: 'Taladro', s: 2, cost: { hierro: 12, piezas: 4 }, d: 'Sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena. Saca más rápido cuantas más casillas de depósito tenga debajo.' },
@@ -24,7 +24,7 @@
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     abono: { n: 'Refinería de abono', s: 2, cost: { cobre: 12, mortero: 8, piedra: 10 }, pw: 1, rec: { i: { azufre: 2, agua: 1 }, o: 'fertilizante', t: 4 }, d: '2 azufre + 1 agua → 1 fertilizante. Las granjas crecen un 50% más rápido con él. Usa energía.' },
     nodo: { n: 'Nodo de energía', s: 1, cost: { cobre: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
-    faro: { n: 'Faro de zona', s: 2, cost: { metal: 10, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 9 + ' casillas alrededor del faro. Va dentro de tu zona, cerca del borde.' },
+    faro: { n: 'Faro de zona', s: 2, cost: { cobre: 15, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 14 + ' casillas alrededor del faro. Va dentro de tu zona, cerca del borde. Se mejora dos veces.' },
     grua: { n: 'Grúa media', s: 0, pw: 1.5, d: '' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
@@ -35,6 +35,7 @@
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
   function itemQ(lo, AM, k, x, y, sz, rot) { var sp = AM['it_' + k]; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, 1, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], 1, 7); }
   var quad = null;
+  var FARO_UP = { 1: { hierro: 25, mortero: 45 }, 2: { metal: 25, mortero: 60 } };
   var NODE_R = 7, HIDRO_MAX = 16, BRIDGE_R = 5, BELT_SP = 2.4, GAP = 0.34;
 
   function create(h) {
@@ -123,6 +124,8 @@
       if (t === 'hidro') return placeHidro(tx, ty);
       if (t === 'faro') { pendF = { x: tx, y: ty }; pendF.why = canPlace('faro', tx, ty); return; }
       // todo queda primero en el plano (fantasma azul): se construye solo al tocar ✓; tocar una pieza del plano la quita
+      // cinta elevada: se tocan las dos puntas (nuevas o ya puestas) y quedan unidas mirando de una a la otra
+      if (t === 'puenteC') { var ex0 = planAt(tx, ty) || at(tx, ty); if (ex0 && ex0.t === 'puenteC') { if (bA && bA !== ex0) linkBridge(bA, ex0); else { bA = ex0; h.toast('Ahora toca la otra punta de la cinta elevada (hasta 4 casillas entre medio).'); } return; } }
       var pi = planIdx(tx, ty); if (pi >= 0) { plan.splice(pi, 1); return; }
       var why = canPlace(t, tx, ty, true); if (why) { h.toast(why); return; }
       var d = T[t], b = { t: t, x: tx, y: ty };
@@ -133,6 +136,16 @@
       }
       if (d.filt) b.f = 'hierro';
       plan.push(b); lastPlace = { b: b, t: time };
+      if (t === 'puenteC') { if (bA && (plan.indexOf(bA) >= 0 || at(bA.x, bA.y) === bA) && (bA.x === tx || bA.y === ty)) linkBridge(bA, b); else { bA = b; h.toast('Cinta elevada: toca donde va la otra punta, en la misma fila o columna.'); } }
+    }
+    var bA = null;
+    function planAt(x, y) { var i = planIdx(x, y); return i >= 0 ? plan[i] : null; }
+    function linkBridge(a, b) {
+      var dx = b.x - a.x, dy = b.y - a.y, n = Math.abs(dx) + Math.abs(dy);
+      if (dx && dy) { h.toast('Las dos puntas van en la misma fila o columna.'); return false; }
+      if (n < 2 || n > BRIDGE_R) { h.toast('Entre las dos puntas caben de 1 a ' + (BRIDGE_R - 1) + ' casillas.'); bA = b; return false; }
+      var r = dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 1 : 3; a.r = r; b.r = r; rot = r; bA = null; dirty = true; h.save();
+      h.toast('Cinta elevada unida: entra por la primera punta y sale por la otra.'); return true;
     }
     // cintas como en Mindustry: mantener apretado y arrastrar pinta una línea en el plano; cada cinta mira hacia donde va el dedo
     var pnt = null;
@@ -199,12 +212,16 @@
       var b = at(tx, ty); if (!b || b.p < 1) return false;
       var sx = tx - DIRV[md][0], sy = ty - DIRV[md][1]; if (!canPass(src, b, sx, sy, tx, ty)) return false;
       var t = b.t;
-      if (t === 'cinta' || t === 'ascensor') { if ((b.r + 2) % 4 === md) return false; b.it = b.it || []; if (b.it.length >= 3 || (b.it.length && b.it[b.it.length - 1].p < GAP)) return false; b.it.push({ k: k, p: 0 }); return true; }
+      if (t === 'cinta' || t === 'ascensor') { if ((b.r + 2) % 4 === md) return false; b.it = b.it || [];
+        // por el costado: entra al medio de la cinta (si hay hueco ahí)
+        if (t === 'cinta' && md !== b.r) { if (b.it.length >= 3) return false; var ins = 0; while (ins < b.it.length && b.it[ins].p > 0.5) ins++; if ((ins > 0 && b.it[ins - 1].p - 0.5 < GAP) || (ins < b.it.length && 0.5 - b.it[ins].p < GAP)) return false; b.it.splice(ins, 0, { k: k, p: 0.5 }); return true; }
+        if (b.it.length >= 3 || (b.it.length && b.it[b.it.length - 1].p < GAP)) return false; b.it.push({ k: k, p: 0 }); return true; }
       if (t === 'router') { if (b.buf) return false; b.buf = { k: k, from: md, t: 0 }; return true; }
       if (t === 'cruce') { b.q = b.q || {}; var ax = md % 2; if (b.q[ax]) return false; b.q[ax] = { k: k, d: md, t: 0 }; return true; }
       if (t === 'puenteC') { b.buf = b.buf || []; if (b.buf.length >= 3) return false; b.buf.push({ k: k, t: 0 }); return true; }
       if (t === 'clasif' || t === 'clasifI') {
-        if ((depthGuard || 0) > 6) return false; var match = (k === b.f) === (t === 'clasif'), outs = match ? [md] : [(md + 1) % 4, (md + 3) % 4];
+        if ((depthGuard || 0) > 6) return false; var fw = b.r !== undefined && b.r !== null ? b.r : md; if (fw !== md && (fw + 2) % 4 === md) return false;
+        var match = (k === b.f) === (t === 'clasif'), outs = match ? [fw] : [(fw + 1) % 4, (fw + 3) % 4];
         if (!match) { b.alt = !b.alt; if (b.alt) outs.reverse(); }
         for (var o = 0; o < outs.length; o++) { var nx = tx + DIRV[outs[o]][0], ny = ty + DIRV[outs[o]][1]; if (accept(nx, ny, k, outs[o], b, (depthGuard || 0) + 1)) return true; }
         return false;
@@ -278,7 +295,7 @@
     // ---- dibujar ----
     function inView(x, y, ctx, m) { return Math.abs(x - ctx.cam.x) < ctx.hw + (m || 2) && Math.abs(y - ctx.cam.y) < ctx.hh + (m || 2); }
     function drawList(L, AM, ctx, remote) {
-      var lo = h.low, hi = h.high, fr = ((time * BELT_SP * 4) | 0) % 4, RM = null;
+      var lo = h.low, hi = h.high, fr = ((time * BELT_SP * 4) | 0) % 4, RM = null, sideJ = [];
       function nbAt(x, y) { if (!remote) return at(x, y); if (!RM) { RM = new Map(); L.forEach(function (o) { if (o.x !== undefined) RM.set(o.x + ',' + o.y, o); }); } return RM.get(x + ',' + y) || null; }
       for (var i = 0; i < L.length; i++) {
         var b = L[i], t = b.t, d = T[t]; if (!d) continue;
@@ -287,7 +304,7 @@
         }
         var n2 = d.s || 1, c = centerOf(b); if (!inView(c.x, c.y, ctx)) continue;
         var dsh = ghost ? 1 : 1 - 0.1 * depthOf(b.x, b.y), sp = AM['i' + t.charAt(0).toUpperCase() + t.slice(1)] || AM.muro;
-        var ang2 = d.dir ? b.r * Math.PI / 2 : 0;
+        var ang2 = d.dir && b.r !== undefined ? b.r * Math.PI / 2 : 0;
         // cinta de esquina: le llega otra cinta por un costado (y nada por detrás): se dibuja la curva
         var cin = -1;
         if (t === 'cinta') { var bk = nbAt(b.x - DIRV[b.r][0], b.y - DIRV[b.r][1]), fromBack = bk && (bk.t === 'cinta' ? bk.r === b.r : true);
@@ -296,6 +313,8 @@
           var fk = b.p >= 1 && !remote ? fr : 0; sp = AM[(cin < 0 ? 'iCinta' : cin === (b.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + fk] || AM['iCinta' + fk]; }
         if (n2 === 2 && !ghost) quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
         quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
+        // cinta que entra por el costado de otra: se alarga hasta tocarla y la otra muestra la boca
+        if (t === 'cinta' && !ghost) { var fn = nbAt(b.x + DIRV[b.r][0], b.y + DIRV[b.r][1]); if (fn && fn.t === 'cinta' && fn.p >= 1 && fn.r !== b.r && (fn.r + 2) % 4 !== b.r) sideJ.push([c.x + DIRV[b.r][0] * 0.62, c.y + DIRV[b.r][1] * 0.62, ang2, sp, dsh]); }
         if (ghost) continue;
         // cinta elevada: el tramo va por arriba, con su sombra en el piso y patas en cada punta
         if (t === 'puenteC' && !remote) { var ob = bridgeOut(b); if (ob && ob !== b) { var oc = centerOf(ob), nS = Math.round(Math.hypot(oc.x - c.x, oc.y - c.y)), dx3 = DIRV[b.r][0], dy3 = DIRV[b.r][1], fk3 = fr;
@@ -307,7 +326,7 @@
           if (ob.buf && ob.buf.length) ob.buf.forEach(function (it, ii) { itemQ(hi, AM, it.k, oc.x - dx3 * 0.2 * ii, oc.y - dy3 * 0.2 * ii - 0.18, 0.42, ii); }); } }
         // luz de trabajo, filtro y lo que llevan las cintas
         if (b.on && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
-        if (t === 'faro') { var fa = time * 0.8 + i; quad(lo, c.x, c.y, 1.3, 1.3, fa, AM.iFaroA, dsh, dsh, dsh, 1, 0); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 2.6, 2.6, 0, AM.brillo, h.FC[0], h.FC[1], h.FC[2], 0.12 + 0.12 * fp2, 1); if (selB === b && h.FARO_R) quad(hi, c.x, c.y, h.FARO_R * 2, h.FARO_R * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
+        if (t === 'faro') { var flv = b.lv || 1, fsz = [0, 1.0, 1.15, 1.32][flv], up = b.upT !== undefined && time - b.upT < 1.2 ? 1 - (time - b.upT) / 1.2 : 0; if (flv > 1) quad(lo, c.x, c.y, 2 * fsz, 2 * fsz, 0, AM['iFaro' + flv] || AM.iFaro, dsh, dsh, dsh, 1, 0); var fa = time * 0.5 + i; quad(lo, c.x, c.y, 1.05 * fsz, 1.05 * fsz, fa, AM.iFaroA, dsh, dsh, dsh, 1, 0); if (up) quad(hi, c.x, c.y, 3 + 4 * (1 - up), 3 + 4 * (1 - up), 0, null, h.FC[0], h.FC[1], h.FC[2], up, 5); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 2.6, 2.6, 0, AM.brillo, h.FC[0], h.FC[1], h.FC[2], 0.12 + 0.12 * fp2, 1); if (selB === b && h.FARO_RS) quad(hi, c.x, c.y, h.FARO_RS[flv] * 2, h.FARO_RS[flv] * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
         if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u;
           // en la esquina lo que lleva sigue el cuarto de círculo de la curva
@@ -321,7 +340,8 @@
         if (t === 'nodo' && b.links && !remote) b.links.forEach(function (o) { var oc2 = centerOf(o); if (o.t === 'hidro') { var e0 = [o.x0 + 0.5, o.y0 + 0.5], e1 = [o.x1 + 0.5, o.y1 + 0.5]; oc2 = Math.hypot(e0[0] - c.x, e0[1] - c.y) < Math.hypot(e1[0] - c.x, e1[1] - c.y) ? { x: e0[0], y: e0[1] } : { x: e1[0], y: e1[1] }; } seg(hi, c.x, c.y, oc2.x, oc2.y, 0.07, null, 1, 0.85, 0.3, 0.55 + 0.25 * Math.sin(time * 5), 2); });
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }
-      if (!remote && pendF && h.tool() === 'faro') { var fc0 = pendF.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; quad(hi, pendF.x + 1, pendF.y + 1, 2, 2, 0, AM.iFaro, fc0[0], fc0[1], fc0[2], 0.6, 4); var FR = h.FARO_R || 9; quad(hi, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, null, fc0[0], fc0[1], fc0[2], 0.9, 5); quad(lo, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, AM.sombra, fc0[0], fc0[1], fc0[2], 0.12, 1); }
+      sideJ.forEach(function (j) { quad(lo, j[0], j[1], 0.3, 1.0, j[2], j[3], j[4], j[4], j[4], 1, 0); });
+      if (!remote && pendF && h.tool() === 'faro') { var fc0 = pendF.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; quad(hi, pendF.x + 1, pendF.y + 1, 2, 2, 0, AM.iFaro, fc0[0], fc0[1], fc0[2], 0.6, 4); var FR = h.FARO_RS ? h.FARO_RS[1] : 14; quad(hi, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, null, fc0[0], fc0[1], fc0[2], 0.9, 5); quad(lo, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, AM.sombra, fc0[0], fc0[1], fc0[2], 0.12, 1); }
       // el plano: fantasmas azules, con una flecha en las piezas que tienen dirección
       if (!remote) plan.forEach(function (p) {
         var d2 = T[p.t], n3 = d2.s || 1, cx3 = p.x + n3 / 2, cy3 = p.y + n3 / 2, sp3 = p.t === 'cinta' ? AM.iCinta0 : AM['i' + p.t.charAt(0).toUpperCase() + p.t.slice(1)];
@@ -419,7 +439,9 @@
       else if (d.pw) l.push('Sin energía: conéctala con un nodo a una central.');
       if (d.rec) { var inb = [], RI = {}; (d.recs || [d.rec]).forEach(function (r) { for (var k2 in r.i) RI[k2] = 1; }); for (var k in RI) inb.push(h.NAMES[k] + ' ' + (b.inb && b.inb[k] || 0) + '/10'); l.push('Adentro: ' + inb.join(' · ')); }
       if (b.t === 'taladro') l.push(b.res ? 'Saca ' + h.NAMES[b.res].toLowerCase() : 'Sin depósito debajo');
-      if (d.dir) btns.push(['GIRAR', function () { b.r = (b.r + 1) % 4; rot = b.r; h.save(); }]);
+      if (d.dir) btns.push(['GIRAR', function () { b.r = ((b.r === undefined ? -1 : b.r) + 1) % 4; rot = b.r; dirty = true; h.save(); }]);
+      if (b.t === 'faro') { var fl = b.lv || 1, FR = h.FARO_RS || [0, 14, 20, 35]; l.push('Nivel ' + fl + ' de 3: agranda tu zona ' + FR[fl] + ' casillas alrededor.');
+        if (fl < 3) { var uc = FARO_UP[fl]; l.push('Mejora: ' + h.costTxt(uc) + ' → ' + FR[fl + 1] + ' casillas alrededor (' + (fl === 1 ? 'el doble de espacio' : 'el triple de espacio') + ').'); btns.push(['MEJORAR · ' + h.costTxt(uc), function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = fl + 1; b.upT = time; h.save(); if (h.zoneChanged) h.zoneChanged(); h.toast('Faro de zona mejorado: tu zona creció.'); }, !h.payable(uc), 'prim']); } }
       if (d.filt) btns.push(['FILTRO: ' + h.NAMES[b.f].toUpperCase(), function () { var R = h.RES, ix = R.indexOf(b.f); b.f = R[(ix + 1) % R.length]; h.save(); }]);
       btns.push(['CERRAR', function () { selB = null; }]);
       return { t: d.n.toUpperCase(), l: l, b: btns };
@@ -441,11 +463,11 @@
         if (typeof e === 'string') {
           var a = e.split(','), t = ORDER[a[0] | 0]; if (!t) return;
           if (t === 'hidro') b = { t: t, x0: a[1] | 0, y0: a[2] | 0, x1: a[3] | 0, y1: a[4] | 0, n: a[5] | 0, w: a[6] | 0, p: a[7] === undefined || a[7] === '' ? 1 : Math.min(1, Math.max(0, +a[7] || 0)), wd: a[8] === '3' ? 3 : 2 };
-          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if (T[t].dir) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; }
+          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if (T[t].dir && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; if (t === 'faro' && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
         } else if (e && T[e.t]) {
           b = { t: e.t, p: Math.min(1, Math.max(0, +e.p || 0)) };
           if (e.t === 'hidro') { b.x0 = e.x0 | 0; b.y0 = e.y0 | 0; b.x1 = e.x1 | 0; b.y1 = e.y1 | 0; b.n = e.n | 0; b.w = e.w | 0; } else { b.x = e.x | 0; b.y = e.y | 0; }
-          if (T[e.t].dir) b.r = (e.r | 0) & 3; if (T[e.t].filt) b.f = h.NAMES[e.f] ? e.f : 'hierro';
+          if (T[e.t].dir && !(T[e.t].filt && e.r === undefined)) b.r = (e.r | 0) & 3; if (T[e.t].filt) b.f = h.NAMES[e.f] ? e.f : 'hierro';
         }
         if (b && GONE[b.t]) { out.gone = out.gone || {}; out.gone[b.t] = (out.gone[b.t] || 0) + 1; return; }
         if (b) out.push(b);
@@ -456,7 +478,7 @@
       return list().map(function (b) {
         var c = ORDER.indexOf(b.t), p = b.p >= 1 ? '' : b.p.toFixed(2);
         if (b.t === 'hidro') return [c, b.x0, b.y0, b.x1, b.y1, b.n | 0, b.w | 0, p, b.wd === 3 ? 3 : ''].join(',').replace(/,+$/, '');
-        return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || '', p].join(',').replace(/,+$/, '');
+        return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || '', p, b.t === 'faro' && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
       });
     }
 
@@ -465,7 +487,7 @@
       update: function (dt, AM, ctx, pos) { time += dt; if (dirty) rebuild(); acc += dt; var n = 0; while (acc >= 0.05 && n++ < 4) { step(0.05); acc -= 0.05; } if (acc > 0.2) acc = 0; buildTick(dt, pos, AM); drawList(list(), AM, ctx, false); },
       drawRemote: function (L, AM, ctx) { drawList(L || [], AM, ctx, true); },
       drawOres: drawOres, oreAt: oreAt, oreCount: oreCount, sandAt: sandAt,
-      tap: place, oreAmt: oreAmt, paint: paint, paintOk: paintOk, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
+      tap: place, oreAmt: oreAmt, paint: paint, paintOk: paintOk, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; bA = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
       at: at, occupied: function (tx, ty) { var s = st(); return !!(s && s.ind && s.ind.length) && !!at(tx, ty); }, markDirty: function () { dirty = true; }, parse: parse, serialize: serialize,
       setRot: function (r) { rot = r & 3; }, rot: function () { return rot; }
     };

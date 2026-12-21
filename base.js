@@ -211,8 +211,8 @@
     }
     var partnerKey = '';
     // faros de zona: cada uno suma un círculo de FARO_R casillas a la zona (van dentro de la zona, cerca del borde)
-    var FARO_R = 9, FARO_N = 4;
-    function faroCenters() { return (st.ind || []).filter(function (b) { return b.t === 'faro' && b.p >= 1; }).map(function (b) { return { x: b.x + 1, y: b.y + 1 }; }); }
+    var FARO_RS = [0, 14, 20, 35], FARO_R = FARO_RS[1], FARO_N = 4;
+    function faroCenters() { return (st.ind || []).filter(function (b) { return b.t === 'faro' && b.p >= 1; }).map(function (b) { return { x: b.x + 1, y: b.y + 1, r: FARO_RS[Math.max(1, Math.min(3, b.lv | 0 || 1))] }; }); }
     function faroWhy(cx, cy) {
       if (!st.core) return 'Primero baja tu núcleo.';
       if ((st.ind || []).filter(function (b) { return b.t === 'faro'; }).length >= FARO_N) return 'Ya tienes ' + FARO_N + ' faros de zona.';
@@ -223,10 +223,10 @@
       var cs = [st.core].concat(partnerCores()), fs = faroCenters();
       var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
       cs.concat(fs).forEach(function (c) { minx = Math.min(minx, c.x); miny = Math.min(miny, c.y); maxx = Math.max(maxx, c.x); maxy = Math.max(maxy, c.y); });
-      var x0 = Math.floor(minx) - ZR - 2, y0 = Math.floor(miny) - ZR - 2, N = Math.max(Math.floor(maxx) - x0, Math.floor(maxy) - y0) + ZR + 3;
+      var RM = Math.max(ZR, fs.reduce(function (m, f) { return Math.max(m, f.r); }, 0)), x0 = Math.floor(minx) - RM - 2, y0 = Math.floor(miny) - RM - 2, N = Math.max(Math.floor(maxx) - x0, Math.floor(maxy) - y0) + RM + 3;
       var mask = new Uint8Array(N * N);
       cs.forEach(function (c, k) { floodZone(c.x, c.y, mask, x0, y0, N, k === 0); });
-      fs.forEach(function (c) { floodZone(c.x, c.y, mask, x0, y0, N, true, FARO_R); });
+      fs.forEach(function (c) { floodZone(c.x, c.y, mask, x0, y0, N, true, c.r); });
       var n = 0; for (var k = 0; k < mask.length; k++) if (mask[k]) n++;
       zone = { x0: x0, y0: y0, N: N, mask: mask, tiles: n };
       partnerKey = cs.slice(1).map(function (c) { return c.id + c.x.toFixed(1) + c.y.toFixed(1); }).join('|');
@@ -795,7 +795,7 @@
       blockedTile: indBlocked, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt, refund: refund,
       coreTile: coreTile, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
       tool: function () { return tool && tool.slice(0, 2) === 'i:' ? tool.slice(2) : tool; },
-      extraPw: function () { return CR ? CR.pwList() : []; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 9
+      extraPw: function () { return CR ? CR.pwList() : []; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 14, FARO_RS: FARO_RS
     }) : null, cat = 'mineria';
     // grúas de cantera (crane.js): todo lo que necesitan de la base
     var CR = root.ExorCrane ? root.ExorCrane.create({ capa: function (n) { return capa(n); }, LN: function (n) { return LN(n); },
@@ -3334,7 +3334,7 @@
     var TAB_OF = { tuboE: 'liquidos', tubo: 'liquidos', bombaAg: 'liquidos', piso: 'logistica', transito: 'logistica', carga: 'logistica', almacen: 'logistica', camion: 'logistica', camino: 'estructuras', muro: 'estructuras', puerta: 'estructuras', puente: 'estructuras', talar: 'mineria', sonda: 'mineria', agua: 'mineria', cantera: 'mineria', rampa: 'mineria', minera: 'mineria', gruaB: 'mineria', gruaA: 'mineria', gruaM: 'mineria', granjaA: 'mineria', granjaB: 'mineria', 'i:abono': 'produccion', 'i:faro': 'nucleo', 'i:taladro': 'mineria', 'i:bomba': 'mineria',
       'i:cinta': 'transporte', 'i:router': 'transporte', 'i:cruce': 'transporte', 'i:puenteC': 'transporte', 'i:clasif': 'transporte', 'i:clasifI': 'transporte', 'i:descarga': 'transporte', 'i:ascensor': 'transporte',
       'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', lanzadera: 'nucleo' };
-    var SHORT = { cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'PUENTE CINTA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', hornoSi: 'SILICIO', abono: 'ABONO', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
+    var SHORT = { cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'CINTA ELEVADA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', hornoSi: 'SILICIO', abono: 'ABONO', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
     function tabOf(t) { return t ? TAB_OF[t] || null : null; }
     function tabRes(t) { return { liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'arena'], transporte: ['hierro', 'piezas', 'piedra', 'mortero'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero'], energia: ['hierro', 'mortero', 'piedra'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
     function tabItems(t) {
@@ -3628,7 +3628,7 @@
       give: function (res, n) { if (!st || RES.indexOf(res) < 0) return false; st.inv[res] = (st.inv[res] || 0) + Math.max(1, Math.min(100000, n | 0)); save(); refreshUI(true); return true; }, resList: function () { return RES.map(function (k) { return [k, NAMES[k]]; }); },
       update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return (mode === 'construir' && tool === 'borrar') || (mode === 'vista' && !probeOn && !drv); }, wantsPaint: function () { return mode === 'construir' && !!tool && ((FLT[tool] && tool === 'tubo' && !!FL) || (LOGI[tool] && !!LG && LG.wantsPaint()) || (tool.slice(0, 2) === 'i:' && !!IND && !!IND.paintOk && IND.paintOk(tool.slice(2)))); }, paint: function (pt, phase) { if (tool === 'tubo' && FL) { FL.paint(pt, phase); refreshUI(true); return; } if (LOGI[tool] && LG) { LG.paint(pt, phase); refreshUI(true); return; } if (!IND || !tool || tool.slice(0, 2) !== 'i:') return; IND.paint(tool.slice(2), Math.floor(pt.x), Math.floor(pt.y), phase); refreshUI(true); }, rect: function (a, bb, done) { var kd = mode === 'vista' ? 'mina' : 'borrar'; if (!a) { delRect = null; return; } delRect = done ? null : { a: a, b: bb, k: kd }; if (done) { pendR = { a: a, b: bb, k: kd, n: kd === 'mina' ? objsInRect(a, bb).length + sandCount(a, bb) : countDelRect(a, bb) }; refreshUI(true); } }, autoSteer: autoSteer, autoStop: function () { if (auto) { auto = false; toast('Tomaste el control: lo marcado sigue marcado.'); } }, setMode: setMode, mode: function () { return mode; },
       speedMul: function () { return carryB ? 0.3 : st && loaded && !st.core ? 0.5 : 1; }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
-      core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _dbg: { sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
+      core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
       driving: function () { return drv; }, driveInput: driveInput, stopDrive: stopDrive,

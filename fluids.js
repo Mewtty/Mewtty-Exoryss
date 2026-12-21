@@ -146,11 +146,8 @@
       var f = F(), lo = h.low, hi = h.high, night = h.sun() < 0.35;
       // charcos debajo de todo
       for (var k in spills) { var s = spills[k]; if (!inView(s.x, s.y, ctx, 3)) continue; var cx = s.x + 0.5, cy = s.y + 0.5, a = s.a, sd = (s.x * 73 + s.y * 37) % 7;
-        // charco: varias manchas que se juntan (forma irregular), borde mojado más oscuro y brillo
-        for (var bI = 0; bI < 5; bI++) { var an = bI * 1.257 + sd, rr = (0.25 + 0.2 * ((bI * 3 + sd) % 3)) * a, bx = cx + Math.cos(an) * rr, by = cy + Math.sin(an) * rr * 0.8, bs = 0.6 + a * (0.75 + 0.15 * ((bI + sd) % 3));
-          quad(lo, bx, by, bs * 1.25, bs * 1.1, 0, null, 0.1, 0.16, 0.22, 0.4, 7); }
-        for (bI = 0; bI < 5; bI++) { an = bI * 1.257 + sd; rr = (0.25 + 0.2 * ((bI * 3 + sd) % 3)) * a; bx = cx + Math.cos(an) * rr; by = cy + Math.sin(an) * rr * 0.8; bs = 0.6 + a * (0.75 + 0.15 * ((bI + sd) % 3));
-          quad(lo, bx, by, bs, bs * 0.88, 0, null, 0.2, 0.44, 0.78, 0.85, 7); }
+        // charco: mancha de agua irregular (dibujo), crece con lo que sobra
+        var csz = 0.7 + a * 1.7; quad(lo, cx + 0.05, cy + 0.1, csz, csz * 0.9, sd * 0.9, AM['charco' + (sd % 2)] || null, 1, 1, 1, 0.95, AM.charco0 ? 0 : 7);
         quad(lo, cx - 0.2 * a, cy - 0.15 * a, 0.3 + a * 0.5, 0.16 + a * 0.25, 0, null, 0.75, 0.9, 1, 0.45, 7);
         var rp = (time * 0.8 + (s.x * 0.37 + s.y * 0.61)) % 1; quad(lo, cx, cy, 0.25 + rp * (0.5 + a), 0.25 + rp * (0.42 + a * 0.8), 0, null, 0.8, 0.92, 1, 0.4 * (1 - rp), 5);
         if (s.on) { var sw = 0.08 + 0.04 * Math.sin(time * 20 + s.x); quad(lo, cx, cy - 0.05, sw, 0.3, 0, null, 0.55, 0.78, 1, 0.8, 3); } }

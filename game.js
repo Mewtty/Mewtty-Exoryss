@@ -399,6 +399,12 @@
       }
     }
     var mini = $('gMini'), mctx = mini.getContext('2d');
+    var zoneCan = document.createElement('canvas');
+    function zoneImg(zn) {
+      var N = zn.N, m = zn.mask, c = zoneCan; c.width = c.height = N; c.z = zn; var x = c.getContext('2d'), id = x.createImageData(N, N), fc = o.faction.color, r = parseInt(fc.slice(1, 3), 16), g = parseInt(fc.slice(3, 5), 16), b = parseInt(fc.slice(5, 7), 16);
+      for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var k = j * N + i; if (!m[k]) continue; var edge = i === 0 || j === 0 || i === N - 1 || j === N - 1 || !m[k - 1] || !m[k + 1] || !m[k - N] || !m[k + N]; id.data[k * 4] = r; id.data[k * 4 + 1] = g; id.data[k * 4 + 2] = b; id.data[k * 4 + 3] = edge ? 255 : 70; }
+      x.putImageData(id, 0, 0);
+    }
     function drawMap(ctx, cw, ch) {
       ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#05080e'; ctx.fillRect(0, 0, cw, ch);
@@ -410,8 +416,10 @@
       var bc = base && base.core();
       if (bc) {
         var mx = cw / 2 + (bc.x - pos.x) / CS * 16, my = cw / 2 + (bc.y - pos.y) / CS * 16;
-        ctx.strokeStyle = o.faction.color; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(mx, my, 16 / CS * 16, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+        // la zona real (núcleo + faros + socios): se pinta su forma, no un círculo fijo
+        var zn = base.zone && base.zone();
+        if (zn && zn.mask) { if (zoneCan.z !== zn) zoneImg(zn); var zs = 16 / CS; ctx.imageSmoothingEnabled = true; ctx.drawImage(zoneCan, cw / 2 + (zn.x0 - pos.x) * zs, ch / 2 + (zn.y0 - pos.y) * zs, zn.N * zs, zn.N * zs); ctx.imageSmoothingEnabled = false; }
+        else { ctx.strokeStyle = o.faction.color; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mx, my, 16 / CS * 16, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
         ctx.fillStyle = o.faction.color; ctx.fillRect(mx - 3, my - 3, 6, 6); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.strokeRect(mx - 3, my - 3, 6, 6);
       }
       // aliados y jugador
