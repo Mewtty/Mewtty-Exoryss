@@ -176,7 +176,8 @@
       // bombas
       f.pu.forEach(function (u) { if (!inView(u.x + 1, u.y + 1, ctx, 3)) return; var ang = u.r * Math.PI / 2, ca = Math.cos(ang), sa = Math.sin(ang), cx = u.x + 1, cy = u.y + 1, built = u.p >= 1;
         for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { var ox = i - 0.5, oy = j - 0.5, rx = ox * ca - oy * sa, ry = ox * sa + oy * ca; if (built) quad(lo, cx + rx, cy + ry, 1.01, 1.01, ang, AM['bombaAg' + i + j], 1, 1, 1, 1, 0); else quad(lo, cx + rx, cy + ry, 1, 1, ang, AM['bombaAg' + i + j], 0.35, 0.75, 1, 0.5, 4); }
-        if (built) { var on = nets.some(function (n) { return n.pumps.indexOf(u) >= 0 && n.sup > 0; }); var wx = cx + ca * 0.5, wy = cy + sa * 0.5, sw = Math.sin(time * 5 + u.x) * 0.5 + 0.5;
+        if (built) { var on = nets.some(function (n) { return n.pumps.indexOf(u) >= 0 && n.sup > 0; }); var wx = cx + ca * 1.05, wy = cy + sa * 1.05, sw = Math.sin(time * 5 + u.x) * 0.5 + 0.5;
+          quad(lo, cx, cy, 1.15, 1.15, on ? time * 3.2 : 0.3, AM.bombaRot, 1, 1, 1, 1, 0); if (on) quad(lo, cx, cy, 1.4, 1.4, 0, null, 0.45, 0.75, 1, 0.12 + 0.08 * Math.sin(time * 4), 7);
           if (on) { for (var rq = 0; rq < 3; rq++) { var ph3 = (time * 0.9 + rq / 3) % 1; quad(lo, wx + ca * ph3 * 0.3 + (rq - 1) * sa * 0.25, wy + sa * ph3 * 0.3 + (rq - 1) * ca * 0.25, 0.16, 0.06, ang + Math.PI / 2, null, 0.85, 0.95, 1, 0.5 * (1 - ph3), 3); } }
           if (night) quad(hi, cx, cy, 0.9, 0.9, 0, AM.brillo, 0.6, 0.85, 1, 0.3, 1); }
         else { quad(h.high, cx, u.y - 0.35, 1.6, 0.14, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(h.high, cx - 0.8 + 0.8 * u.p, u.y - 0.35, 1.6 * u.p, 0.14, 0, null, 0.4, 1, 0.5, 0.95, 3); }
