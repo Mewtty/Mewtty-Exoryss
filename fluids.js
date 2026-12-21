@@ -155,19 +155,29 @@
       for (k in f.p) { var p = P(k), x = p[0] + 0.5, y = p[1] + 0.5; if (!inView(x, y, ctx, 1)) continue; var b = f.p[k] >= 1, fl = flowOf[k] || 0, any = false;
         var ee = f.e[k]; if (ee) { var tx2 = p[0] + DIRV[ee.d][0] * ee.n + 0.5, ty2 = p[1] + DIRV[ee.d][1] * ee.n + 0.5; quad(lo, x + 0.18, y + 0.26, 0.62, 0.62, 0, null, 0, 0, 0, 0.3, 7); quad(lo, x, y, 0.6, 0.6, 0, AM.tuboP, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4);
           if (ee.d < 2) { var ang3 = ee.d * Math.PI / 2, mx = (x + tx2) / 2, my = (y + ty2) / 2, L3 = ee.n; quad(lo, mx + 0.22, my + 0.34, ee.d ? 0.4 : L3, ee.d ? L3 : 0.4, 0, null, 0, 0, 0, 0.28, 7);
-            for (var s3 = 0; s3 < L3; s3++) { var sx = x + DIRV[ee.d][0] * (s3 + 0.5), sy = y + DIRV[ee.d][1] * (s3 + 0.5) - 0.2; quad(hi, sx, sy, 1.02, 0.5, ang3, AM.tuboB, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4); if (b && fl > 0) { quad(hi, sx, sy, 1.02, 0.16, ang3, null, 0.22, 0.5, 0.85, 0.85, 3); var ph2 = (time * 2.2 + s3 * 0.5) % 1; quad(hi, sx + DIRV[ee.d][0] * (ph2 - 0.5), sy + DIRV[ee.d][1] * (ph2 - 0.5), 0.12, 0.07, ang3, null, 0.75, 0.92, 1, 0.8 * fl, 3); } } } }
-        for (var d = 0; d < 4; d++) { if (ee && ee.d === d) continue; if (!(b ? linkTo(p[0], p[1], d) : pipe(p[0] + DIRV[d][0], p[1] + DIRV[d][1]) >= 0 || (pumpAt(p[0] + DIRV[d][0], p[1] + DIRV[d][1]) && !h.wet(p[0] + DIRV[d][0], p[1] + DIRV[d][1])))) continue; any = true;
-          var ang = d * Math.PI / 2, ax = x + DIRV[d][0] * 0.25, ay = y + DIRV[d][1] * 0.25;
-          if (b) { quad(lo, ax, ay, 0.54, 0.5, ang, AM.tuboB, 1, 1, 1, 1, 0); if (fl > 0) { quad(lo, ax, ay, 0.54, 0.16, ang, null, 0.22, 0.5, 0.85, 0.85, 3); var ph = (time * 2.2 + (p[0] + p[1]) * 0.5) % 1; quad(lo, x + DIRV[d][0] * (0.5 - ph * 0.5), y + DIRV[d][1] * (0.5 - ph * 0.5), 0.12, 0.07, ang, null, 0.75, 0.92, 1, 0.8 * fl, 3); } }
-          else quad(lo, ax, ay, 0.54, 0.5, ang, AM.tuboB, 0.35, 0.75, 1, 0.5, 4); }
-        if (!any) quad(lo, x, y, 0.62, 0.62, 0, AM.tuboN, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4);
-        else quad(lo, x, y, 0.5, 0.5, 0, AM.tuboN, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4);
-        if (b && fl > 0) quad(lo, x, y, 0.18, 0.18, 0, null, 0.3, 0.58, 0.9, 0.9, 7); }
+            for (var s3 = 0; s3 < L3; s3++) { var sx = x + DIRV[ee.d][0] * (s3 + 0.5), sy = y + DIRV[ee.d][1] * (s3 + 0.5) - 0.2; quad(hi, sx, sy, 1.03, 1.0, ang3, AM.tuboB, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4); if (b && fl > 0) { quad(hi, sx, sy, 1.02, 0.3, ang3, null, 0.2, 0.48, 0.85, 0.8, 3); var ph2 = (time * 2.2 + s3 * 0.5) % 1; quad(hi, sx + DIRV[ee.d][0] * (ph2 - 0.5), sy + DIRV[ee.d][1] * (ph2 - 0.5), 0.12, 0.07, ang3, null, 0.75, 0.92, 1, 0.8 * fl, 3); } } } }
+        var D = []; for (var d = 0; d < 4; d++) { if (ee && ee.d === d) continue; var nx2 = p[0] + DIRV[d][0], ny2 = p[1] + DIRV[d][1]; if (b ? linkTo(p[0], p[1], d) : (pipe(nx2, ny2) >= 0 || (pumpAt(nx2, ny2) && !h.wet(nx2, ny2)))) D.push(d); }
+        var gr = b ? 1 : 0.35, gg = b ? 1 : 0.75, ga = b ? 1 : 0.5, gk = b ? 0 : 4, straight = D.length === 2 && (D[0] + 2) % 4 === D[1];
+        if (ee) D.push(ee.d); // la punta del tubo elevado sube desde su pata
+        // agua adentro (debajo del vidrio): franja azul con brillos que corren
+        if (b && fl > 0) { var wa = 0.55 + 0.35 * fl;
+          if (straight) { var A2 = D[0] % 2 ? Math.PI / 2 : 0; quad(lo, x, y, 1.02, 0.3, A2, null, 0.2, 0.48, 0.85, wa, 3); for (var q2 = 0; q2 < 2; q2++) { var ph = ((time * 1.6 + (p[0] + p[1]) * 0.5 + q2 * 0.5) % 1) - 0.5, dd = D[0] % 2 ? [0, 1] : [1, 0]; quad(lo, x + dd[0] * ph, y + dd[1] * ph, 0.14, 0.06, A2, null, 0.8, 0.94, 1, 0.8 * fl, 3); } }
+          else D.forEach(function (dd2) { quad(lo, x + DIRV[dd2][0] * 0.26, y + DIRV[dd2][1] * 0.26, 0.54, 0.3, dd2 * Math.PI / 2, null, 0.2, 0.48, 0.85, wa, 3); });
+          if (!straight) quad(lo, x, y, 0.4, 0.4, 0, null, 0.2, 0.48, 0.85, wa, 7); }
+        // el vidrio: un tramo entero si va derecho; si dobla o se reparte, brazos y una unión redonda con bandas de hierro
+        if (straight) quad(lo, x, y, 1.03, 1.0, D[0] % 2 ? Math.PI / 2 : 0, AM.tuboB, gr, gg, 1, ga, gk);
+        else { D.forEach(function (dd2) { quad(lo, x + DIRV[dd2][0] * 0.26, y + DIRV[dd2][1] * 0.26, 0.54, 1.0, dd2 * Math.PI / 2, AM.tuboB, gr, gg, 1, ga, gk); });
+          quad(lo, x, y, 0.55, 0.55, 0, AM.tuboK, gr, gg, 1, ga, gk);
+          if (b) D.forEach(function (dd2) { quad(lo, x + DIRV[dd2][0] * 0.3, y + DIRV[dd2][1] * 0.3, 0.3, 0.62, dd2 * Math.PI / 2, AM.tuboA, 1, 1, 1, 1, 0); });
+          if (!D.length) quad(lo, x, y, 0.8, 1.0, 0, AM.tuboB, gr, gg, 1, ga, gk); }
+        // punta abierta: banda de hierro al final
+        if (b && D.length === 1 && !ee) { var de = (D[0] + 2) % 4; quad(lo, x + DIRV[de][0] * 0.02, y + DIRV[de][1] * 0.02, 0.3, 0.62, D[0] * Math.PI / 2, AM.tuboA, 1, 1, 1, 1, 0); }
+      }
       // bombas
       f.pu.forEach(function (u) { if (!inView(u.x + 1, u.y + 1, ctx, 3)) return; var ang = u.r * Math.PI / 2, ca = Math.cos(ang), sa = Math.sin(ang), cx = u.x + 1, cy = u.y + 1, built = u.p >= 1;
         for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { var ox = i - 0.5, oy = j - 0.5, rx = ox * ca - oy * sa, ry = ox * sa + oy * ca; if (built) quad(lo, cx + rx, cy + ry, 1.01, 1.01, ang, AM['bombaAg' + i + j], 1, 1, 1, 1, 0); else quad(lo, cx + rx, cy + ry, 1, 1, ang, AM['bombaAg' + i + j], 0.35, 0.75, 1, 0.5, 4); }
-        if (built) { var on = nets.some(function (n) { return n.pumps.indexOf(u) >= 0 && n.sup > 0; }); var wx = cx + ca * 1.15, wy = cy + sa * 1.15, sw = Math.sin(time * 5 + u.x) * 0.5 + 0.5;
-          if (on) { quad(lo, wx, wy, 0.9 + sw * 0.3, 0.9 + sw * 0.3, 0, null, 0.85, 0.95, 1, 0.25 + sw * 0.15, 5); quad(hi, cx - ca * 0.15, cy - sa * 0.15, 0.34, 0.34, time * 9, AM.ventilador || null, 1, 1, 1, 0.9, AM.ventilador ? 0 : 7); }
+        if (built) { var on = nets.some(function (n) { return n.pumps.indexOf(u) >= 0 && n.sup > 0; }); var wx = cx + ca * 0.5, wy = cy + sa * 0.5, sw = Math.sin(time * 5 + u.x) * 0.5 + 0.5;
+          if (on) { for (var rq = 0; rq < 3; rq++) { var ph3 = (time * 0.9 + rq / 3) % 1; quad(lo, wx + ca * ph3 * 0.3 + (rq - 1) * sa * 0.25, wy + sa * ph3 * 0.3 + (rq - 1) * ca * 0.25, 0.16, 0.06, ang + Math.PI / 2, null, 0.85, 0.95, 1, 0.5 * (1 - ph3), 3); } }
           if (night) quad(hi, cx, cy, 0.9, 0.9, 0, AM.brillo, 0.6, 0.85, 1, 0.3, 1); }
         else { quad(h.high, cx, u.y - 0.35, 1.6, 0.14, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(h.high, cx - 0.8 + 0.8 * u.p, u.y - 0.35, 1.6 * u.p, 0.14, 0, null, 0.4, 1, 0.5, 0.95, 3); }
         if (sel === u) h.outline({ x0: u.x - 0.05, y0: u.y - 0.05, w: 2.1, h: 2.1 }); });

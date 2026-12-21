@@ -71,8 +71,8 @@
       if (t === 'camion') { buyTruck(x, y); return; }
       if (t === 'almacen') { almTap(x, y); return; }
     }
-    function paint(pt, phase) {
-      var x = Math.floor(pt.x), y = Math.floor(pt.y);
+    function paint(pt, phase, t) {
+      if (t) tool = t; var x = Math.floor(pt.x), y = Math.floor(pt.y);
       if (phase === 'start') { lastPaint = [x, y]; paintTile(x, y); return; }
       if (!lastPaint) return; var a = lastPaint, n = Math.max(Math.abs(x - a[0]), Math.abs(y - a[1]));
       for (var i = 1; i <= n; i++) { var px = Math.round(a[0] + (x - a[0]) * i / n), py = Math.round(a[1] + (y - a[1]) * i / n); paintTile(px, py); }
@@ -208,7 +208,7 @@
       if (!inView(a.x0 + a.w / 2, a.y0 + a.h / 2, ctx, a.w)) return;
       for (var y = a.y0; y < a.y0 + a.h; y++) for (var x = a.x0; x < a.x0 + a.w; x++) {
         var cx = x + 0.5, cy = y + 0.5, isE = a.ent.some(function (e) { return e[0] === x && e[1] === y; });
-        if (inner(a, x, y)) { quad(lo, cx, cy, 1.02, 1.02, 0, AM.almPiso, 1, 1, 1, built ? 1 : 0.55, 0); var v = a.bay[K(x, y)]; if (v && built) { var nst = Math.min(4, Math.ceil(v.n / 13)), c = h.ITEMC[v.k] || [0.6, 0.6, 0.6]; for (var s = 0; s < nst; s++) quad(lo, cx - 0.2 + (s % 2) * 0.4, cy - 0.2 + (s >> 1) * 0.4, 0.38, 0.38, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); } continue; }
+        if (inner(a, x, y)) { quad(lo, cx, cy, 1.02, 1.02, 0, AM.almPiso, 1, 1, 1, built ? 1 : 0.55, 0); var v = a.bay && a.bay[K(x, y)]; if (v && built) { var nst = Math.min(4, Math.ceil(v.n / 13)), c = h.ITEMC[v.k] || [0.6, 0.6, 0.6]; for (var s = 0; s < nst; s++) quad(lo, cx - 0.2 + (s % 2) * 0.4, cy - 0.2 + (s >> 1) * 0.4, 0.38, 0.38, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); } continue; }
         // borde: muro bajo de hormigón con postes de acero; entradas con portón
         var ang = (x === a.x0 || x === a.x0 + a.w - 1) && !corner(a, x, y) ? Math.PI / 2 : 0, ok = pr >= 1 || ((x * 7 + y * 13) % 10) / 10 < pr;
         var spr = isE ? AM.almPuerta : corner(a, x, y) ? AM.almEsq : AM.almMuro;
