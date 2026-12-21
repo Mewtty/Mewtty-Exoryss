@@ -840,7 +840,7 @@
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save,
       itemQ: function (lay, AM, k, x, y, sz, rot) { if (IND) IND.itemQ(lay, AM, k, x, y, sz, rot); }, outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); },
       beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
-      indAt: function (x, y) { return !!(IND && IND.occupied(x, y)); }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; },
+      indAt: function (x, y) { return !!(IND && IND.occupied(x, y)); }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; }, biome: function (x, y) { var W0 = root.ExorWorld, bi = world.tileInfo(x + 0.5, y + 0.5).biome; return W0 && W0.BIOMES[bi] ? W0.BIOMES[bi].id : ''; },
       floorWhy: function (tx, ty) { return !inZoneB(tx + 0.5, ty + 0.5) ? 'Fuera de tu zona.' : wet(tx, ty) ? 'Hay agua.' : (CR && CR.at(tx, ty)) || (FM && FM.at(tx, ty)) ? 'Ahí hay una grúa o una granja.' : qAt(tx, ty) ? 'Ahí hay una cantera.' : nearCoreOrPanel(tx, ty, 0.05) ? 'Ahí está el núcleo.' : nearMachine(tx, ty, 1.3) ? 'Hay una máquina.' : wallSet.has(tx + ',' + ty) ? 'Hay un muro.' : doorAt(tx, ty) ? 'Hay una puerta.' : solidObj(tx, ty); }
     }) : null;
     if (LG) LG.setToolFn(function (t) { setTool(t); });

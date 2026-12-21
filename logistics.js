@@ -11,6 +11,8 @@
   // cargador de metal: brazo de 2 a 6 casillas que sale de la nave de carga; verde = entrada (carga), rojo = salida (descarga)
   var C_PORT_T = { hierro: 3 }, C_PORT_B = { cobre: 2, hierro: 2 }, PORT_MIN = 2, PORT_MAX = 6, PORT_SP = 1.8, PORT_GAP = 0.45;
   var COL_IN = [0.24, 0.86, 0.35], COL_OUT = [0.9, 0.26, 0.22];
+  // color del camión según el bioma donde se armó (queda guardado): W nieve, B desierto, G bosque, K volcán, N el resto
+  var TRUCK_COL = { nivaria: 'W', cryhalis: 'W', askaran: 'B', ocreth: 'B', ferrumbra: 'B', velmora: 'G', verdalis: 'G', sylvaren: 'G', mirelos: 'G', thalumbra: 'G', pyraxis: 'K' };
   function portCost(n) { return { hierro: C_PORT_B.hierro + C_PORT_T.hierro * n, cobre: C_PORT_B.cobre }; }
   function K(x, y) { return x + ',' + y; }
   function P(k) { var i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }
@@ -146,9 +148,10 @@
       if (!isDock(x, y)) { h.toast('Toca un estacionamiento (pegado a la zona de carga): ahí espera el camión.'); return; }
       if (truckAt(x, y) || resv[K(x, y)]) { h.toast('Ya hay un camión ahí.'); return; }
       if (!h.payable(C_TRUCK)) { h.toast('El camión cuesta ' + h.costTxt(C_TRUCK) + '.'); return; }
-      h.pay(C_TRUCK); var t = { id: 't' + Date.now().toString(36).slice(-6), x: x + 0.5, y: y + 0.5, a: 0, home: K(x, y), ph: 'espera', load: {}, path: null, w: 0 };
+      h.pay(C_TRUCK); var t = { id: 't' + Date.now().toString(36).slice(-6), x: x + 0.5, y: y + 0.5, a: 0, home: K(x, y), ph: 'espera', load: {}, path: null, w: 0, col: truckCol(x, y) };
       lg.tr.push(t); resv[K(x, y)] = t.id; sel = t; h.save(); h.toast('Camión listo: espera en la zona de carga a que llegue algo.');
     }
+    function truckCol(x, y) { var b = h.biome ? h.biome(x, y) : ''; return TRUCK_COL[b] || 'N'; }
     function tTile(t) { return [Math.floor(t.x), Math.floor(t.y)]; }
     function release(t) { for (var k in resv) if (resv[k] === t.id) delete resv[k]; }
     function goTo(t, goal, why) {
@@ -280,8 +283,9 @@
       lg.tr.forEach(function (t) {
         if (!inView(t.x, t.y, ctx, 2)) return;
         var BB = bay(), tci = BB.tiles[K(Math.floor(t.x), Math.floor(t.y))], ta = tci === undefined ? 1 : 1 - (roofA[BB.comps[tci].id] || 0); if (ta < 0.05) return;
-        quad(lo, t.x + 0.1, t.y + 0.14, 0.98, 0.62, t.a, AM.sombra, 0, 0, 0, 0.4 * ta, 0);
-        quad(lo, t.x, t.y, 0.94, 0.58, t.a, AM.camion, 1, 1, 1, ta, 0);
+        if (!t.col) { var hp2 = P(t.home); t.col = truckCol(hp2[0], hp2[1]); }
+        quad(lo, t.x + 0.08, t.y + 0.12, 1.02, 0.66, t.a, AM.sombra, 0, 0, 0, 0.4 * ta, 0);
+        quad(lo, t.x, t.y, 1.0, 1.0, t.a, AM['camion' + t.col] || AM.camion, 1, 1, 1, ta, 0);
         var ks = Object.keys(t.load), ca = Math.cos(t.a), sa = Math.sin(t.a);
         ks.slice(0, 2).forEach(function (it, i) { h.itemQ(lo, AM, it, t.x - ca * 0.15 + (i ? -ca * 0.2 : 0), t.y - sa * 0.15 + (i ? -sa * 0.2 : 0), 0.26, t.a); });
         if (night) quad(hi, t.x + ca * 0.55, t.y + sa * 0.55, 0.9, 0.9, 0, AM.brillo, 1, 0.92, 0.7, 0.25, 1);
@@ -457,7 +461,7 @@
     // ---- guardar ----
     function serialize() {
       var lg = L(), f = Object.keys(lg.f).map(function (k) { return k + (lg.f[k] >= 1 ? '' : '~'); }).join(';'), z = Object.keys(lg.z).map(function (k) { return k + ':' + lg.z[k]; }).join(';');
-      return { f: f, z: z, cb: lg.cb, pt: lg.pt.map(function (q) { return { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; }), al: lg.al.map(function (a) { return { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load }; }) };
+      return { f: f, z: z, cb: lg.cb, pt: lg.pt.map(function (q) { return { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; }), al: lg.al.map(function (a) { return { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load, col: t.col }; }) };
     }
     function parse(o, names) {
       var lg = { f: {}, z: {}, cb: {}, al: [], tr: [], pt: [] }; if (!o || typeof o !== 'object') return lg; zVer++;
@@ -467,7 +471,7 @@
       (Array.isArray(o.pt) ? o.pt : []).slice(0, 40).forEach(function (q) { if (!q || typeof q.x !== 'number' || lg.z[(q.x | 0) + ',' + (q.y | 0)] !== 'c') return; lg.pt.push({ id: String(q.id || 'p').slice(0, 10), x: q.x | 0, y: q.y | 0, d: Math.max(0, Math.min(3, q.d | 0)), n: Math.max(PORT_MIN, Math.min(PORT_MAX, q.n | 0)), io: q.io === 'out' ? 'out' : 'in', p: Math.max(0, Math.min(1, +q.p || 0)), it: [] }); });
       (Array.isArray(o.al) ? o.al : []).slice(0, 20).forEach(function (a) { if (!a || typeof a.x0 !== 'number') return; var w = Math.max(ALM_MIN, Math.min(ALM_MAX, a.w | 0)), hh = Math.max(ALM_MIN, Math.min(ALM_MAX, a.h | 0)), bay = {}; if (a.bay) for (var b in a.bay) { var v = a.bay[b]; if (v && names[v.k]) bay[b] = { k: v.k, n: Math.max(0, Math.min(BAY, v.n | 0)) }; }
         lg.al.push({ id: String(a.id || 'a').slice(0, 10), x0: a.x0 | 0, y0: a.y0 | 0, w: w, h: hh, ent: (Array.isArray(a.ent) ? a.ent : []).slice(0, 8).map(function (e) { return [e[0] | 0, e[1] | 0]; }), ph: a.ph === 'listo' ? 'listo' : 'obra', p: Math.min(1, Math.max(0, +a.p || 0)), bay: bay }); });
-      (Array.isArray(o.tr) ? o.tr : []).slice(0, 8).forEach(function (t) { if (!t || typeof t.home !== 'string') return; var ld = {}; if (t.load) for (var k2 in t.load) if (names[k2]) ld[k2] = Math.max(0, Math.min(TRUCK_CAP, t.load[k2] | 0)); var hp = P(t.home); lg.tr.push({ id: String(t.id || 't').slice(0, 10), x: Math.floor(+t.x || hp[0]) + 0.5, y: Math.floor(+t.y || hp[1]) + 0.5, a: 0, home: t.home, ph: 'volver', load: ld, path: null, w: 0, goal: function (x, y) { return K(x, y) === t.home; } }); });
+      (Array.isArray(o.tr) ? o.tr : []).slice(0, 8).forEach(function (t) { if (!t || typeof t.home !== 'string') return; var ld = {}; if (t.load) for (var k2 in t.load) if (names[k2]) ld[k2] = Math.max(0, Math.min(TRUCK_CAP, t.load[k2] | 0)); var hp = P(t.home); lg.tr.push({ id: String(t.id || 't').slice(0, 10), x: Math.floor(+t.x || hp[0]) + 0.5, y: Math.floor(+t.y || hp[1]) + 0.5, a: 0, home: t.home, ph: 'volver', load: ld, path: null, w: 0, col: /^[WBGNK]$/.test(t.col) ? t.col : null, goal: function (x, y) { return K(x, y) === t.home; } }); });
       return lg;
     }
     function selected() { return !!sel; }
