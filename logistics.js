@@ -292,6 +292,8 @@
     // nave de carga por piezas (de lejos el techo plano de cemento; de cerca el interior):
     // arriba la plataforma de carga con franjas amarillas y bolardos, un murete con canaletas, y abajo los estacionamientos con líneas blancas
     function hsh(x, y) { return ((x * 73856093) ^ (y * 19349663)) >>> 0; }
+    // franja de peligro: n cuadritos sin estirar a lo largo de (ux, uy), centrada en (cx, cy)
+    function stripeRun(lay, AM, cx, cy, ux, uy, n, sz) { for (var i = 0; i < n; i++) { var o = (i + 0.5 - n / 2) * sz; quad(lay, cx + ux * o, cy + uy * o, sz * 1.02, sz * 1.02, 0, AM.czRaya, 1, 1, 1, 1, 0); } }
     function drawBays(AM, ctx, night) {
       var B = bay(), lo = h.low, hi = h.high, lg = L(), pos = h.pos(), zm = ctx.zoom || 30;
       B.comps.forEach(function (cp) {
@@ -304,7 +306,7 @@
           // franjas amarillas por dentro del borde de cada área
           for (var d = 0; d < 4; d++) { var nx = x + DIRV[d][0], ny = y + DIRV[d][1], nz = isB(nx, ny) ? zone(nx, ny) : '';
             if (c ? nz === 'c' : (nz === 'e' || (zone(nx, ny) === 't' && floor(nx, ny) >= 1))) continue;
-            quad(lo, x + 0.5 + DIRV[d][0] * 0.29, y + 0.5 + DIRV[d][1] * 0.29, 1.0, 0.16, d % 2 ? 0 : Math.PI / 2, AM.czRaya, 1, 1, 1, 1, 0); }
+            stripeRun(lo, AM, x + 0.5 + DIRV[d][0] * 0.33, y + 0.5 + DIRV[d][1] * 0.33, d % 2 ? 1 : 0, d % 2 ? 0 : 1, 6, 1 / 6); }
           if (c) { var cb = lg.cb[key] || {}, tot = sum(cb); if (tot > 0) { var mk = Object.keys(cb).reduce(function (m2, it) { return cb[it] > (cb[m2] || 0) ? it : m2; }); var col = h.ITEMC[mk] || [0.6, 0.6, 0.6], nst = Math.min(4, Math.ceil(tot / 10));
             for (var s2 = 0; s2 < nst; s2++) quad(lo, x + 0.3 + (s2 % 2) * 0.4, y + 0.32 + (s2 >> 1) * 0.38, 0.34, 0.34, 0, AM.caja, Math.min(1, col[0] * 1.1 + 0.1), Math.min(1, col[1] * 1.1 + 0.1), Math.min(1, col[2] * 1.1 + 0.1), 1, 0);
             if (ra < 0.9) h.itemQ(lo, AM, mk, x + 0.5, y + 0.5, 0.24, 0); } } });
@@ -333,7 +335,7 @@
         // muro de cemento por fuera, portones con rampa hacia las pistas y bocas de los cargadores
         cp.ed.forEach(function (e) { var ang = e.h ? 0 : Math.PI / 2;
           if (e.ty === 'wall') { quad(lo, e.ex, e.ey, 1.02, 0.26, ang, AM.whMuro, 1, 1, 1, 1, 0); if (hsh(e.x, e.y + e.d) % 4 === 1) quad(lo, e.ex + DIRV[e.d][0] * 0.2, e.ey + DIRV[e.d][1] * 0.2, 0.3, 0.2, ang, AM.czGrapa, 1, 1, 1, 1, 0); }
-          else if (e.ty === 'gate') quad(lo, e.ex, e.ey, 0.96, 0.34, ang, AM.czRampa, 1, 1, 1, 1, 0);
+          else if (e.ty === 'gate') { quad(lo, e.ex, e.ey, 0.96, 0.34, ang, AM.czRampa, 1, 1, 1, 1, 0); var gx = e.h ? 1 : 0, gy = e.h ? 0 : 1, gdx = DIRV[e.d][0], gdy = DIRV[e.d][1]; [-1, 1].forEach(function (sg) { stripeRun(lo, AM, e.ex + gx * sg * 0.4, e.ey + gy * sg * 0.4, gdx, gdy, 2, 0.16); }); }
           else if (e.ty === 'boca') quad(lo, e.ex, e.ey, 1.02, 0.3, ang, AM.czBoca, 1, 1, 1, 1, 0); });
         // pilares: esquinas grandes, a los lados de los portones y cada 3 casillas
         for (var vk in cp.vt) { var v = cp.vt[vk], sz = 0;
@@ -355,7 +357,8 @@
         quad(lo, x - dx * 0.02, y - dy * 0.02, 1.04, 0.78, ang, sp, ghost ? 0.35 : 1, ghost ? 0.75 : 1, 1, al, k);
         // franjas de color a los dos lados (verde entrada, rojo salida) y flecha hacia donde va
         var px = -dy, py = dx; [-0.31, 0.31].forEach(function (o) { quad(lo, x + px * o, y + py * o, dx ? 0.9 : 0.07, dx ? 0.07 : 0.9, 0, null, col[0], col[1], col[2], 0.95 * al, 3); });
-        if (i < q.n || q.n <= 2) quad(lo, x, y, 0.3, 0.3, q.io === 'in' ? ang + Math.PI : ang, AM.flechaP, col[0], col[1], col[2], 0.95 * al, 0); }
+        if (i < q.n || q.n <= 2) quad(lo, x, y, 0.3, 0.3, q.io === 'in' ? ang + Math.PI : ang, AM.flechaP, col[0], col[1], col[2], 0.95 * al, 0);
+        if (i === q.n && !ghost) stripeRun(lo, AM, x + dx * 0.38, y + dy * 0.38, -dy, dx, 4, 0.17); }
     }
     function drawPortPend(AM) {
       var lo = h.low, q = pPend; quad(lo, q.x + 0.5, q.y + 0.5, 0.9, 0.9, 0, null, 0.4, 1, 0.5, 0.9, 5);
@@ -389,8 +392,8 @@
       // muro de cemento por el borde (las entradas tienen portón y rampa afuera)
       function isEnt(x, y) { return a.ent.some(function (e) { return e[0] === x && e[1] === y; }); }
       function okT(x, y) { return pr >= 1 || ((x * 7 + y * 13) % 10) / 10 < pr; }
-      for (x = x0; x < x0 + W; x++) [[y0, -1], [y0 + H - 1, 1]].forEach(function (e) { var y = e[0], yy = e[1] < 0 ? y0 + T / 2 : y0 + H - T / 2; if (isEnt(x, y) && x > x0 && x < x0 + W - 1) { Q(x + 0.5, yy, 1.02, T, 0, AM.whPorton); if (!ghost) quad(lo, x + 0.5, e[1] < 0 ? y0 - 0.18 : y0 + H + 0.18, 1.0, 0.36, e[1] < 0 ? Math.PI : 0, AM.whRampa, 1, 1, 1, 1, 0); } else if (ghost || okT(x, y)) Q(x + 0.5, yy, 1.02, T, 0, AM.whMuro); });
-      for (y = y0; y < y0 + H; y++) [[x0, -1], [x0 + W - 1, 1]].forEach(function (e) { var x = e[0], xx = e[1] < 0 ? x0 + T / 2 : x0 + W - T / 2; if (isEnt(x, y) && y > y0 && y < y0 + H - 1) { Q(xx, y + 0.5, 1.02, T, Math.PI / 2, AM.whPorton); if (!ghost) quad(lo, e[1] < 0 ? x0 - 0.18 : x0 + W + 0.18, y + 0.5, 1.0, 0.36, e[1] < 0 ? Math.PI / 2 : -Math.PI / 2, AM.whRampa, 1, 1, 1, 1, 0); } else if (ghost || okT(x, y)) Q(xx, y + 0.5, 1.02, T, Math.PI / 2, AM.whMuro); });
+      for (x = x0; x < x0 + W; x++) [[y0, -1], [y0 + H - 1, 1]].forEach(function (e) { var y = e[0], yy = e[1] < 0 ? y0 + T / 2 : y0 + H - T / 2; if (isEnt(x, y) && x > x0 && x < x0 + W - 1) { Q(x + 0.5, yy, 1.02, T, 0, AM.whPorton); if (!ghost) { quad(lo, x + 0.5, e[1] < 0 ? y0 - 0.18 : y0 + H + 0.18, 1.0, 0.36, e[1] < 0 ? Math.PI : 0, AM.whRampa, 1, 1, 1, 1, 0); stripeRun(lo, AM, x + 0.5, e[1] < 0 ? y0 - 0.3 : y0 + H + 0.3, 1, 0, 8, 0.125); } } else if (ghost || okT(x, y)) Q(x + 0.5, yy, 1.02, T, 0, AM.whMuro); });
+      for (y = y0; y < y0 + H; y++) [[x0, -1], [x0 + W - 1, 1]].forEach(function (e) { var x = e[0], xx = e[1] < 0 ? x0 + T / 2 : x0 + W - T / 2; if (isEnt(x, y) && y > y0 && y < y0 + H - 1) { Q(xx, y + 0.5, 1.02, T, Math.PI / 2, AM.whPorton); if (!ghost) { quad(lo, e[1] < 0 ? x0 - 0.18 : x0 + W + 0.18, y + 0.5, 1.0, 0.36, e[1] < 0 ? Math.PI / 2 : -Math.PI / 2, AM.whRampa, 1, 1, 1, 1, 0); stripeRun(lo, AM, e[1] < 0 ? x0 - 0.3 : x0 + W + 0.3, y + 0.5, 0, 1, 8, 0.125); } } else if (ghost || okT(x, y)) Q(xx, y + 0.5, 1.02, T, Math.PI / 2, AM.whMuro); });
       // pilares: esquinas (más grandes) y cada 3 casillas
       [[x0, y0], [x0 + W, y0], [x0, y0 + H], [x0 + W, y0 + H]].forEach(function (p2) { Q(p2[0] + (p2[0] === x0 ? 0.2 : -0.2), p2[1] + (p2[1] === y0 ? 0.2 : -0.2), 0.6, 0.6, 0, AM.whPilar); });
       for (x = x0 + 3; x < x0 + W - 1; x += 3) { if (!isEnt(x, y0) && !isEnt(x - 1, y0)) Q(x, y0 + T / 2, 0.42, 0.46, 0, AM.whPilar); if (!isEnt(x, y0 + H - 1) && !isEnt(x - 1, y0 + H - 1)) Q(x, y0 + H - T / 2, 0.42, 0.46, 0, AM.whPilar); }
