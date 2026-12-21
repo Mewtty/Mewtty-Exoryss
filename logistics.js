@@ -43,7 +43,7 @@
     function corner(a, x, y) { return (x === a.x0 || x === a.x0 + a.w - 1) && (y === a.y0 || y === a.y0 + a.h - 1); }
     // la casilla de pista afuera de una entrada
     function outside(a, e) { var x = e[0], y = e[1]; if (x === a.x0) return [x - 1, y]; if (x === a.x0 + a.w - 1) return [x + 1, y]; if (y === a.y0) return [x, y - 1]; return [x, y + 1]; }
-    function bays(a) { if (a._b) return a._b; var o = []; for (var y = a.y0 + 1; y < a.y0 + a.h - 1; y++) for (var x = a.x0 + 1; x < a.x0 + a.w - 1; x++) o.push(K(x, y)); a._b = o; return o; }
+    function bays(a) { if (a._b) return a._b; var o = []; for (var y = a.y0; y < a.y0 + a.h; y++) for (var x = a.x0; x < a.x0 + a.w; x++) { if (a.ent.some(function (e) { return e[0] === x && e[1] === y; })) continue; o.push(K(x, y)); } a._b = o; return o; } // todas las casillas menos las entradas (las del borde guardan pegadas al muro)
     function almRoom(a, k) { if (a.ph !== 'listo') return 0; var n = 0; bays(a).forEach(function (b) { var v = a.bay[b]; if (!v) n += BAY; else if (v.k === k) n += BAY - v.n; }); return n; }
     function almPut(a, k) { var B = bays(a), i; for (i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && v.k === k && v.n < BAY) { v.n++; return true; } } for (i = 0; i < B.length; i++) if (!a.bay[B[i]]) { a.bay[B[i]] = { k: k, n: 1 }; return true; } return false; }
     // VACIAR del dron: una unidad al almacén armado más cercano al núcleo que tenga lugar
@@ -275,7 +275,7 @@
       var it = q.it || (q.it = []), lg = L();
       for (var m = 0; m < it.length; m++) { var lim = m === 0 ? q.n : it[m - 1].p - PORT_GAP; it[m].p = Math.min(lim, it[m].p + PORT_SP * dt); }
       if (q.io === 'in') {
-        if (it.length && it[0].p >= q.n) { var best = null, bn = -1e9, ik = it[0].k; compCTiles(q).forEach(function (ck) { var cbx = lg.cb[ck] || {}, n = sum(cbx); if (n >= CARGA_CAP) return; var sc = cbx[ik] ? 1000 + n : n === 0 ? 500 : n; if (sc > bn) { bn = sc; best = ck; } }); /* apila: primero donde ya hay de lo mismo, después una casilla vacía */ if (best) { var cb = lg.cb[best] || (lg.cb[best] = {}); cb[it[0].k] = (cb[it[0].k] || 0) + 1; it.shift(); } }
+        if (it.length && it[0].p >= q.n) { var best = null, bn = -1e9, ik = it[0].k; compCTiles(q).forEach(function (ck) { var cbx = lg.cb[ck] || {}, n = sum(cbx); if (n >= CARGA_CAP) return; var sc = n; if (sc > bn) { bn = sc; best = ck; } }); /* llena una casilla entera (mezclando materiales) antes de pasar a la siguiente */ if (best) { var cb = lg.cb[best] || (lg.cb[best] = {}); cb[it[0].k] = (cb[it[0].k] || 0) + 1; it.shift(); } }
       } else {
         if (it.length && it[0].p >= q.n) { var e = portEnd(q, q.n + 1); if (h.accept && h.accept(e[0], e[1], it[0].k, q.d)) it.shift(); }
         q.tm = (q.tm || 0) + dt;
@@ -321,7 +321,11 @@
         quad(lo, t.x + 0.08, t.y + 0.12, 1.02, 0.66, t.a, AM.sombra, 0, 0, 0, 0.4 * ta, 0);
         quad(lo, t.x, t.y, 1.0, 1.0, t.a, AM['camion' + t.col] || AM.camion, 1, 1, 1, ta, 0);
         var ks = Object.keys(t.load), ca = Math.cos(t.a), sa = Math.sin(t.a);
-        ks.slice(0, 2).forEach(function (it, i) { h.itemQ(lo, AM, it, t.x - ca * 0.15 + (i ? -ca * 0.2 : 0), t.y - sa * 0.15 + (i ? -sa * 0.2 : 0), 0.26, t.a); });
+        // en la caja abierta: cajas (una cada 5, hasta 4) con el símbolo del material en el centro
+        var crates = []; ks.sort(function (p2, q2) { return t.load[q2] - t.load[p2]; }).forEach(function (it) { for (var c2 = 0; c2 < Math.ceil(t.load[it] / 5) && crates.length < 4; c2++) crates.push(it); });
+        crates.forEach(function (it, i) { var u = i >> 1 ? -0.34 : -0.12, v = i % 2 ? 0.115 : -0.115, px = t.x + ca * u - sa * v, py = t.y + sa * u + ca * v, cc = h.ITEMC[it] || [0.6, 0.6, 0.6];
+          quad(lo, px + 0.02, py + 0.03, 0.22, 0.22, t.a, AM.sombra, 0, 0, 0, 0.35 * ta, 0);
+          quad(lo, px, py, 0.21, 0.21, t.a, AM.caja, Math.min(1, cc[0] * 1.1 + 0.1), Math.min(1, cc[1] * 1.1 + 0.1), Math.min(1, cc[2] * 1.1 + 0.1), ta, 0); h.itemQ(lo, AM, it, px, py, 0.12, t.a); });
         if (night) quad(hi, t.x + ca * 0.55, t.y + sa * 0.55, 0.9, 0.9, 0, AM.brillo, 1, 0.92, 0.7, 0.25, 1);
         if (sel === t) { h.outline({ x0: t.x - 0.55, y0: t.y - 0.55, w: 1.1, h: 1.1 }); if (t.path) { var px = t.x, py = t.y; t.path.forEach(function (q) { seg(hi, px, py, q[0] + 0.5, q[1] + 0.5, 0.08, null, 0.35, 0.75, 1, 0.8, 3); px = q[0] + 0.5; py = q[1] + 0.5; }); } }
         if (t.wait && Math.sin(time * 8) > 0) quad(hi, t.x, t.y - 0.5, 0.18, 0.18, 0, null, 1, 0.75, 0.2, 0.9, 7);
@@ -347,10 +351,9 @@
             if (c ? nz === 'c' : (nz === 'e' || (zone(nx, ny) === 't' && floor(nx, ny) >= 1))) continue;
             stripeRun(lo, AM, x + 0.5 + DIRV[d][0] * 0.33, y + 0.5 + DIRV[d][1] * 0.33, d % 2 ? 1 : 0, d % 2 ? 0 : 1, 6, 1 / 6); }
           if (c) { var cb = lg.cb[key] || {}, tot = sum(cb); if (tot > 0) { var mk = Object.keys(cb).reduce(function (m2, it) { return cb[it] > (cb[m2] || 0) ? it : m2; }); var col = h.ITEMC[mk] || [0.6, 0.6, 0.6], nst = Math.min(4, Math.ceil(tot / 10));
-            // pila de cajas (una cada 10, hasta 4): cada una más arriba, un poco más grande y más clara, con la sombra de la pila al lado
-            quad(lo, x + 0.56 + nst * 0.03, y + 0.6 + nst * 0.04, 0.62 + nst * 0.05, 0.62 + nst * 0.05, 0, AM.sombra, 0, 0, 0, 0.18 + nst * 0.07, 0);
-            for (var s2 = 0; s2 < nst; s2++) { var sh2 = 0.78 + s2 * 0.08, sz = 0.6 + s2 * 0.03; quad(lo, x + 0.53 - s2 * 0.05, y + 0.54 - s2 * 0.07, sz, sz, 0, AM.caja, Math.min(1, (col[0] * 1.1 + 0.1) * sh2), Math.min(1, (col[1] * 1.1 + 0.1) * sh2), Math.min(1, (col[2] * 1.1 + 0.1) * sh2), 1, 0); }
-            if (ra < 0.9) h.itemQ(lo, AM, mk, x + 0.53 - (nst - 1) * 0.05, y + 0.54 - (nst - 1) * 0.07, 0.26, 0); } } });
+            // cajas de a 2 x 2 como en el almacén: cada caja es de un material (una cada 10), hasta 4 por casilla
+            var crates = []; Object.keys(cb).sort(function (p2, q2) { return cb[q2] - cb[p2]; }).forEach(function (it) { for (var c2 = 0; c2 < Math.ceil(cb[it] / 10) && crates.length < 4; c2++) crates.push(it); });
+            crates.forEach(function (it, s2) { var cc = h.ITEMC[it] || [0.6, 0.6, 0.6], px = x + 0.3 + (s2 % 2) * 0.4, py = y + 0.3 + (s2 >> 1) * 0.4; quad(lo, px, py, 0.38, 0.38, 0, AM.caja, Math.min(1, cc[0] * 1.1 + 0.1), Math.min(1, cc[1] * 1.1 + 0.1), Math.min(1, cc[2] * 1.1 + 0.1), 1, 0); if (ra < 0.9) h.itemQ(lo, AM, it, px, py, 0.17, 0); }); } } });
         // líneas blancas de los estacionamientos
         cp.ed.forEach(function (e) { if (e.ty === 'lin') quad(lo, e.ex, e.ey, e.h ? 0.86 : 0.05, e.h ? 0.05 : 0.86, 0, null, 0.92, 0.92, 0.9, 0.85, 3);
           if (e.ty === 'div') { var ox = e.ex + DIRV[e.d][0] * 0.3, oy = e.ey + DIRV[e.d][1] * 0.3; quad(lo, ox, oy, e.h ? 0.8 : 0.05, e.h ? 0.05 : 0.8, 0, null, 0.92, 0.92, 0.9, 0.85, 3); } });
@@ -389,6 +392,12 @@
       L().pt.forEach(function (q) { var e0 = portEnd(q, 1); if (!inView(e0[0], e0[1], ctx, q.n + 2)) return; drawArm(AM, q, q.p >= 1 ? 1 : 0.35 + 0.65 * q.p, q.p < 1);
         var dx = DIRV[q.d][0], dy = DIRV[q.d][1];
         (q.it || []).forEach(function (it) { var sd = q.io === 'in' ? q.n - it.p : it.p; h.itemQ(lo, AM, it.k, q.x + 0.5 + dx * sd, q.y + 0.5 + dy * sd, 0.26, 0); });
+        // techo de chapa encima del brazo (menos la punta abierta): lo que va adentro no se ve; encima, las franjas de color y la flecha
+        if (AM.czTecho) { var ang = q.d * Math.PI / 2, col = q.io === 'in' ? COL_IN : COL_OUT, al = q.p >= 1 ? 1 : 0.35 + 0.65 * q.p, nR = Math.max(1, q.n - 0.45), mid = 0.5 + nR / 2;
+          quad(lo, q.x + 0.5 + dx * mid + 0.06, q.y + 0.5 + dy * mid + 0.09, dx ? nR + 0.04 : 0.86, dx ? 0.86 : nR + 0.04, 0, AM.sombra, 0, 0, 0, 0.25 * al, 0);
+          for (var i = 1; i <= q.n; i++) { var w0 = i === q.n ? 0.55 : 1.02, c0 = i === q.n ? i - 0.24 : i, rx = q.x + 0.5 + dx * c0, ry = q.y + 0.5 + dy * c0; quad(lo, rx, ry, w0, 0.82, ang, AM.czTecho, 1, 1, 1, al, 0);
+            var px = -dy, py = dx; [-0.36, 0.36].forEach(function (o) { quad(lo, rx + px * o, ry + py * o, dx ? w0 : 0.06, dx ? 0.06 : w0, 0, null, col[0], col[1], col[2], 0.95 * al, 3); });
+            if (i < q.n || q.n <= 2) quad(lo, rx, ry, 0.28, 0.28, q.io === 'in' ? ang + Math.PI : ang, AM.flechaP, col[0], col[1], col[2], 0.9 * al, 0); } }
         if (sel === q) { var ea = portEnd(q, 1), eb = portEnd(q, q.n); h.outline({ x0: Math.min(ea[0], eb[0]), y0: Math.min(ea[1], eb[1]), w: Math.abs(ea[0] - eb[0]) + 1, h: Math.abs(ea[1] - eb[1]) + 1 }); } });
     }
     function drawArm(AM, q, al, ghost) {
@@ -419,7 +428,7 @@
       var ra = roofA[a.id] === undefined ? want : roofA[a.id]; ra += (want - ra) * 0.12; roofA[a.id] = ra;
       // piso y cajas (siempre debajo)
       for (var y = y0; y < y0 + H; y++) for (var x = x0; x < x0 + W; x++) { var hs = ((x * 73856093) ^ (y * 19349663)) >>> 0; Q(x + 0.5, y + 0.5, 1.02, 1.02, 0, AM['whPiso' + (hs % 11 === 0 ? 1 : hs % 7 === 0 ? 2 : 0)], built ? 1 : 0.6);
-        var v = a.bay && a.bay[K(x, y)]; if (v && built && ra < 0.98) { var nst = Math.min(4, Math.ceil(v.n / 13)), c = h.ITEMC[v.k] || [0.6, 0.6, 0.6]; for (var s = 0; s < nst; s++) quad(lo, x + 0.3 + (s % 2) * 0.4, y + 0.3 + (s >> 1) * 0.4, 0.38, 0.38, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); } }
+        var v = a.bay && a.bay[K(x, y)]; if (v && built && ra < 0.98) { var nst = Math.min(4, Math.ceil(v.n / 13)), c = h.ITEMC[v.k] || [0.6, 0.6, 0.6], bl = Math.max(x, x0 + T + 0.03), br = Math.min(x + 1, x0 + W - T - 0.03), bt = Math.max(y, y0 + T + 0.03), bb = Math.min(y + 1, y0 + H - T - 0.03), cs = Math.min(0.38, (br - bl) / 2.1, (bb - bt) / 2.1); for (var s = 0; s < nst; s++) quad(lo, bl + (br - bl) * (s % 2 ? 0.74 : 0.26), bt + (bb - bt) * (s >> 1 ? 0.74 : 0.26), cs, cs, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); } }
       // luces del interior sobre el muro de arriba
       if (built && ra < 0.9) for (var lx = x0 + 1.5; lx < x0 + W - 1; lx += 3) quad(lo, lx, y0 + T + 0.12, 0.5, 0.2, 0, AM.whLuz, 1, 1, 1, 1 - ra, 0);
       // techo de chapa con juntas y detalles según el tamaño
