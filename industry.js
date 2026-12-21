@@ -312,7 +312,7 @@
           if (cin === -2) cin = -1;
           var fk = b.p >= 1 && !remote ? fr : 0; sp = AM[(cin < 0 ? 'iCinta' : cin === (b.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + fk] || AM['iCinta' + fk]; }
         if (n2 === 2 && !ghost) quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
-        quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
+        if (!(t === 'faro' && !ghost && b.p >= 1 && AM.faroS1_00)) quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         // cinta que entra por el costado de otra: se alarga hasta tocarla y la otra muestra la boca
         if (t === 'cinta' && !ghost) { var fn = nbAt(b.x + DIRV[b.r][0], b.y + DIRV[b.r][1]); if (fn && fn.t === 'cinta' && fn.p >= 1 && fn.r !== b.r && (fn.r + 2) % 4 !== b.r) sideJ.push([c.x + DIRV[b.r][0] * 0.62, c.y + DIRV[b.r][1] * 0.62, ang2, sp, dsh]); }
         if (ghost) continue;
@@ -326,7 +326,13 @@
           if (ob.buf && ob.buf.length) ob.buf.forEach(function (it, ii) { itemQ(hi, AM, it.k, oc.x - dx3 * 0.2 * ii, oc.y - dy3 * 0.2 * ii - 0.18, 0.42, ii); }); } }
         // luz de trabajo, filtro y lo que llevan las cintas
         if (b.on && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
-        if (t === 'faro') { var flv = b.lv || 1, fsz = [0, 1.0, 1.15, 1.32][flv], up = b.upT !== undefined && time - b.upT < 1.2 ? 1 - (time - b.upT) / 1.2 : 0; if (flv > 1) quad(lo, c.x, c.y, 2 * fsz, 2 * fsz, 0, AM['iFaro' + flv] || AM.iFaro, dsh, dsh, dsh, 1, 0); var fa = time * 0.5 + i; quad(lo, c.x, c.y, 1.05 * fsz, 1.05 * fsz, fa, AM.iFaroA, dsh, dsh, dsh, 1, 0); if (up) quad(hi, c.x, c.y, 3 + 4 * (1 - up), 3 + 4 * (1 - up), 0, null, h.FC[0], h.FC[1], h.FC[2], up, 5); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 2.6, 2.6, 0, AM.brillo, h.FC[0], h.FC[1], h.FC[2], 0.12 + 0.12 * fp2, 1); if (selB === b && h.FARO_RS) quad(hi, c.x, c.y, h.FARO_RS[flv] * 2, h.FARO_RS[flv] * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
+        if (t === 'faro') { var flv = b.lv || 1, fsz = [0, 1.0, 1.15, 1.32][flv], up = b.upT !== undefined && time - b.upT < 1.2 ? 1 - (time - b.upT) / 1.2 : 0, built = !ghost && b.p >= 1;
+          // base partida en 2 x 2 para que se vea nítida, lámpara de cobre fija y un haz de luz ámbar que gira (todo visto desde arriba)
+          if (built && AM.faroS1_00) { var Sz = 2 * fsz, key = 'faroS' + flv + '_'; for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) quad(lo, c.x + (fi - 0.5) * Sz / 2, c.y + (fj - 0.5) * Sz / 2, Sz / 2 * 1.006, Sz / 2 * 1.006, 0, AM[key + fi + fj], dsh, dsh, dsh, 1, 0); }
+          else if (flv > 1) quad(lo, c.x, c.y, 2 * fsz, 2 * fsz, 0, AM['iFaro' + flv] || AM.iFaro, dsh, dsh, dsh, 1, 0);
+          quad(lo, c.x, c.y, 1.0 * fsz, 1.0 * fsz, 0, AM.iFaroA, dsh, dsh, dsh, 1, 0);
+          if (built) { var nt = h.sun ? 1 - Math.min(1, Math.max(0, (h.sun() - 0.2) / 0.4)) : 0, fa = time * 0.9 + i; if (AM.faroHaz) quad(hi, c.x, c.y, 3.4 * fsz, 3.4 * fsz, fa, AM.faroHaz, 1, 1, 1, 0.12 + 0.35 * nt, 1); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 1.8 * fsz, 1.8 * fsz, 0, AM.brillo, 1, 0.72, 0.3, 0.15 + 0.15 * fp2 + 0.2 * nt, 1); }
+          if (up) quad(hi, c.x, c.y, 3 + 4 * (1 - up), 3 + 4 * (1 - up), 0, null, h.FC[0], h.FC[1], h.FC[2], up, 5); if (selB === b && h.FARO_RS) quad(hi, c.x, c.y, h.FARO_RS[flv] * 2, h.FARO_RS[flv] * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
         if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u;
           // en la esquina lo que lleva sigue el cuarto de círculo de la curva
