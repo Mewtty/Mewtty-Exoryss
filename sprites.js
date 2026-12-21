@@ -922,9 +922,9 @@
     c.fillStyle = '#1d2024'; c.beginPath(); c.arc(86, 60, 28, 0, 7); c.fill(); c.fillStyle = '#4b525b'; c.beginPath(); c.arc(86, 60, 24, 0, 7); c.fill(); c.strokeStyle = '#1d2024'; c.lineWidth = 4; for (var k = 0; k < 6; k++) { var a = k / 6 * 6.283; c.beginPath(); c.moveTo(86, 60); c.lineTo(86 + Math.cos(a) * 22, 60 + Math.sin(a) * 22); c.stroke(); }
     c.fillStyle = '#6c7178'; for (var y = 26; y < 96; y += 10) c.fillRect(16, y, 36, 4); }
   function whHatch(c) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(26, 30, 84, 84); c.fillStyle = '#25282c'; c.fillRect(20, 22, 84, 84); c.fillStyle = '#8e959e'; c.fillRect(24, 26, 76, 76); c.fillStyle = '#b4bac2'; c.fillRect(32, 34, 60, 50); c.fillStyle = '#6c7178'; c.fillRect(32, 84, 60, 10); }
-  function whWall(c) { var R = lgRand(91); c.fillStyle = '#2a2826'; c.fillRect(0, 0, 128, 128); brushConcrete(c, '#c4c0b7', R, { x: 0, y: 6, w: 128, h: 116, spots: 2, joint: false }); var g = c.createLinearGradient(0, 6, 0, 122); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0.16)'); c.fillStyle = g; c.fillRect(0, 6, 128, 116);
+  function whWall(c) { var R = lgRand(91); c.fillStyle = '#2a2826'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#c4c0b7'; c.fillRect(0, 6, 128, 116); var g = c.createLinearGradient(0, 6, 0, 122); g.addColorStop(0, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0.16)'); c.fillStyle = g; c.fillRect(0, 6, 128, 116);
     c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(0, 6, 128, 8); c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, 110, 128, 12); c.fillStyle = 'rgba(30,28,25,0.35)'; c.fillRect(63, 6, 2, 116); }
-  function whPost(c) { var R = lgRand(17); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(14, 18, 110, 110); c.fillStyle = '#2a2826'; c.fillRect(6, 6, 116, 116); brushConcrete(c, '#c9c5bc', R, { x: 10, y: 10, w: 108, h: 108, spots: 2, joint: false }); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(10, 10, 108, 10); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(10, 106, 108, 12); c.fillStyle = 'rgba(30,28,25,0.3)'; c.strokeStyle = 'rgba(30,28,25,0.35)'; c.lineWidth = 2; c.strokeRect(30, 30, 68, 68); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(31, 31, 66, 6); }
+  function whPost(c) { var R = lgRand(17); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(14, 18, 110, 110); c.fillStyle = '#2a2826'; c.fillRect(6, 6, 116, 116); c.fillStyle = '#c9c5bc'; c.fillRect(10, 10, 108, 108); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(10, 10, 108, 10); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(10, 106, 108, 12); c.fillStyle = 'rgba(30,28,25,0.3)'; c.strokeStyle = 'rgba(30,28,25,0.35)'; c.lineWidth = 2; c.strokeRect(30, 30, 68, 68); c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(31, 31, 66, 6); }
   function whDoor(c) { c.fillStyle = '#1d2024'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#5b636c'; c.fillRect(0, 6, 128, 116); c.fillStyle = '#3c434c'; for (var y = 10; y < 120; y += 9) c.fillRect(0, y, 128, 4); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(0, 6, 128, 4); }
   function whApron(c) { c.fillStyle = '#1d2024'; c.fillRect(0, 0, 128, 128); treadPlate(c, lgRand(55), { x: 0, y: 0, w: 128, h: 128, paint: '#59625d', cell: 14 });
     [[6, 10], [100, 10]].forEach(function (q) { c.fillStyle = '#25282c'; c.fillRect(q[0], q[1], 22, 22); c.fillStyle = '#f5eec8'; c.fillRect(q[0] + 4, q[1] + 4, 14, 14); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(q[0] + 6, q[1] + 6, 6, 4); }); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(0, 0, 128, 6); }
@@ -960,7 +960,7 @@
     c.beginPath(); c.moveTo(0, 0); c.lineTo(64, 0); c.lineTo(0, 64); c.closePath(); c.fill(); c.beginPath(); c.moveTo(128, 0); c.lineTo(128, 64); c.lineTo(64, 128); c.lineTo(0, 128); c.closePath(); c.fill();
     c.fillStyle = 'rgba(255,255,255,0.12)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(10, 0); c.lineTo(0, 10); c.closePath(); c.fill(); c.beginPath(); c.moveTo(128, 0); c.lineTo(128, 10); c.lineTo(10, 128); c.lineTo(0, 128); c.closePath(); c.fill(); }
   function czBollard(c) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(72, 74, 40, 0, 7); c.fill(); c.fillStyle = '#2a2622'; c.beginPath(); c.arc(64, 64, 40, 0, 7); c.fill(); var g = c.createRadialGradient(54, 52, 4, 64, 64, 36); g.addColorStop(0, '#ffe27a'); g.addColorStop(0.6, '#e2b22c'); g.addColorStop(1, '#a87a14'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 35, 0, 7); c.fill(); c.fillStyle = '#2a2622'; c.beginPath(); c.arc(64, 64, 22, 0, 7); c.fill(); c.fillStyle = '#d9a828'; c.beginPath(); c.arc(64, 64, 18, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(48, 46, 10, 6); }
-  function czLowWall(c) { c.fillStyle = '#2a2826'; c.fillRect(0, 0, 128, 128); brushConcrete(c, '#7f7c76', lgRand(5), { x: 0, y: 10, w: 128, h: 108, spots: 1, joint: false }); c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(0, 10, 128, 16); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 98, 128, 20); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(63, 10, 2, 108); }
+  function czLowWall(c) { c.fillStyle = '#2a2826'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#8a8780'; c.fillRect(0, 10, 128, 108); c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(0, 10, 128, 16); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, 98, 128, 20); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(63, 10, 2, 108); }
   function czRamp(c) { c.fillStyle = '#1d2024'; c.fillRect(0, 0, 128, 128); treadPlate(c, lgRand(808), { x: 0, y: 6, w: 128, h: 116, paint: '#4d5753', cell: 14 }); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(0, 6, 128, 3); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(0, 116, 128, 6);
   }
   function czRoof(c, k) { var R = lgRand(611 + k * 41); brushConcrete(c, '#827f79', R, { spots: 4 + k * 2, vert: true }); if (k) crackLines(c, R, 1, 'rgba(45,42,38,0.35)'); }
@@ -1409,8 +1409,8 @@
   function deckCement(c) { var g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#cfc9bd'); g.addColorStop(0.5, '#bdb6a9'); g.addColorStop(1, '#a39b8e'); c.fillStyle = g; c.fillRect(0, 0, 128, 128);
     c.fillStyle = 'rgba(60,54,46,0.4)'; c.fillRect(0, 0, 2, 128); c.fillRect(64, 0, 2, 128); c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(2, 0, 2, 128); c.fillRect(66, 0, 2, 128);
     c.fillStyle = 'rgba(80,74,66,0.35)'; c.fillRect(0, 62, 128, 4); var R = rng(1302); for (var i = 0; i < 60; i++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)'; c.fillRect(R() * 126, R() * 126, 2 + R() * 3, 1.5); } }
-  function deckMetal(c) { c.fillStyle = '#4b525c'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#2b3036'; c.lineWidth = 3; for (var k = -8; k < 16; k++) { c.beginPath(); c.moveTo(k * 16, 0); c.lineTo(k * 16 + 128, 128); c.stroke(); c.beginPath(); c.moveTo(k * 16 + 128, 0); c.lineTo(k * 16, 128); c.stroke(); }
-    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(0, 0, 128, 3); c.fillStyle = '#6d7580'; c.fillRect(0, 0, 4, 128); c.fillRect(62, 0, 4, 128); }
+  function deckMetal(c) { treadPlate(c, lgRand(1412), { x: 0, y: 0, w: 128, h: 128, paint: '#59615c', cell: 16, rust: 4 });
+    c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(0, 0, 128, 3); c.fillStyle = '#2b3036'; c.fillRect(0, 0, 4, 128); c.fillRect(62, 0, 4, 128); c.fillStyle = '#6d7580'; c.fillRect(1, 0, 2, 128); c.fillRect(63, 0, 2, 128); }
   // barandas (tira delgada a lo largo de x)
   function railWood(c) { c.fillStyle = '#5a4130'; c.fillRect(0, 40, 128, 20); c.fillStyle = 'rgba(255,230,190,0.2)'; c.fillRect(0, 40, 128, 4); c.fillStyle = '#3b2b20'; for (var k = 0; k < 4; k++) c.fillRect(k * 32 + 12, 30, 10, 40);
     c.strokeStyle = '#c9b27a'; c.lineWidth = 4; c.beginPath(); for (k = 0; k <= 4; k++) { var x = k * 32 + 17; if (k === 0) c.moveTo(x - 32, 90); c.quadraticCurveTo(x - 16, 104, x, 90); } c.stroke(); }
@@ -1695,6 +1695,29 @@
     for (var i = 0; i < 60; i++) { c.fillStyle = R() < 0.5 ? 'rgba(255,230,190,0.15)' : 'rgba(0,0,0,0.18)'; var xx = R() * 128, yy = R() * 128; c.fillRect(xx, yy, 4, 2); if (xx > 124) c.fillRect(xx - 128, yy, 4, 2); }
   }
 
+  // ---- texturas de cemento y metal para todo (idea de las texturas de Poly Haven del usuario, hechas en código) ----
+  // muros y bloques: estuco de concreto (manchas suaves, poros); pisos: cemento escobillado (rayas de escoba, junta). Solo toca los píxeles con color de cemento.
+  var TEXF = {};
+  function texField(kind, seed) {
+    var key = kind + seed; if (TEXF[key]) return TEXF[key]; var R = lgRand(9001 + seed * 77 + (kind === 'f' ? 5 : 0)), N = 128, m = new Float32Array(N * N), t = new Float32Array(N * N), i, x, y;
+    for (i = 0; i < N * N; i++) m[i] = 1;
+    for (var b = 0; b < 16; b++) { var bx = R() * N, by = R() * N, br = 14 + R() * 34, amp = (R() - 0.55) * (kind === 's' ? 0.2 : 0.13), tint = kind === 's' && R() < 0.5 ? 1 : 0;
+      for (y = Math.max(0, Math.floor(by - br)); y < Math.min(N, by + br); y++) for (x = Math.max(0, Math.floor(bx - br)); x < Math.min(N, bx + br); x++) { var d = Math.hypot(x - bx, y - by) / br; if (d < 1) { var f = (1 - d * d); m[y * N + x] += amp * f; if (tint) t[y * N + x] += 4 * f; } } }
+    if (kind === 'f') { for (y = 1; y < N - 1; y += 4) { var a2 = (R() - 0.5) * 0.16, s0 = Math.floor(R() * 30), s1 = N - Math.floor(R() * 30); for (x = s0; x < s1; x++) { m[y * N + x] += a2; m[(y + 1) * N + x] += a2 * 0.6; } } for (x = 0; x < N; x++) { m[x] -= 0.12; m[x * N] -= 0.12; m[N + x] += 0.05; m[x * N + 1] += 0.05; } }
+    for (i = 0; i < N * N; i++) m[i] += (R() - 0.5) * 0.07;
+    var pits = kind === 's' ? 60 : 20; for (var p = 0; p < pits; p++) { x = Math.floor(R() * (N - 3)); y = Math.floor(R() * (N - 3)); var dk = 0.55 + R() * 0.2; m[y * N + x] *= dk; m[y * N + x + 1] *= dk + 0.08; if (R() < 0.6) { m[(y + 1) * N + x] *= dk + 0.1; m[(y + 1) * N + x + 1] *= dk + 0.15; } m[(y + 2) * N + x] += 0.07; m[(y + 2) * N + x + 1] += 0.05; }
+    TEXF[key] = { m: m, t: t }; return TEXF[key];
+  }
+  function cementPx(r, g, b) { var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (r + g + b) / 3; return mx - mn <= 26 && r >= b - 4 && l > 92 && l < 242; }
+  function texCell(c, x0, y0, size, kind, seed) {
+    var img = c.getImageData(x0, y0, size, size), D = img.data, F = texField(kind, seed), sc = 128 / size;
+    for (var y = 0; y < size; y++) for (var x = 0; x < size; x++) { var o = (y * size + x) * 4; if (D[o + 3] < 250 || !cementPx(D[o], D[o + 1], D[o + 2])) continue; var fi = (Math.floor(y * sc) % 128) * 128 + (Math.floor(x * sc) % 128), mm = F.m[fi], tt = F.t[fi];
+      D[o] = Math.max(0, Math.min(255, D[o] * mm - tt * 0.5)); D[o + 1] = Math.max(0, Math.min(255, D[o + 1] * mm)); D[o + 2] = Math.max(0, Math.min(255, D[o + 2] * mm + tt)); }
+    c.putImageData(img, x0, y0);
+  }
+  // qué sprite lleva qué textura: 's' estuco (muros, columnas, bases, presa, núcleo), 'f' piso escobillado
+  var TEX_S = /^(muro|muroJ|torre|muroS|muroP|almMuro|almEsq|estribo|estribo2|pilar|pilarQ|pilarB|presa|presaR|presaC2|presaE|casaMaq|barC|nucleo|nucleo_\d+|nuc\d_\d\d|iHidro|iHidroE|iTurbina|granjaBorde|tuboP|iPuenteP|whMuro|whPilar|czMurete|czViga|bombaAg\d\d|lanzadera|iHorno|iHornoSi|iRefineria|iAbono|rampa)$/;
+  var TEX_F = /^(pisoC|almPiso|pteC|pteC3|cargaZ)$/;
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
@@ -1707,6 +1730,7 @@
       c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, size, size); c.clip();
       fn(c);
       c.restore();
+      var kind = TEX_S.test(key) ? 's' : TEX_F.test(key) ? 'f' : ''; if (kind && c.getImageData) { try { texCell(c, x, y, size, kind, key.length * 7 + key.charCodeAt(0)); } catch (e) {} }
       var e = 0.5; // medio píxel hacia dentro para que no se mezclen celdas vecinas
       map[key] = [(x + e) / cv.width, (y + e) / cv.height, (x + size - e) / cv.width, (y + size - e) / cv.height];
     }
