@@ -3,7 +3,7 @@
 // sean de la misma versión y, si el navegador mezcló archivos viejos con nuevos, los vuelve a bajar y recarga una vez.
 (function (root) {
   'use strict';
-  var FILES = ['shaders.js', 'planet.js', 'worldgen.js', 'cranesprites.js', 'sprites.js', 'mesh.js', 'world.js', 'hq.js', 'industry.js', 'crane.js', 'farm.js', 'logistics.js', 'base.js', 'space.js', 'game.js', 'auth.js', 'net.js', 'main.js'];
+  var FILES = ['shaders.js', 'planet.js', 'worldgen.js', 'cranesprites.js', 'sprites.js', 'mesh.js', 'world.js', 'hq.js', 'industry.js', 'crane.js', 'farm.js', 'logistics.js', 'fluids.js', 'base.js', 'space.js', 'game.js', 'auth.js', 'net.js', 'main.js'];
   var log = [], seen = {}, btn = null, panel = null, uiT = 0;
   function add(kind, msg) {
     msg = String(msg || '?').slice(0, 300); var key = kind + '|' + msg;

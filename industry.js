@@ -6,19 +6,19 @@
   var DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   var ITEMC = { madera: [0.55, 0.36, 0.2], hojas: [0.42, 0.66, 0.31], paja: [0.85, 0.75, 0.42], agua: [0.24, 0.56, 0.84], tierra: [0.42, 0.29, 0.18],
     piedra: [0.5, 0.5, 0.52], oscura: [0.22, 0.22, 0.25], hierro: [0.63, 0.32, 0.18], litio: [0.79, 0.84, 1], piezas: [0.62, 0.65, 0.7], mortero: [0.76, 0.7, 0.6],
-    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5], fertilizante: [0.55, 0.7, 0.3], s_roble: [0.54, 0.35, 0.16], s_pino: [0.42, 0.29, 0.16], s_acacia: [0.63, 0.45, 0.23], s_palmera: [0.48, 0.32, 0.19], s_ceiba: [0.69, 0.54, 0.35], s_arbolPantano: [0.35, 0.42, 0.23], s_arbusto: [0.42, 0.54, 0.23], cobre: [0.78, 0.45, 0.25], azufre: [0.9, 0.82, 0.25], cobalto: [0.25, 0.35, 0.75], plata: [0.82, 0.84, 0.88], oro: [0.95, 0.75, 0.25], bauxita: [0.7, 0.38, 0.28], wolframio: [0.4, 0.42, 0.45], estano: [0.68, 0.7, 0.72], niquel: [0.6, 0.62, 0.55], titanio: [0.62, 0.66, 0.74], cromo: [0.75, 0.78, 0.82], uranio: [0.45, 0.8, 0.3], platino: [0.86, 0.86, 0.82], molibdeno: [0.5, 0.52, 0.6], iridio: [0.7, 0.72, 0.8], osmio: [0.45, 0.55, 0.7], pizarra: [0.25, 0.27, 0.32], granito: [0.7, 0.62, 0.6], basalto: [0.2, 0.2, 0.22], obsidiana: [0.1, 0.08, 0.14] };
+    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5], fertilizante: [0.55, 0.7, 0.3], s_roble: [0.54, 0.35, 0.16], s_pino: [0.42, 0.29, 0.16], s_acacia: [0.63, 0.45, 0.23], s_palmera: [0.48, 0.32, 0.19], s_ceiba: [0.69, 0.54, 0.35], s_arbolPantano: [0.35, 0.42, 0.23], s_arbusto: [0.42, 0.54, 0.23], cobre: [0.78, 0.45, 0.25], azufre: [0.9, 0.82, 0.25], cobalto: [0.25, 0.35, 0.75], plata: [0.82, 0.84, 0.88], oro: [0.95, 0.75, 0.25], bauxita: [0.7, 0.38, 0.28], wolframio: [0.4, 0.42, 0.45], estano: [0.68, 0.7, 0.72], niquel: [0.6, 0.62, 0.55], titanio: [0.62, 0.66, 0.74], cromo: [0.75, 0.78, 0.82], uranio: [0.45, 0.8, 0.3], platino: [0.86, 0.86, 0.82], molibdeno: [0.5, 0.52, 0.6], iridio: [0.7, 0.72, 0.8], osmio: [0.45, 0.55, 0.7], pizarra: [0.25, 0.27, 0.32], granito: [0.7, 0.62, 0.6], basalto: [0.2, 0.2, 0.22], obsidiana: [0.1, 0.08, 0.14] , vidrio: [0.72, 0.9, 0.95] };
   // tipos: s tamaño, cost precio, dir con dirección, filt con filtro, pw energía que gasta, rec receta
   var T = {
     cinta: { n: 'Cinta', s: 1, cost: { hierro: 1 }, dir: true, d: 'Mueve recursos en una dirección.' },
     router: { n: 'Distribuidor', s: 1, cost: { hierro: 3 }, d: 'Reparte lo que recibe entre sus otras salidas.' },
     cruce: { n: 'Cruce', s: 1, cost: { hierro: 3 }, d: 'Dos cintas se cruzan sin mezclar lo que llevan.' },
-    puenteC: { n: 'Puente de cinta', s: 1, cost: { hierro: 4, piedra: 2 }, dir: true, d: 'Pasa recursos por encima de hasta 3 casillas, hasta otro puente de cinta en su dirección.' },
+    puenteC: { n: 'Cinta elevada', s: 1, cost: { hierro: 3, cobre: 1 }, dir: true, d: 'Pon una de entrada y otra de salida mirando para el mismo lado, con hasta 4 casillas entre medio: los recursos pasan por arriba de muros, cintas, tubos y otras cosas.' },
     clasif: { n: 'Clasificador', s: 1, cost: { hierro: 4 }, filt: true, d: 'El recurso elegido sigue derecho; los demás salen por los costados.' },
     clasifI: { n: 'Clasificador inverso', s: 1, cost: { hierro: 4 }, filt: true, d: 'El recurso elegido sale por los costados; los demás siguen derecho.' },
     descarga: { n: 'Descargador', s: 1, cost: { hierro: 6, piezas: 2 }, filt: true, d: 'Pegado al núcleo: saca el recurso elegido hacia las cintas de al lado.' },
     ascensor: { n: 'Ascensor', s: 1, cost: { hierro: 4, mortero: 2 }, dir: true, d: 'Como una cinta pero hacia arriba o abajo: sube o baja recursos de una capa a otra sin ocupar más lugar.' },
     taladro: { n: 'Taladro', s: 2, cost: { hierro: 12, piezas: 4 }, d: 'Sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena. Saca más rápido cuantas más casillas de depósito tenga debajo.' },
-    horno: { n: 'Horno', s: 2, cost: { piedra: 20, mortero: 10, hierro: 6 }, pw: 1, rec: { i: { hierro: 2 }, o: 'metal', t: 2.5 }, d: '2 hierro → 1 metal. Usa energía.' },
+    horno: { n: 'Horno', s: 2, cost: { piedra: 20, mortero: 10, hierro: 6 }, pw: 1, rec: { i: { hierro: 2 }, o: 'metal', t: 2.5 }, recs: [{ i: { hierro: 2 }, o: 'metal', t: 2.5 }, { i: { arena: 2 }, o: 'vidrio', t: 2.5 }], d: '2 hierro → 1 metal, o 2 arena → 1 vidrio. Usa energía.' },
     refineria: { n: 'Refinería', s: 2, cost: { hierro: 20, piezas: 6 }, pw: 1.5, rec: { i: { metal: 2 }, o: 'piezas', t: 3 }, d: '2 metal → 1 pieza. Usa energía.' },
     hornoSi: { n: 'Horno de silicio', s: 2, cost: { hierro: 20, piezas: 8, mortero: 10 }, pw: 2, rec: { i: { carbon: 1, arena: 2 }, o: 'silicio', t: 3 }, d: '1 carbón + 2 arena → 1 silicio. Usa energía.' },
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
@@ -35,7 +35,7 @@
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
   function itemQ(lo, AM, k, x, y, sz, rot) { var sp = AM['it_' + k]; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, 1, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], 1, 7); }
   var quad = null;
-  var NODE_R = 7, HIDRO_MAX = 16, BRIDGE_R = 4, BELT_SP = 2.4, GAP = 0.34;
+  var NODE_R = 7, HIDRO_MAX = 16, BRIDGE_R = 5, BELT_SP = 2.4, GAP = 0.34;
 
   function create(h) {
     var st = function () { return h.st(); }, seg = h.seg; quad = h.quad;
@@ -209,7 +209,7 @@
         for (var o = 0; o < outs.length; o++) { var nx = tx + DIRV[outs[o]][0], ny = ty + DIRV[outs[o]][1]; if (accept(nx, ny, k, outs[o], b, (depthGuard || 0) + 1)) return true; }
         return false;
       }
-      var rec = T[t] && T[t].rec; if (rec && rec.i[k]) { b.inb = b.inb || {}; if ((b.inb[k] || 0) >= 10) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; }
+      var rec = T[t] && T[t].rec, rin = T[t] && T[t].recs ? T[t].recs.some(function (r) { return r.i[k]; }) : rec && rec.i[k]; if (rin) { b.inb = b.inb || {}; if ((b.inb[k] || 0) >= 10) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; }
       return false;
     }
     // un edificio de varias casillas empuja lo que fabrica a cualquier vecino que lo reciba (por turnos)
@@ -247,8 +247,8 @@
           if (b.out) { if (pushOut(b, b.out, true)) b.out = null; b.on = false; continue; }
           var sat = b.net ? b.net.sat : 0; b.on = false; if (sat <= 0) continue;
           if (t === 'bomba') { b.tm = (b.tm || 0) + dt * sat; b.on = true; if (b.tm >= 4) { b.tm = 0; b.out = 'litio'; } continue; }
-          var have = true, rec = d.rec; for (var k in rec.i) if ((b.inb && b.inb[k] || 0) < rec.i[k]) have = false;
-          if (!have) continue; b.on = true; b.tm = (b.tm || 0) + dt * sat;
+          var rec = null, RL = d.recs || [d.rec]; for (var ri = 0; ri < RL.length && !rec; ri++) { var ok2 = true; for (var k in RL[ri].i) if ((b.inb && b.inb[k] || 0) < RL[ri].i[k]) ok2 = false; if (ok2) rec = RL[ri]; }
+          if (!rec) continue; b.on = true; b.tm = (b.tm || 0) + dt * sat;
           if (b.tm >= rec.t) { b.tm = 0; for (k in rec.i) b.inb[k] -= rec.i[k]; b.out = rec.o; }
         }
       }
@@ -297,6 +297,14 @@
         if (n2 === 2 && !ghost) quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
         quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         if (ghost) continue;
+        // cinta elevada: el tramo va por arriba, con su sombra en el piso y patas en cada punta
+        if (t === 'puenteC' && !remote) { var ob = bridgeOut(b); if (ob && ob !== b) { var oc = centerOf(ob), nS = Math.round(Math.hypot(oc.x - c.x, oc.y - c.y)), dx3 = DIRV[b.r][0], dy3 = DIRV[b.r][1], fk3 = fr;
+          quad(lo, (c.x + oc.x) / 2 + 0.22, (c.y + oc.y) / 2 + 0.34, Math.abs(dx3) * nS + 0.7 * Math.abs(dy3) + (dx3 ? 0.4 : 0), Math.abs(dy3) * nS + 0.7 * Math.abs(dx3) + (dy3 ? 0.4 : 0), 0, null, 0, 0, 0, 0.3, 7);
+          for (var sI = 0; sI <= nS; sI++) { var sx3 = c.x + dx3 * sI, sy3 = c.y + dy3 * sI - 0.18; quad(hi, sx3, sy3, 1.02, 0.66, ang2, AM['iCinta' + fk3] || AM.iCinta0, 1, 1, 1, 1, 0);
+            quad(hi, sx3 - dy3 * 0.36, sy3 + dx3 * 0.36, dx3 ? 1.02 : 0.08, dy3 ? 1.02 : 0.08, 0, null, 0.42, 0.45, 0.5, 1, 3); quad(hi, sx3 + dy3 * 0.36, sy3 - dx3 * 0.36, dx3 ? 1.02 : 0.08, dy3 ? 1.02 : 0.08, 0, null, 0.42, 0.45, 0.5, 1, 3); }
+          [c, oc].forEach(function (pp) { quad(hi, pp.x, pp.y - 0.18, 0.5, 0.5, 0, AM.iPuenteP || null, 0.55, 0.58, 0.62, 1, AM.iPuenteP ? 0 : 3); });
+          if (b.buf && b.buf.length) b.buf.forEach(function (it, ii) { var f3 = Math.min(1, it.t / 0.35); itemQ(hi, AM, it.k, c.x + dx3 * nS * f3 * 0.5, c.y + dy3 * nS * f3 * 0.5 - 0.18, 0.42, ii); });
+          if (ob.buf && ob.buf.length) ob.buf.forEach(function (it, ii) { itemQ(hi, AM, it.k, oc.x - dx3 * 0.2 * ii, oc.y - dy3 * 0.2 * ii - 0.18, 0.42, ii); }); } }
         // luz de trabajo, filtro y lo que llevan las cintas
         if (b.on && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
         if (t === 'faro') { var fa = time * 0.8 + i; quad(lo, c.x, c.y, 1.3, 1.3, fa, AM.iFaroA, dsh, dsh, dsh, 1, 0); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 2.6, 2.6, 0, AM.brillo, h.FC[0], h.FC[1], h.FC[2], 0.12 + 0.12 * fp2, 1); if (selB === b && h.FARO_R) quad(hi, c.x, c.y, h.FARO_R * 2, h.FARO_R * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
@@ -409,7 +417,7 @@
       if (b.p < 1) l.unshift(b.t === 'hidro' ? 'Armándose: ' + (b.n || 0) + ' de ' + (b.tot || hTiles(b).length) + ' casillas.' : 'Armándose: ' + Math.round(b.p * 100) + '%. Acerca el dron.');
       if (b.net && (d.pw || b.t === 'hidro' || b.t === 'nodo')) l.push('Energía de su red: ' + Math.round(b.net.prod * 10) / 10 + ' / ' + Math.round(b.net.dem * 10) / 10 + ' (' + Math.round(b.net.sat * 100) + '%)');
       else if (d.pw) l.push('Sin energía: conéctala con un nodo a una central.');
-      if (d.rec) { var inb = []; for (var k in d.rec.i) inb.push(h.NAMES[k] + ' ' + (b.inb && b.inb[k] || 0) + '/10'); l.push('Adentro: ' + inb.join(' · ')); }
+      if (d.rec) { var inb = [], RI = {}; (d.recs || [d.rec]).forEach(function (r) { for (var k2 in r.i) RI[k2] = 1; }); for (var k in RI) inb.push(h.NAMES[k] + ' ' + (b.inb && b.inb[k] || 0) + '/10'); l.push('Adentro: ' + inb.join(' · ')); }
       if (b.t === 'taladro') l.push(b.res ? 'Saca ' + h.NAMES[b.res].toLowerCase() : 'Sin depósito debajo');
       if (d.dir) btns.push(['GIRAR', function () { b.r = (b.r + 1) % 4; rot = b.r; h.save(); }]);
       if (d.filt) btns.push(['FILTRO: ' + h.NAMES[b.f].toUpperCase(), function () { var R = h.RES, ix = R.indexOf(b.f); b.f = R[(ix + 1) % R.length]; h.save(); }]);

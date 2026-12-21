@@ -78,6 +78,9 @@
       for (var a = 0; a < 2; a++) { o.push({ a: g.hA + a, c: g.c0 - 1, d: g.dir(0, -1) }); o.push({ a: g.hA + a, c: g.c0 + 3, d: g.dir(0, 1) }); }
       return o;
     }
+    // toma de agua: en la punta del riel izquierdo, del lado de la tolva; el tubo se une en la casilla de afuera
+    function intake(b, g) { var fa = g.he ? g.hA + 2 : g.hA - 1, t = g.T(fa - g.out, -1), o = g.T(fa, -1); var d = 0; for (var k = 0; k < 4; k++) if (DIRV[k][0] === o[0] - t[0] && DIRV[k][1] === o[1] - t[1]) d = k; return { x: t[0], y: t[1], px: o[0], py: o[1], d: d }; }
+    function intakes() { var o = []; list().forEach(function (b) { var g = G(b); if (!g) return; var I = intake(b, g); I.id = b.id; I.b = b; I.active = built(b) && !!b.on && b.ph2 !== 'fin' && b.ph2 !== 'energia'; o.push(I); }); return o; }
     var fpMap = null, fpKey = '';
     function footprint() {
       var L2 = list(), key = L2.map(function (b) { var q = qOf(b); return q ? b.id + q.x0 + ',' + q.y0 + ',' + q.w + ',' + q.h + b.he : ''; }).join('|');
@@ -213,7 +216,7 @@
     function work(b, g, dt) {
       var KD = K(b), s = sat(b), q = g.q, HB = KD.HB, zT = HB - 0.45;
       b.on = s > 0; if (!b.on) { b.ph2 = 'energia'; return; }
-      var E = eff(b), sDr = s * E.dr; s *= E.mv;
+      var E = eff(b), sDr = s * E.dr; s *= E.mv; var wb = h.waterBoost ? h.waterBoost(b) : 1; s *= wb;
       var aU = 2.2 * s, aV = 3 * s, aZ = 2.4 * s, sp;
       function moveUV(tu, tv) { sp = approach(b.u, b.vu || 0, tu, KD.sU * s, aU, dt); b.u = sp[0]; b.vu = sp[1]; sp = approach(b.v, b.vv || 0, tv, KD.sV * s, aV, dt); b.v = sp[0]; b.vv = sp[1]; return Math.abs(b.u - tu) < 0.01 && Math.abs(b.v - tv) < 0.01 && !b.vu && !b.vv; }
       function moveZ(tz) { sp = approach(b.z, b.vz || 0, tz, KD.sZ * s, aZ, dt); b.z = sp[0]; b.vz = sp[1]; b.drum = (b.drum || 0) + Math.abs(b.vz) * dt * 6; return Math.abs(b.z - tz) < 0.01 && !b.vz; }
@@ -223,7 +226,7 @@
         var j = pickJob(b, g);
         if (!j) {
           moveZ(zT); if (moveUV(g.hu, g.hv)) {}
-          if ((q.ok || 1) < KD.layers && !h.digLeft(q)) { b.ph2 = 'permiso'; if (b.wl !== q.ok) { b.wl = q.ok; h.layerDone(q, KD.n); h.save(); } }
+          if ((q.ok || 1) < KD.layers && !h.digLeft(q)) { b.ph2 = 'permiso'; if (b.wl !== q.ok) { h.layerDone(q, KD.n); } h.allowNext(q); b.wl = null; h.save(); }
           else if (!h.digLeft(q)) b.ph2 = 'fin';
           else b.ph2 = 'rieles';
           return;
@@ -462,7 +465,7 @@
       if (ext && ext.b === b) return { t: 'ALARGAR ' + KD.n.toUpperCase(), l: [ext.n ? (ext.why || 'Alargar ' + ext.n + ' casillas: ' + h.costTxt(rowCost(b.k, ext.n)) + '.') : 'Toca hasta dónde alargar, más allá del extremo sin tolva (hasta ' + KD.lMax + ' de largo).'], b: [['CONFIRMAR', extConfirm, !ext.n || !!ext.why, 'prim'], ['CANCELAR', function () { ext = null; }]], h: ext.why || '' };
       var hpP = g.W2(g.hu, g.hv), near = Math.hypot(hpP.x - h.pos().x, hpP.y - h.pos().y) <= h.BUILD_RANGE, any = Object.keys(b.hop).length > 0;
       B.push(['MEJORAS', function () { upM = b; }, !built(b), w ? '' : 'prim']);
-      B.push(['VACIAR CON EL DRON', function () { if (!near) { h.toast('Acerca el dron a la tolva.'); return; } var parts = []; for (var k in b.hop) { var nk = h.coreRoom ? Math.min(b.hop[k], h.coreRoom(k)) : b.hop[k]; if (nk <= 0) continue; st().inv[k] = (st().inv[k] || 0) + nk; b.hop[k] -= nk; if (b.hop[k] <= 0) delete b.hop[k]; parts.push('+' + nk + ' ' + h.NAMES[k].toLowerCase()); } if (!parts.length) { h.toast('El núcleo está lleno de eso.'); return; } b.vac = time; h.save(); h.toast('El dron llevó al núcleo: ' + parts.join(', ') + '.'); }, !any]);
+      B.push(['VACIAR CON EL DRON', function () { if (!near) { h.toast('Acerca el dron a la tolva.'); return; } var parts = []; for (var k in b.hop) { var nk = h.coreRoom ? Math.min(b.hop[k], h.coreRoom(k)) : b.hop[k]; if (nk <= 0) continue; st().inv[k] = (st().inv[k] || 0) + nk; b.hop[k] -= nk; if (b.hop[k] <= 0) delete b.hop[k]; parts.push([k, nk]); } if (!parts.length) { h.toast('El núcleo está lleno de eso.'); return; } b.vac = time; h.save(); if (h.pickup) h.pickup(parts, 'nucleo'); }, !any]);
       B.push(['ALARGAR', function () { ext = { b: b, n: 0, why: '' }; }, g.L >= KD.lMax || !built(b)]);
       B.push(['QUITAR LA GRÚA', function () { rmAsk = b; }]);
       B.push(['CERRAR', function () { sel = null; }]);
@@ -507,6 +510,7 @@
     }
 
     return {
+      intakes: intakes,
       KIND: KIND,
       update: function (dt, AM, ctx) {
         time += dt;
