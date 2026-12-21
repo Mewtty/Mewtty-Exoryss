@@ -98,4 +98,4 @@
   };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.8'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.9'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
