@@ -194,7 +194,7 @@
       for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
         var wx = x0 + i + 0.5, wy = y0 + j + 0.5, dx = wx - cx, dy = wy - cy;
         if (dx * dx + dy * dy > RR * RR) continue;
-        land[j * N + i] = waterAt(x0 + i, y0 + j) && !(own && bridgeSet.has((x0 + i) + ',' + (y0 + j))) ? 0 : 1;
+        land[j * N + i] = (waterAt(x0 + i, y0 + j) && !(own && bridgeSet.has((x0 + i) + ',' + (y0 + j)))) || (own && rad && otherZoneAt(x0 + i + 0.5, y0 + j + 0.5)) ? 0 : 1; // la zona de un faro no entra en la de otro jugador
       }
       var si = Math.floor(cx) - x0, sj = Math.floor(cy) - y0; if (si < 0 || sj < 0 || si >= N || sj >= N) return;
       var q = [sj * N + si]; seen[q[0]] = 1;
@@ -217,10 +217,16 @@
     // faros de zona: cada uno suma un círculo de FARO_R casillas a la zona (van dentro de la zona, cerca del borde)
     var FARO_RS = [0, 28, 40, 70], FARO_R = FARO_RS[1], FARO_N = 4;
     function faroCenters() { return (st.ind || []).filter(function (b) { return b.t === 'faro' && b.p >= 1; }).map(function (b) { return { x: b.x + 1, y: b.y + 1, r: FARO_RS[Math.max(1, Math.min(3, b.lv | 0 || 1))] }; }); }
+    var FARO_GAP = 20;
+    // distancia desde (cx, cy) hasta la casilla más cercana de tu zona (0 si ya está adentro); más de max = muy lejos
+    function zoneDist(cx, cy, max) { if (inZone(cx, cy)) return 0; var best = 1e9, x0 = Math.floor(cx), y0 = Math.floor(cy);
+      for (var j = -max - 1; j <= max + 1; j++) for (var i = -max - 1; i <= max + 1; i++) { var d = Math.hypot(x0 + i + 0.5 - cx, y0 + j + 0.5 - cy); if (d < best && d <= max + 0.75 && inZone(x0 + i + 0.5, y0 + j + 0.5)) best = d; } return best; }
     function faroWhy(cx, cy) {
       if (!st.core) return 'Primero baja tu núcleo.';
       if ((st.ind || []).filter(function (b) { return b.t === 'faro'; }).length >= FARO_N) return 'Ya tienes ' + FARO_N + ' faros de zona.';
-      if (Math.hypot(cx - st.core.x, cy - st.core.y) > ZR + 0.5) return 'Muy lejos del núcleo: ponlo dentro de la zona que te da el núcleo, cerca de su borde.';
+      // hasta 20 casillas afuera del borde de tu zona (la del núcleo o la de otro faro): así la zona se agranda en cadena
+      for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) if (otherZoneAt(cx - 1 + i + 0.5, cy - 1 + j + 0.5)) return 'Ahí es la zona de otro jugador.';
+      if (zoneDist(cx, cy, FARO_GAP) > FARO_GAP) return 'Muy lejos: ponlo a ' + FARO_GAP + ' casillas o menos del borde de tu zona.';
       return '';
     }
     function makeZone() {
@@ -3683,7 +3689,7 @@
       dump: function () { dumpDrone(); }, hold: function () { return st ? holdN() : 0; },
       update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return (mode === 'construir' && tool === 'borrar') || (mode === 'vista' && !probeOn && !drv); }, wantsPaint: function () { return mode === 'construir' && !!tool && ((FLT[tool] && tool === 'tubo' && !!FL) || (LOGI[tool] && !!LG && LG.wantsPaint(tool)) || (tool.slice(0, 2) === 'i:' && !!IND && !!IND.paintOk && IND.paintOk(tool.slice(2)))); }, paint: function (pt, phase) { if (tool === 'tubo' && FL) { FL.paint(pt, phase); refreshUI(true); return; } if (LOGI[tool] && LG) { LG.paint(pt, phase, tool); refreshUI(true); return; } if (!IND || !tool || tool.slice(0, 2) !== 'i:') return; IND.paint(tool.slice(2), Math.floor(pt.x), Math.floor(pt.y), phase); refreshUI(true); }, rect: function (a, bb, done) { var kd = mode === 'vista' ? 'mina' : 'borrar'; if (!a) { delRect = null; return; } delRect = done ? null : { a: a, b: bb, k: kd }; if (done) { pendR = { a: a, b: bb, k: kd, n: kd === 'mina' ? objsInRect(a, bb).length + sandCount(a, bb) : countDelRect(a, bb) }; refreshUI(true); } }, autoSteer: autoSteer, autoStop: function () { if (auto) { auto = false; toast('Tomaste el control: lo marcado sigue marcado.'); } }, setMode: setMode, mode: function () { return mode; },
       speedMul: function () { return carryB ? 0.3 : st && loaded && !st.core ? 0.5 : 1; }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
-      core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _lg: function () { return LG; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
+      core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _lg: function () { return LG; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
       driving: function () { return drv; }, driveInput: driveInput, stopDrive: stopDrive,

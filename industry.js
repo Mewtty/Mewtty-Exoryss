@@ -24,7 +24,7 @@
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     abono: { n: 'Refinería de abono', s: 2, cost: { cobre: 12, mortero: 8, piedra: 10 }, pw: 1, rec: { i: { azufre: 2, agua: 1 }, o: 'fertilizante', t: 4 }, d: '2 azufre + 1 agua → 1 fertilizante. Las granjas crecen un 50% más rápido con él. Usa energía.' },
     nodo: { n: 'Nodo de energía', s: 1, cost: { cobre: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
-    faro: { n: 'Faro de zona', s: 2, cost: { cobre: 15, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 28 + ' casillas alrededor del faro. Va dentro de tu zona, cerca del borde. Se mejora dos veces.' },
+    faro: { n: 'Faro de zona', s: 2, cost: { cobre: 15, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 28 + ' casillas alrededor del faro. Se pone hasta 20 casillas afuera del borde de tu zona (así la vas agrandando en cadena). Se mejora dos veces.' },
     grua: { n: 'Grúa media', s: 0, pw: 1.5, d: '' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
@@ -99,10 +99,10 @@
     function drillRes(tx, ty) { var d = depthOf(tx, ty); if (d > 0) return oreAt(tx, ty, d); return !h.qAt(tx, ty) && sandAt(tx, ty) ? 'arena' : null; }
 
     // ---- poner ----
-    function free(tx, ty, allowWater) {
+    function free(tx, ty, allowWater, noZone) {
       if (at(tx, ty)) return 'Ahí ya hay algo.';
       if (planAt(tx, ty)) return 'Ahí ya hay algo en el plano.';
-      if (!h.inZone(tx + 0.5, ty + 0.5)) return 'Fuera de tu zona.';
+      if (!noZone && !h.inZone(tx + 0.5, ty + 0.5)) return 'Fuera de tu zona.';
       if (!allowWater && h.wet(tx, ty)) return 'Hay agua.';
       if (h.slopeAt(tx, ty)) return 'Ahí hay una bajada.';
       var w = h.blockedTile(tx, ty); if (w) return w;
@@ -110,7 +110,7 @@
     }
     function canPlace(t, tx, ty, noPay) {
       var d = T[t], n = d.s || 1, d0 = depthOf(tx, ty);
-      for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var why = free(tx + i, ty + j); if (why) return why; if (depthOf(tx + i, ty + j) !== d0) return 'Tiene que quedar todo al mismo nivel.'; }
+      for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var why = free(tx + i, ty + j, false, t === 'faro'); if (why) return why; if (depthOf(tx + i, ty + j) !== d0) return 'Tiene que quedar todo al mismo nivel.'; }
       if (t === 'taladro') { var c = 0, r = null; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { var rr = drillRes(tx + i, ty + j); if (rr) { c++; r = r || rr; } } if (!c) return 'Va sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena.'; }
       if (t === 'bomba') { var u = h.world.underground(tx + 1, ty + 1); if (u.litio < 0.15) return 'Aquí no hay litio bajo tierra: búscalo con la sonda.'; }
       if (t === 'descarga' && !nearCore(tx, ty)) return 'Va pegado al núcleo.';
