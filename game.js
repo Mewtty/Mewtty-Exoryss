@@ -85,6 +85,7 @@
           return;
         }
         if (k === 'm') { toggleBig(); return; }
+        if (k === 'v' && base && base.dump) { base.dump(); return; }
         if (base && (k === '1' || k === '2' || k === '3')) { base.setMode(k === '1' ? 'vista' : k === '2' ? 'construir' : 'comando'); return; }
         if (k === 'q' || k === '-' || k === '_') zoomBy(1 / 1.25);
         if (k === 'e' || k === '+' || k === '=') zoomBy(1.25);
@@ -187,6 +188,7 @@
     on(window, 'blur', function () { keys = {}; turboOff(); });
     on(tl, 'pointerdown', tdown); on(tl, 'pointermove', tmove); on(tl, 'pointerup', tup); on(tl, 'pointercancel', tup);
     on(tl, 'wheel', wheel, { passive: false });
+    if ($('gVaciar')) on($('gVaciar'), 'click', function (e) { e.preventDefault(); if (base && base.dump) base.dump(); });
     on(tb, 'pointerdown', turboOn); on(tb, 'pointerup', turboOff); on(tb, 'pointercancel', turboOff); on(tb, 'pointerleave', turboOff);
     on($('gZin'), 'click', function () { zoomBy(1.3); o.audio.blip('hover'); });
     on($('gZout'), 'click', function () { zoomBy(1 / 1.3); o.audio.blip('hover'); });

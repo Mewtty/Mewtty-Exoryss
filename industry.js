@@ -6,7 +6,7 @@
   var DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   var ITEMC = { madera: [0.55, 0.36, 0.2], hojas: [0.42, 0.66, 0.31], paja: [0.85, 0.75, 0.42], agua: [0.24, 0.56, 0.84], tierra: [0.42, 0.29, 0.18],
     piedra: [0.5, 0.5, 0.52], oscura: [0.22, 0.22, 0.25], hierro: [0.63, 0.32, 0.18], litio: [0.79, 0.84, 1], piezas: [0.62, 0.65, 0.7], mortero: [0.76, 0.7, 0.6],
-    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5], fertilizante: [0.55, 0.7, 0.3], s_roble: [0.54, 0.35, 0.16], s_pino: [0.42, 0.29, 0.16], s_acacia: [0.63, 0.45, 0.23], s_palmera: [0.48, 0.32, 0.19], s_ceiba: [0.69, 0.54, 0.35], s_arbolPantano: [0.35, 0.42, 0.23], s_arbusto: [0.42, 0.54, 0.23], cobre: [0.78, 0.45, 0.25], azufre: [0.9, 0.82, 0.25], cobalto: [0.25, 0.35, 0.75], plata: [0.82, 0.84, 0.88], oro: [0.95, 0.75, 0.25], bauxita: [0.7, 0.38, 0.28], wolframio: [0.4, 0.42, 0.45], estano: [0.68, 0.7, 0.72], niquel: [0.6, 0.62, 0.55], titanio: [0.62, 0.66, 0.74], cromo: [0.75, 0.78, 0.82], uranio: [0.45, 0.8, 0.3], platino: [0.86, 0.86, 0.82], molibdeno: [0.5, 0.52, 0.6], iridio: [0.7, 0.72, 0.8], osmio: [0.45, 0.55, 0.7], pizarra: [0.25, 0.27, 0.32], granito: [0.7, 0.62, 0.6], basalto: [0.2, 0.2, 0.22], obsidiana: [0.1, 0.08, 0.14] , vidrio: [0.72, 0.9, 0.95] };
+    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5], fertilizante: [0.55, 0.7, 0.3], s_roble: [0.54, 0.35, 0.16], s_pino: [0.42, 0.29, 0.16], s_acacia: [0.63, 0.45, 0.23], s_palmera: [0.48, 0.32, 0.19], s_ceiba: [0.69, 0.54, 0.35], s_arbolPantano: [0.35, 0.42, 0.23], s_arbusto: [0.42, 0.54, 0.23], cobre: [0.78, 0.45, 0.25], azufre: [0.9, 0.82, 0.25], cobalto: [0.25, 0.35, 0.75], plata: [0.82, 0.84, 0.88], oro: [0.95, 0.75, 0.25], bauxita: [0.7, 0.38, 0.28], wolframio: [0.4, 0.42, 0.45], estano: [0.68, 0.7, 0.72], niquel: [0.6, 0.62, 0.55], titanio: [0.62, 0.66, 0.74], cromo: [0.75, 0.78, 0.82], uranio: [0.45, 0.8, 0.3], platino: [0.86, 0.86, 0.82], molibdeno: [0.5, 0.52, 0.6], iridio: [0.7, 0.72, 0.8], osmio: [0.45, 0.55, 0.7], pizarra: [0.25, 0.27, 0.32], granito: [0.7, 0.62, 0.6], basalto: [0.2, 0.2, 0.22], obsidiana: [0.1, 0.08, 0.14] , vidrio: [0.72, 0.9, 0.95], caucho: [0.16, 0.15, 0.14] };
   // tipos: s tamaño, cost precio, dir con dirección, filt con filtro, pw energía que gasta, rec receta
   var T = {
     cinta: { n: 'Cinta', s: 1, cost: { hierro: 1 }, dir: true, d: 'Mueve recursos en una dirección.' },
@@ -24,7 +24,7 @@
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     abono: { n: 'Refinería de abono', s: 2, cost: { cobre: 12, mortero: 8, piedra: 10 }, pw: 1, rec: { i: { azufre: 2, agua: 1 }, o: 'fertilizante', t: 4 }, d: '2 azufre + 1 agua → 1 fertilizante. Las granjas crecen un 50% más rápido con él. Usa energía.' },
     nodo: { n: 'Nodo de energía', s: 1, cost: { cobre: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
-    faro: { n: 'Faro de zona', s: 2, cost: { cobre: 15, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 14 + ' casillas alrededor del faro. Va dentro de tu zona, cerca del borde. Se mejora dos veces.' },
+    faro: { n: 'Faro de zona', s: 2, cost: { cobre: 15, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 28 + ' casillas alrededor del faro. Va dentro de tu zona, cerca del borde. Se mejora dos veces.' },
     grua: { n: 'Grúa media', s: 0, pw: 1.5, d: '' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
@@ -295,7 +295,9 @@
     // ---- dibujar ----
     function inView(x, y, ctx, m) { return Math.abs(x - ctx.cam.x) < ctx.hw + (m || 2) && Math.abs(y - ctx.cam.y) < ctx.hh + (m || 2); }
     function drawList(L, AM, ctx, remote) {
-      var lo = h.low, hi = h.high, fr = ((time * BELT_SP * 4) | 0) % 4, RM = null, sideJ = [];
+      var lo = h.low, hi = h.high, fr = ((time * BELT_SP * 4) | 0) % 4, RM = null, sideJ = [], beltItems = [];
+      // de qué costado le llega la cinta a una curva (-1 si no es curva)
+      function cornerIn(bb) { var bk = nbAt(bb.x - DIRV[bb.r][0], bb.y - DIRV[bb.r][1]); if (bk && (bk.t === 'cinta' ? bk.r === bb.r : true)) return -1; var ci = -1; for (var sd = 1; sd <= 3; sd += 2) { var sdir = (bb.r + sd) % 4, nb3 = nbAt(bb.x + DIRV[sdir][0], bb.y + DIRV[sdir][1]); if (nb3 && nb3.t === 'cinta' && nb3.r === (sdir + 2) % 4) ci = ci < 0 ? sdir : -2; } return ci === -2 ? -1 : ci; }
       function nbAt(x, y) { if (!remote) return at(x, y); if (!RM) { RM = new Map(); L.forEach(function (o) { if (o.x !== undefined) RM.set(o.x + ',' + o.y, o); }); } return RM.get(x + ',' + y) || null; }
       for (var i = 0; i < L.length; i++) {
         var b = L[i], t = b.t, d = T[t]; if (!d) continue;
@@ -314,7 +316,7 @@
         if (n2 === 2 && !ghost) quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
         if (!(t === 'faro' && !ghost && b.p >= 1 && AM.faroS1_00)) quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         // cinta que entra por el costado de otra: se alarga hasta tocarla y la otra muestra la boca
-        if (t === 'cinta' && !ghost) { var fn = nbAt(b.x + DIRV[b.r][0], b.y + DIRV[b.r][1]); if (fn && fn.t === 'cinta' && fn.p >= 1 && fn.r !== b.r && (fn.r + 2) % 4 !== b.r) sideJ.push([c.x + DIRV[b.r][0] * 0.62, c.y + DIRV[b.r][1] * 0.62, ang2, sp, dsh]); }
+        if (t === 'cinta' && !ghost) { var fn = nbAt(b.x + DIRV[b.r][0], b.y + DIRV[b.r][1]); if (fn && fn.t === 'cinta' && fn.p >= 1 && fn.r !== b.r && (fn.r + 2) % 4 !== b.r && cornerIn(fn) !== (b.r + 2) % 4) sideJ.push([c.x + DIRV[b.r][0] * 0.62, c.y + DIRV[b.r][1] * 0.62, ang2, sp, dsh]); }
         if (ghost) continue;
         // cinta elevada: el tramo va por arriba, con su sombra en el piso y patas en cada punta
         if (t === 'puenteC' && !remote) { var ob = bridgeOut(b); if (ob && ob !== b) { var oc = centerOf(ob), nS = Math.round(Math.hypot(oc.x - c.x, oc.y - c.y)), dx3 = DIRV[b.r][0], dy3 = DIRV[b.r][1], fk3 = fr;
@@ -336,7 +338,7 @@
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
         if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u;
           // en la esquina lo que lleva sigue el cuarto de círculo de la curva
-          if (cin >= 0) { var px0 = c.x + (DIRV[cin][0] + DIRV[b.r][0]) * 0.5, py0 = c.y + (DIRV[cin][1] + DIRV[b.r][1]) * 0.5, a0 = Math.atan2(-DIRV[b.r][1], -DIRV[b.r][0]), a1 = Math.atan2(-DIRV[cin][1], -DIRV[cin][0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), aa = a0 + da * b.it[m].p; ix = px0 + Math.cos(aa) * 0.5; iy = py0 + Math.sin(aa) * 0.5; } itemQ(lo, AM, b.it[m].k, ix, iy, 0.58, (i * 1.7 + m * 2.3) % 6.28); }
+          if (cin >= 0) { var px0 = c.x + (DIRV[cin][0] + DIRV[b.r][0]) * 0.5, py0 = c.y + (DIRV[cin][1] + DIRV[b.r][1]) * 0.5, a0 = Math.atan2(-DIRV[b.r][1], -DIRV[b.r][0]), a1 = Math.atan2(-DIRV[cin][1], -DIRV[cin][0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), aa = a0 + da * b.it[m].p; ix = px0 + Math.cos(aa) * 0.5; iy = py0 + Math.sin(aa) * 0.5; } beltItems.push([b.it[m].k, ix, iy, (i * 1.7 + m * 2.3) % 6.28]); }
         if (b.buf && b.buf.k) itemQ(lo, AM, b.buf.k, c.x, c.y, 0.52, i * 1.3);
         if (b.out && (d.rec || t === 'taladro' || t === 'bomba')) itemQ(lo, AM, b.out, c.x + 0.55, c.y + 0.55, 0.46, 0.4);
         // las piezas de transporte se unen entre sí y con el núcleo (placa en la junta, boca hacia el núcleo)
@@ -347,6 +349,8 @@
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }
       sideJ.forEach(function (j) { quad(lo, j[0], j[1], 0.3, 1.0, j[2], j[3], j[4], j[4], j[4], 1, 0); });
+      // lo que llevan las cintas va encima de todas las cintas: así no se corta al pasar de una casilla a otra
+      beltItems.forEach(function (q) { itemQ(lo, AM, q[0], q[1], q[2], 0.58, q[3]); });
       if (!remote && pendF && h.tool() === 'faro') { var fc0 = pendF.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1]; quad(hi, pendF.x + 1, pendF.y + 1, 2, 2, 0, AM.iFaro, fc0[0], fc0[1], fc0[2], 0.6, 4); var FR = h.FARO_RS ? h.FARO_RS[1] : 14; quad(hi, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, null, fc0[0], fc0[1], fc0[2], 0.9, 5); quad(lo, pendF.x + 1, pendF.y + 1, FR * 2, FR * 2, 0, AM.sombra, fc0[0], fc0[1], fc0[2], 0.12, 1); }
       // el plano: fantasmas azules, con una flecha en las piezas que tienen dirección
       if (!remote) plan.forEach(function (p) {
@@ -446,9 +450,9 @@
       if (d.rec) { var inb = [], RI = {}; (d.recs || [d.rec]).forEach(function (r) { for (var k2 in r.i) RI[k2] = 1; }); for (var k in RI) inb.push(h.NAMES[k] + ' ' + (b.inb && b.inb[k] || 0) + '/10'); l.push('Adentro: ' + inb.join(' · ')); }
       if (b.t === 'taladro') l.push(b.res ? 'Saca ' + h.NAMES[b.res].toLowerCase() : 'Sin depósito debajo');
       if (d.dir) btns.push(['GIRAR', function () { b.r = ((b.r === undefined ? -1 : b.r) + 1) % 4; rot = b.r; dirty = true; h.save(); }]);
-      if (b.t === 'faro') { var fl = b.lv || 1, FR = h.FARO_RS || [0, 14, 20, 35]; l.push('Nivel ' + fl + ' de 3: agranda tu zona ' + FR[fl] + ' casillas alrededor.');
+      if (b.t === 'faro') { var fl = b.lv || 1, FR = h.FARO_RS || [0, 28, 40, 70]; l.push('Nivel ' + fl + ' de 3: agranda tu zona ' + FR[fl] + ' casillas alrededor.');
         if (fl < 3) { var uc = FARO_UP[fl]; l.push('Mejora: ' + h.costTxt(uc) + ' → ' + FR[fl + 1] + ' casillas alrededor (' + (fl === 1 ? 'el doble de espacio' : 'el triple de espacio') + ').'); btns.push(['MEJORAR · ' + h.costTxt(uc), function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = fl + 1; b.upT = time; h.save(); if (h.zoneChanged) h.zoneChanged(); h.toast('Faro de zona mejorado: tu zona creció.'); }, !h.payable(uc), 'prim']); } }
-      if (d.filt) btns.push(['FILTRO: ' + h.NAMES[b.f].toUpperCase(), function () { var R = h.RES, ix = R.indexOf(b.f); b.f = R[(ix + 1) % R.length]; h.save(); }]);
+      if (d.filt) btns.push(['🔍 FILTRO: ' + h.NAMES[b.f].toUpperCase(), function () { var bb = b; if (h.pick) h.pick('FILTRO · ' + d.n.toUpperCase(), bb.f, function (k) { bb.f = k; h.save(); }); else { var R = h.RES, ix = R.indexOf(bb.f); bb.f = R[(ix + 1) % R.length]; h.save(); } }]);
       btns.push(['CERRAR', function () { selB = null; }]);
       return { t: d.n.toUpperCase(), l: l, b: btns };
     }

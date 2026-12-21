@@ -405,7 +405,23 @@
     '  sea = mix(sea, c*vec3(0.70,0.86,0.84) + vec3(0.0,0.03,0.04), sclr*0.7);',
     '  sea = mix(sea, mix(vec3(0.60,0.76,0.88), ice, 0.6), frozen*(1.-ss(0.03,0.08,d))*0.85);',
     '  c = mix(sea, c, land);',
+    // ---- pozas de petróleo: borde de tierra manchada y costra, y adentro petróleo negro brillante con tornasol ----
+    '  float oilv = mix(mix(texture2D(uD3,t00).a, texture2D(uD3,t10).a, ff.x), mix(texture2D(uD3,t01).a, texture2D(uD3,t11).a, ff.x), ff.y);',
+    '  float oe = oilv + (vn(P*0.9)-0.5)*0.07 + (vn(P*3.1)-0.5)*0.025;',
+    '  float oM = ss(0.12,0.16,oe)*land*(1.-wr);',
+    '  float oSt = ss(0.0,0.11,oe)*land*(1.-wr)*(1.-oM);',
+    '  vec3 tar = mix(vec3(0.17,0.13,0.09), vec3(0.27,0.21,0.14), fb2(P*2.))*(0.85+0.3*vn(P*7.));',
+    '  c = mix(c, mix(c*0.6, tar, 0.55), oSt*0.85);',
+    '  float crust = ss(0.10,0.125,oe)*(1.-ss(0.125,0.15,oe));',
+    '  c = mix(c, vec3(0.11,0.09,0.07), crust*land*(1.-wr)*0.9);',
+    '  float od = ss(0.16,0.55,oe);',
+    '  vec3 oilC = mix(vec3(0.075,0.062,0.05), vec3(0.016,0.014,0.013), od);',
+    '  float shn = vn(P*0.3+vec2(3.,8.))*0.7 + vn(P*0.9)*0.3;',
+    '  oilC += (0.5+0.5*cos(6.2831*(shn*1.8 + vec3(0.,0.33,0.67))))*0.04*(1.-od*0.4);',
+    '  oilC += step(0.988, hash(floor(P*4.)+vec2(11.,4.)))*0.05*(1.-od)*(1.-uLod);',
+    '  c = mix(c, oilC, oM);',
     '  float water = max(1.-land, wr)*(1.-frozen*(1.-ss(0.03,0.08,d)*(1.-land)));',
+    '  water = max(water, oM*0.9);',
     '  glow = clamp(glow, 0., 1.); wet = clamp(wet, 0., 1.);',
     // alfa: agua (0 a 0.48), tierra con humedad (0.5 a 0.74), brillo (0.76 a 1)
     '  float al = water > 0.004 ? 0.48*(1.-water) : (glow > 0.02 ? 0.76 + 0.24*glow : 0.5 + 0.24*wet);',
@@ -477,6 +493,9 @@
     '      }',
     '    }',
     '    n2 *= 1. - shal*0.6;',
+    // petróleo (lo oscuro del agua): espeso, ondula lento, refleja el cielo como un espejo negro y deja tornasol que se mueve
+    '    float oilK = 1. - ss(0.07, 0.12, dot(g.rgb, vec3(0.333)));',
+    '    if(oilK > 0.01){ shal *= 1. - oilK; n2 *= 1. - oilK*0.55; }',
     '    vec3 n = normalize(vec3(-n2*1.55, 1.));',
     '    vec3 L = normalize(vec3(uSunXY, 0.75));',
     '    vec3 rv = reflect(vec3(0.,0.,-1.), n);',
@@ -487,13 +506,18 @@
     '    vec3 wc = g.rgb*(0.95 + 0.07*(n2.x+n2.y));',
     '    wc = mix(wc, refl, clamp(fres, 0., 0.5)*(0.30 + 0.55*(1.-depth*0.5))*(1.-shal*0.65));',
     '    if(uFx.y > 0.5){ float cz = texture2D(uDet, vDet*0.3125 + uTime*vec2(0.006,0.004) - fl*uTime*0.02).b + texture2D(uDet, vDet*0.25 - uTime*vec2(0.005,0.007)).b;',
-    '      wc += vec3(0.75,0.92,0.90)*ss(1.12, 1.42, cz)*shal*0.16*max(uLight.g, 0.2); }',
+    '      wc += vec3(0.75,0.92,0.90)*ss(1.12, 1.42, cz)*shal*0.16*max(uLight.g, 0.2)*ss(0.06,0.16,dot(g.rgb,vec3(0.333))); }',
     '    float shore = (1. - ss(0.12, 0.30, depth))*step(0.001, depth);',
     '    float fz = texture2D(uDet, vDet*0.25 + uTime*vec2(0.004,0.0)).g;',
     '    float band = ss(0.70, 0.97, sin(depth*46. - uTime*1.6 + fz*7.)*0.5+0.5)*shore;',
     '    float rap = ss(0.9, 1.05, fs)*ss(0.62,0.85, texture2D(uDet, vDet*0.5 - fl*uTime*0.15).g);',
     '    float foam = clamp(band*0.55 + shore*0.08 + rap*0.25, 0., 1.)*uFx.y;',
     '    wc = mix(wc, vec3(0.86,0.92,0.95)*max(uLight, vec3(0.35)), foam*0.8);',
+    '    if(oilK > 0.01){ float fo = 0.16 + 0.5*(1.-n.z)*5.;',
+    '      vec3 oc = g.rgb + refl*clamp(fo, 0., 0.42)*0.55;',
+    '      float th = texture2D(uDet, vDet*0.09 + uTime*vec2(0.0025,0.0016)).b*1.6 + texture2D(uDet, vDet*0.21 - uTime*vec2(0.0019,0.0026)).g + (n2.x - n2.y)*2.;',
+    '      oc += (0.5 + 0.5*cos(6.2831*(th + vec3(0.,0.33,0.67))))*0.075*ss(0.35, 0.85, fract(th*0.5))*max(uLight.g, 0.25);',
+    '      wc = mix(wc, oc, oilK); sp = mix(sp, ss(0.93, 0.995, dot(rv, L))*(1.-uEnv.x*0.85)*2.2, oilK); }',
     '    c = mix(c, wc, w);',
     '    spec = sp*w*0.12*(1.-shal*0.5);',
     '  }',
@@ -890,6 +914,7 @@
         var q = (j * stride) * n + i * stride, k = (j * 16 + i) * 4, col;
         if (water[q] === 1) col = biome[q] === W.B.velun ? (height[q] < -0.25 ? [20, 52, 92] : [33, 88, 130]) : [52, 120, 160];
         else if (water[q] === 2) col = [196, 220, 236];
+        else if (water[q] === 3) col = [24, 20, 17];
         else col = BCOL[biome[q]];
         var sh = water[q] ? 1 : 0.85 + Math.min(Math.max(height[q], 0), 1) * 0.4;
         px[k] = col[0] * sh; px[k + 1] = col[1] * sh; px[k + 2] = col[2] * sh; px[k + 3] = 255;

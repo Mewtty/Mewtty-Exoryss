@@ -73,7 +73,7 @@
   rng(B.kharnak, 0.02, 0.97, 0.03, 0.97); rng(B.pyraxis, 0.55, 0.97, 0.03, 0.97); rng(B.lumivar, 0.30, 0.97, 0.03, 0.97);
   function World(seed) {
     this.seed = seed | 0;
-    this.cells = new Map();
+    this.cells = new Map(); this.oilC = new Map();
   }
   // Bioma de una región: se decide con el clima en su centro.
   World.prototype.cell = function (gx, gy) {
@@ -174,6 +174,27 @@
     return m < 0.56 ? B.ocreth : B.thalumbra;
   }
 
+  // ---------- Pozas de petróleo ----------
+  // Una por celda de 40 x 40 (a veces ninguna): chicas en casi todos los biomas, más seguidas y más grandes en los áridos.
+  // Cada celda se decide una sola vez mirando el suelo en su centro, así la poza es igual de los dos lados de un borde.
+  var OC = 40, OIL_T = 0.12, ARID = {}; ARID[B.askaran] = ARID[B.ocreth] = ARID[B.ferrumbra] = 1;
+  World.prototype.oilCell = function (gx, gy) {
+    var key = gx + ',' + gy, c = this.oilC.get(key); if (c !== undefined) return c;
+    var S = this.seed, u1 = hash(gx, gy, S + 611) / 4294967296, u2 = hash(gx, gy, S + 612) / 4294967296, u3 = hash(gx, gy, S + 613) / 4294967296, u4 = hash(gx, gy, S + 614) / 4294967296;
+    var cx = gx * OC + 8 + u2 * (OC - 16), cy = gy * OC + 8 + u3 * (OC - 16), f = this.fields(cx, cy, {}), b = biomeOf(f), arid = !!ARID[b];
+    c = null;
+    if (!isWater(f) && f.h > 0.005 && f.h < (arid ? 0.75 : 0.5) && f.volc < 0.5 && u1 < (arid ? 0.9 : 0.55)) c = { x: cx, y: cy, r: arid ? 3.2 + u4 * 4.3 : 1.7 + u4 * 1.9 };
+    if (this.oilC.size > 6000) this.oilC.clear(); this.oilC.set(key, c); return c;
+  };
+  // 0 = nada, 1 = centro de la poza
+  World.prototype.oilAt = function (x, y, f) {
+    if (f && (isWater(f) || f.river > 0.25 || f.lake > 0.25)) return 0;
+    var gx = Math.floor(x / OC), gy = Math.floor(y / OC), best = 0, S = this.seed;
+    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) { var c = this.oilCell(gx + i, gy + j); if (!c) continue; var dx = x - c.x, dy = y - c.y; if (Math.abs(dx) > c.r * 1.6 || Math.abs(dy) > c.r * 1.6) continue;
+      var wob = 1 + 0.55 * noise(x / 4.2, y / 4.2, S + 615) + 0.25 * noise(x / 1.9, y / 1.9, S + 616), v = 1 - Math.sqrt(dx * dx + dy * dy) / (c.r * wob); if (v > best) best = v; }
+    return clamp(best, 0, 1);
+  };
+
   // ---------- Datos de un chunk ----------
   // data1: altura, temperatura, humedad, río.  data2: volcán, cristal, lago, roca.  data3: altura precisa (16 bits).  (36 x 36, con 2 casillas de borde)
   var BORDER = 4, DN = CS + BORDER * 2;
@@ -188,12 +209,12 @@
         var k = (j * N + i) * 4, g = j * N + i;
         d1[k] = Math.round((f.h * 0.5 + 0.5) * 255); d1[k + 1] = Math.round(f.t * 255); d1[k + 2] = Math.round(f.m * 255); d1[k + 3] = Math.round(f.river * 255);
         var h16 = Math.round(Math.min(Math.max(f.h * 0.5 + 0.5, 0), 1) * 65535);
-        d3[k] = h16 >> 8; d3[k + 1] = h16 & 255; d3[k + 2] = Math.round(f.kh * 255); d3[k + 3] = 255;
+        var oil = this.oilAt(x0 + i + 0.5, y0 + j + 0.5, f); d3[k] = h16 >> 8; d3[k + 1] = h16 & 255; d3[k + 2] = Math.round(f.kh * 255); d3[k + 3] = Math.round(oil * 255);
         d2[k] = Math.round(f.volc * 255); d2[k + 1] = Math.round(f.crys * 255); d2[k + 2] = Math.round(f.lake * 255); d2[k + 3] = Math.round(f.rock * 255);
         W36[g] = isWater(f) ? 1 : 0; RV[g] = f.rv; HH[g] = f.h; RIV[g] = f.river; IW[g] = Math.max(f.river, f.lake);
         if (i >= BORDER && j >= BORDER && i < CS + BORDER && j < CS + BORDER) {
           var q = (j - BORDER) * CS + (i - BORDER);
-          biome[q] = biomeOf(f); water[q] = isWater(f) ? (f.t < 0.22 && f.h > -0.0176 ? 2 : 1) : 0; height[q] = f.h;
+          biome[q] = biomeOf(f); water[q] = isWater(f) ? (f.t < 0.22 && f.h > -0.0176 ? 2 : 1) : oil > OIL_T ? 3 : 0; height[q] = f.h;
         }
       }
     }
@@ -227,7 +248,7 @@
     for (var j = 0; j < 16; j++) for (var i = 0; i < 16; i++) {
       this.fields(cx * CS + i * 2, cy * CS + j * 2, f);
       var q = j * 16 + i;
-      out.biome[q] = biomeOf(f); out.water[q] = isWater(f) ? (f.t < 0.22 && f.h > -0.0176 ? 2 : 1) : 0; out.height[q] = f.h;
+      out.biome[q] = biomeOf(f); out.water[q] = isWater(f) ? (f.t < 0.22 && f.h > -0.0176 ? 2 : 1) : this.oilAt(cx * CS + i * 2 + 0.5, cy * CS + j * 2 + 0.5, f) > OIL_T ? 3 : 0; out.height[q] = f.h;
     }
     return out;
   };
@@ -284,6 +305,9 @@
           continue;
         }
         if (water[q] === 2) { if (h1 < 0.01) list.push(obj('hielo', wx, wy, S)); continue; }
+        if (water[q] === 3) continue; // poza de petróleo: nada encima
+        var nO = false; for (var oj = -1; oj <= 1 && !nO; oj++) for (var oi = -1; oi <= 1; oi++) { var ii = i + oi, jj = j + oj; if (ii >= 0 && jj >= 0 && ii < CS && jj < CS && water[jj * CS + ii] === 3) { nO = true; break; } }
+        if (nO) continue; // ni pegado al borde (las piedras grandes se meterían en el petróleo)
         var near = aux ? aux[(((j + BORDER) * DN) + i + BORDER) * 4 + 3] / 255 : 0;
         if (near > 0.5) {
           var h2 = hash(wx, wy, S + 511) / 4294967296, sh = SHORE[biome[q]], a2 = 0;
@@ -354,8 +378,8 @@
   };
 
   World.prototype.tileInfo = function (x, y) {
-    var f = this.fields(x, y);
-    return { biome: biomeOf(f), water: isWater(f), f: f };
+    var f = this.fields(x, y), w = isWater(f);
+    return { biome: biomeOf(f), water: w, oil: !w && this.oilAt(Math.floor(x) + 0.5, Math.floor(y) + 0.5, f) > OIL_T, f: f };
   };
   World.prototype.findSpawn = function () {
     // busca tierra firme en espiral desde el centro

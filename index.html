@@ -302,6 +302,7 @@
   .gbtns { right: calc(18px + var(--sar)); bottom: calc(22px + var(--sab)); display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: auto; }
   .gbtns button { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: rgba(5,9,18,.55); font-size: 24px; line-height: 1; }
   .gbtns #gTurbo { width: 92px; height: 92px; font-size: 12px; letter-spacing: .2em; font-weight: 600; border-color: rgba(var(--accent-rgb), .6); }
+  .gbtns #gVaciar { width: 92px; height: 40px; font-size: 11px; letter-spacing: .15em; font-weight: 600; }
   .gbtns #gTurbo.on { background: rgba(var(--accent-rgb), .35); }
   .ghelp { left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%); font-size: 11px; letter-spacing: .18em; color: var(--dim);
     background: rgba(5,9,18,.55); padding: 8px 14px; border: 1px solid var(--line); pointer-events: none; transition: opacity 1.5s; white-space: nowrap; }
@@ -351,6 +352,20 @@
   .btile[disabled] { opacity: .35; }
   .ginv { display: none !important; }
   .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; } .ic-paja { background: #d8c06a; } .ic-agua { background: #3d8fd6; } .ic-tierra { background: #6b4a2e; } .ic-piedra { background: #7d7f83; } .ic-oscura { background: #34363c; } .ic-hierro { background: #a0522d; } .ic-mortero { background: #c2b49a; } .ic-carbon { background: #1e1f22; } .ic-arena { background: #dcc180; } .ic-metal { background: #c7ccd6; } .ic-silicio { background: #5c6180; } .ic-fertilizante { background: #8cb04c; } .ic-s_roble { background: #8a5a2a; } .ic-s_pino { background: #6a4a2a; } .ic-s_acacia { background: #a0743a; } .ic-s_palmera { background: #7a5230; } .ic-s_ceiba { background: #b08a5a; } .ic-s_arbolPantano { background: #5a6a3a; } .ic-s_arbusto { background: #6a8a3a; } .ic-cobre { background: #c87a45; } .ic-azufre { background: #e6cf4a; } .ic-cobalto { background: #4a64b8; } .ic-plata { background: #d4d8de; } .ic-oro { background: #f0c040; } .ic-bauxita { background: #b4644a; } .ic-wolframio { background: #6c7078; } .ic-estano { background: #b0b4b8; } .ic-niquel { background: #a0a490; } .ic-titanio { background: #a4acbc; } .ic-cromo { background: #c4cad2; } .ic-uranio { background: #7cd04c; } .ic-platino { background: #dcdcd2; } .ic-molibdeno { background: #848a9c; } .ic-iridio { background: #b4b8cc; } .ic-osmio { background: #7088b4; } .ic-pizarra { background: #40444f; } .ic-granito { background: #b4a29c; } .ic-basalto { background: #36363a; } .ic-obsidiana { background: #24202e; }
+  /* lupa para elegir material (clasificadores, descargador) */
+  .gpick { position: absolute; inset: 0; z-index: 60; display: none; align-items: flex-start; justify-content: center; background: rgba(2,4,9,.55); padding: calc(14px + var(--sat)) 10px 10px; pointer-events: auto; }
+  .gpick.on { display: flex; }
+  .gpick .pp { width: min(420px, 100%); max-height: calc(100% - 20px); display: flex; flex-direction: column; background: rgba(5,9,18,.94); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 10px; }
+  .gpick .pt { font-size: 11px; letter-spacing: .2em; color: var(--accent); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .gpick .pt button { height: 30px; min-width: 40px; border: 1px solid var(--line); background: rgba(5,9,18,.62); color: var(--text); font-size: 16px; }
+  .gpick .ps { display: flex; align-items: center; gap: 8px; border: 1px solid rgba(var(--accent-rgb), .6); padding: 0 10px; height: 42px; margin-bottom: 8px; }
+  .gpick .ps svg { width: 18px; height: 18px; fill: none; stroke: var(--accent); stroke-width: 2; flex: none; }
+  .gpick .ps input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font-size: 16px; font-family: inherit; }
+  .gpick .pl { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+  .gpick .pl button { height: 38px; text-align: left; padding: 0 8px; border: 1px solid var(--line); background: rgba(5,9,18,.62); color: var(--text); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+  .gpick .pl button.on { border-color: rgba(var(--accent-rgb), .95); background: rgba(var(--accent-rgb), .22); }
+  .gpick .pl button i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .gpick .pn { font-size: 12px; color: var(--muted, #8b97a8); padding: 8px 2px; }
   .gcard { display: none; width: 232px; background: rgba(5,9,18,.78); border: 1px solid var(--line); border-top: 2px solid var(--accent); padding: 8px 10px 10px; }
   .gcard.on { display: block; }
   .gcard { max-height: calc(100vh - 110px - var(--sat) - var(--sab)); overflow-y: auto; }
@@ -431,7 +446,7 @@
   .prof .dchip img, .prof .dchip .chav { vertical-align: middle; }
   .prof .dchip { display: inline-flex; align-items: center; gap: 7px; }
   .prof .dchip .on { width: 7px; height: 7px; border-radius: 50%; background: #5dff8a; box-shadow: 0 0 6px #5dff8a; }
-  .prof .pftop { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .prof .pftop { display: flex; align-items: center; gap: 14px; }
   .prof .pfname { font-size: 20px; font-weight: 600; letter-spacing: .04em; overflow-wrap: anywhere; }
   .prof .pfsub { font-size: 12px; color: var(--dim); margin-top: 3px; letter-spacing: .06em; }
   .prof .chav { font-size: 24px; border-width: 2px; }
@@ -673,6 +688,7 @@
 
   <!-- Juego: exploración del mundo -->
   <section class="screen" id="game">
+    <div class="gpick" id="gPick"><div class="pp"><div class="pt"><span id="gPickT">ELEGIR MATERIAL</span><button id="gPickX" aria-label="Cerrar">✕</button></div><div class="ps"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="gPickQ" type="search" placeholder="Buscar material…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div><div class="pl" id="gPickL"></div></div></div>
     <div id="gtouch"></div>
     <div id="ghud">
       <div class="gvig"></div>
@@ -696,9 +712,9 @@
         <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando" style="display:none">COMANDO</button></div></div>
         <div class="gcard" id="gCard"></div>
         <div class="gbuild" id="gBuild"></div>
-        <div class="gbtns" id="gBtns"><button id="gTurbo">TURBO</button></div>
+        <div class="gbtns" id="gBtns"><button id="gVaciar" style="display:none">VACIAR</button><button id="gTurbo">TURBO</button></div>
       </div>
-      <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · 1/2/3 MODOS · M MAPA · ESC MENÚ</div>
+      <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · V VACIAR DRON · 1/2/3 MODOS · M MAPA · ESC MENÚ</div>
     </div>
     <div class="gload" id="gLoad"><div class="orbit"></div><div class="ltext" id="gLoadT">Aterrizando</div><div class="lbar"><i id="gLbar"></i></div></div>
     <div class="gpause" id="gPause"><div class="panel"><h3>PAUSA</h3><button class="sbtn" id="gResume">CONTINUAR</button><button class="sbtn" id="gExit">SALIR DEL PLANETA</button><button class="sbtn" id="gPerfOpen">PRUEBA DE RENDIMIENTO</button><button class="sbtn devonly" id="gDevOpen">MENÚ DE DESARROLLADOR</button>

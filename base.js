@@ -16,8 +16,8 @@
   var COST = { minera: { hierro: 40, litio: 4 } };
   var KIT = {}; // se empieza sin recursos: solo el núcleo y el dron
   var ZB = 23, ZR = ZB, HOLD = 40, CUT_RANGE = 9, PULL_RANGE = 11, PROBE_RANGE = 14, BUILD_RANGE = 13;
-  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Roca', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas mecánicas', mortero: 'Cemento', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio', fertilizante: 'Fertilizante', s_roble: 'Semilla de roble', s_pino: 'Semilla de pino', s_acacia: 'Semilla de acacia', s_palmera: 'Coco de palmera', s_ceiba: 'Semilla de ceiba', s_arbolPantano: 'Semilla de árbol de pantano', s_arbusto: 'Semilla de arbusto', cobre: 'Cobre', azufre: 'Azufre', cobalto: 'Cobalto', plata: 'Plata', oro: 'Oro', bauxita: 'Bauxita', wolframio: 'Wolframio', estano: 'Estaño', niquel: 'Níquel', titanio: 'Titanio', cromo: 'Cromo', uranio: 'Uranio', platino: 'Platino', molibdeno: 'Molibdeno', iridio: 'Iridio', osmio: 'Osmio', pizarra: 'Pizarra', granito: 'Granito', basalto: 'Basalto', obsidiana: 'Obsidiana', vidrio: 'Vidrio' };
-  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana', 'vidrio'];
+  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Roca', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas mecánicas', mortero: 'Cemento', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio', fertilizante: 'Fertilizante', s_roble: 'Semilla de roble', s_pino: 'Semilla de pino', s_acacia: 'Semilla de acacia', s_palmera: 'Coco de palmera', s_ceiba: 'Semilla de ceiba', s_arbolPantano: 'Semilla de árbol de pantano', s_arbusto: 'Semilla de arbusto', cobre: 'Cobre', azufre: 'Azufre', cobalto: 'Cobalto', plata: 'Plata', oro: 'Oro', bauxita: 'Bauxita', wolframio: 'Wolframio', estano: 'Estaño', niquel: 'Níquel', titanio: 'Titanio', cromo: 'Cromo', uranio: 'Uranio', platino: 'Platino', molibdeno: 'Molibdeno', iridio: 'Iridio', osmio: 'Osmio', pizarra: 'Pizarra', granito: 'Granito', basalto: 'Basalto', obsidiana: 'Obsidiana', vidrio: 'Vidrio', caucho: 'Caucho' };
+  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana', 'vidrio', 'caucho'];
   // etapa 2: costos y tiempos
   var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { cobre: 3 }, muroLv3: { hierro: 3 }, muroLv4: { metal: 3 } };
   // puentes: material y lo que cuesta cada casilla del tablero (largo x ancho)
@@ -153,6 +153,7 @@
       loaded = true; ZR = ZB + 4 * ((st.lv || 1) - 1); if (IND) CK.guard('arranque: fábricas', function () { IND.markDirty(); });
       CK.guard('arranque: máquinas', function () { st.bld.forEach(function (b) { b.st = b.p >= 1 ? 'quieta' : 'armando'; }); });
       CK.guard('arranque: canteras', function () { st.q.forEach(function (q) { for (var i = 0; i < q.dd.length; i++) if (q.dd[i] || q.sp[i]) clearTile(q.x0 + i % q.w, q.y0 + ((i / q.w) | 0)); }); });
+      CK.guard('arranque: pisos', function () { [LG, FL].forEach(function (M) { if (M && M.covered) M.covered().forEach(function (t) { clearTile(t[0], t[1]); }); }); });
       CK.guard('arranque: puentes', rebuildBridges); CK.guard('arranque: caminos', rebuildCam);
       // el núcleo ahora mide 3 x 3 casillas justas: los de antes se acomodan a la grilla
       if (st.core && (Math.abs(st.core.x - Math.floor(st.core.x) - 0.5) > 1e-6 || Math.abs(st.core.y - Math.floor(st.core.y) - 0.5) > 1e-6)) { st.core.x = Math.floor(st.core.x) + 0.5; st.core.y = Math.floor(st.core.y) + 0.5; save(); if (Net && Net.setCore) try { Net.setCore(st.core, fi, st.j); } catch (e) {} }
@@ -184,13 +185,16 @@
     // ---------- zona de construcción ----------
     // Círculo alrededor del núcleo, pero solo lo que se alcanza sin cruzar agua: un río la corta.
     // zona de un centro: círculo de radio ZR cortado por el agua (los puentes cuentan como tierra)
+    // el agua no cambia: se guarda por casilla para que los faros grandes no recalculen el suelo cada vez
+    var wCache = new Map();
+    function waterAt(x, y) { var k = x + ',' + y, v = wCache.get(k); if (v === undefined) { if (wCache.size > 250000) wCache.clear(); v = world.tileInfo(x + 0.5, y + 0.5).water ? 1 : 0; wCache.set(k, v); } return v; }
     function floodZone(cx, cy, mask, x0, y0, N, own, rad) {
       var RR = rad || ZR;
       var land = new Uint8Array(N * N), seen = new Uint8Array(N * N);
       for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
         var wx = x0 + i + 0.5, wy = y0 + j + 0.5, dx = wx - cx, dy = wy - cy;
         if (dx * dx + dy * dy > RR * RR) continue;
-        land[j * N + i] = world.tileInfo(wx, wy).water && !(own && bridgeSet.has((x0 + i) + ',' + (y0 + j))) ? 0 : 1;
+        land[j * N + i] = waterAt(x0 + i, y0 + j) && !(own && bridgeSet.has((x0 + i) + ',' + (y0 + j))) ? 0 : 1;
       }
       var si = Math.floor(cx) - x0, sj = Math.floor(cy) - y0; if (si < 0 || sj < 0 || si >= N || sj >= N) return;
       var q = [sj * N + si]; seen[q[0]] = 1;
@@ -211,7 +215,7 @@
     }
     var partnerKey = '';
     // faros de zona: cada uno suma un círculo de FARO_R casillas a la zona (van dentro de la zona, cerca del borde)
-    var FARO_RS = [0, 14, 20, 35], FARO_R = FARO_RS[1], FARO_N = 4;
+    var FARO_RS = [0, 28, 40, 70], FARO_R = FARO_RS[1], FARO_N = 4;
     function faroCenters() { return (st.ind || []).filter(function (b) { return b.t === 'faro' && b.p >= 1; }).map(function (b) { return { x: b.x + 1, y: b.y + 1, r: FARO_RS[Math.max(1, Math.min(3, b.lv | 0 || 1))] }; }); }
     function faroWhy(cx, cy) {
       if (!st.core) return 'Primero baja tu núcleo.';
@@ -608,8 +612,8 @@
       // descargar la bodega del dron en el núcleo
       if (st.core && holdN() && !pump && inZone(pos.x, pos.y) && Math.hypot(pos.x - st.core.x, pos.y - st.core.y) < ZR) {
         var parts = [];
-        var fullK = []; Object.keys(st.hold).forEach(function (k) { var n = Math.min(st.hold[k] || 0, coreRoom(k)); if ((st.hold[k] || 0) > n) fullK.push((NAMES[k] || k).toLowerCase()); if (!n) return; st.inv[k] = (st.inv[k] || 0) + n; st.hold[k] -= n; parts.push([k, n]); }); save(); // todo lo que lleve, hasta lo que cabe en el núcleo
-        if (fullK.length && !parts.length) { if (time - (st._fullT || -99) > 6) { st._fullT = time; toast('El núcleo está lleno de ' + fullK.join(', ') + ' (guarda ' + coreCap() + ' de cada uno): queda en el dron.'); } }
+        var fullK = [], fullK0 = null; Object.keys(st.hold).forEach(function (k) { var n = Math.min(st.hold[k] || 0, coreRoom(k)); if ((st.hold[k] || 0) > n) { fullK.push((NAMES[k] || k).toLowerCase()); if (!fullK0) fullK0 = k; } if (!n) return; st.inv[k] = (st.inv[k] || 0) + n; st.hold[k] -= n; parts.push([k, n]); }); save(); // todo lo que lleve, hasta lo que cabe en el núcleo
+        if (fullK.length && !parts.length) { if (time - (st._fullT || -99) > 6) { st._fullT = time; toast('El núcleo está lleno de ' + fullK.join(', ') + ' (guarda ' + coreCap(fullK0) + ' de cada uno): queda en el dron. VACIAR lo deja en los almacenes o lo tira.'); } }
         if (parts.length) pickup(parts, 'nucleo');
       }
       // guardar de vez en cuando
@@ -789,13 +793,38 @@
 
     // ================= Etapa 2: cantera por capas, rampa, agua, mortero, muros y puentes =================
     // industria (industry.js): cintas, taladros, hornos, energía; vive en st.ind
+    // ---------- lupa: elegir un material escribiendo su nombre (clasificadores, descargador) ----------
+    function fold(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    var pickCb = null;
+    function pickRes(title, cur, cb) {
+      var P = $('gPick'); if (!P) { var R2 = RES, ix = R2.indexOf(cur); cb(R2[(ix + 1) % R2.length]); return; }
+      pickCb = cb; $('gPickT').textContent = title || 'ELEGIR MATERIAL'; var q = $('gPickQ'); q.value = '';
+      function list() {
+        var f = fold(q.value.trim()), L2 = $('gPickL'); L2.innerHTML = '';
+        var ks = RES.filter(function (k) { return !f || fold(NAMES[k] || k).indexOf(f) >= 0 || fold(k).indexOf(f) >= 0; });
+        // primero lo que tienes, después el resto; el elegido arriba de todo
+        ks.sort(function (a, b) { return (b === cur) - (a === cur) || (have(b) >= 1) - (have(a) >= 1) || fold(NAMES[a] || a).localeCompare(fold(NAMES[b] || b)); });
+        if (!ks.length) { var n = document.createElement('div'); n.className = 'pn'; n.textContent = 'Ningún material se llama así.'; L2.appendChild(n); return; }
+        ks.forEach(function (k) { var b = document.createElement('button'); if (k === cur) b.className = 'on'; b.innerHTML = '<i class="ic-' + k + '"></i>'; b.appendChild(document.createTextNode(NAMES[k] || k));
+          b.addEventListener('click', function (e) { e.preventDefault(); closePick(k); }); L2.appendChild(b); });
+      }
+      if (!P._wired) { P._wired = true; q.addEventListener('input', function () { if (P._list) P._list(); });
+        q.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') closePick(null); if (e.key === 'Enter') { var fb = $('gPickL').querySelector('button'); if (fb) fb.click(); } });
+        q.addEventListener('keyup', function (e) { e.stopPropagation(); });
+        $('gPickX').addEventListener('click', function (e) { e.preventDefault(); closePick(null); });
+        P.addEventListener('pointerdown', function (e) { if (e.target === P) closePick(null); }); }
+      P._list = list; list(); P.classList.add('on');
+      // en el teléfono no abre el teclado solo (tapa la lista); en computador sí, para escribir directo
+      if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) setTimeout(function () { q.focus(); }, 30);
+    }
+    function closePick(k) { var P = $('gPick'); if (P) P.classList.remove('on'); var q = $('gPickQ'); if (q) q.blur(); var cb = pickCb; pickCb = null; if (cb && k) { cb(k); refreshUI(true); } }
     var IND = root.ExorIndustry ? root.ExorIndustry.create({
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, world: world, FC: FC, BUILD_RANGE: BUILD_RANGE, NAMES: NAMES, RES: RES,
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, world: world, FC: FC, BUILD_RANGE: BUILD_RANGE, NAMES: NAMES, RES: RES, pick: pickRes,
       sun: function () { return sun; }, farmAccept: function (x, y, k) { return FM ? FM.accept(x, y, k) : false; }, logiAccept: function (x, y, k) { return LG ? LG.accept(x, y, k) : false; }, lineTiles: lineTiles, quarryMaxLayer: function (q) { return quarryMaxLayer(q); }, depthAt: depthAt, qAt: qAt, inZone: inZoneB, bandTiles: bandTiles, bandCenter: bandCenter, lineN: bridgeN, pos: function () { return pos; }, sun: function () { return sun; }, wet: wet, slopeAt: slopeAt, laneNd: laneNd,
       blockedTile: indBlocked, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt, refund: refund,
       coreTile: coreTile, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
       tool: function () { return tool && tool.slice(0, 2) === 'i:' ? tool.slice(2) : tool; },
-      extraPw: function () { return CR ? CR.pwList() : []; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 14, FARO_RS: FARO_RS
+      extraPw: function () { return CR ? CR.pwList() : []; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 28, FARO_RS: FARO_RS
     }) : null, cat = 'mineria';
     // grúas de cantera (crane.js): todo lo que necesitan de la base
     var CR = root.ExorCrane ? root.ExorCrane.create({ capa: function (n) { return capa(n); }, LN: function (n) { return LN(n); },
@@ -836,11 +865,12 @@
     }) : null;
     var LOGI = { piso: 1, transito: 1, carga: 1, estac: 1, puerto: 1, almacen: 1, camion: 1 };
     var LG = root.ExorLogi ? root.ExorLogi.create({
+      clearTile: function (x, y) { clearTile(x, y); },
       st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; }, lv: function () { return st.lv || 1; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save,
       itemQ: function (lay, AM, k, x, y, sz, rot) { if (IND) IND.itemQ(lay, AM, k, x, y, sz, rot); }, outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); },
       beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
-      indAt: function (x, y) { return !!(IND && IND.occupied(x, y)); }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; }, biome: function (x, y) { var W0 = root.ExorWorld, bi = world.tileInfo(x + 0.5, y + 0.5).biome; return W0 && W0.BIOMES[bi] ? W0.BIOMES[bi].id : ''; },
+      indAt: function (x, y) { return !!(IND && IND.occupied(x, y)); }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; }, stations: function () { return FL && FL.stations ? FL.stations() : []; }, refuel: function (g, n) { return FL && FL.refuel ? FL.refuel(g, n) : 0; }, biome: function (x, y) { var W0 = root.ExorWorld, bi = world.tileInfo(x + 0.5, y + 0.5).biome; return W0 && W0.BIOMES[bi] ? W0.BIOMES[bi].id : ''; },
       floorWhy: function (tx, ty) { return !inZoneB(tx + 0.5, ty + 0.5) ? 'Fuera de tu zona.' : wet(tx, ty) ? 'Hay agua.' : (CR && CR.at(tx, ty)) || (FM && FM.at(tx, ty)) ? 'Ahí hay una grúa o una granja.' : qAt(tx, ty) ? 'Ahí hay una cantera.' : nearCoreOrPanel(tx, ty, 0.05) ? 'Ahí está el núcleo.' : nearMachine(tx, ty, 1.3) ? 'Hay una máquina.' : wallSet.has(tx + ',' + ty) ? 'Hay un muro.' : doorAt(tx, ty) ? 'Hay una puerta.' : solidObj(tx, ty); }
     }) : null;
     if (LG) LG.setToolFn(function (t) { setTool(t); });
@@ -848,11 +878,11 @@
       st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; }, Q: function () { return Q; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, setTool: function (t) { setTool(t); },
       outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); }, beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
-      wet: function (x, y) { return wet(x, y); }, intakes: function () { return CR && CR.intakes ? CR.intakes() : []; },
+      wet: function (x, y) { return waterT(x, y); }, oil: function (x, y) { return oilT(x, y); }, lane: function (x, y) { return !!(LG && LG.lane && LG.lane(x, y)); }, give: function (k, n) { st.inv[k] = (st.inv[k] || 0) + n; pickup && pickup(['+' + n + ' ' + (NAMES[k] || k).toLowerCase()]); refreshUI(true); }, intakes: function () { return CR && CR.intakes ? CR.intakes() : []; }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; },
       waterWhy: function (x, y) { return !inZoneB(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : (IND && IND.occupied(x, y)) ? 'Ahí hay una central o una construcción.' : ''; },
       landWhy: function (x, y) { return !inZoneB(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : (CR && CR.at(x, y)) || (FM && FM.at(x, y)) ? 'Ahí hay una grúa o una granja.' : qAt(x, y) ? 'Ahí hay una cantera.' : nearCoreOrPanel(x, y, 0.05) ? 'Ahí está el núcleo.' : nearMachine(x, y, 1.3) ? 'Hay una máquina.' : wallSet.has(x + ',' + y) ? 'Hay un muro.' : doorAt(x, y) ? 'Hay una puerta.' : (IND && IND.occupied(x, y)) ? 'Ahí hay una cinta o una construcción.' : (LG && LG.at(x, y)) ? 'Ahí hay una pista o un almacén.' : (st.pad && x >= st.pad.x && x < st.pad.x + 2 && y >= st.pad.y && y < st.pad.y + 2) ? 'Ahí está la lanzadera.' : solidObj(x, y); }
     }) : null;
-    var FLT = { tubo: 1, tuboE: 1, bombaAg: 1 };
+    var FLT = { tubo: 1, tuboE: 1, bombaAg: 1, bombaPe: 1, refPe: 1, estGas: 1 };
     function bigAt(x, y) { return (CR && CR.at(x, y)) || (FM && FM.at(x, y)) || (LG && LG.at(x, y)) || (FL && FL.at(x, y)) || null; }
     // ¿se puede poner aquí una casilla de la grúa? (pit: adentro de la cantera, donde se aceptan árboles y rocas; si no, rieles o tolva)
     function craneTileWhy(tx, ty, pit) {
@@ -1032,7 +1062,9 @@
         if (camP) camRect(camA, e2).forEach(function (t) { quad(low, t[0] + 0.5, t[1] + 0.5, 1, 1, 0, null, col[0], col[1], col[2], 0.35, 5); });
       }
     }
-    function wet(tx, ty) { return world.tileInfo(tx + 0.5, ty + 0.5).water && !bridgeSet.has(tx + ',' + ty); }
+    function wet(tx, ty) { var ti = world.tileInfo(tx + 0.5, ty + 0.5); return (ti.water || ti.oil) && !bridgeSet.has(tx + ',' + ty); }
+    function waterT(tx, ty) { return world.tileInfo(tx + 0.5, ty + 0.5).water && !bridgeSet.has(tx + ',' + ty); }
+    function oilT(tx, ty) { return !!world.tileInfo(tx + 0.5, ty + 0.5).oil; }
     function solidObj(tx, ty, rocksOk) { var ob = R.objectsNear(tx + 0.5, ty + 0.5, 0.8, near); for (var i = 0; i < ob.length; i++) if (BLOCK.test(ob[i].type) && !(rocksOk && ROCK.test(ob[i].type)) && Math.floor(ob[i].x) === tx && Math.floor(ob[i].y) === ty) return TREES[ob[i].type] ? 'Hay un árbol: tálalo primero.' : 'Hay una roca en el lugar.'; return ''; }
     function nearCoreOrPanel(tx, ty, m) {
       if (!st.core) return false; var c = st.core, pp = panelPos(), x = tx + 0.5, y = ty + 0.5;
@@ -1291,10 +1323,14 @@
       pump = { x: x, y: y, t: 0, n: 0 };
     }
     function makePaja() { if (st.inv.hojas < 3) { toast('Necesitas 3 hojas para 1 de paja.'); return; } var n = Math.floor(st.inv.hojas / 3); st.inv.hojas -= n * 3; st.inv.paja += n; save(); pickup([['paja', n]], 'nucleo'); }
+    // cemento: 2 de base + 1 paja + 1 agua → 2. La base sale de cualquier piedra o de la arena (primero lo que más tengas); la tierra queda al final
+    var MORT_BASE = ['piedra', 'oscura', 'pizarra', 'granito', 'basalto', 'arena', 'tierra'];
+    function mortBase() { var n = 0; MORT_BASE.forEach(function (k) { n += Math.floor(st.inv[k] || 0); }); return n; }
     function makeMortero() {
-      var n = Math.min(Math.floor(st.inv.tierra / 2), st.inv.paja, st.inv.agua);
-      if (n < 1) { toast('Cemento: 2 tierra + 1 paja + 1 agua.'); return; }
-      st.inv.tierra -= n * 2; st.inv.paja -= n; st.inv.agua -= n; st.inv.mortero += n * 2; save(); pickup([['mortero', n * 2]], 'nucleo');
+      var n = Math.min(Math.floor(mortBase() / 2), Math.floor(st.inv.paja || 0), Math.floor(st.inv.agua || 0));
+      if (n < 1) { toast('Cemento: 2 de piedra (cualquiera), arena o tierra + 1 paja + 1 agua → 2.'); return; }
+      for (var i = 0; i < n * 2; i++) { var best = null; MORT_BASE.forEach(function (k) { if ((st.inv[k] || 0) >= 1 && (!best || (k !== 'tierra' && (best === 'tierra' || st.inv[k] > st.inv[best])))) best = k; }); st.inv[best] -= 1; }
+      st.inv.paja -= n; st.inv.agua -= n; st.inv.mortero += n * 2; save(); pickup([['mortero', n * 2]], 'nucleo');
     }
     function updPump(dt) {
       if (!pump) return;
@@ -1358,7 +1394,7 @@
     }
     // ================= BORRAR: el dron desarma con un rayo rojo y devuelve todo lo que costó =================
     var dels = [], delRect = null, pendR = null, auto = false; // pendR: cuadro soltado que espera ✓ (k 'borrar' o 'mina'); auto: el dron va solo a lo marcado
-    function delKey(d) { if (d.k === 'fl') return 'fl:' + d.key; if (d.k === 'camino') return 'camino:' + d.x + ',' + d.y; if (d.k === 'tramo') return 'tramo:' + [d.r.x0, d.r.y0, d.r.x1, d.r.y1].join(','); if (d.k === 'puerta') return 'puerta:' + d.r.x + ',' + d.r.y; if (d.k === 'ind') return 'ind:' + (d.r.x !== undefined ? d.r.x + ',' + d.r.y : d.r.x0 + ',' + d.r.y0) + d.r.t; return d.k + ':' + (d.k === 'muro' ? d.r.x + ',' + d.r.y : d.k === 'rampa' ? d.q.x0 + d.i + ',' + (d.q.y0 + d.j) : d.k === 'mr' ? 'm' + (d.q.x0 + d.r.i) + ',' + (d.q.y0 + d.r.j) : st.bld.indexOf(d.r) + '|' + st.br.indexOf(d.r) + '|' + st.q.indexOf(d.r)); }
+    function delKey(d) { if (d.k === 'fl') return 'fl:' + d.key; if (d.k === 'lg') return 'lg:' + d.key; if (d.k === 'camino') return 'camino:' + d.x + ',' + d.y; if (d.k === 'tramo') return 'tramo:' + [d.r.x0, d.r.y0, d.r.x1, d.r.y1].join(','); if (d.k === 'puerta') return 'puerta:' + d.r.x + ',' + d.r.y; if (d.k === 'ind') return 'ind:' + (d.r.x !== undefined ? d.r.x + ',' + d.r.y : d.r.x0 + ',' + d.r.y0) + d.r.t; return d.k + ':' + (d.k === 'muro' ? d.r.x + ',' + d.r.y : d.k === 'rampa' ? d.q.x0 + d.i + ',' + (d.q.y0 + d.j) : d.k === 'mr' ? 'm' + (d.q.x0 + d.r.i) + ',' + (d.q.y0 + d.r.j) : st.bld.indexOf(d.r) + '|' + st.br.indexOf(d.r) + '|' + st.q.indexOf(d.r)); }
     function delAt(x, y) {
       var tx = Math.floor(x), ty = Math.floor(y), m = null, md = 1.4;
       st.bld.forEach(function (b) { var dd = Math.hypot(b.x - x, b.y - y); if (dd < md) { md = dd; m = b; } }); if (m) return { k: 'maquina', r: m };
@@ -1371,6 +1407,7 @@
       for (var e = 0; e < st.q.length; e++) { var qe = st.q[e]; if (!qe.heap || qAt(tx, ty)) continue; var hp = heapSpots(qe), nH = Math.min(hp.length, Math.floor(qe.heap * 0.55));
         for (var hk = 0; hk < nH; hk++) if (Math.hypot(hp[hk].x - x, hp[hk].y - y) < 1.1) return { k: 'escombrera', r: qe, x: hp[hk].x, y: hp[hk].y }; }
       var fld = FL && FL.delAt(tx, ty); if (fld) return fld;
+      var lgd = LG && LG.delAt && LG.delAt(tx, ty); if (lgd) return lgd;
       var cb = CR && CR.at(tx, ty); if (cb) return { k: 'grua', r: cb };
       var fb = FM && FM.at(tx, ty); if (fb) return { k: 'granja', r: fb };
       var di = IND && IND.delAt(x, y); if (di) return di;
@@ -1432,14 +1469,14 @@
       var sp = Math.min(1, Math.max(0.25, (d2 - stop) / 3)); return { x: dx / d2 * sp, y: dy / d2 * sp };
     }
     function delPos(d) {
-      if (d.k === 'fl') return { x: d.x, y: d.y };
+      if (d.k === 'fl' || d.k === 'lg') return { x: d.x, y: d.y };
       if (d.k === 'maquina') return { x: d.r.x, y: d.r.y }; if (d.k === 'pad') return { x: d.r.x + 1, y: d.r.y + 1 }; if (d.k === 'muro') return { x: d.r.x + 0.5, y: d.r.y + 0.5 }; if (d.k === 'puerta') return { x: d.r.x + d.r.w / 2, y: d.r.y + d.r.h / 2 }; if (d.k === 'tramo') return { x: (d.r.x0 + d.r.x1) / 2 + 0.5, y: (d.r.y0 + d.r.y1) / 2 + 0.5 };
       if (d.k === 'puente') return { x: (d.r.x0 + d.r.x1) / 2 + 0.5, y: (d.r.y0 + d.r.y1) / 2 + 0.5 }; if (d.k === 'mr') return { x: d.q.x0 + d.r.i + 0.5, y: d.q.y0 + d.r.j + 0.5 };
       if (d.k === 'rampa') return { x: d.q.x0 + d.i + 0.5, y: d.q.y0 + d.j + 0.5 }; if (d.k === 'escombrera') return { x: d.x, y: d.y }; if (d.k === 'camino') return { x: d.x + 0.5, y: d.y + 0.5 };
       if (d.k === 'grua') { var qg = st.q.filter(function (q2) { return q2.id === d.r.q; })[0]; return qg ? { x: qg.x0 + qg.w / 2, y: qg.y0 + qg.h / 2 } : { x: 0, y: 0 }; }
       if (d.k === 'ind') { var r0 = d.r; if (r0.t === 'hidro') return { x: (r0.x0 + r0.x1) / 2 + 0.5, y: (r0.y0 + r0.y1) / 2 + 0.5 }; var n0 = IND.T[r0.t].s || 1; return { x: r0.x + n0 / 2, y: r0.y + n0 / 2 }; } return { x: d.r.x0 + d.r.w / 2, y: d.r.y0 + d.r.h / 2 };
     }
-    function delTime(d) { return d.k === 'fl' ? (d.r ? 2 : 0.4) : d.k === 'grua' ? 4 : d.k === 'maquina' ? 3 : d.k === 'pad' ? 3 : d.k === 'puente' ? Math.max(1.5, bridgeN(d.r.x0, d.r.y0, d.r.x1, d.r.y1) * 0.5) : d.k === 'cantera' ? 1 : d.k === 'muro' || d.k === 'camino' ? 0.5 : 1.2; }
+    function delTime(d) { return d.k === 'lg' ? (d.t === 'f' ? 0.3 : d.t === 'pt' ? 1 : 2.5) : d.k === 'fl' ? (d.r ? 2 : 0.4) : d.k === 'grua' ? 4 : d.k === 'maquina' ? 3 : d.k === 'pad' ? 3 : d.k === 'puente' ? Math.max(1.5, bridgeN(d.r.x0, d.r.y0, d.r.x1, d.r.y1) * 0.5) : d.k === 'cantera' ? 1 : d.k === 'muro' || d.k === 'camino' ? 0.5 : 1.2; }
     function refund(c, n) { for (var k in c) st.inv[k] = (st.inv[k] || 0) + c[k] * (n || 1); }
     function delDone(d) {
       var what = '';
@@ -1453,6 +1490,7 @@
       else if (d.k === 'granja') { if (!FM || FM.list().indexOf(d.r) < 0) return; FM.remove(d.r); if (sel === 'farm') sel = null; what = 'la granja'; }
       else if (d.k === 'grua') { if (!CR || CR.list().indexOf(d.r) < 0) return; var qg2 = st.q.filter(function (q2) { return q2.id === d.r.q; })[0]; CR.remove(d.r); if (qg2) { if (dugAny(qg2)) delete qg2.cr; else st.q.splice(st.q.indexOf(qg2), 1); } if (sel === 'crane') sel = null; what = 'la grúa'; }
       else if (d.k === 'fl') { what = FL ? FL.delDone(d) : ''; if (!what) return; if (sel === 'fluid') sel = null; }
+      else if (d.k === 'lg') { what = LG ? LG.delDone(d) : ''; if (!what) return; }
       else if (d.k === 'ind') { what = IND ? IND.delDone(d.r) : ''; if (!what) return; if (sel === 'ind') sel = null; }
       else if (d.k === 'camino') { var ci = (st.cam || []).findIndex(function (t) { return t[0] === d.x && t[1] === d.y; }); if (ci < 0) return; st.cam.splice(ci, 1); rebuildCam(); refund(COST_CAM); what = 'el camino'; }
       else if (d.k === 'escombrera') { var tg = Math.floor((d.r.heap || 0) / 2); d.r.heap = 0; st.inv.tierra = (st.inv.tierra || 0) + tg; dust.push({ x: d.x, y: d.y, vx: 0, vy: 0, t: 0, life: 0.8, s: 1.4 }); toast('Limpiaste la escombrera de la cantera (+' + tg + ' tierra).'); save(); refreshUI(true); return; }
@@ -3331,19 +3369,19 @@
     var LOGI_TAB = ['logistica', 'LOGÍSTICA', 'LOGÍSTICA <span>piso, pistas, carga, almacenes y camiones</span>'], LOGI_ON = true; // camiones, almacenes y nave de carga
     var TABS = [['estructuras', 'OBRAS', 'ESTRUCTURAS <span>muros, puertas, puentes y caminos</span>'], ['mineria', 'MINERÍA', 'MINERÍA <span>sacar materiales</span>'], ['transporte', 'CINTAS', 'TRANSPORTE <span>mover materiales</span>'], ['liquidos', 'LÍQUIDOS', 'LÍQUIDOS <span>bombas de agua y tubos</span>'], 
       ['produccion', 'FÁBRICAS', 'PRODUCCIÓN <span>hornos y refinería</span>'], ['energia', 'ENERGÍA', 'ENERGÍA <span>central y nodos</span>'], ['nucleo', 'NÚCLEO', 'NÚCLEO <span>tu base y la lanzadera</span>']]; if (LOGI_ON) TABS.splice(3, 0, LOGI_TAB);
-    var TAB_OF = { tuboE: 'liquidos', tubo: 'liquidos', bombaAg: 'liquidos', piso: 'logistica', transito: 'logistica', carga: 'logistica', estac: 'logistica', puerto: 'logistica', almacen: 'logistica', camion: 'logistica', camino: 'estructuras', muro: 'estructuras', puerta: 'estructuras', puente: 'estructuras', talar: 'mineria', sonda: 'mineria', agua: 'mineria', cantera: 'mineria', rampa: 'mineria', minera: 'mineria', gruaB: 'mineria', gruaA: 'mineria', gruaM: 'mineria', granjaA: 'mineria', granjaB: 'mineria', 'i:abono': 'produccion', 'i:faro': 'nucleo', 'i:taladro': 'mineria', 'i:bomba': 'mineria',
+    var TAB_OF = { tuboE: 'liquidos', tubo: 'liquidos', bombaAg: 'liquidos', bombaPe: 'liquidos', refPe: 'liquidos', estGas: 'liquidos', piso: 'logistica', transito: 'logistica', carga: 'logistica', estac: 'logistica', puerto: 'logistica', almacen: 'logistica', camion: 'logistica', camino: 'estructuras', muro: 'estructuras', puerta: 'estructuras', puente: 'estructuras', talar: 'mineria', sonda: 'mineria', agua: 'mineria', cantera: 'mineria', rampa: 'mineria', minera: 'mineria', gruaB: 'mineria', gruaA: 'mineria', gruaM: 'mineria', granjaA: 'mineria', granjaB: 'mineria', 'i:abono': 'produccion', 'i:faro': 'nucleo', 'i:taladro': 'mineria', 'i:bomba': 'mineria',
       'i:cinta': 'transporte', 'i:router': 'transporte', 'i:cruce': 'transporte', 'i:puenteC': 'transporte', 'i:clasif': 'transporte', 'i:clasifI': 'transporte', 'i:descarga': 'transporte', 'i:ascensor': 'transporte',
       'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', lanzadera: 'nucleo' };
     var SHORT = { cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'CINTA ELEVADA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', hornoSi: 'SILICIO', abono: 'ABONO', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
     function tabOf(t) { return t ? TAB_OF[t] || null : null; }
-    function tabRes(t) { return { liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'arena'], transporte: ['hierro', 'piezas', 'piedra', 'mortero'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero'], energia: ['hierro', 'mortero', 'piedra'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
+    function tabRes(t) { return { liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena', 'caucho'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'arena'], transporte: ['hierro', 'piezas', 'piedra', 'mortero'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero'], energia: ['hierro', 'mortero', 'piedra'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
     function tabItems(t) {
       var o = [], nc = !st.core;
       function T2(k, lab, dis) { o.push([k, lab, function () { setTool(k); }, tool === k, nc || !!dis]); }
       function I2(k) { if (IND) o.push([k, SHORT[k] || IND.T[k].n.toUpperCase(), function () { setTool('i:' + k); }, tool === 'i:' + k, nc]); }
       if (t === 'estructuras') { T2('muro', 'MURO'); T2('puerta', 'PUERTA'); T2('puente', 'PUENTE'); T2('camino', 'CAMINO'); }
       else if (t === 'mineria') { T2('sonda', 'SONDA'); T2('gruaB', 'GRÚA BÁSICA'); T2('gruaM', (st.lv || 1) >= 2 ? 'GRÚA MEDIA' : 'GRÚA MEDIA · NIVEL 2', (st.lv || 1) < 2); T2('gruaA', (st.lv || 1) >= 3 ? 'GRÚA ALTA DE TITANIO' : 'GRÚA ALTA · NIVEL 3', (st.lv || 1) < 3); T2('granjaA', 'GRANJA DE ÁRBOLES'); T2('granjaB', 'GRANJA DE ARBUSTOS'); }
-      else if (t === 'liquidos') { T2('bombaAg', 'BOMBA DE AGUA'); T2('tubo', 'TUBO DE VIDRIO'); T2('tuboE', 'TUBO ELEVADO'); }
+      else if (t === 'liquidos') { T2('bombaAg', 'BOMBA DE AGUA'); T2('tubo', 'TUBO DE VIDRIO'); T2('tuboE', 'TUBO ELEVADO'); T2('bombaPe', 'BOMBA DE PETRÓLEO'); T2('refPe', 'REFINERÍA'); T2('estGas', 'GASOLINERA'); }
       else if (t === 'logistica') { T2('piso', 'PISO'); T2('transito', 'PISTA'); T2('carga', 'CARGA'); T2('estac', 'ESTACIONAR'); T2('puerto', 'CARGADOR'); T2('almacen', 'ALMACÉN'); T2('camion', 'CAMIÓN'); }
       else if (t === 'transporte') ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor'].forEach(I2);
       else if (t === 'produccion') ['horno', 'refineria', 'hornoSi', 'abono'].forEach(I2);
@@ -3358,6 +3396,7 @@
       return o;
     }
     function refreshUI(force) {
+      if ($('gVaciar')) { var hv = st && holdN() >= 1; $('gVaciar').style.display = hv ? '' : 'none'; }
       if ($('gDel')) $('gDel').classList.toggle('on', tool === 'borrar');
       if (!$('gBuild')) return;
       // menú de construcción (abajo a la derecha)
@@ -3375,7 +3414,7 @@
           inv.innerHTML = RES.filter(function (k) { return useK.indexOf(k) >= 0 && (have(k) >= 1 || k === 'hierro' || k === 'mortero'); }).map(function (k) { return '<span><i class="ic-' + k + '"></i>' + NAMES[k] + ' <b>' + Math.floor(have(k)) + '</b></span>'; }).join('') + '<span>Dron <b>' + holdN() + '/' + HOLD + '</b></span>';
           bar.appendChild(inv);
           var head = document.createElement('div'); head.className = 'gbsel';
-          var HD = { tuboE: 'TUBO ELEVADO <span>4 vidrio + 4 hierro · pasa sobre 4 casillas</span>', tubo: 'TUBO DE VIDRIO <span>1 vidrio + 1 hierro por casilla</span>', bombaAg: 'BOMBA DE AGUA <span>8 cobre + 10 cemento + 6 hierro</span>', camino: 'CAMINO <span>marca dos esquinas · ' + costTxt(COST_CAM) + ' por casilla</span>', puerta: 'PUERTA <span>' + costTxt(doorCost(doorN)) + '</span>', talar: 'TALAR Y PICAR <span>árboles, arbustos y rocas</span>', sonda: 'SONDA', agua: 'AGUA <span>el dron la saca de un río</span>', cantera: 'CANTERA <span>marca dos esquinas</span>', gruaB: 'GRÚA BÁSICA <span>madera y piedra · marca dos esquinas</span>', gruaM: 'GRÚA MEDIA <span>metal y energía · marca dos esquinas</span>', gruaA: 'GRÚA ALTA DE TITANIO <span>4 casillas a la vez · hasta la capa 12</span>', rampa: 'RAMPA <span>' + costTxt(COST2.rampa) + '</span>', muro: 'MURO <span>' + costTxt(COST2.muro) + ' c/u</span>', puente: 'PUENTE <span>' + BR_MAT[brM].n.toLowerCase() + ' · ancho ' + brW + '</span>', minera: 'MÁQUINA MINERA <span>' + costTxt(COST.minera) + '</span>', lanzadera: 'LANZADERA <span>' + costTxt(COST2.lanzadera) + '</span>', borrar: 'BORRAR <span>te devuelve todo</span>' };
+          var HD = { tuboE: 'TUBO ELEVADO <span>4 vidrio + 4 hierro · pasa sobre 4 casillas</span>', tubo: 'TUBO DE VIDRIO <span>1 vidrio + 1 hierro por casilla</span>', bombaAg: 'BOMBA DE AGUA <span>8 cobre + 10 cemento + 6 hierro</span>', bombaPe: 'BOMBA DE PETRÓLEO <span>12 hierro + 6 cobre + 10 cemento · encima de una poza</span>', refPe: 'REFINERÍA <span>25 hierro + 15 cobre + 20 cemento · caucho y gasolina</span>', estGas: 'GASOLINERA <span>2 de fondo, de 2 a 8 de largo · más larga, más surtidores</span>', camino: 'CAMINO <span>marca dos esquinas · ' + costTxt(COST_CAM) + ' por casilla</span>', puerta: 'PUERTA <span>' + costTxt(doorCost(doorN)) + '</span>', talar: 'TALAR Y PICAR <span>árboles, arbustos y rocas</span>', sonda: 'SONDA', agua: 'AGUA <span>el dron la saca de un río</span>', cantera: 'CANTERA <span>marca dos esquinas</span>', gruaB: 'GRÚA BÁSICA <span>madera y piedra · marca dos esquinas</span>', gruaM: 'GRÚA MEDIA <span>metal y energía · marca dos esquinas</span>', gruaA: 'GRÚA ALTA DE TITANIO <span>4 casillas a la vez · hasta la capa 12</span>', rampa: 'RAMPA <span>' + costTxt(COST2.rampa) + '</span>', muro: 'MURO <span>' + costTxt(COST2.muro) + ' c/u</span>', puente: 'PUENTE <span>' + BR_MAT[brM].n.toLowerCase() + ' · ancho ' + brW + '</span>', minera: 'MÁQUINA MINERA <span>' + costTxt(COST.minera) + '</span>', lanzadera: 'LANZADERA <span>' + costTxt(COST2.lanzadera) + '</span>', borrar: 'BORRAR <span>te devuelve todo</span>' };
           if (tool && tool.slice(0, 2) === 'i:' && IND) { var tdd = IND.T[tool.slice(2)]; HD[tool] = tdd.n.toUpperCase() + ' <span>' + (tdd.cost ? costTxt(tdd.cost) : costTxt(tdd.costTile) + ' por casilla') + '</span>'; }
           head.innerHTML = HD[tool || ''] || (!st.core ? 'NÚCLEO <span>colgando del gancho</span>' : (TABS.filter(function (t) { return t[0] === curTab; })[0] || TABS[1])[2]);
           bar.appendChild(head);
@@ -3538,8 +3577,23 @@
     // ---------- subir de nivel el núcleo: una obra con andamios; el dron lleva los materiales de a poco desde el núcleo y después se arma ----------
     var CORE_LVC = [null, null, { cobre: 80, hierro: 60, mortero: 60, piezas: 20, silicio: 10 }, { metal: 150, silicio: 60, estano: 30, oro: 15, piezas: 40 }, { titanio: 120, litio: 60, platino: 20, hierro: 80, niquel: 40 }];
     var CORE_CAP = [0, 500, 1000, 2500, 5000], CW_BUILD = 40;
-    function coreCap() { return CORE_CAP[st.lv || 1] || 6000; }
-    function coreRoom(k) { return Math.max(0, coreCap() - (st.inv[k] || 0)); }
+    // lo más común (piedra, madera, hojas y semillas) cabe un 50% más en el núcleo, en todos los niveles
+    function common(k) { return k === 'piedra' || k === 'madera' || k === 'hojas' || (k && k.slice(0, 2) === 's_'); }
+    function coreCap(k) { var c = CORE_CAP[st.lv || 1] || 6000; return common(k) ? Math.round(c * 1.5) : c; }
+    function coreRoom(k) { return Math.max(0, coreCap(k) - (st.inv[k] || 0)); }
+    // VACIAR (botón del dron): en tu zona deja lo que lleva en el núcleo y los almacenes; lo que no cabe, o todo si estás fuera de la zona, se tira con un segundo toque
+    var dumpT = -99;
+    function dumpDrone() {
+      if (!holdN()) { toast('El dron no lleva nada.'); return; }
+      var home = st.core && inZone(pos.x, pos.y), parts = [], left = 0;
+      if (home) Object.keys(st.hold).forEach(function (k) { var n = Math.min(st.hold[k] || 0, coreRoom(k)), m = 0; if (n > 0) { st.inv[k] = (st.inv[k] || 0) + n; st.hold[k] -= n; }
+        while ((st.hold[k] || 0) >= 1 && LG && LG.put && LG.put(k)) { st.hold[k]--; m++; } if (n + m > 0) parts.push([k, n + m]); });
+      Object.keys(st.hold).forEach(function (k) { left += st.hold[k] || 0; });
+      if (parts.length) { pickup(parts, 'nucleo'); save(); }
+      if (left < 1) { dumpT = -99; refreshUI(true); return; }
+      if (time - dumpT < 4) { Object.keys(st.hold).forEach(function (k) { st.hold[k] = 0; }); dumpT = -99; save(); toast('Tiraste ' + Math.floor(left) + ' cosas que llevaba el dron.'); refreshUI(true); return; }
+      dumpT = time; toast((home ? 'No cabe todo en el núcleo ni en los almacenes: quedan ' : 'Estás fuera de tu zona: el dron lleva ') + Math.floor(left) + '. Toca VACIAR otra vez para tirarlo.');
+    }
     function cwNeed() { var c = st.cw, o = {}; if (!c) return o; var need = CORE_LVC[c.to] || {}; for (var k in need) { var m = need[k] - (c.got[k] || 0); if (m > 0) o[k] = m; } return o; }
     // ¿cabe el núcleo más grande? revisa las casillas nuevas (las del tamaño actual ya son suyas)
     var cwBlock = null;
@@ -3566,7 +3620,7 @@
         return;
       }
       c.p = Math.min(1, c.p + dt / CW_BUILD);
-      if (c.p >= 1) { st.lv = c.to; st.cw = null; crushCore(); ZR = ZB + 4 * (st.lv - 1); makeZone(); save(); toast('El núcleo subió a nivel ' + st.lv + ': guarda hasta ' + coreCap() + ' de cada material y tu zona tiene radio ' + ZR + '.'); refreshUI(true); }
+      if (c.p >= 1) { st.lv = c.to; st.cw = null; crushCore(); ZR = ZB + 4 * (st.lv - 1); makeZone(); save(); toast('El núcleo subió a nivel ' + st.lv + ': guarda hasta ' + coreCap() + ' de cada material (' + coreCap('piedra') + ' de lo más común) y tu zona tiene radio ' + ZR + '.'); refreshUI(true); }
     }
     function coreUp() {
       var lv = st.lv || 1, up = CORE_UP[lv]; if (!up) return; if ((st.inv.silicio || 0) < up) { toast('Necesitas ' + up + ' de silicio.'); return; }
@@ -3574,13 +3628,13 @@
     }
     function coreCard() {
       var haveT = RES.filter(function (k) { return have(k) >= 1; }).map(function (k) { return NAMES[k] + ' ' + Math.floor(have(k)); }).join(' · ');
-      var b = [['PAJA', makePaja, st.inv.hojas < 3], ['CEMENTO', makeMortero, st.inv.tierra < 2 || st.inv.paja < 1 || st.inv.agua < 1]];
+      var b = [['PAJA', makePaja, st.inv.hojas < 3], ['CEMENTO', makeMortero, mortBase() < 2 || st.inv.paja < 1 || st.inv.agua < 1]];
       var lv = st.lv || 1, nx = CORE_LVC[lv + 1], cw = st.cw, extra = [];
       if (cw) { var nd = cwNeed(), nk = Object.keys(nd); extra.push('EN OBRA → nivel ' + cw.to + ': ' + (nk.length ? 'faltan ' + nk.map(function (k) { return nd[k] + ' ' + NAMES[k].toLowerCase() + ((st.inv[k] || 0) < nd[k] ? ' (no alcanza)' : ''); }).join(', ') + '. El dron los lleva cuando está cerca.' : 'armándose ' + Math.round(cw.p * 100) + '%.')); b.push(['CANCELAR OBRA', cancelCoreWork]); }
       else if (nx) { extra.push('Nivel ' + (lv + 1) + ': crece a ' + cgeo(lv + 1).w + ' x ' + cgeo(lv + 1).h + ' (hacia la derecha y hacia abajo). Cuesta ' + costTxt(nx) + '. ' + (lv + 1 === 2 ? 'Desbloquea la grúa media.' : lv + 1 === 3 ? 'Desbloquea la grúa alta de titanio.' : 'Lo más alto por ahora.')); b.push(['PONER EN OBRA · NIVEL ' + (lv + 1), startCoreWork, false, 'prim']); }
       if (canLift()) b.push(['LEVANTAR', liftCore]); b.push(['CERRAR', function () { sel = null; }]);
-      return { t: 'NÚCLEO · NIVEL ' + lv, l: ['Panel solar: ' + Math.round(sun * 100) + '% (' + solarTxt + ')', 'Zona: radio ' + ZR + (zone ? ' · ' + zone.tiles + ' casillas libres' : ''), 'Guarda hasta ' + coreCap() + ' de cada material.'].concat(extra, [haveT ? 'Con los almacenes: ' + haveT : 'Sin materiales']), b: b,
-        h: 'Paja: 3 hojas → 1. Cemento: 2 tierra + 1 paja + 1 agua → 2.' };
+      return { t: 'NÚCLEO · NIVEL ' + lv, l: ['Panel solar: ' + Math.round(sun * 100) + '% (' + solarTxt + ')', 'Zona: radio ' + ZR + (zone ? ' · ' + zone.tiles + ' casillas libres' : ''), 'Guarda hasta ' + coreCap() + ' de cada material (' + coreCap('piedra') + ' de piedra, madera, hojas y semillas).'].concat(extra, [haveT ? 'Con los almacenes: ' + haveT : 'Sin materiales']), b: b,
+        h: 'Paja: 3 hojas → 1. Cemento: 2 de piedra (cualquiera), arena o tierra + 1 paja + 1 agua → 2.' };
     }
     function markNear() {
       var list = R.objectsNear(pos.x, pos.y, CUT_RANGE, near).filter(function (t) { return TREES[t.type] || ROCK.test(t.type) || BUSH[t.type]; });
@@ -3626,6 +3680,7 @@
     CK.guard('arranque: cargar base', load);
     var API = {
       give: function (res, n) { if (!st || RES.indexOf(res) < 0) return false; st.inv[res] = (st.inv[res] || 0) + Math.max(1, Math.min(100000, n | 0)); save(); refreshUI(true); return true; }, resList: function () { return RES.map(function (k) { return [k, NAMES[k]]; }); },
+      dump: function () { dumpDrone(); }, hold: function () { return st ? holdN() : 0; },
       update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return (mode === 'construir' && tool === 'borrar') || (mode === 'vista' && !probeOn && !drv); }, wantsPaint: function () { return mode === 'construir' && !!tool && ((FLT[tool] && tool === 'tubo' && !!FL) || (LOGI[tool] && !!LG && LG.wantsPaint(tool)) || (tool.slice(0, 2) === 'i:' && !!IND && !!IND.paintOk && IND.paintOk(tool.slice(2)))); }, paint: function (pt, phase) { if (tool === 'tubo' && FL) { FL.paint(pt, phase); refreshUI(true); return; } if (LOGI[tool] && LG) { LG.paint(pt, phase, tool); refreshUI(true); return; } if (!IND || !tool || tool.slice(0, 2) !== 'i:') return; IND.paint(tool.slice(2), Math.floor(pt.x), Math.floor(pt.y), phase); refreshUI(true); }, rect: function (a, bb, done) { var kd = mode === 'vista' ? 'mina' : 'borrar'; if (!a) { delRect = null; return; } delRect = done ? null : { a: a, b: bb, k: kd }; if (done) { pendR = { a: a, b: bb, k: kd, n: kd === 'mina' ? objsInRect(a, bb).length + sandCount(a, bb) : countDelRect(a, bb) }; refreshUI(true); } }, autoSteer: autoSteer, autoStop: function () { if (auto) { auto = false; toast('Tomaste el control: lo marcado sigue marcado.'); } }, setMode: setMode, mode: function () { return mode; },
       speedMul: function () { return carryB ? 0.3 : st && loaded && !st.core ? 0.5 : 1; }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _lg: function () { return LG; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
