@@ -203,19 +203,41 @@
         if (t.wait && Math.sin(time * 8) > 0) quad(hi, t.x, t.y - 0.5, 0.18, 0.18, 0, null, 1, 0.75, 0.2, 0.9, 7);
       });
     }
+    // almacén por piezas: piso con manchas, cajas, muro de cemento con pilares, portones con rampa;
+    // de lejos se ve el techo de chapa (con juntas, rejillas, equipo de aire) y al acercarte se desvanece y se ve adentro
+    var roofA = {};
     function drawAlm(a, AM, ctx, ghost) {
-      var lo = h.low, built = !ghost && a.ph === 'listo', pr = ghost ? 0 : a.ph === 'obra' ? a.p : 1;
-      if (!inView(a.x0 + a.w / 2, a.y0 + a.h / 2, ctx, a.w)) return;
-      for (var y = a.y0; y < a.y0 + a.h; y++) for (var x = a.x0; x < a.x0 + a.w; x++) {
-        var cx = x + 0.5, cy = y + 0.5, isE = a.ent.some(function (e) { return e[0] === x && e[1] === y; });
-        if (inner(a, x, y)) { quad(lo, cx, cy, 1.02, 1.02, 0, AM.almPiso, 1, 1, 1, built ? 1 : 0.55, 0); var v = a.bay && a.bay[K(x, y)]; if (v && built) { var nst = Math.min(4, Math.ceil(v.n / 13)), c = h.ITEMC[v.k] || [0.6, 0.6, 0.6]; for (var s = 0; s < nst; s++) quad(lo, cx - 0.2 + (s % 2) * 0.4, cy - 0.2 + (s >> 1) * 0.4, 0.38, 0.38, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); } continue; }
-        // borde: muro bajo de hormigón con postes de acero; entradas con portón
-        var ang = (x === a.x0 || x === a.x0 + a.w - 1) && !corner(a, x, y) ? Math.PI / 2 : 0, ok = pr >= 1 || ((x * 7 + y * 13) % 10) / 10 < pr;
-        var spr = isE ? AM.almPuerta : corner(a, x, y) ? AM.almEsq : AM.almMuro;
-        if (ok && !ghost) quad(lo, cx, cy, 1.02, 1.02, ang, spr, 1, 1, 1, 1, 0); else quad(lo, cx, cy, 1, 1, ang, spr, 0.35, 0.75, 1, 0.5, 4);
+      var lo = h.low, built = !ghost && a.ph === 'listo', pr = ghost ? 0 : a.ph === 'obra' ? a.p : 1, x0 = a.x0, y0 = a.y0, W = a.w, H = a.h, T = 0.34;
+      if (!inView(x0 + W / 2, y0 + H / 2, ctx, Math.max(W, H))) return;
+      var gc = ghost ? [0.35, 0.75, 1] : null, gA = ghost ? 0.5 : 1, gK = ghost ? 4 : 0;
+      function Q(x, y, w, hh, ang, sp, al) { if (ghost) quad(lo, x, y, w, hh, ang, sp, gc[0], gc[1], gc[2], 0.5 * (al === undefined ? 1 : al), 4); else quad(lo, x, y, w, hh, ang, sp, 1, 1, 1, al === undefined ? 1 : al, 0); }
+      // ¿techo? de lejos sí; de cerca (o con el dron adentro) se desvanece
+      var pos = h.pos(), inside = pos.x > x0 && pos.y > y0 && pos.x < x0 + W && pos.y < y0 + H, zm = ctx.zoom || 30, want = built ? Math.max(0, Math.min(1, (36 - zm) / 6)) * (inside ? 0.25 : 1) : 0;
+      var ra = roofA[a.id] === undefined ? want : roofA[a.id]; ra += (want - ra) * 0.12; roofA[a.id] = ra;
+      // piso y cajas (siempre debajo)
+      for (var y = y0; y < y0 + H; y++) for (var x = x0; x < x0 + W; x++) { var hs = ((x * 73856093) ^ (y * 19349663)) >>> 0; Q(x + 0.5, y + 0.5, 1.02, 1.02, 0, AM['whPiso' + (hs % 11 === 0 ? 1 : hs % 7 === 0 ? 2 : 0)], built ? 1 : 0.6);
+        var v = a.bay && a.bay[K(x, y)]; if (v && built && ra < 0.98) { var nst = Math.min(4, Math.ceil(v.n / 13)), c = h.ITEMC[v.k] || [0.6, 0.6, 0.6]; for (var s = 0; s < nst; s++) quad(lo, x + 0.3 + (s % 2) * 0.4, y + 0.3 + (s >> 1) * 0.4, 0.38, 0.38, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); } }
+      // luces del interior sobre el muro de arriba
+      if (built && ra < 0.9) for (var lx = x0 + 1.5; lx < x0 + W - 1; lx += 3) quad(lo, lx, y0 + T + 0.12, 0.5, 0.2, 0, AM.whLuz, 1, 1, 1, 1 - ra, 0);
+      // techo de chapa con juntas y detalles según el tamaño
+      if (ra > 0.02) {
+        for (y = y0; y < y0 + H; y++) for (x = x0; x < x0 + W; x++) quad(lo, x + 0.5, y + 0.5, 1.02, 1.02, 0, AM.whTecho, 1, 1, 1, ra, 0);
+        var nS = Math.max(0, Math.floor((H - 1) / 4)); for (var k2 = 1; k2 <= Math.max(nS, H >= 4 ? 1 : 0); k2++) { var sy = y0 + H * k2 / (Math.max(nS, 1) + 1); quad(lo, x0 + W / 2, sy, W - 2 * T, 0.3, 0, AM.whJunta, 1, 1, 1, ra, 0); }
+        // solo el equipo de aire (uno; en los grandes, uno más)
+        var acW = Math.min(1.7, W - 1.2), acH = acW * 0.56; quad(lo, x0 + W - 0.6 - acW / 2, y0 + 0.5 + acH / 2 + 0.1, acW, acH, 0, AM.whAC, 1, 1, 1, ra, 0);
+        if (W >= 9 && H >= 7) quad(lo, x0 + 0.6 + acW / 2, y0 + H - 0.6 - acH / 2, acW, acH, 0, AM.whAC, 1, 1, 1, ra, 0);
       }
-      if (!ghost && a.ph === 'obra') { var bx = a.x0 + a.w / 2; quad(h.high, bx, a.y0 - 0.4, a.w * 0.8, 0.16, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(h.high, bx - a.w * 0.4 + a.w * 0.4 * a.p, a.y0 - 0.4, a.w * 0.8 * a.p, 0.16, 0, null, 0.4, 1, 0.5, 0.95, 3); }
-      if (sel === a) h.outline({ x0: a.x0 - 0.1, y0: a.y0 - 0.1, w: a.w + 0.2, h: a.h + 0.2 });
+      // muro de cemento por el borde (las entradas tienen portón y rampa afuera)
+      function isEnt(x, y) { return a.ent.some(function (e) { return e[0] === x && e[1] === y; }); }
+      function okT(x, y) { return pr >= 1 || ((x * 7 + y * 13) % 10) / 10 < pr; }
+      for (x = x0; x < x0 + W; x++) [[y0, -1], [y0 + H - 1, 1]].forEach(function (e) { var y = e[0], yy = e[1] < 0 ? y0 + T / 2 : y0 + H - T / 2; if (isEnt(x, y) && x > x0 && x < x0 + W - 1) { Q(x + 0.5, yy, 1.02, T, 0, AM.whPorton); if (!ghost) quad(lo, x + 0.5, e[1] < 0 ? y0 - 0.18 : y0 + H + 0.18, 1.0, 0.36, e[1] < 0 ? Math.PI : 0, AM.whRampa, 1, 1, 1, 1, 0); } else if (ghost || okT(x, y)) Q(x + 0.5, yy, 1.02, T, 0, AM.whMuro); });
+      for (y = y0; y < y0 + H; y++) [[x0, -1], [x0 + W - 1, 1]].forEach(function (e) { var x = e[0], xx = e[1] < 0 ? x0 + T / 2 : x0 + W - T / 2; if (isEnt(x, y) && y > y0 && y < y0 + H - 1) { Q(xx, y + 0.5, 1.02, T, Math.PI / 2, AM.whPorton); if (!ghost) quad(lo, e[1] < 0 ? x0 - 0.18 : x0 + W + 0.18, y + 0.5, 1.0, 0.36, e[1] < 0 ? Math.PI / 2 : -Math.PI / 2, AM.whRampa, 1, 1, 1, 1, 0); } else if (ghost || okT(x, y)) Q(xx, y + 0.5, 1.02, T, Math.PI / 2, AM.whMuro); });
+      // pilares: esquinas (más grandes) y cada 3 casillas
+      [[x0, y0], [x0 + W, y0], [x0, y0 + H], [x0 + W, y0 + H]].forEach(function (p2) { Q(p2[0] + (p2[0] === x0 ? 0.2 : -0.2), p2[1] + (p2[1] === y0 ? 0.2 : -0.2), 0.6, 0.6, 0, AM.whPilar); });
+      for (x = x0 + 3; x < x0 + W - 1; x += 3) { if (!isEnt(x, y0) && !isEnt(x - 1, y0)) Q(x, y0 + T / 2, 0.42, 0.46, 0, AM.whPilar); if (!isEnt(x, y0 + H - 1) && !isEnt(x - 1, y0 + H - 1)) Q(x, y0 + H - T / 2, 0.42, 0.46, 0, AM.whPilar); }
+      for (y = y0 + 3; y < y0 + H - 1; y += 3) { if (!isEnt(x0, y) && !isEnt(x0, y - 1)) Q(x0 + T / 2, y, 0.46, 0.42, 0, AM.whPilar); if (!isEnt(x0 + W - 1, y) && !isEnt(x0 + W - 1, y - 1)) Q(x0 + W - T / 2, y, 0.46, 0.42, 0, AM.whPilar); }
+      if (!ghost && a.ph === 'obra') { var bx = x0 + W / 2; quad(h.high, bx, y0 - 0.4, W * 0.8, 0.16, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(h.high, bx - W * 0.4 + W * 0.4 * a.p, y0 - 0.4, W * 0.8 * a.p, 0.16, 0, null, 0.4, 1, 0.5, 0.95, 3); }
+      if (sel === a) h.outline({ x0: x0 - 0.1, y0: y0 - 0.1, w: W + 0.2, h: H + 0.2 });
     }
     function drawPend(AM) {
       var lo = h.low;
