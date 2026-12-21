@@ -330,7 +330,7 @@
           // base partida en 2 x 2 para que se vea nítida, lámpara de cobre fija y un haz de luz ámbar que gira (todo visto desde arriba)
           if (built && AM.faroS1_00) { var Sz = 2 * fsz, key = 'faroS' + flv + '_'; for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) quad(lo, c.x + (fi - 0.5) * Sz / 2, c.y + (fj - 0.5) * Sz / 2, Sz / 2 * 1.006, Sz / 2 * 1.006, 0, AM[key + fi + fj], dsh, dsh, dsh, 1, 0); }
           else if (flv > 1) quad(lo, c.x, c.y, 2 * fsz, 2 * fsz, 0, AM['iFaro' + flv] || AM.iFaro, dsh, dsh, dsh, 1, 0);
-          quad(lo, c.x, c.y, 1.0 * fsz, 1.0 * fsz, 0, AM.iFaroA, dsh, dsh, dsh, 1, 0);
+          quad(lo, c.x, c.y, 1.0 * fsz, 1.0 * fsz, 0, AM['iFaroA' + (flv > 1 ? flv : '')] || AM.iFaroA, dsh, dsh, dsh, 1, 0);
           if (built) { var nt = h.sun ? 1 - Math.min(1, Math.max(0, (h.sun() - 0.2) / 0.4)) : 0, fa = time * 0.9 + i; if (AM.faroHaz) quad(hi, c.x, c.y, 3.4 * fsz, 3.4 * fsz, fa, AM.faroHaz, 1, 1, 1, 0.12 + 0.35 * nt, 1); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 1.8 * fsz, 1.8 * fsz, 0, AM.brillo, 1, 0.72, 0.3, 0.15 + 0.15 * fp2 + 0.2 * nt, 1); }
           if (up) quad(hi, c.x, c.y, 3 + 4 * (1 - up), 3 + 4 * (1 - up), 0, null, h.FC[0], h.FC[1], h.FC[2], up, 5); if (selB === b && h.FARO_RS) quad(hi, c.x, c.y, h.FARO_RS[flv] * 2, h.FARO_RS[flv] * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
         if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
