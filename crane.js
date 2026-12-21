@@ -540,4 +540,4 @@
   root.ExorCrane = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.7'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.8'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
