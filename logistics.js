@@ -275,7 +275,7 @@
       var it = q.it || (q.it = []), lg = L();
       for (var m = 0; m < it.length; m++) { var lim = m === 0 ? q.n : it[m - 1].p - PORT_GAP; it[m].p = Math.min(lim, it[m].p + PORT_SP * dt); }
       if (q.io === 'in') {
-        if (it.length && it[0].p >= q.n) { var best = null, bn = 1e9; compCTiles(q).forEach(function (ck) { var n = sum(lg.cb[ck] || {}); if (n < CARGA_CAP && n < bn) { bn = n; best = ck; } }); if (best) { var cb = lg.cb[best] || (lg.cb[best] = {}); cb[it[0].k] = (cb[it[0].k] || 0) + 1; it.shift(); } }
+        if (it.length && it[0].p >= q.n) { var best = null, bn = -1e9, ik = it[0].k; compCTiles(q).forEach(function (ck) { var cbx = lg.cb[ck] || {}, n = sum(cbx); if (n >= CARGA_CAP) return; var sc = cbx[ik] ? 1000 + n : n === 0 ? 500 : n; if (sc > bn) { bn = sc; best = ck; } }); /* apila: primero donde ya hay de lo mismo, después una casilla vacía */ if (best) { var cb = lg.cb[best] || (lg.cb[best] = {}); cb[it[0].k] = (cb[it[0].k] || 0) + 1; it.shift(); } }
       } else {
         if (it.length && it[0].p >= q.n) { var e = portEnd(q, q.n + 1); if (h.accept && h.accept(e[0], e[1], it[0].k, q.d)) it.shift(); }
         q.tm = (q.tm || 0) + dt;
@@ -347,8 +347,10 @@
             if (c ? nz === 'c' : (nz === 'e' || (zone(nx, ny) === 't' && floor(nx, ny) >= 1))) continue;
             stripeRun(lo, AM, x + 0.5 + DIRV[d][0] * 0.33, y + 0.5 + DIRV[d][1] * 0.33, d % 2 ? 1 : 0, d % 2 ? 0 : 1, 6, 1 / 6); }
           if (c) { var cb = lg.cb[key] || {}, tot = sum(cb); if (tot > 0) { var mk = Object.keys(cb).reduce(function (m2, it) { return cb[it] > (cb[m2] || 0) ? it : m2; }); var col = h.ITEMC[mk] || [0.6, 0.6, 0.6], nst = Math.min(4, Math.ceil(tot / 10));
-            for (var s2 = 0; s2 < nst; s2++) quad(lo, x + 0.3 + (s2 % 2) * 0.4, y + 0.32 + (s2 >> 1) * 0.38, 0.34, 0.34, 0, AM.caja, Math.min(1, col[0] * 1.1 + 0.1), Math.min(1, col[1] * 1.1 + 0.1), Math.min(1, col[2] * 1.1 + 0.1), 1, 0);
-            if (ra < 0.9) h.itemQ(lo, AM, mk, x + 0.5, y + 0.5, 0.24, 0); } } });
+            // pila de cajas (una cada 10, hasta 4): cada una más arriba, un poco más grande y más clara, con la sombra de la pila al lado
+            quad(lo, x + 0.56 + nst * 0.03, y + 0.6 + nst * 0.04, 0.62 + nst * 0.05, 0.62 + nst * 0.05, 0, AM.sombra, 0, 0, 0, 0.18 + nst * 0.07, 0);
+            for (var s2 = 0; s2 < nst; s2++) { var sh2 = 0.78 + s2 * 0.08, sz = 0.6 + s2 * 0.03; quad(lo, x + 0.53 - s2 * 0.05, y + 0.54 - s2 * 0.07, sz, sz, 0, AM.caja, Math.min(1, (col[0] * 1.1 + 0.1) * sh2), Math.min(1, (col[1] * 1.1 + 0.1) * sh2), Math.min(1, (col[2] * 1.1 + 0.1) * sh2), 1, 0); }
+            if (ra < 0.9) h.itemQ(lo, AM, mk, x + 0.53 - (nst - 1) * 0.05, y + 0.54 - (nst - 1) * 0.07, 0.26, 0); } } });
         // líneas blancas de los estacionamientos
         cp.ed.forEach(function (e) { if (e.ty === 'lin') quad(lo, e.ex, e.ey, e.h ? 0.86 : 0.05, e.h ? 0.05 : 0.86, 0, null, 0.92, 0.92, 0.9, 0.85, 3);
           if (e.ty === 'div') { var ox = e.ex + DIRV[e.d][0] * 0.3, oy = e.ey + DIRV[e.d][1] * 0.3; quad(lo, ox, oy, e.h ? 0.8 : 0.05, e.h ? 0.05 : 0.8, 0, null, 0.92, 0.92, 0.9, 0.85, 3); } });
