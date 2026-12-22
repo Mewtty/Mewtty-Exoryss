@@ -3721,4 +3721,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.9'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.10'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

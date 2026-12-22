@@ -353,4 +353,4 @@
   root.ExorFluid = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.9'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.10'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
