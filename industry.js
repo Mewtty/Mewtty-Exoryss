@@ -6,7 +6,7 @@
   var DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   var ITEMC = { madera: [0.55, 0.36, 0.2], hojas: [0.42, 0.66, 0.31], paja: [0.85, 0.75, 0.42], agua: [0.24, 0.56, 0.84], tierra: [0.42, 0.29, 0.18],
     piedra: [0.5, 0.5, 0.52], oscura: [0.22, 0.22, 0.25], hierro: [0.63, 0.32, 0.18], litio: [0.79, 0.84, 1], piezas: [0.62, 0.65, 0.7], mortero: [0.76, 0.7, 0.6],
-    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5], fertilizante: [0.55, 0.7, 0.3], s_roble: [0.54, 0.35, 0.16], s_pino: [0.42, 0.29, 0.16], s_acacia: [0.63, 0.45, 0.23], s_palmera: [0.48, 0.32, 0.19], s_ceiba: [0.69, 0.54, 0.35], s_arbolPantano: [0.35, 0.42, 0.23], s_arbusto: [0.42, 0.54, 0.23], cobre: [0.78, 0.45, 0.25], azufre: [0.9, 0.82, 0.25], cobalto: [0.25, 0.35, 0.75], plata: [0.82, 0.84, 0.88], oro: [0.95, 0.75, 0.25], bauxita: [0.7, 0.38, 0.28], wolframio: [0.4, 0.42, 0.45], estano: [0.68, 0.7, 0.72], niquel: [0.6, 0.62, 0.55], titanio: [0.62, 0.66, 0.74], cromo: [0.75, 0.78, 0.82], uranio: [0.45, 0.8, 0.3], platino: [0.86, 0.86, 0.82], molibdeno: [0.5, 0.52, 0.6], iridio: [0.7, 0.72, 0.8], osmio: [0.45, 0.55, 0.7], pizarra: [0.25, 0.27, 0.32], granito: [0.7, 0.62, 0.6], basalto: [0.2, 0.2, 0.22], obsidiana: [0.1, 0.08, 0.14] , vidrio: [0.72, 0.9, 0.95], caucho: [0.16, 0.15, 0.14] };
+    carbon: [0.12, 0.12, 0.13], arena: [0.86, 0.76, 0.5], metal: [0.78, 0.8, 0.84], silicio: [0.36, 0.38, 0.5], fertilizante: [0.55, 0.7, 0.3], s_roble: [0.54, 0.35, 0.16], s_pino: [0.42, 0.29, 0.16], s_acacia: [0.63, 0.45, 0.23], s_palmera: [0.48, 0.32, 0.19], s_ceiba: [0.69, 0.54, 0.35], s_arbolPantano: [0.35, 0.42, 0.23], s_arbusto: [0.42, 0.54, 0.23], cobre: [0.78, 0.45, 0.25], azufre: [0.9, 0.82, 0.25], cobalto: [0.25, 0.35, 0.75], plata: [0.82, 0.84, 0.88], oro: [0.95, 0.75, 0.25], bauxita: [0.7, 0.38, 0.28], wolframio: [0.4, 0.42, 0.45], estano: [0.68, 0.7, 0.72], niquel: [0.6, 0.62, 0.55], titanio: [0.62, 0.66, 0.74], cromo: [0.75, 0.78, 0.82], uranio: [0.45, 0.8, 0.3], platino: [0.86, 0.86, 0.82], molibdeno: [0.5, 0.52, 0.6], iridio: [0.7, 0.72, 0.8], osmio: [0.45, 0.55, 0.7], pizarra: [0.25, 0.27, 0.32], granito: [0.7, 0.62, 0.6], basalto: [0.2, 0.2, 0.22], obsidiana: [0.1, 0.08, 0.14] , vidrio: [0.72, 0.9, 0.95], cable: [0.78, 0.45, 0.22], circuito: [0.2, 0.55, 0.32], procesador: [0.3, 0.32, 0.36], caucho: [0.16, 0.15, 0.14] };
   // tipos: s tamaño, cost precio, dir con dirección, filt con filtro, pw energía que gasta, rec receta
   var T = {
     cinta: { n: 'Cinta', s: 1, cost: { hierro: 1 }, dir: true, d: 'Mueve recursos en una dirección.' },
@@ -23,6 +23,9 @@
     hornoSi: { n: 'Horno de silicio', s: 2, cost: { hierro: 20, piezas: 8, mortero: 10 }, pw: 2, rec: { i: { carbon: 1, arena: 2 }, o: 'silicio', t: 3 }, d: '1 carbón + 2 arena → 1 silicio. Usa energía.' },
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     abono: { n: 'Refinería de abono', s: 2, cost: { cobre: 12, mortero: 8, piedra: 10 }, pw: 1, rec: { i: { azufre: 2, agua: 1 }, o: 'fertilizante', t: 4 }, d: '2 azufre + 1 agua → 1 fertilizante. Las granjas crecen un 50% más rápido con él. Usa energía.' },
+    ensambla: { n: 'Ensambladora', s: 2, cost: { hierro: 20, cobre: 10, piezas: 8 }, pw: 1.5, chain: true, rec: { i: { cobre: 1, caucho: 1 }, o: 'cable', n: 2, t: 2 },
+      recs: [{ i: { circuito: 2, oro: 1 }, o: 'procesador', t: 6 }, { i: { silicio: 1, cable: 2, estano: 1 }, o: 'circuito', t: 4 }, { i: { cobre: 1, caucho: 1 }, o: 'cable', n: 2, t: 2 }],
+      d: 'Componentes electrónicos. Cable: 1 cobre + 1 caucho → 2. Circuito: 1 silicio + 2 cables + 1 estaño. Procesador: 2 circuitos + 1 oro. Elige qué fabrica: lo que necesita en el camino (cables, circuitos) lo hace adentro. Usa energía.' },
     nodo: { n: 'Nodo de energía', s: 1, cost: { cobre: 3 }, d: 'Lleva la energía hasta ' + 7 + ' casillas: se conecta solo con lo que tenga cerca.' },
     faro: { n: 'Faro de zona', s: 2, cost: { cobre: 15, mortero: 20 }, d: 'Agranda tu zona de construcción: ' + 28 + ' casillas alrededor del faro. Se pone hasta 20 casillas afuera del borde de tu zona (así la vas agrandando en cadena). Se mejora dos veces.' },
     grua: { n: 'Grúa media', s: 0, pw: 1.5, d: '' },
@@ -30,7 +33,7 @@
   };
   // taladro y bomba salieron del juego (sacaban sin fin); siguen en ORDER para leer partidas viejas
   var GONE = { taladro: 1, bomba: 1 };
-  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono'];
+  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
   function itemQ(lo, AM, k, x, y, sz, rot) { var sp = AM['it_' + k]; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, 1, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], 1, 7); }
@@ -261,15 +264,21 @@
           var n = 0, r = null; for (var jj = 0; jj < 2; jj++) for (var ii = 0; ii < 2; ii++) { var rr2 = drillRes(b.x + ii, b.y + jj); if (rr2) { n++; r = r || rr2; } }
           b.res = r; b.on = !!n; if (!n) continue; b.tm = (b.tm || 0) + dt * n / 4; if (b.tm >= 2.2) { b.tm = 0; b.out = r; }
         } else if (d.rec || t === 'bomba') {
-          if (b.out) { if (pushOut(b, b.out, true)) b.out = null; b.on = false; continue; }
+          if (b.out) { if (pushOut(b, b.out, true)) { b.outN = (b.outN || 1) - 1; if (b.outN <= 0) { b.out = null; b.outN = 0; } } b.on = false; continue; }
           var sat = b.net ? b.net.sat : 0; b.on = false; if (sat <= 0) continue;
           if (t === 'bomba') { b.tm = (b.tm || 0) + dt * sat; b.on = true; if (b.tm >= 4) { b.tm = 0; b.out = 'litio'; } continue; }
-          var rec = null, RL = d.recs || [d.rec]; for (var ri = 0; ri < RL.length && !rec; ri++) { var ok2 = true; for (var k in RL[ri].i) if ((b.inb && b.inb[k] || 0) < RL[ri].i[k]) ok2 = false; if (ok2) rec = RL[ri]; }
+          var rec = null, RL = chainRecs(b, d); for (var ri = 0; ri < RL.length && !rec; ri++) { var ok2 = true; for (var k in RL[ri].i) if ((b.inb && b.inb[k] || 0) < RL[ri].i[k]) ok2 = false; if (ok2) rec = RL[ri]; }
           if (!rec) continue; b.on = true; b.tm = (b.tm || 0) + dt * sat;
-          if (b.tm >= rec.t) { b.tm = 0; for (k in rec.i) b.inb[k] -= rec.i[k]; b.out = rec.o; }
+          if (b.tm >= rec.t) { b.tm = 0; for (k in rec.i) b.inb[k] -= rec.i[k]; var nOut = rec.n || 1;
+            // la ensambladora se guarda adentro lo que fabrica de camino (cables para circuitos, circuitos para procesadores)
+            if (d.chain && rec.o !== (b.rk || 'circuito')) { b.inb = b.inb || {}; var room = Math.max(0, 10 - (b.inb[rec.o] || 0)), keep = Math.min(room, nOut); b.inb[rec.o] = (b.inb[rec.o] || 0) + keep; nOut -= keep; }
+            if (nOut > 0) { b.out = rec.o; b.outN = nOut; } }
         }
       }
     }
+    // qué recetas prueba (en orden): la ensambladora, según lo que elegiste fabricar, primero eso y después lo que necesita en el camino
+    var CHAIN = { cable: ['cable'], circuito: ['circuito', 'cable'], procesador: ['procesador', 'circuito', 'cable'] };
+    function chainRecs(b, d) { var RL = d.recs || [d.rec]; if (!d.chain) return RL; var want = CHAIN[b.rk || 'circuito']; return want.map(function (o) { return RL.filter(function (r) { return r.o === o; })[0]; }).filter(Boolean); }
     function bridgeOut(b) { for (var r = 1; r <= BRIDGE_R; r++) { var o = at(b.x + DIRV[b.r][0] * r, b.y + DIRV[b.r][1] * r); if (o && o.t === 'puenteC' && o.r === b.r && o.p >= 1) return o; } return null; }
 
     // ---- construir con el dron ----
@@ -452,6 +461,7 @@
       if (d.dir) btns.push(['GIRAR', function () { b.r = ((b.r === undefined ? -1 : b.r) + 1) % 4; rot = b.r; dirty = true; h.save(); }]);
       if (b.t === 'faro') { var fl = b.lv || 1, FR = h.FARO_RS || [0, 28, 40, 70]; l.push('Nivel ' + fl + ' de 3: agranda tu zona ' + FR[fl] + ' casillas alrededor.');
         if (fl < 3) { var uc = FARO_UP[fl]; l.push('Mejora: ' + h.costTxt(uc) + ' → ' + FR[fl + 1] + ' casillas alrededor (' + (fl === 1 ? 'el doble de espacio' : 'el triple de espacio') + ').'); btns.push(['MEJORAR · ' + h.costTxt(uc), function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = fl + 1; b.upT = time; h.save(); if (h.zoneChanged) h.zoneChanged(); h.toast('Faro de zona mejorado: tu zona creció.'); }, !h.payable(uc), 'prim']); } }
+      if (d.chain) btns.push(['FABRICA: ' + h.NAMES[b.rk || 'circuito'].toUpperCase(), function () { var L = ['cable', 'circuito', 'procesador'], i = L.indexOf(b.rk || 'circuito'); b.rk = L[(i + 1) % 3]; h.save(); }]);
       if (d.filt) btns.push(['🔍 FILTRO: ' + h.NAMES[b.f].toUpperCase(), function () { var bb = b; if (h.pick) h.pick('FILTRO · ' + d.n.toUpperCase(), bb.f, function (k) { bb.f = k; h.save(); }); else { var R = h.RES, ix = R.indexOf(bb.f); bb.f = R[(ix + 1) % R.length]; h.save(); } }]);
       btns.push(['CERRAR', function () { selB = null; }]);
       return { t: d.n.toUpperCase(), l: l, b: btns };
@@ -473,7 +483,7 @@
         if (typeof e === 'string') {
           var a = e.split(','), t = ORDER[a[0] | 0]; if (!t) return;
           if (t === 'hidro') b = { t: t, x0: a[1] | 0, y0: a[2] | 0, x1: a[3] | 0, y1: a[4] | 0, n: a[5] | 0, w: a[6] | 0, p: a[7] === undefined || a[7] === '' ? 1 : Math.min(1, Math.max(0, +a[7] || 0)), wd: a[8] === '3' ? 3 : 2 };
-          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if (T[t].dir && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; if (t === 'faro' && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
+          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if (T[t].dir && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; if (t === 'ensambla' && CHAIN[a[4]]) b.rk = a[4]; if (t === 'faro' && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
         } else if (e && T[e.t]) {
           b = { t: e.t, p: Math.min(1, Math.max(0, +e.p || 0)) };
           if (e.t === 'hidro') { b.x0 = e.x0 | 0; b.y0 = e.y0 | 0; b.x1 = e.x1 | 0; b.y1 = e.y1 | 0; b.n = e.n | 0; b.w = e.w | 0; } else { b.x = e.x | 0; b.y = e.y | 0; }
@@ -488,7 +498,7 @@
       return list().map(function (b) {
         var c = ORDER.indexOf(b.t), p = b.p >= 1 ? '' : b.p.toFixed(2);
         if (b.t === 'hidro') return [c, b.x0, b.y0, b.x1, b.y1, b.n | 0, b.w | 0, p, b.wd === 3 ? 3 : ''].join(',').replace(/,+$/, '');
-        return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || '', p, b.t === 'faro' && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
+        return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || (b.t === 'ensambla' && b.rk ? b.rk : ''), p, b.t === 'faro' && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
       });
     }
 
