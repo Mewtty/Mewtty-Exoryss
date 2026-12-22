@@ -425,17 +425,16 @@
       var o = M(), lo = h.low;
       o.sb.forEach(function (s) { if (s.d > 0.5 && inView(s.x, s.y, ctx, 4)) drawSub(AM, s, 1); });
       for (var k in o.pi) { var p = P(k), x = p[0] + 1, y = p[1] + 1; if (!inView(x, y, ctx, 2)) continue; var v = o.pi[k], b = v >= 1;
-        if (deckBuilt(p[0], p[1]) && deckBuilt(p[0] + 1, p[1]) && deckBuilt(p[0], p[1] + 1) && deckBuilt(p[0] + 1, p[1] + 1)) continue;
-        if (b) quad(lo, x, y, 2.3, 2.3, 0, null, 0.9, 0.96, 1, 0.18 + 0.06 * Math.sin(time * 1.6 + p[0]), 7);
-        quad(lo, x, y, 1.85, 1.85, 0, AM.tiPilar, b ? 1 : 0.35 + 0.5 * v, b ? 1 : 0.75, 1, b ? 1 : 0.35 + 0.5 * v, b ? 0 : 4); }
+        if (b) quad(lo, x, y, 2.5, 2.5, 0, null, 0.9, 0.96, 1, 0.18 + 0.06 * Math.sin(time * 1.6 + p[0]), 7); }
       for (var k2 in o.dk) { var q = P(k2), x2 = q[0] + 0.5, y2 = q[1] + 0.5; if (!inView(x2, y2, ctx, 1)) continue; var v2 = o.dk[k2], b2 = v2 >= 1;
         if (!b2) { var sup = supported(q[0], q[1]); quad(lo, x2, y2, 1.0, 1.0, 0, AM.tiPiso, sup ? 0.35 : 1, sup ? 0.75 : 0.45, sup ? 1 : 0.4, 0.3 + 0.5 * v2, 4); continue; }
         quad(lo, x2 + 0.1, y2 + 0.14, 1.02, 1.02, 0, AM.sombra, 0, 0, 0, 0.25, 0); quad(lo, x2, y2, 1.02, 1.02, 0, AM.tiPiso, 1, 1, 1, 1, 0);
         for (var d = 0; d < 4; d++) { var nx = q[0] + DIRV[d][0], ny = q[1] + DIRV[d][1]; if (deckBuilt(nx, ny) || !raw(nx, ny)) continue; var ex = x2 + DIRV[d][0] * 0.44, ey = y2 + DIRV[d][1] * 0.44;
           quad(lo, ex, ey, d % 2 ? 1.0 : 0.08, d % 2 ? 0.08 : 1.0, 0, null, 0.82, 0.86, 0.9, 1, 3); quad(lo, ex + DIRV[d][0] * 0.03, ey + DIRV[d][1] * 0.03, d % 2 ? 1.0 : 0.03, d % 2 ? 0.03 : 1.0, 0, null, 0.3, 0.34, 0.4, 1, 3);
           [-0.38, 0, 0.38].forEach(function (t) { quad(lo, ex + (d % 2 ? t : 0), ey + (d % 2 ? 0 : t), 0.1, 0.1, 0, null, 0.45, 0.5, 0.56, 1, 3); }); } }
-      // la cabeza del pilar se ve en el piso, en el centro de sus 2 x 2
-      for (var k3 in o.pi) { if (o.pi[k3] < 1) continue; var q3 = P(k3); if (!inView(q3[0] + 1, q3[1] + 1, ctx, 2) || !deckBuilt(q3[0], q3[1])) continue; quad(lo, q3[0] + 1, q3[1] + 1, 0.85, 0.85, 0, AM.tiPilar, 0.82, 0.86, 0.9, 1, 0); }
+      // el pilar: columna cuadrada de acero (postes, vigas y cruces en X) que ocupa sus 2 x 2, y la cabeza redonda de titanio encima, al centro (se ve también sobre el piso)
+      for (var k3 in o.pi) { var q3 = P(k3), x3 = q3[0] + 1, y3 = q3[1] + 1; if (!inView(x3, y3, ctx, 2)) continue; var v3 = o.pi[k3], b3 = v3 >= 1, r3 = b3 ? 1 : 0.35 + 0.5 * v3, a3 = b3 ? 1 : 0.35 + 0.5 * v3, kk3 = b3 ? 0 : 4;
+        split2(AM, lo, 'tiCol', x3, y3, 2.0, 0, r3, b3 ? 1 : 0.75, 1, a3, kk3); quad(lo, x3, y3, 0.95, 0.95, 0, AM.tiPilar, r3, b3 ? 1 : 0.75, 1, a3, kk3); }
     }
     function drawMarine(AM, ctx) {
       var o = M();
