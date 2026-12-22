@@ -1875,7 +1875,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil((bigNames.length * 3 + 6) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 400, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil((bigNames.length * 3 + 6) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 420, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -1925,7 +1925,7 @@
     for (var fb = 0; fb < 4; fb++) (function (f) { place('iCinta' + f, function (cc) { belt(cc, f); }); place('iCintaK' + f, function (cc) { beltCorner(cc, f, false); }); place('iCintaJ' + f, function (cc) { beltCorner(cc, f, true); }); })(fb);
     place('iRouter', router); place('iCruce', junction); place('iPuenteC', beltBridge); place('iClasif', function (cc) { sorter(cc, false); }); place('iClasifI', function (cc) { sorter(cc, true); });
     place('iDescarga', unloader); place('iAscensor', lift); place('iTaladro', drillBase); place('iHorno', furnace); place('iRefineria', refinery); place('iHornoSi', siSmelter);
-    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('sierraF', sawEdge); place('iAbono', fertPlant); place('iEnsambla', assembler); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaP' + f, function (cc) { oreChips(cc, 1777 + f * 6151); }); place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
+    place('iBomba', pump); place('iNodo', powerNode); place('iHidro', function (cc) { dam(cc, false); }); place('iHidroE', function (cc) { dam(cc, true); }); place('iTurbina', turbine); place('iVeta', vein); place('surco', furrow); place('granjaBorde', farmCurb); place('sierra', sawBlade); place('sierraF', sawEdge); place('iAbono', fertPlant); place('iEnsambla', assembler); placeSplit('ensP', 256, ensFloor); placeSplit('ensT', 256, ensRoof); place('ensBrazo', ensArm); place('ensBob', ensSpool); place('ensCab', ensHead); for (var vf = 0; vf < 4; vf++) (function (f) { place('vetaP' + f, function (cc) { oreChips(cc, 1777 + f * 6151); }); place('vetaF' + f, function (cc) { oreVein(cc, 977 + f * 7919); }); })(vf);
     place('iFaro', function (cc) { cc.save(); cc.scale(0.5, 0.5); faroBase(cc, 1, factionColor || '#8dff9e'); cc.restore(); }); place('iFaro2', function (cc) { cc.save(); cc.scale(0.5, 0.5); faroBase(cc, 2, factionColor || '#8dff9e'); cc.restore(); }); place('iFaro3', function (cc) { cc.save(); cc.scale(0.5, 0.5); faroBase(cc, 3, factionColor || '#8dff9e'); cc.restore(); }); [1, 2, 3].forEach(function (lv) { placeSplit('faroS' + lv + '_', 256, function (cc) { faroBase(cc, lv, factionColor || '#8dff9e'); }); }); place('faroHaz', faroBeam); place('iFaroA', function (cc) { faroLamp(cc, factionColor || '#8dff9e', 1); }); place('iFaroA2', function (cc) { faroLamp(cc, factionColor || '#8dff9e', 2); }); place('iFaroA3', function (cc) { faroLamp(cc, factionColor || '#8dff9e', 3); });
     if (root.ExorCraneArt) root.ExorCraneArt.list(factionColor || '#8dff9e').forEach(function (e) { place(e[0], e[1]); });
     // las piezas de la sierra de la granja con el mismo cobre de la grúa básica (u*)
@@ -2052,14 +2052,90 @@
   function unloader(c) { metalBox(c, 10, 10, 108, 108, '#c48a3e', '#6e4a1e'); bolts(c, 10, 10, 108, 108); c.fillStyle = '#2a2c30'; rrect(c, 34, 34, 60, 60, 10); c.fill(); for (var i = 0; i < 4; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 2); arrow(c, 22, 0, 7, '#ffd27a'); c.restore(); } }
   function lift(c) { metalBox(c, 8, 8, 112, 112, '#9097a2', '#4b5059'); c.fillStyle = '#23252a'; c.fillRect(24, 16, 80, 96); c.fillStyle = '#5c616b'; c.fillRect(24, 16, 8, 96); c.fillRect(96, 16, 8, 96); for (var k = 0; k < 4; k++) { c.fillStyle = k % 2 ? '#3a3d44' : '#30333a'; c.fillRect(32, 18 + k * 24, 64, 22); } arrow(c, 88, 64, 14, '#d9b13a'); arrow(c, 66, 64, 10, 'rgba(217,177,58,0.6)'); bolts(c, 8, 8, 112, 112); }
   function drillBase(c) { metalBox(c, 6, 6, 116, 116, '#a3a8b1', '#555a63'); c.fillStyle = '#e0b62b'; for (var k = 0; k < 4; k++) { c.save(); c.translate(64, 64); c.rotate(k * Math.PI / 2); c.fillRect(-52, -52, 22, 8); c.fillRect(-52, -52, 8, 22); c.restore(); } c.fillStyle = '#1e1f22'; c.beginPath(); c.arc(64, 64, 36, 0, 7); c.fill(); c.strokeStyle = '#6d727b'; c.lineWidth = 5; c.beginPath(); c.arc(64, 64, 40, 0, 7); c.stroke(); bolts(c, 6, 6, 116, 116); }
-  // ensambladora (2 x 2 casillas, vista desde arriba): caja de metal con borde de chapa estriada, mesa verde con un riel y su cabezal,
-  // dos tolvas de entrada arriba (cobre) y una pantalla chica
-  function assembler(c) { metalBox(c, 6, 6, 116, 116, '#7d8794', '#3f4852'); treadPlate(c, lgRand(71), { x: 10, y: 10, w: 108, h: 14, paint: '#5d6668', cell: 8, rust: 1 }); treadPlate(c, lgRand(72), { x: 10, y: 104, w: 108, h: 14, paint: '#5d6668', cell: 8, rust: 1 });
-    c.fillStyle = '#123d24'; c.fillRect(22, 30, 84, 66); c.fillStyle = '#1f6b3c'; c.fillRect(25, 33, 78, 60); c.strokeStyle = 'rgba(201,138,62,0.8)'; c.lineWidth = 2; for (var i = 0; i < 4; i++) { c.beginPath(); c.moveTo(30, 42 + i * 14); c.lineTo(60 + i * 6, 42 + i * 14); c.lineTo(60 + i * 6, 52 + i * 10); c.stroke(); }
-    c.fillStyle = '#111316'; c.fillRect(66, 52, 20, 16); c.fillStyle = '#f0c040'; for (i = 0; i < 4; i++) c.fillRect(68 + i * 5, 49, 2, 3);
-    c.fillStyle = '#2a2f36'; c.fillRect(22, 58, 84, 8); c.fillStyle = '#a5acb5'; c.fillRect(22, 58, 84, 2); c.fillStyle = '#e0b030'; c.fillRect(44, 54, 14, 16); c.fillStyle = '#1b1c1f'; c.fillRect(48, 58, 6, 8);
-    [[12, 26], [96, 26]].forEach(function (p) { c.fillStyle = '#1b1c1f'; c.fillRect(p[0], p[1], 20, 20); c.fillStyle = '#b87040'; c.fillRect(p[0] + 2, p[1] + 2, 16, 16); c.fillStyle = '#5a3018'; c.fillRect(p[0] + 6, p[1] + 6, 8, 8); });
-    c.fillStyle = '#0c1a14'; c.fillRect(92, 76, 20, 14); c.fillStyle = '#5adc8c'; c.fillRect(95, 79, 10, 2); c.fillRect(95, 84, 6, 2); c.fillStyle = '#9aa2ab'; [[12, 12], [112, 12], [12, 112], [112, 112]].forEach(function (b) { c.fillRect(b[0] - 2, b[1] - 2, 4, 4); }); }
+  // ensambladora (2 x 2, vista desde arriba). Piso de adentro con todo el sistema que se ve por el techo de vidrio:
+  // tolvas de material arriba, línea 1 de cobre que llega a la bobinadora, cinta que baja, línea 2 con la prensa de circuitos,
+  // línea 3 con el pórtico que pone el chip y la salida abajo a la derecha. Los brazos, la bobina, la prensa y lo que corre por las cintas se mueven aparte.
+  function ensBelt(c, x, y, w, h) { var hz = w >= h; c.fillStyle = '#15181b'; c.fillRect(x - 2, y - 2, w + 4, h + 4); c.fillStyle = '#2a2e33'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(255,255,255,0.07)';
+    if (hz) for (var i = x + 3; i < x + w; i += 8) c.fillRect(i, y + 1, 2, h - 2); else for (var j = y + 3; j < y + h; j += 8) c.fillRect(x + 1, j, w - 2, 2);
+    c.fillStyle = '#7b848e'; if (hz) { c.fillRect(x, y - 2, w, 2); c.fillRect(x, y + h, w, 2); } else { c.fillRect(x - 2, y, 2, h); c.fillRect(x + w, y, 2, h); } }
+  function ensFloor(c) {
+    var R = rng(9071);
+    c.fillStyle = '#1b1d20'; c.fillRect(0, 0, 256, 256);
+    var g = c.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, '#454c53'); g.addColorStop(1, '#30363c'); c.fillStyle = g; c.fillRect(10, 10, 236, 236);
+    for (var k = 0; k < 500; k++) { c.fillStyle = 'rgba(' + (R() < 0.5 ? '0,0,0' : '255,255,255') + ',' + (0.03 + R() * 0.05) + ')'; c.fillRect(10 + R() * 236, 10 + R() * 236, 2 + R() * 10, 1); }
+    c.fillStyle = 'rgba(0,0,0,0.28)'; for (k = 32; k < 256; k += 32) { c.fillRect(k, 10, 1, 236); c.fillRect(10, k, 236, 1); }
+    // franjas de seguridad alrededor de las máquinas
+    function stripe(x, y, w, h) { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); for (var q = -40; q < w + h + 40; q += 10) { c.fillStyle = (q / 10) % 2 ? '#e0b62b' : '#1d1d1f'; c.beginPath(); c.moveTo(x + q, y); c.lineTo(x + q + 5, y); c.lineTo(x + q + 5 - h, y + h); c.lineTo(x + q - h, y + h); c.fill(); } c.restore(); }
+    // tolvas de material (cobre, caucho, silicio, estaño, oro)
+    [['#c97a43', '#7a3f1c'], ['#2a2a2c', '#111112'], ['#7f8fa6', '#3c475a'], ['#c8ccd2', '#7b8088'], ['#f0c445', '#9a7316']].forEach(function (m, i) { var x = 26 + i * 34;
+      c.fillStyle = '#121416'; c.fillRect(x - 2, 22, 32, 34); c.fillStyle = '#6a737d'; c.fillRect(x, 24, 28, 30); c.fillStyle = '#20242a'; c.fillRect(x + 3, 27, 22, 24);
+      for (var q = 0; q < 9; q++) { c.fillStyle = q % 2 ? m[0] : m[1]; c.fillRect(x + 5 + R() * 15, 29 + R() * 17, 3 + R() * 4, 3 + R() * 3); }
+      c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(x, 24, 28, 2); c.fillStyle = m[0]; c.fillRect(x + 4, 56, 20, 3); });
+    // líneas y cintas internas
+    ensBelt(c, 30, 72, 190, 14); ensBelt(c, 207, 86, 14, 56); ensBelt(c, 64, 128, 157, 14); ensBelt(c, 64, 142, 14, 58); ensBelt(c, 64, 186, 176, 14);
+    // bobinadora (cable): zócalo de la bobina y el rodillo que le pone el caucho
+    c.fillStyle = '#121416'; c.fillRect(194, 58, 40, 42); c.fillStyle = '#5b636c'; c.fillRect(196, 60, 36, 38); stripe(196, 60, 36, 4);
+    c.fillStyle = '#1f2226'; c.fillRect(176, 66, 14, 26); c.fillStyle = '#2b2b2d'; c.beginPath(); c.arc(183, 79, 6, 0, 7); c.fill();
+    // prensa de circuitos sobre la línea 2, con su carrete de estaño al lado
+    c.fillStyle = '#121416'; c.fillRect(112, 116, 40, 38); stripe(112, 116, 40, 5); stripe(112, 149, 40, 5); c.fillStyle = '#5b636c'; c.fillRect(112, 121, 6, 28); c.fillRect(146, 121, 6, 28);
+    c.fillStyle = '#20242a'; c.fillRect(118, 121, 28, 28); c.fillStyle = '#1f6b3c'; c.fillRect(121, 129, 22, 12); c.strokeStyle = '#d0a040'; c.lineWidth = 1; c.beginPath(); c.moveTo(123, 133); c.lineTo(133, 133); c.lineTo(133, 138); c.lineTo(141, 138); c.stroke();
+    c.fillStyle = '#121416'; c.beginPath(); c.arc(166, 110, 11, 0, 7); c.fill(); c.fillStyle = '#c8ccd2'; c.beginPath(); c.arc(166, 110, 8, 0, 7); c.fill(); c.fillStyle = '#7b8088'; c.beginPath(); c.arc(166, 110, 3, 0, 7); c.fill();
+    // pórtico del chip sobre la línea 3, con la tolva de oro
+    c.fillStyle = '#121416'; c.fillRect(136, 172, 54, 6); c.fillRect(136, 208, 54, 6); c.fillStyle = '#9aa2ab'; c.fillRect(136, 173, 54, 3); c.fillRect(136, 209, 54, 3);
+    c.fillStyle = '#121416'; c.fillRect(196, 210, 22, 22); c.fillStyle = '#6a737d'; c.fillRect(198, 212, 18, 18); c.fillStyle = '#f0c445'; c.fillRect(202, 216, 10, 10); c.fillStyle = '#9a7316'; c.fillRect(205, 219, 4, 4);
+    // salida
+    c.fillStyle = '#121416'; c.fillRect(226, 180, 16, 26); c.fillStyle = '#3ddc5a'; c.beginPath(); c.moveTo(229, 186); c.lineTo(239, 193); c.lineTo(229, 200); c.fill();
+    // bases de los brazos
+    [[150, 107], [112, 167]].forEach(function (p) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(p[0] + 2, p[1] + 3, 15, 0, 7); c.fill(); c.fillStyle = '#121416'; c.beginPath(); c.arc(p[0], p[1], 14, 0, 7); c.fill(); stripe(p[0] - 12, p[1] - 12, 24, 24); c.fillStyle = '#121416'; c.beginPath(); c.arc(p[0], p[1], 9, 0, 7); c.fill(); });
+    // tablero de control con pantalla
+    c.fillStyle = '#121416'; c.fillRect(18, 206, 40, 30); c.fillStyle = '#4a525c'; c.fillRect(20, 208, 36, 26); c.fillStyle = '#0c1a14'; c.fillRect(23, 211, 22, 14); c.fillStyle = '#5adc8c'; c.fillRect(25, 214, 14, 2); c.fillRect(25, 219, 9, 2);
+    c.fillStyle = '#e0433a'; c.beginPath(); c.arc(50, 216, 3, 0, 7); c.fill(); c.fillStyle = '#3ddc5a'; c.beginPath(); c.arc(50, 227, 3, 0, 7); c.fill();
+    // cables de corriente por el piso
+    c.strokeStyle = '#141618'; c.lineWidth = 3; c.beginPath(); c.moveTo(56, 220); c.lineTo(96, 220); c.lineTo(96, 167); c.lineTo(100, 167); c.moveTo(38, 206); c.lineTo(38, 107); c.lineTo(136, 107); c.stroke();
+  }
+  // techo: paredes de metal alrededor y vidrio por encima (deja ver lo de adentro)
+  function ensRoof(c) {
+    var W = 20;
+    c.save(); c.beginPath(); c.rect(0, 0, 256, 256); c.rect(W, W, 256 - 2 * W, 256 - 2 * W); c.clip('evenodd');
+    c.fillStyle = '#1b1c1f'; c.fillRect(0, 0, 256, 256);
+    var g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#9aa6b4'); g.addColorStop(1, '#5a6574'); c.fillStyle = g; c.fillRect(3, 3, 250, 250); var Rw = rng(9133); for (var q = 0; q < 400; q++) { c.fillStyle = 'rgba(' + (Rw() < 0.5 ? '20,30,45' : '235,242,250') + ',' + (0.05 + Rw() * 0.07) + ')'; c.fillRect(3 + Rw() * 250, 3 + Rw() * 250, 4 + Rw() * 14, 1); }
+    c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(3, 3, 250, 3); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(3, 250, 250, 3);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; for (var k = 64; k < 256; k += 64) { c.fillRect(k, 3, 2, W - 3); c.fillRect(k, 256 - W, 2, W - 3); c.fillRect(3, k, W - 3, 2); c.fillRect(256 - W, k, W - 3, 2); }
+    c.fillStyle = '#3a4048'; for (k = 12; k < 256; k += 26) { [[k, 10], [k, 246], [10, k], [246, k]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 7); c.fill(); }); }
+    c.restore();
+    // borde de adentro de la pared (sombra hacia el interior)
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(W, W, 256 - 2 * W, 5); c.fillRect(W, W, 5, 256 - 2 * W);
+    // vidrio: 4 paños con marcos de metal y reflejos
+    c.fillStyle = 'rgba(180,222,242,0.16)'; c.fillRect(W, W, 256 - 2 * W, 256 - 2 * W);
+    [[W, W], [128 + 3, W], [W, 128 + 3], [128 + 3, 128 + 3]].forEach(function (p) { var w = 128 - W - 3; c.save(); c.beginPath(); c.rect(p[0], p[1], w, w); c.clip();
+      c.fillStyle = 'rgba(255,255,255,0.13)'; c.beginPath(); c.moveTo(p[0] + 10, p[1] + w); c.lineTo(p[0] + 34, p[1] + w); c.lineTo(p[0] + w, p[1] + 34); c.lineTo(p[0] + w, p[1] + 10); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.08)'; c.beginPath(); c.moveTo(p[0], p[1] + 46); c.lineTo(p[0], p[1] + 58); c.lineTo(p[0] + 58, p[1]); c.lineTo(p[0] + 46, p[1]); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(p[0] + 4, p[1] + 4, 14, 2); c.fillRect(p[0] + 4, p[1] + 4, 2, 10); c.restore(); });
+    function bar(x, y, w, h) { c.fillStyle = '#25292e'; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = '#7b848e'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(x, y, w, 1.5); }
+    bar(126, W, 4, 256 - 2 * W); bar(W, 126, 256 - 2 * W, 4);
+    // esquinas de la pared
+    [[0, 0], [228, 0], [0, 228], [228, 228]].forEach(function (p) { c.fillStyle = '#1b1c1f'; c.fillRect(p[0], p[1], 28, 28); c.fillStyle = '#4c5664'; c.fillRect(p[0] + 3, p[1] + 3, 22, 22); c.fillStyle = 'rgba(255,255,255,0.2)'; c.fillRect(p[0] + 3, p[1] + 3, 22, 2); c.fillStyle = '#2b3036'; c.beginPath(); c.arc(p[0] + 14, p[1] + 14, 4, 0, 7); c.fill(); });
+  }
+  // brazo robot (gira desde el centro de la celda; apunta hacia la derecha)
+  function ensArm(c) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(66, 60, 52, 12);
+    c.fillStyle = '#1b1c1f'; c.fillRect(60, 55, 56, 18); c.fillStyle = '#e0b62b'; c.fillRect(62, 57, 52, 14); c.fillStyle = 'rgba(255,255,255,0.3)'; c.fillRect(62, 57, 52, 3);
+    c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(64, 64, 15, 0, 7); c.fill(); c.fillStyle = '#9aa2ab'; c.beginPath(); c.arc(64, 64, 11, 0, 7); c.fill(); c.fillStyle = '#4a525c'; c.beginPath(); c.arc(64, 64, 4, 0, 7); c.fill();
+    c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(112, 64, 9, 0, 7); c.fill(); c.fillStyle = '#9aa2ab'; c.beginPath(); c.arc(112, 64, 6, 0, 7); c.fill();
+    c.fillStyle = '#1b1c1f'; c.fillRect(116, 52, 10, 6); c.fillRect(116, 70, 10, 6); c.fillStyle = '#6a737d'; c.fillRect(117, 53, 8, 4); c.fillRect(117, 71, 8, 4); }
+  // bobina de cable de cobre (gira)
+  function ensSpool(c) { c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(64, 64, 56, 0, 7); c.fill(); c.fillStyle = '#5b636c'; c.beginPath(); c.arc(64, 64, 52, 0, 7); c.fill();
+    for (var k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#c97a43' : '#a85f2e'; c.beginPath(); c.arc(64, 64, 44 - k * 4, 0, 7); c.fill(); }
+    c.fillStyle = '#2a2a2c'; c.beginPath(); c.arc(64, 64, 20, 0, 7); c.fill(); c.fillStyle = '#9aa2ab'; for (k = 0; k < 3; k++) { c.save(); c.translate(64, 64); c.rotate(k * 2.094); c.fillRect(-3, -50, 6, 32); c.restore(); }
+    c.fillStyle = '#9aa2ab'; c.beginPath(); c.arc(64, 64, 9, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.4)'; c.fillRect(40, 30, 14, 3); }
+  // cabezal del pórtico que pone el chip
+  function ensHead(c) { c.fillStyle = '#1b1c1f'; c.fillRect(44, 0, 40, 128); c.fillStyle = '#5b636c'; c.fillRect(48, 0, 32, 128); c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(48, 0, 3, 128);
+    c.fillStyle = '#1b1c1f'; c.fillRect(36, 44, 56, 40); c.fillStyle = '#e0b62b'; c.fillRect(40, 48, 48, 32); c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(64, 64, 9, 0, 7); c.fill(); c.fillStyle = '#5adcff'; c.beginPath(); c.arc(64, 64, 4, 0, 7); c.fill(); }
+  // ícono / fantasma: todo junto en una celda
+  function assembler(c) { c.save(); c.scale(0.5, 0.5); ensFloor(c);
+    c.save(); c.translate(214 - 24, 79 - 24); c.scale(0.375, 0.375); ensSpool(c); c.restore();
+    [[150, 107, -0.9], [112, 167, 0.6]].forEach(function (p) { c.save(); c.translate(p[0], p[1]); c.rotate(p[2]); c.scale(0.45, 0.45); c.translate(-64, -64); ensArm(c); c.restore(); });
+    c.save(); c.translate(160 - 16, 193 - 22); c.scale(0.25, 0.34); ensHead(c); c.restore();
+    ensRoof(c); c.restore(); }
   function furnace(c) { c.fillStyle = '#2a201b'; rrect(c, 4, 4, 120, 120, 10); c.fill(); var R = rng(811); for (var j = 0; j < 7; j++) for (var i = 0; i < 5; i++) { c.fillStyle = 'hsl(' + (12 + R() * 10) + ',' + (30 + R() * 15) + '%,' + (30 + R() * 12) + '%)'; c.fillRect(8 + i * 23 + (j % 2 ? 11 : 0), 8 + j * 16, 21, 14); } c.fillStyle = '#1a1310'; rrect(c, 34, 34, 60, 60, 12); c.fill(); var g = c.createRadialGradient(64, 64, 4, 64, 64, 28); g.addColorStop(0, '#ffd27a'); g.addColorStop(0.5, '#e0662a'); g.addColorStop(1, 'rgba(120,30,10,0)'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 28, 0, 7); c.fill(); c.fillStyle = '#4a4c51'; c.fillRect(96, 12, 18, 18); c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(105, 21, 6, 0, 7); c.fill(); }
   function refinery(c) { metalBox(c, 6, 6, 116, 116, '#8f9cab', '#4a5562'); c.fillStyle = '#2b3138'; rrect(c, 18, 18, 52, 92, 8); c.fill(); for (var k = 0; k < 3; k++) { c.fillStyle = '#6c7a89'; c.beginPath(); c.arc(44, 36 + k * 28, 11, 0, 7); c.fill(); c.fillStyle = '#d9b13a'; c.beginPath(); c.arc(44, 36 + k * 28, 4, 0, 7); c.fill(); } c.strokeStyle = '#b9c3cf'; c.lineWidth = 6; c.beginPath(); c.moveTo(78, 24); c.lineTo(104, 24); c.lineTo(104, 104); c.lineTo(78, 104); c.stroke(); c.fillStyle = '#3a414a'; c.fillRect(80, 52, 26, 24); bolts(c, 6, 6, 116, 116); }
   function siSmelter(c) { metalBox(c, 6, 6, 116, 116, '#59607a', '#2a2e3d'); c.fillStyle = '#14161c'; c.beginPath(); c.arc(64, 64, 38, 0, 7); c.fill(); var g = c.createRadialGradient(64, 64, 2, 64, 64, 30); g.addColorStop(0, '#d6e4ff'); g.addColorStop(0.4, '#7c8cff'); g.addColorStop(1, 'rgba(40,40,90,0)'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 30, 0, 7); c.fill(); c.strokeStyle = '#8a92ad'; c.lineWidth = 4; c.beginPath(); c.arc(64, 64, 44, 0, 7); c.stroke(); bolts(c, 6, 6, 116, 116); }

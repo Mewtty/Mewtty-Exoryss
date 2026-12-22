@@ -303,6 +303,26 @@
 
     // ---- dibujar ----
     function inView(x, y, ctx, m) { return Math.abs(x - ctx.cam.x) < ctx.hw + (m || 2) && Math.abs(y - ctx.cam.y) < ctx.hh + (m || 2); }
+    // ensambladora por dentro: piso con las máquinas, lo que corre por las cintas, la bobina, la prensa, el pórtico y los dos brazos; encima las paredes de metal y el techo de vidrio
+    var ENS_PATH = [[34, 79], [214, 79], [214, 135], [71, 135], [71, 193], [232, 193]], ENS_LEN = 0;
+    for (var ep = 1; ep < ENS_PATH.length; ep++) ENS_LEN += Math.abs(ENS_PATH[ep][0] - ENS_PATH[ep - 1][0]) + Math.abs(ENS_PATH[ep][1] - ENS_PATH[ep - 1][1]);
+    function ensAt(s) { for (var q = 1; q < ENS_PATH.length; q++) { var a = ENS_PATH[q - 1], e = ENS_PATH[q], L = Math.abs(e[0] - a[0]) + Math.abs(e[1] - a[1]); if (s <= L) { var f = s / L; return [a[0] + (e[0] - a[0]) * f, a[1] + (e[1] - a[1]) * f, q]; } s -= L; } return null; }
+    function drawEns(b, c, AM, lo, dsh, remote) {
+      var dtE = b._et === undefined ? 0 : Math.min(0.1, Math.max(0, time - b._et)); b._et = time; if (b.on) b._ea = (b._ea || 0) + dtE; var A = b._ea || 0;
+      function P(px, py) { return [c.x + (px - 128) / 128, c.y + (py - 128) / 128]; }
+      for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) quad(lo, c.x + (i - 0.5), c.y + (j - 0.5), 1.006, 1.006, 0, AM['ensP' + i + j], dsh, dsh, dsh, 1, 0);
+      // piezas por las cintas: cobre hasta la bobina, cable hasta la prensa, circuito hasta el pórtico y después procesador
+      if (b.on || b._ea) for (var s0 = (A * 26) % 30; s0 < ENS_LEN; s0 += 30) { var e = ensAt(s0); if (!e) continue; var k = e[2] === 1 ? 'cobre' : e[2] === 2 ? 'cable' : e[2] === 3 ? (e[0] > 132 ? 'cable' : 'circuito') : e[2] === 4 ? 'circuito' : (e[0] < 163 ? 'circuito' : 'procesador'), pp = P(e[0], e[1]); itemQ(lo, AM, k, pp[0], pp[1], 0.17, 0); }
+      var sp = P(214, 79); quad(lo, sp[0], sp[1], 0.4, 0.4, A * 5, AM.ensBob, dsh, dsh, dsh, 1, 0);
+      // prensa: baja y sube; chispa cuando aprieta
+      var pr = Math.max(0, Math.sin(A * 3)), pc = P(132, 135); quad(lo, pc[0], pc[1], 0.2 + 0.02 * pr, 0.2 + 0.02 * pr, 0, null, 0.35 - 0.12 * pr, 0.38 - 0.12 * pr, 0.42 - 0.12 * pr, 1, 3); if (b.on && pr > 0.9) quad(lo, pc[0], pc[1], 0.35, 0.35, 0, AM.brillo, 1, 0.85, 0.4, 0.6, 1);
+      // pórtico: el cabezal va y viene sobre la línea 3
+      var gx = 163 + Math.sin(A * 2.2) * 18, gp = P(gx, 193); quad(lo, gp[0], gp[1], 0.3, 0.33, 0, AM.ensCab, dsh, dsh, dsh, 1, 0);
+      // brazos: uno pasa de la línea 1 a la 2, el otro de la 2 a la 3
+      [[150, 107, 0], [112, 167, 1.7]].forEach(function (a) { var ap = P(a[0], a[1]), ang = Math.PI / 2 * Math.sin(A * 1.6 + a[2]) + (a[2] ? Math.PI : 0); quad(lo, ap[0], ap[1], 0.62, 0.62, ang, AM.ensBrazo, dsh, dsh, dsh, 1, 0); });
+      if (b.on) { var lp = P(128, 128), gl = 0.6 + 0.4 * Math.sin(time * 4); quad(lo, lp[0], lp[1], 1.6, 1.6, 0, AM.brillo, 0.6, 0.9, 1, 0.08 * gl, 1); }
+      for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) quad(lo, c.x + (i - 0.5), c.y + (j - 0.5), 1.006, 1.006, 0, AM['ensT' + i + j], dsh, dsh, dsh, 1, 0);
+    }
     function drawList(L, AM, ctx, remote) {
       var lo = h.low, hi = h.high, fr = ((time * BELT_SP * 4) | 0) % 4, RM = null, sideJ = [], beltItems = [];
       // de qué costado le llega la cinta a una curva (-1 si no es curva)
@@ -323,7 +343,9 @@
           if (cin === -2) cin = -1;
           var fk = b.p >= 1 && !remote ? fr : 0; sp = AM[(cin < 0 ? 'iCinta' : cin === (b.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + fk] || AM['iCinta' + fk]; }
         if (n2 === 2 && !ghost) quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
-        if (!(t === 'faro' && !ghost && b.p >= 1 && AM.faroS1_00)) quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
+        var ensOk = t === 'ensambla' && !ghost && b.p >= 1 && AM.ensP00;
+        if (ensOk) drawEns(b, c, AM, lo, dsh, remote);
+        else if (!(t === 'faro' && !ghost && b.p >= 1 && AM.faroS1_00)) quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         // cinta que entra por el costado de otra: se alarga hasta tocarla y la otra muestra la boca
         if (t === 'cinta' && !ghost) { var fn = nbAt(b.x + DIRV[b.r][0], b.y + DIRV[b.r][1]); if (fn && fn.t === 'cinta' && fn.p >= 1 && fn.r !== b.r && (fn.r + 2) % 4 !== b.r && cornerIn(fn) !== (b.r + 2) % 4) sideJ.push([c.x + DIRV[b.r][0] * 0.62, c.y + DIRV[b.r][1] * 0.62, ang2, sp, dsh]); }
         if (ghost) continue;
@@ -336,7 +358,7 @@
           if (b.buf && b.buf.length) b.buf.forEach(function (it, ii) { var f3 = Math.min(1, it.t / 0.35); itemQ(hi, AM, it.k, c.x + dx3 * nS * f3 * 0.5, c.y + dy3 * nS * f3 * 0.5 - 0.18, 0.42, ii); });
           if (ob.buf && ob.buf.length) ob.buf.forEach(function (it, ii) { itemQ(hi, AM, it.k, oc.x - dx3 * 0.2 * ii, oc.y - dy3 * 0.2 * ii - 0.18, 0.42, ii); }); } }
         // luz de trabajo, filtro y lo que llevan las cintas
-        if (b.on && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
+        if (b.on && !ensOk && (d.rec || t === 'bomba' || t === 'taladro')) { var gl = 0.6 + 0.4 * Math.sin(time * 6 + i); quad(hi, c.x, c.y - 0.1, 1.2, 1.2, 0, AM.brillo, t === 'taladro' ? 0.8 : 1, t === 'taladro' ? 0.8 : 0.55, t === 'taladro' ? 0.7 : 0.2, 0.35 * gl, 1); if (t === 'taladro') quad(lo, c.x, c.y, 0.9, 0.9, time * 8, AM.taladro0, 1, 1, 1, 1, 0); }
         if (t === 'faro') { var flv = b.lv || 1, fsz = [0, 1.0, 1.15, 1.32][flv], up = b.upT !== undefined && time - b.upT < 1.2 ? 1 - (time - b.upT) / 1.2 : 0, built = !ghost && b.p >= 1;
           // base partida en 2 x 2 para que se vea nítida, lámpara de cobre fija y un haz de luz ámbar que gira (todo visto desde arriba)
           if (built && AM.faroS1_00) { var Sz = 2 * fsz, key = 'faroS' + flv + '_'; for (var fj = 0; fj < 2; fj++) for (var fi = 0; fi < 2; fi++) quad(lo, c.x + (fi - 0.5) * Sz / 2, c.y + (fj - 0.5) * Sz / 2, Sz / 2 * 1.006, Sz / 2 * 1.006, 0, AM[key + fi + fj], dsh, dsh, dsh, 1, 0); }
