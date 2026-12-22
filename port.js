@@ -283,11 +283,13 @@
     var SUB_MAX = 4, SUB_SP = [0, 2.0, 2.8, 3.6], SUB_BLD = [0, 1, 1.4, 1.8], SUB_R = [0, 40, 60, 90], SUB_COL = [[1, 0.78, 0.16], [0.16, 0.24, 0.47], [0.7, 0.73, 0.77]], SUB_COLN = ['AMARILLO', 'AZUL MARINO', 'METAL'];
     var SUB_TRIM = [null, [0.86, 0.52, 0.32], [0.52, 0.54, 0.58], [0.8, 0.84, 0.88]], SUB_TRIMN = [null, 'cobre', 'hierro', 'planchas de metal'];
     var C_PC = { metal: 200, hierro: 150, mortero: 300, circuito: 20, procesador: 4 }, PC_MAX = 2, PC_CAP = 2000, PC_R = 12, PC_RW = 14, PC_BUILD = 30;
-    var C_PIL = { titanio: 8 }, C_DECK = { titanio: 4 }, PIL_T = 8, DECK_T = 2.5, DECK_REACH = 2;
+    var C_PIL = { titanio: 24 }, C_DECK = { titanio: 4 }, PIL_T = 14, DECK_T = 2.5, DECK_REACH = 2;
     var mtool = null, lastPick = 'hierro';
     function M() { var o = S(); o.sb = o.sb || []; o.pc = o.pc || []; o.pi = o.pi || {}; o.dk = o.dk || {}; return o; }
     function raw(x, y) { return h.wetRaw(x, y); }
-    function piAt(x, y) { var v = M().pi[K(x, y)]; return v === undefined ? -1 : v; }
+    // el pilar mide 2 x 2: se guarda por su esquina de arriba a la izquierda
+    function piKeyAt(x, y) { var o = M().pi; for (var j = 0; j <= 1; j++) for (var i = 0; i <= 1; i++) { var k = K(x - i, y - j); if (o[k] !== undefined) return k; } return null; }
+    function piAt(x, y) { var k = piKeyAt(x, y); return k === null ? -1 : M().pi[k]; }
     function dkAt(x, y) { var v = M().dk[K(x, y)]; return v === undefined ? -1 : v; }
     function deckBuilt(x, y) { return dkAt(x, y) >= 1; }
     function pcTiles(pc) { return { x0: Math.floor(pc.x) - 1, y0: Math.floor(pc.y) - 1, w: 3, h: 3 }; }
@@ -302,10 +304,11 @@
     function activePC(px, py) { if (h.inMain(px, py)) return null; var L = M().pc; for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.p < 1 || (c.st !== 'suelo' && c.st !== 'agua')) continue; if (Math.hypot(px - c.x, py - c.y) <= (c.st === 'agua' ? PC_RW : PC_R) + 1) return c; } return null; }
 
     // ---- poner: pilares, piso y núcleo portátil ----
-    function pilWhy(x, y) { if (!raw(x, y)) return 'El pilar va en el agua.'; if (!h.inZone(x, y)) return 'Fuera de tu zona: suelta un núcleo portátil en el agua para tener zona en el mar.'; if (piAt(x, y) >= 0) return 'Ya hay un pilar.'; if (dkAt(x, y) >= 0) return 'Ahí ya va piso: pon el pilar antes.'; if (at(x, y) || pcAt(x, y)) return 'Ya hay algo.'; return h.waterWhy(x, y) || ''; }
+    function pilWhy(x0, y0) { for (var j = 0; j <= 1; j++) for (var i = 0; i <= 1; i++) { var x = x0 + i, y = y0 + j; if (!raw(x, y)) return 'El pilar (2 x 2) va todo en el agua.'; if (!h.inZone(x, y)) return 'Fuera de tu zona: suelta un núcleo portátil en el agua para tener zona en el mar.'; if (piAt(x, y) >= 0) return 'Ya hay un pilar.'; if (dkAt(x, y) >= 0) return 'Ahí ya va piso: pon el pilar antes.'; if (at(x, y) || pcAt(x, y)) return 'Ya hay algo.'; var w = h.waterWhy(x, y); if (w) return w; } return ''; }
     function deckWhy(x, y) { if (!raw(x, y)) return 'El piso de titanio va sobre el agua.'; if (!h.inZone(x, y)) return 'Fuera de tu zona.'; if (dkAt(x, y) >= 0) return 'Ya hay piso.'; if ((at(x, y) && !(piAt(x, y) >= 0)) || pcAt(x, y)) return 'Ya hay algo.'; if (!nearPillar(x, y)) return 'Tiene que ir unido a un pilar: a ' + DECK_REACH + ' casillas de uno o menos.'; return h.waterWhy(x, y) || ''; }
     function mPaintTile(x, y) {
       var o = M(), k = K(x, y), isP = mtool === 'pilarT', Mp = isP ? o.pi : o.dk, C = isP ? C_PIL : C_DECK;
+      if (isP) { var pk = piKeyAt(x, y); if (erase) { if (pk) { delete o.pi[pk]; h.refund(C); } return; } k = K(x, y); }
       if (erase) { if (Mp[k] === undefined) return; delete Mp[k]; h.refund(C); return; }
       var w = isP ? pilWhy(x, y) : deckWhy(x, y); if (w) { if (w !== 'Ya hay piso.' && w !== 'Ya hay un pilar.') h.toast(w); return; } if (!h.payable(C)) { h.toast('Cada casilla cuesta ' + h.costTxt(C) + '.'); return; }
       h.pay(C); Mp[k] = 0;
@@ -347,7 +350,7 @@
     function openSpot(x, y) { for (var r = 3; r <= 10; r++) for (var k = 0; k < r * 8; k++) { var a = k / (r * 8) * Math.PI * 2, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r); if (!crowded(tx, ty)) return [tx, ty]; } return null; }
     function pickJob(s) {
       var o = M(), best = null, bd = 1e9, R = SUB_R[s.lv || 1], taken = {}; o.sb.forEach(function (u) { if (u !== s && u.job) taken[u.job.k] = 1; });
-      function tryK(k, kind) { if (taken[k] || (s.bad[k] && time - s.bad[k] < 20)) return; var p = P(k), d = Math.hypot(p[0] + 0.5 - s.x, p[1] + 0.5 - s.y); if (d > R) return; var dd = d + (kind === 'dk' ? 1000 : 0); if (dd < bd) { bd = dd; best = { k: k, t: kind, x: p[0], y: p[1] }; } }
+      function tryK(k, kind) { if (taken[k] || (s.bad[k] && time - s.bad[k] < 20)) return; var p = P(k), d = Math.hypot(p[0] + 0.5 - s.x, p[1] + 0.5 - s.y); if (d > R) return; var dd = d + (kind === 'dk' ? 1000 : 0); if (dd < bd) { bd = dd; best = { k: k, t: kind, x: p[0], y: p[1], cx: p[0] + (kind === 'pi' ? 1 : 0.5), cy: p[1] + (kind === 'pi' ? 1 : 0.5) }; } }
       for (var k in o.pi) if (o.pi[k] < 1) tryK(k, 'pi');
       for (var k2 in o.dk) if (o.dk[k2] < 1) { var p2 = P(k2); if (supported(p2[0], p2[1])) tryK(k2, 'dk'); }
       return best;
@@ -355,7 +358,7 @@
     function updSub(s, dt) {
       var o = M(), lv = s.lv || 1, Mp;
       if (s.job) { Mp = s.job.t === 'pi' ? o.pi : o.dk; if (Mp[s.job.k] === undefined || Mp[s.job.k] >= 1) { s.job = null; s.ph = 'quieto'; } }
-      if (!s.job) { s.lookT = (s.lookT || 0) - dt; if (s.lookT <= 0) { s.lookT = 0.8; var j = pickJob(s); if (j) { var tx = j.x + 0.5, ty = j.y + 0.5, pth = subPath(s.x, s.y, tx, ty); if (pth) { s.job = j; s.path = pth; s.ph = 'ir'; } else s.bad[j.k] = time; } } }
+      if (!s.job) { s.lookT = (s.lookT || 0) - dt; if (s.lookT <= 0) { s.lookT = 0.8; var j = pickJob(s); if (j) { var tx = j.cx, ty = j.cy, pth = subPath(s.x, s.y, tx, ty); if (pth) { s.job = j; s.path = pth; s.ph = 'ir'; } else s.bad[j.k] = time; } } }
       if (s.ph === 'quieto') { var tx0 = Math.floor(s.x), ty0 = Math.floor(s.y);
         // no sale a flote debajo del piso: primero se aleja a agua abierta
         if (time - (s.parkT || -9) > 2 && crowded(tx0, ty0)) { s.parkT = time; var sp = openSpot(tx0, ty0); if (sp) { var pp = subPath(s.x, s.y, sp[0] + 0.5, sp[1] + 0.5); if (pp) { s.path = pp; s.ph = 'salir'; return; } } }
@@ -364,10 +367,10 @@
         steer(s, Math.atan2(ey, ex), 2.2, dt); var al2 = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(ey, ex)))); s.x += Math.cos(s.a) * SUB_SP[lv] * dt * al2; s.y += Math.sin(s.a) * SUB_SP[lv] * dt * al2; s.wk += dt; return; }
       s.d = Math.min(1, s.d + dt * 0.7);
       if (s.ph === 'ir') { var p = s.path && s.path[0]; if (!p) { s.ph = 'obra'; return; } var dx = p[0] - s.x, dy = p[1] - s.y, d = Math.hypot(dx, dy);
-        var last = s.path.length === 1, stop = last ? 0.9 : 0.4; if (d < stop) { s.path.shift(); if (!s.path.length) s.ph = 'obra'; return; }
+        var last = s.path.length === 1, stop = last ? (s.job && s.job.t === 'pi' ? 1.5 : 0.9) : 0.4; if (d < stop) { s.path.shift(); if (!s.path.length) s.ph = 'obra'; return; }
         steer(s, Math.atan2(dy, dx), 2.2, dt); var al = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(dy, dx)))); s.x += Math.cos(s.a) * SUB_SP[lv] * dt * al; s.y += Math.sin(s.a) * SUB_SP[lv] * dt * al; s.wk += dt; return; }
       if (s.ph === 'obra') { var j2 = s.job; Mp = j2.t === 'pi' ? o.pi : o.dk; if (j2.t === 'dk' && !supported(j2.x, j2.y)) { s.job = null; s.ph = 'quieto'; return; }
-        steer(s, Math.atan2(j2.y + 0.5 - s.y, j2.x + 0.5 - s.x), 1.5, dt);
+        steer(s, Math.atan2(j2.cy - s.y, j2.cx - s.x), 1.5, dt);
         Mp[j2.k] = Math.min(1, (Mp[j2.k] || 0) + dt * SUB_BLD[lv] / (j2.t === 'pi' ? PIL_T : DECK_T)); s.wT = time;
         if (Mp[j2.k] >= 1) { Mp[j2.k] = 1; s.job = null; s.ph = 'quieto'; s.lookT = 0; h.save(); } }
     }
@@ -399,13 +402,16 @@
       // focos: conos de luz bajo el agua o de noche
       if (d > 0.4 || h.sun() < 0.35) { [[-0.36], [0.36]].forEach(function (v) { Q(1.9, v[0] * 0.6, 1.8, 0.7, s.a, AM.brillo, 1, 0.96, 0.75, 0.22 * Math.max(d, 0.6), 1); }); }
       // soldando: chispas y burbujas en el trabajo
-      if (s.ph === 'obra' && s.job) { var jx = s.job.x + 0.5, jy = s.job.y + 0.5, fl = Math.sin(time * 31) > 0.2; if (fl) quad(h.high, jx + (Math.random() - 0.5) * 0.4, jy + (Math.random() - 0.5) * 0.4, 0.35, 0.35, 0, AM.brillo, 0.7, 0.9, 1, 0.7, 1); seg(lo, s.x + ca * 1.6, s.y + sa * 1.6, jx, jy, 0.05, null, 0.6, 0.9, 1, 0.6, 2);
+      if (s.ph === 'obra' && s.job) { var jx = s.job.cx, jy = s.job.cy, fl = Math.sin(time * 31) > 0.2; if (fl) quad(h.high, jx + (Math.random() - 0.5) * 0.4, jy + (Math.random() - 0.5) * 0.4, 0.35, 0.35, 0, AM.brillo, 0.7, 0.9, 1, 0.7, 1); seg(lo, s.x + ca * 1.6, s.y + sa * 1.6, jx, jy, 0.05, null, 0.6, 0.9, 1, 0.6, 2);
         for (var b2 = 0; b2 < 3; b2++) { var tb = (time * 0.8 + b2 / 3) % 1; quad(lo, jx + Math.sin(b2 * 5 + time) * 0.3, jy - tb * 0.8, 0.1, 0.1, 0, null, 0.85, 0.95, 1, 0.6 * (1 - tb), 7); } }
     }
+    // dibuja un sprite partido en 2 x 2 (nítido), girado sobre su centro
+    function split2(AM, L, key, cx, cy, S2, ang, r, g, b, a, k) { var ca = Math.cos(ang), sa = Math.sin(ang); for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { var ou = (i - 0.5) * S2 / 2, ov = (j - 0.5) * S2 / 2; quad(L, cx + ca * ou - sa * ov, cy + sa * ou + ca * ov, S2 / 2 * 1.006, S2 / 2 * 1.006, ang, AM[key + i + j], r, g, b, a, k); } }
     function drawPC(AM, c, kGhost) {
       var lo = h.low, hi = h.high, car = c.st === 'colgado', L = car ? hi : lo, gh = kGhost === 4 || c.p < 1, al = gh ? 0.35 + 0.65 * c.p : 1, tc = gh ? [0.35, 0.75, 1] : [1, 1, 1];
       if (c.st === 'agua') { quad(lo, c.x, c.y, 4.4, 4.4, 0, null, 0.88, 0.95, 1, 0.16 + 0.06 * Math.sin(time * 1.5), 7);
-        var f = c.fl || 0, e = f < 1 ? 1 - Math.pow(1 - f, 3) : 1; [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (q) { var off = 1.1 + 0.55 * e, x = c.x + q[0] * off, y = c.y + q[1] * off, horiz = q[1] !== 0; quad(lo, x + 0.05, y + 0.1, (horiz ? 2.6 : 0.9) * (0.4 + 0.6 * e), (horiz ? 0.9 : 2.6) * (0.4 + 0.6 * e), 0, AM.sombra, 0, 0, 0, 0.25, 0); quad(lo, x, y, (horiz ? 2.6 : 0.9) * (0.4 + 0.6 * e) * (horiz ? 1 : 1), (horiz ? 0.9 : 2.6) * (0.4 + 0.6 * e), horiz ? 0 : Math.PI / 2, AM.pcFlot, 1, 1, 1, 1, 0); }); }
+        var f = c.fl || 0, e = f < 1 ? 1 - Math.pow(1 - f, 3) : 1; [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (q) { var off = 1.1 + 0.55 * e, x = c.x + q[0] * off, y = c.y + q[1] * off, ang = q[1] !== 0 ? 0 : Math.PI / 2, sc = 0.4 + 0.6 * e;
+          quad(lo, x + 0.06, y + 0.1, q[1] !== 0 ? 2.5 * sc : 0.8 * sc, q[1] !== 0 ? 0.8 * sc : 2.5 * sc, 0, AM.sombra, 0, 0, 0, 0.25, 0); split2(AM, lo, 'pcFlot', x, y, 2.7 * sc, ang, 1, 1, 1, 1, 0); }); }
       if (car) { var dp = h.pos(); seg(hi, dp.x, dp.y, c.x, c.y - 0.2, 0.05, null, 0.12, 0.12, 0.14, 0.9, 2); quad(lo, c.x + 1.4, c.y + 1.7, 3.1, 3.1, 0, AM.sombra, 0, 0, 0, 0.28, 0); }
       else quad(lo, c.x + 0.15, c.y + 0.22, 3.1, 3.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
       for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) quad(L, c.x + (i - 0.5) * 1.5, c.y + (j - 0.5) * 1.5, 1.51, 1.51, 0, AM['pcB' + i + j], tc[0], tc[1], tc[2], al, gh ? 4 : 0);
@@ -418,16 +424,18 @@
     function drawFloor(AM, ctx) {
       var o = M(), lo = h.low;
       o.sb.forEach(function (s) { if (s.d > 0.5 && inView(s.x, s.y, ctx, 4)) drawSub(AM, s, 1); });
-      for (var k in o.pi) { var p = P(k), x = p[0] + 0.5, y = p[1] + 0.5; if (!inView(x, y, ctx, 1) || deckBuilt(p[0], p[1])) continue; var v = o.pi[k], b = v >= 1;
-        if (b) quad(lo, x, y, 1.15, 1.15, 0, null, 0.9, 0.96, 1, 0.18 + 0.06 * Math.sin(time * 1.6 + p[0]), 7);
-        quad(lo, x, y, 0.9, 0.9, 0, AM.tiPilar, b ? 1 : 0.35 + 0.5 * v, b ? 1 : 0.75, 1, b ? 1 : 0.35 + 0.5 * v, b ? 0 : 4); }
+      for (var k in o.pi) { var p = P(k), x = p[0] + 1, y = p[1] + 1; if (!inView(x, y, ctx, 2)) continue; var v = o.pi[k], b = v >= 1;
+        if (deckBuilt(p[0], p[1]) && deckBuilt(p[0] + 1, p[1]) && deckBuilt(p[0], p[1] + 1) && deckBuilt(p[0] + 1, p[1] + 1)) continue;
+        if (b) quad(lo, x, y, 2.3, 2.3, 0, null, 0.9, 0.96, 1, 0.18 + 0.06 * Math.sin(time * 1.6 + p[0]), 7);
+        quad(lo, x, y, 1.85, 1.85, 0, AM.tiPilar, b ? 1 : 0.35 + 0.5 * v, b ? 1 : 0.75, 1, b ? 1 : 0.35 + 0.5 * v, b ? 0 : 4); }
       for (var k2 in o.dk) { var q = P(k2), x2 = q[0] + 0.5, y2 = q[1] + 0.5; if (!inView(x2, y2, ctx, 1)) continue; var v2 = o.dk[k2], b2 = v2 >= 1;
         if (!b2) { var sup = supported(q[0], q[1]); quad(lo, x2, y2, 1.0, 1.0, 0, AM.tiPiso, sup ? 0.35 : 1, sup ? 0.75 : 0.45, sup ? 1 : 0.4, 0.3 + 0.5 * v2, 4); continue; }
         quad(lo, x2 + 0.1, y2 + 0.14, 1.02, 1.02, 0, AM.sombra, 0, 0, 0, 0.25, 0); quad(lo, x2, y2, 1.02, 1.02, 0, AM.tiPiso, 1, 1, 1, 1, 0);
-        if (piAt(q[0], q[1]) >= 1) quad(lo, x2, y2, 0.42, 0.42, 0, AM.tiPilar, 0.85, 0.88, 0.92, 1, 0);
         for (var d = 0; d < 4; d++) { var nx = q[0] + DIRV[d][0], ny = q[1] + DIRV[d][1]; if (deckBuilt(nx, ny) || !raw(nx, ny)) continue; var ex = x2 + DIRV[d][0] * 0.44, ey = y2 + DIRV[d][1] * 0.44;
           quad(lo, ex, ey, d % 2 ? 1.0 : 0.08, d % 2 ? 0.08 : 1.0, 0, null, 0.82, 0.86, 0.9, 1, 3); quad(lo, ex + DIRV[d][0] * 0.03, ey + DIRV[d][1] * 0.03, d % 2 ? 1.0 : 0.03, d % 2 ? 0.03 : 1.0, 0, null, 0.3, 0.34, 0.4, 1, 3);
           [-0.38, 0, 0.38].forEach(function (t) { quad(lo, ex + (d % 2 ? t : 0), ey + (d % 2 ? 0 : t), 0.1, 0.1, 0, null, 0.45, 0.5, 0.56, 1, 3); }); } }
+      // la cabeza del pilar se ve en el piso, en el centro de sus 2 x 2
+      for (var k3 in o.pi) { if (o.pi[k3] < 1) continue; var q3 = P(k3); if (!inView(q3[0] + 1, q3[1] + 1, ctx, 2) || !deckBuilt(q3[0], q3[1])) continue; quad(lo, q3[0] + 1, q3[1] + 1, 0.85, 0.85, 0, AM.tiPilar, 0.82, 0.86, 0.9, 1, 0); }
     }
     function drawMarine(AM, ctx) {
       var o = M();
@@ -438,8 +446,8 @@
     // ---- tarjetas ----
     function mCard(t) {
       var o = M();
-      if (t === 'pilarT') return { t: 'PILAR DE TITANIO' + (erase ? ' · BORRANDO' : ''), l: ['Cada pilar: ' + h.costTxt(C_PIL) + '. Va en el agua, dentro de la zona de un núcleo portátil que soltaste en el mar.', 'Solo los submarinos los arman (bajan y sueldan). Después pon el piso de titanio unido a los pilares.'], b: [[erase ? 'PONER PILAR' : 'BORRAR PILAR', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
-      if (t === 'pisoT') return { t: 'PISO DE TITANIO' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_DECK) + '. Va sobre el agua, a ' + DECK_REACH + ' casillas de un pilar o menos; los submarinos lo arman cuando el pilar está listo.', 'Encima va lo que quieras, como en tierra: máquinas, cintas, patios. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER PISO' : 'BORRAR PISO', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'pilarT') return { t: 'PILAR DE TITANIO' + (erase ? ' · BORRANDO' : ''), l: ['Cada pilar mide 2 x 2 y cuesta ' + h.costTxt(C_PIL) + '. Va en el agua, dentro de la zona de un núcleo portátil que soltaste en el mar.', 'Solo los submarinos los arman (bajan y sueldan). Después pon el piso de titanio unido a los pilares.'], b: [[erase ? 'PONER PILAR' : 'BORRAR PILAR', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'pisoT') return { t: 'PISO DE TITANIO' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_DECK) + '. Va sobre el agua, a ' + DECK_REACH + ' casillas del borde de un pilar o menos; los submarinos lo arman cuando el pilar está listo.', 'Encima va lo que quieras, como en tierra: máquinas, cintas, patios. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER PISO' : 'BORRAR PISO', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
       if (t === 'nucleoP') return { t: 'NÚCLEO PORTÁTIL · ' + o.pc.length + '/' + PC_MAX, l: ['Cuesta ' + h.costTxt(C_PC) + '. Es de 3 x 3 y se arma en tu base.', 'Llénalo de materiales, engánchalo con el dron y suéltalo donde quieras: en tierra o en el agua (abre flotadores). Te da zona alrededor, y lejos de tu base construyes con lo que lleva adentro.'], b: [['LISTO', function () { h.setTool(null); }]] };
       var cc = carried(); if (cc && !t) sel = cc;
       if (t) return null; // con una herramienta en la mano, la tarjeta es la de la herramienta
@@ -486,7 +494,7 @@
       if (g) { sel = g; return true; } var a = asAt(tx, ty); if (a) { sel = a; return true; }
       sel = null; return false;
     }
-    function delAt(x, y) { var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; var pc1 = pcAt(x, y); if (pc1) return { k: 'po', key: 'c' + pc1.id, x: pc1.x, y: pc1.y, r: pc1, t: 'pc' }; if (dkAt(x, y) >= 0) return { k: 'po', key: 'd' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'dk' }; if (piAt(x, y) >= 0) return { k: 'po', key: 'i' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'pi' }; if (bdAt(x, y)) return { k: 'po', key: 'b' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'bd' }; return null; }
+    function delAt(x, y) { var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; var pc1 = pcAt(x, y); if (pc1) return { k: 'po', key: 'c' + pc1.id, x: pc1.x, y: pc1.y, r: pc1, t: 'pc' }; if (dkAt(x, y) >= 0) return { k: 'po', key: 'd' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'dk' }; var pk2 = piKeyAt(x, y); if (pk2) { var pq = P(pk2); return { k: 'po', key: 'i' + pk2, x: pq[0] + 1, y: pq[1] + 1, tx: pq[0], ty: pq[1], t: 'pi' }; } if (bdAt(x, y)) return { k: 'po', key: 'b' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'bd' }; return null; }
     function delDone(d) { var o = S(), i;
       if (d.t === 'gr') { i = o.gr.indexOf(d.r); if (i < 0) return ''; if (d.r.job && d.r.job.ct && d.r.job.fk) LG().ct()[d.r.job.fk] = d.r.job.ct; o.gr.splice(i, 1); h.refund(C_PLUMA); if (sel === d.r) sel = null; return 'la grúa pluma'; }
       if (d.t === 'as') { i = o.as.indexOf(d.r); if (i < 0 || (d.r.ph !== 'listo' && d.r.ph !== 'obra')) return ''; o.as.splice(i, 1); h.refund(C_ASTI); if (sel === d.r) sel = null; return 'el astillero'; }
