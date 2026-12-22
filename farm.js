@@ -16,7 +16,9 @@
   // mejoras de la sierra (con cobre): carro más rápido, hoja que corta más rápido, cosecha con más hojas y semillas
   var UPF = { c: [{ cobre: 10 }, { cobre: 20 }], h: [{ cobre: 10 }, { cobre: 20 }], k: [{ cobre: 10 }, { cobre: 20 }] };
   var UPFN = { c: 'CARRO', h: 'HOJA', k: 'COSECHA' };
-  function fup(f) { if (!f.up) f.up = { c: 0, h: 0, k: 0 }; return f.up; }
+  function fup(f) { if (!f.up) f.up = { c: 0, h: 0, k: 0, s: 0 }; return f.up; }
+  // sembradora (con circuitos): siembra y corta por filas en orden; cada fila crece pareja y la sierra junta la fila entera antes de ir a la tolva
+  var C_SEMB = { circuito: 4, cobre: 10 };
   var SP_A = ['roble', 'pino', 'acacia', 'palmera', 'ceiba', 'arbolPantano'], SP_ALL = SP_A.concat(['arbusto']);
   function cost(w, h) { return { cobre: 8 + Math.ceil((w + h) / 2), mortero: 2 * (w + h) }; }
 
@@ -41,7 +43,9 @@
     function hasSoil(f, x, y) { return innerIdx(f, x, y) < (f.soil || 0); }
     function rnd(f, i) { var s = Math.sin((f.x0 * 31 + f.y0 * 17 + i * 13.7 + (f.cy || 0) * 7.1)) * 43758.5; return s - Math.floor(s); }
     function plantsOk(f) { var n = slots(f).length; if (!f.sp) f.sp = f.k === 'b' ? 'arbusto' : 'roble'; if (!f.seed) f.seed = {}; if (!f.pl || f.pl.length !== n) { f.pl = []; f.ps = []; for (var j = 0; j < n; j++) { f.pl.push(0); f.ps.push(''); } } if (!f.g || f.g.length !== n) { f.g = []; for (var i = 0; i < n; i++) f.g.push(rnd(f, i) * 0.6); } if (!f.rt || f.rt.length !== n) { f.rt = []; for (i = 0; i < n; i++) f.rt.push(newRate(f, i)); } }
-    function newRate(f, i) { var G = K(f).grow, m = (SPEC[f.ps && f.ps[i]] || SPEC[f.sp] || {}).mul || 1; return 1 / ((G[0] + (G[1] - G[0]) * rnd(f, i + 50)) * m); }
+    function newRate(f, i) { var G = K(f).grow, m = (SPEC[f.ps && f.ps[i]] || SPEC[f.sp] || {}).mul || 1, r = rnd(f, i + 50); if (fup(f).s) { var sl = slots(f)[i]; r = sl ? rnd(f, (sl[1] - f.y0) * 7 + 300) * 0.25 + 0.3 : 0.4; } return 1 / ((G[0] + (G[1] - G[0]) * r) * m); }
+    // orden de la sembradora: fila por fila, en zigzag
+    function rowOrd(f, i) { var sl = slots(f)[i], row = sl[1] - f.y0, col = sl[0] - f.x0; return row * 100 + (row % 2 ? 99 - col : col); }
 
     // ---- poner ----
     function rectOf(a, b) { return { x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1 }; }
@@ -84,8 +88,8 @@
       if (f.ph === 'idle') {
         if (full(f)) { f.wait = 'llena'; go(hp2.x + 0.5, f.y0 + f.h - 1.5); return; } f.wait = '';
         if (f.dirt > 0 && f.soil < innerN(f)) { f.ph = 'tierra'; return; }
-        if ((f.seed[f.sp] || 0) > 0) { var SL2 = slots(f), pk2 = -1, pd2 = 1e9; for (var e = 0; e < SL2.length; e++) if (!f.pl[e] && hasSoil(f, SL2[e][0], SL2[e][1])) { var dd2 = Math.abs(SL2[e][0] + 0.5 - f.sx) + Math.abs(SL2[e][1] + 0.5 - f.sy); if (dd2 < pd2) { pd2 = dd2; pk2 = e; } } if (pk2 >= 0) { f.job = pk2; f.ph = 'sembrar'; f.tm = 0; return; } }
-        var best = -1, bd = 1e9, sl = slots(f); for (i = 0; i < sl.length; i++) if (f.pl[i] && f.g[i] >= 1) { var d = Math.abs(sl[i][0] + 0.5 - f.sx) + Math.abs(sl[i][1] + 0.5 - f.sy); if (d < bd) { bd = d; best = i; } }
+        if ((f.seed[f.sp] || 0) > 0) { var SL2 = slots(f), pk2 = -1, pd2 = 1e9; for (var e = 0; e < SL2.length; e++) if (!f.pl[e] && hasSoil(f, SL2[e][0], SL2[e][1])) { var dd2 = U.s ? rowOrd(f, e) : Math.abs(SL2[e][0] + 0.5 - f.sx) + Math.abs(SL2[e][1] + 0.5 - f.sy); if (dd2 < pd2) { pd2 = dd2; pk2 = e; } } if (pk2 >= 0) { f.job = pk2; f.ph = 'sembrar'; f.tm = 0; return; } }
+        var best = -1, bd = 1e9, sl = slots(f); for (i = 0; i < sl.length; i++) if (f.pl[i] && f.g[i] >= 1) { var d = U.s ? rowOrd(f, i) : Math.abs(sl[i][0] + 0.5 - f.sx) + Math.abs(sl[i][1] + 0.5 - f.sy); if (d < bd) { bd = d; best = i; } }
         if (best >= 0) { f.job = best; f.ph = 'ir'; } else go(f.sx, f.sy);
       } else if (f.ph === 'tierra') {
         // la sierra va a buscar tierra a la tolva y la echa en la siguiente casilla; ahí mismo deja un brote
@@ -99,7 +103,9 @@
         if (go(t[0] + 0.5, t[1] + 0.5)) { f.ph = 'cortar'; f.tm = 0; }
       } else if (f.ph === 'cortar') {
         f.tm += dt; if (Math.random() < dt * 16 * h.Q()) { var t2 = slots(f)[f.job]; if (t2) h.leaves(t2[0] + 0.5, t2[1] + 0.5); }
-        if (f.tm >= (f.k === 'a' ? 2.2 : 1.2) / (1 + 0.25 * U.h)) { var psp = f.ps[f.job] || f.sp, Y = (SPEC[psp] || SPEC.roble).y, cy2 = {}; for (var yk in Y) cy2[yk] = Y[yk]; if (U.k && cy2.hojas) cy2.hojas += U.k; if (Math.random() < 0.25 + 0.2 * U.k) cy2['s_' + psp] = 1; f.seed[psp] = (f.seed[psp] || 0) + 1; f.carry = cy2; f.cut = { i: f.job, t: time, sp: psp }; f.g[f.job] = 0; f.pl[f.job] = 0; f.ph = 'llevar'; }
+        if (f.tm >= (f.k === 'a' ? 2.2 : 1.2) / (1 + 0.25 * U.h)) { var psp = f.ps[f.job] || f.sp, Y = (SPEC[psp] || SPEC.roble).y, cy2 = {}; for (var yk in Y) cy2[yk] = Y[yk]; if (U.k && cy2.hojas) cy2.hojas += U.k; if (Math.random() < 0.25 + 0.2 * U.k) cy2['s_' + psp] = 1; f.seed[psp] = (f.seed[psp] || 0) + 1; if (f.carry) for (var ck in f.carry) cy2[ck] = (cy2[ck] || 0) + f.carry[ck]; f.carry = cy2; f.cut = { i: f.job, t: time, sp: psp }; f.g[f.job] = 0; f.pl[f.job] = 0; f.ph = 'llevar';
+          // con sembradora: si en la misma fila hay otra lista, la corta antes de ir a la tolva
+          if (U.s) { var row0 = slots(f)[f.job][1], nx2 = -1, nb = 1e9, cn = 0; for (var ci in f.carry) cn += f.carry[ci]; if (room(f, f.carry) && cn < 20) slots(f).forEach(function (q, qi) { if (q[1] === row0 && f.pl[qi] && f.g[qi] >= 1) { var od = rowOrd(f, qi); if (od < nb) { nb = od; nx2 = qi; } } }); if (nx2 >= 0) { f.job = nx2; f.ph = 'ir'; } } }
       } else if (f.ph === 'llevar') {
         if (go(hp2.x + 0.5, f.y0 + f.h - 1.5)) { if (room(f, f.carry)) { for (var k in f.carry) f.hop[k] = (f.hop[k] || 0) + f.carry[k]; f.carry = null; f.ph = 'idle'; h.save(); } else f.wait = 'llena'; }
       }
@@ -148,6 +154,8 @@
       quad(hi, (rx0 + rx1) / 2 + 0.12, by + 0.2, f.w, 0.5, 0, AM.sombra, 0, 0, 0, 0.3, 0);
       for (x = f.x0; x < f.x0 + f.w; x++) quad(hi, x + 0.5, by, 1.02, 0.62, 0, sVi, 1, 1, 1, 1, 0);
       quad(hi, rx0, by, 0.9, 0.9, 0, sCab, 1, 1, 1, 1, 0); quad(hi, rx1, by, 0.9, 0.9, Math.PI, sCab, 1, 1, 1, 1, 0);
+      // sembradora: caja de control verde en el cabezal de la izquierda, con su lucecita que parpadea
+      if (UU.s) { quad(hi, rx0 + 0.02, by - 0.02, 0.5, 0.42, 0, null, 0.07, 0.08, 0.09, 1, 3); quad(hi, rx0, by - 0.04, 0.42, 0.34, 0, null, 0.13, 0.42, 0.24, 1, 3); quad(hi, rx0 - 0.08, by - 0.08, 0.14, 0.1, 0, null, 0.07, 0.08, 0.09, 1, 3); quad(hi, rx0 + 0.12, by + 0.05, 0.07, 0.07, 0, null, Math.sin(time * 6) > 0 ? 0.4 : 0.1, 1, 0.5, 1, 3); }
       var cutting = f.ph === 'cortar';
       // la hoja va parada: desde arriba es un filo fino bajo la carcasa; al cortar tiembla y suelta aserrín
       var jit = cutting ? (Math.sin(time * 90) * 0.012) : 0;
@@ -180,8 +188,9 @@
       if (upSel === f) {
         var U = fup(f), B = [];
         ['c', 'h', 'k'].forEach(function (r) { var lv = U[r], c = UPF[r][lv]; B.push([UPFN[r] + (c ? ' ' + (lv + 1) + ' · ' + h.costTxt(c) : ' (al máximo)'), function () { if (!c) return; if (!h.payable(c)) { h.toast('Cuesta ' + h.costTxt(c) + '.'); return; } h.pay(c); U[r]++; h.save(); h.toast('Mejora lista: ' + UPFN[r].toLowerCase() + ' ' + U[r] + '. La pieza ahora es de cobre.'); }, !c || !h.payable(c)]); });
+        B.push([U.s ? 'SEMBRADORA (lista)' : 'SEMBRADORA · ' + h.costTxt(C_SEMB), function () { if (U.s) return; if (!h.payable(C_SEMB)) { h.toast('Cuesta ' + h.costTxt(C_SEMB) + '. Los circuitos salen de la ensambladora.'); return; } h.pay(C_SEMB); U.s = 1; f.rt = f.rt.map(function (r, qi) { return f.pl[qi] ? newRate(f, qi) : r; }); h.save(); h.toast('Sembradora lista: ahora siembra y corta por filas, y junta la fila entera antes de ir a la tolva.'); }, !!U.s]);
         B.push(['VOLVER', function () { upSel = null; }]);
-        return { t: 'MEJORAS · ' + K(f).n.toUpperCase(), l: ['Carro ' + U.c + '/2 · Hoja ' + U.h + '/2 · Cosecha ' + U.k + '/2', 'Cada nivel: el carro se mueve un 20% más rápido, la hoja corta un 25% más rápido, y la cosecha da 1 hoja más y más probabilidad de semilla.', 'Lo que mejoras se ve de cobre.'], b: B };
+        return { t: 'MEJORAS · ' + K(f).n.toUpperCase(), l: ['Carro ' + U.c + '/2 · Hoja ' + U.h + '/2 · Cosecha ' + U.k + '/2', 'Cada nivel: el carro se mueve un 20% más rápido, la hoja corta un 25% más rápido, y la cosecha da 1 hoja más y más probabilidad de semilla.', 'Lo que mejoras se ve de cobre.', 'Sembradora (' + (U.s ? 'lista' : 'con circuitos') + '): siembra y corta por filas en orden, cada fila crece pareja y la sierra junta la fila entera antes de ir a la tolva.'], b: B };
       }
       plantsOk(f); var ready = 0, n = f.g.length; f.g.forEach(function (g) { if (g >= 1) ready++; });
       var hp = hopper(f), near = Math.hypot(hp.x - h.pos().x, hp.y - h.pos().y) <= h.BUILD_RANGE, inv = st().inv;
@@ -210,7 +219,7 @@
         f.soil = o.soil === undefined ? innerN(f) : Math.max(0, Math.min(innerN(f), o.soil | 0)); f.dirt = Math.max(0, Math.min(innerN(f), o.dirt | 0));
         for (var k in (o.hop || {})) if (h.NAMES[k]) f.hop[k] = Math.max(0, Math.min(CAP, o.hop[k] | 0));
         f.sy = f.y0 + f.h - 2; f.sx = f.x0 + f.w / 2;
-        var ou = o.up || {}; f.up = { c: Math.min(2, Math.max(0, ou.c | 0)), h: Math.min(2, Math.max(0, ou.h | 0)), k: Math.min(2, Math.max(0, ou.k | 0)) };
+        var ou = o.up || {}; f.up = { c: Math.min(2, Math.max(0, ou.c | 0)), h: Math.min(2, Math.max(0, ou.h | 0)), k: Math.min(2, Math.max(0, ou.k | 0)), s: ou.s ? 1 : 0 };
         if (SPEC[o.sp] && ((o.k === 'b') === (o.sp === 'arbusto'))) f.sp = o.sp; f.seed = {}; for (var sk in (o.seed || {})) if (SPEC[sk]) f.seed[sk] = Math.max(0, Math.min(99, o.seed[sk] | 0));
         var gs = String(o.g || '').split('.'); plantsOk(f); var pss = typeof o.ps === 'string' ? o.ps : null; for (var pi = 0; pi < f.pl.length; pi++) { var ch = pss ? pss.charAt(pi) : String(SP_ALL.indexOf(f.sp)); var sp3 = SP_ALL[+ch]; if (ch !== '-' && sp3) { f.pl[pi] = 1; f.ps[pi] = sp3; } } if (gs.length === f.g.length) for (var i = 0; i < gs.length; i++) f.g[i] = Math.min(1, Math.max(0, (+gs[i] || 0) / 99));
         return f;
