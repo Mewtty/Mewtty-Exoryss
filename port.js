@@ -27,9 +27,9 @@
     function asTiles(a) { var w = a.r % 2 ? AW : AL, hh = a.r % 2 ? AL : AW; return { x0: a.x, y0: a.y, w: w, h: hh }; }
     function asAt(x, y) { var A = S().as; for (var i = 0; i < A.length; i++) { var r = asTiles(A[i]); if (x >= r.x0 && y >= r.y0 && x < r.x0 + r.w && y < r.y0 + r.h) return A[i]; } return null; }
     function bdAt(x, y) { return S().bd[K(x, y)] !== undefined ? 'd' : ''; }
-    function at(x, y) { return grAt(x, y) || asAt(x, y) || (muAt(x, y) >= 0 ? { mu: 1 } : null) || (bdAt(x, y) ? { bd: 1 } : null); }
+    function at(x, y) { return grAt(x, y) || asAt(x, y) || (muAt(x, y) >= 0 ? { mu: 1 } : null) || (bdAt(x, y) ? { bd: 1 } : null) || pcAt(x, y) || (piAt(x, y) >= 0 && !deckBuilt(x, y) ? { pi: 1 } : null) || (dkAt(x, y) >= 0 && !deckBuilt(x, y) ? { dk: 1 } : null); }
     // agua libre para los barcos: agua sin bordes encima
-    function sea(x, y) { return wet(x, y) && !bdAt(x, y); }
+    function sea(x, y) { return wet(x, y) && !bdAt(x, y) && !(piAt(x, y) >= 0); }
     // agua poco profunda: hay tierra a 3 casillas o menos; y esa orilla tiene que ser de tu zona
     function shoreOf(x, y) { var best = null, bd = 99; for (var j = -SHALLOW; j <= SHALLOW; j++) for (var i = -SHALLOW; i <= SHALLOW; i++) { if (wet(x + i, y + j)) continue; var d = Math.max(Math.abs(i), Math.abs(j)); if (d < bd || (d === bd && best && !best.z && h.inZone(x + i, y + j))) { bd = d; best = { x: x + i, y: y + j, z: h.inZone(x + i, y + j) }; } } return best; }
     function zoneShore(x, y) { for (var j = -SHALLOW; j <= SHALLOW; j++) for (var i = -SHALLOW; i <= SHALLOW; i++) if (!wet(x + i, y + j) && h.inZone(x + i, y + j)) return true; return false; }
@@ -51,14 +51,14 @@
     // ---- poner ----
     function muWhy(x, y) { if (muAt(x, y) >= 0) return 'Ya hay muelle.'; if (wet(x, y)) return 'El muelle va en la orilla, en tierra.'; if (nearWater(x, y) < 0) return 'Tiene que tocar el agua.'; var w = h.landWhy(x, y); if (w) return w; if (h.lgFloor && h.lgFloor(x, y) >= 0) return 'Ahí hay piso de logística.'; if (at(x, y)) return 'Ahí ya hay algo.'; return ''; }
     function bdWhy(x, y) { if (at(x, y)) return 'Ya hay algo.'; if (!wet(x, y)) return 'El borde va en el agua, cerca de la orilla.'; if (!shoreOf(x, y)) return 'Solo en agua poco profunda: a ' + SHALLOW + ' casillas de la orilla o menos.'; if (!zoneShore(x, y)) return 'Fuera de tu zona: la orilla de al lado tiene que ser tuya.'; var w = h.waterWhy(x, y); if (w) return w; if (shipNear(x + 0.5, y + 0.5, 1.6)) return 'Hay un barco encima.'; return ''; }
-    function paintTile(x, y) {
+    function paintT(x, y) {
       var o = S(), k = K(x, y), isMu = tool === 'muelle', M = isMu ? o.mu : o.bd, C = isMu ? C_MUELLE : C_BDD;
       if (erase) { if (M[k] === undefined) return; delete M[k]; h.refund(C); return; }
       var w = isMu ? muWhy(x, y) : bdWhy(x, y); if (w) { if (w !== 'Ya hay muelle.' && w !== 'Ya hay algo.') h.toast(w); return; } if (!h.payable(C)) { h.toast('Cada casilla cuesta ' + h.costTxt(C) + '.'); return; }
       h.pay(C); M[k] = 0; if (isMu && h.clearTile) h.clearTile(x, y);
     }
     function paint(pt, phase, t) {
-      if (t) tool = t;
+      if (t) { tool = t; mtool = t; } var paintTile = (tool === 'pilarT' || tool === 'pisoT') ? mPaintTile : paintT;
       var x = Math.floor(pt.x), y = Math.floor(pt.y);
       if (phase === 'start') { paintOn = true; lastPaint = null; }
       if (!paintOn) return; if (lastPaint && lastPaint[0] === x && lastPaint[1] === y) return;
@@ -81,8 +81,8 @@
       return '';
     }
     function tap(t, x, y) {
-      tool = t;
-      if (t === 'muelle' || t === 'borde') { paintTile(x, y); h.save(); return; }
+      tool = t; if (mTap(t, x, y)) return;
+      if (t === 'muelle' || t === 'borde') { paintT(x, y); h.save(); return; }
       if (t === 'pluma') { var gx = x - 1, gy = y - 1, w = plumaWhy(gx, gy); if (w) { h.toast(w); return; } if (!h.payable(C_PLUMA)) { h.toast('La grúa pluma cuesta ' + h.costTxt(C_PLUMA) + '.'); return; }
         h.pay(C_PLUMA); var g = { id: nid('g'), x: gx, y: gy, p: 0, ang: -Math.PI / 2, tr: 4, hk: 0 }; S().gr.push(g); sel = g; for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) if (h.clearTile) h.clearTile(gx + i, gy + j); h.save();
         h.toast('Grúa pluma puesta: acerca el dron para que la arme. Alcanza ' + GR_R + ' casillas: pon a su alcance el muelle y los patios de containers.'); return; }
@@ -91,7 +91,7 @@
     function asConfirm() { if (!pend || pend.t !== 'as') return; var q = pend.q; q.why = asWhy(q); if (q.why) { h.toast(q.why); return; } if (!h.payable(C_ASTI)) { h.toast('El astillero cuesta ' + h.costTxt(C_ASTI) + '.'); return; }
       h.pay(C_ASTI); var a = { id: nid('a'), x: q.x, y: q.y, r: q.r, p: 0, ph: 'obra', sp: 0, fl: 0, gt: 0 }; S().as.push(a); for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) if (h.clearTile) h.clearTile(q.x + i, q.y + j); sel = a; pend = null; h.save();
       h.toast('Astillero en obra: acerca el dron. Cuando esté listo, toca CONSTRUIR BARCO.'); }
-    function wantsPaint(t) { var u = t || tool; return u === 'muelle' || u === 'borde'; }
+    function wantsPaint(t) { var u = t || tool; return u === 'muelle' || u === 'borde' || u === 'pilarT' || u === 'pisoT'; }
 
     // ---- barcos: camino por el agua ----
     function waterPath(x0, y0, x1, y1) {
@@ -179,6 +179,7 @@
       if (a.ph === 'vaciar') { a.fl = Math.max(0, a.fl - dt / 6); if (a.fl <= 0) { a.ph = 'listo'; a.sp = 0; h.save(); } return; }
     }
     function launch(a) { var r = asTiles(a), cx = r.x0 + r.w / 2, cy = r.y0 + r.h / 2, D = DIRV[a.r], ax = cx + D[0] * (a.r % 2 ? r.h / 2 + 4 : r.w / 2 + 4), ay = cy + D[1] * (a.r % 2 ? r.h / 2 + 4 : r.w / 2 + 4);
+      if (a.kind === 'sub') { var su = launchSub(cx, cy, Math.atan2(D[1], D[0])); su.ph = 'ir'; su.path = [[ax, ay]]; su.job = null; a.kind = null; return; }
       var sh = { id: nid('s'), x: cx, y: cy, a: Math.atan2(D[1], D[0]), sl: [null, null, null, null], ph: 'navegar', path: [[ax, ay]], fu: SHIP_FUEL, A: null, B: null, to: 'A', from: a.id };
       S().sh.push(sh); sel = sh; h.toast('¡Barco al agua! Tócalo y elige sus dos puertos (las grúas pluma).'); h.save(); }
 
@@ -189,6 +190,7 @@
       o.gr.forEach(function (g) { if (g.p < 1) { if (Math.hypot(g.x + 1.5 - pos.x, g.y + 1.5 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt / 14); if (Math.random() < 0.2 && h.beam) h.beam(g.x + Math.random() * 3, g.y + Math.random() * 3); if (g.p >= 1) { h.toast('Grúa pluma lista.'); h.save(); } } return; } updCrane(g, dt); });
       o.as.forEach(function (a) { updYard(a, dt); });
       o.sh.forEach(function (s) { updShip(s, dt); });
+      updMarine(dt);
     }
     function inView(x, y, ctx, m) { return Math.abs(x - ctx.cam.x) < ctx.hw + (m || 2) && Math.abs(y - ctx.cam.y) < ctx.hh + (m || 2); }
     function draw(AM, ctx) {
@@ -207,7 +209,7 @@
       o.sh.forEach(function (s) { if (!inView(s.x, s.y, ctx, 6)) return; drawShip(AM, s, 1); if (sel === s) h.outline({ x0: s.x - 4, y0: s.y - 4, w: 8, h: 8 }); });
       // grúas: base abajo; la pluma va arriba de todo (capa alta)
       o.gr.forEach(function (g) { var c = cc(g); if (!inView(c.x, c.y, ctx, GR_R + 2)) return; drawCrane(AM, g, c); if (sel === g) { h.outline({ x0: g.x, y0: g.y, w: 3, h: 3 }); quad(lo, c.x, c.y, GR_R * 2, GR_R * 2, 0, null, 0.35, 0.75, 1, 0.5, 5); var dk = dockOf(g); if (dk) quad(lo, dk.x, dk.y, 1.2, 1.2, 0, null, 0.4, 1, 0.5, 0.8, 5); } });
-      if (tool === 'pluma' && pend && pend.t === 'gr') {}
+      drawMarine(AM, ctx);
     }
     // borde decorativo: el mismo cemento del muelle, pero en el agua baja y sin bitas ni franjas (no es para atracar)
     function drawBorders(AM, ctx, o) {
@@ -230,7 +232,8 @@
       // agua del dique: sube de a poco
       if (built && a.fl > 0.01) { var wa = 0.25 + 0.6 * a.fl; quad(lo, cx, cy, r.w - T * 2, r.h - T * 2, 0, null, 0.16, 0.36, 0.5, wa, 3); for (var wv = 0; wv < 6; wv++) { var ph = (time * 0.3 + wv / 6) % 1; quad(lo, r.x0 + T + (wv * 0.37 % 1) * (r.w - T * 2), r.y0 + T + ph * (r.h - T * 2), 0.8, 0.06, 0, null, 0.7, 0.85, 0.95, 0.25 * a.fl * (1 - Math.abs(ph - 0.5) * 2), 3); } }
       // barco armándose adentro
-      if (built && (a.ph === 'barco' || a.ph === 'inundar' || a.ph === 'abrir')) drawShip(AM, { x: cx, y: cy, a: Math.atan2(D[1], D[0]), sl: [null, null, null, null], wk: 0, fu: 1, ph: 'obra' }, a.ph === 'barco' ? 0.35 + 0.65 * a.sp : 1, a.ph === 'barco' ? a.sp : 1);
+      if (built && a.kind === 'sub' && (a.ph === 'barco' || a.ph === 'inundar' || a.ph === 'abrir')) drawSub(AM, { x: cx, y: cy, a: Math.atan2(D[1], D[0]), c: 0, lv: 1, d: 0, ph: 'obra0', wk: 0 }, a.ph === 'barco' ? 0.35 + 0.65 * a.sp : 1);
+      else if (built && (a.ph === 'barco' || a.ph === 'inundar' || a.ph === 'abrir')) drawShip(AM, { x: cx, y: cy, a: Math.atan2(D[1], D[0]), sl: [null, null, null, null], wk: 0, fu: 1, ph: 'obra' }, a.ph === 'barco' ? 0.35 + 0.65 * a.sp : 1, a.ph === 'barco' ? a.sp : 1);
       // muros
       var walls = [[cx, r.y0 + T / 2, r.w, T, 3], [cx, r.y0 + r.h - T / 2, r.w, T, 1], [r.x0 + T / 2, cy, T, r.h, 2], [r.x0 + r.w - T / 2, cy, T, r.h, 0]];
       walls.forEach(function (wl) { if (wl[4] === a.r) return; quad(lo, wl[0] + 0.06, wl[1] + 0.08, wl[2], wl[3], 0, AM.sombra, 0, 0, 0, 0.25 * al, 0); quad(lo, wl[0], wl[1], wl[2], wl[3], 0, AM.diqueMuro || AM.pisoC, tc[0], tc[1], tc[2], al, k); });
@@ -274,8 +277,190 @@
     }
     function drawTop() {}
 
+
+    // ======== base marina: submarinos, núcleo portátil, pilares y piso de titanio ========
+    var C_SUB = { metal: 40, hierro: 30, vidrio: 10, caucho: 6, circuito: 4, procesador: 1, cobre: 10 }, SUB_UP = { 2: { hierro: 20, circuito: 2 }, 3: { metal: 20, titanio: 10, procesador: 1 } };
+    var SUB_MAX = 4, SUB_SP = [0, 2.0, 2.8, 3.6], SUB_BLD = [0, 1, 1.4, 1.8], SUB_R = [0, 40, 60, 90], SUB_COL = [[1, 0.78, 0.16], [0.16, 0.24, 0.47], [0.7, 0.73, 0.77]], SUB_COLN = ['AMARILLO', 'AZUL MARINO', 'METAL'];
+    var SUB_TRIM = [null, [0.86, 0.52, 0.32], [0.52, 0.54, 0.58], [0.8, 0.84, 0.88]], SUB_TRIMN = [null, 'cobre', 'hierro', 'planchas de metal'];
+    var C_PC = { metal: 200, hierro: 150, mortero: 300, circuito: 20, procesador: 4 }, PC_MAX = 2, PC_CAP = 2000, PC_R = 12, PC_RW = 14, PC_BUILD = 30;
+    var C_PIL = { titanio: 8 }, C_DECK = { titanio: 4 }, PIL_T = 8, DECK_T = 2.5, DECK_REACH = 2;
+    var mtool = null, lastPick = 'hierro';
+    function M() { var o = S(); o.sb = o.sb || []; o.pc = o.pc || []; o.pi = o.pi || {}; o.dk = o.dk || {}; return o; }
+    function raw(x, y) { return h.wetRaw(x, y); }
+    function piAt(x, y) { var v = M().pi[K(x, y)]; return v === undefined ? -1 : v; }
+    function dkAt(x, y) { var v = M().dk[K(x, y)]; return v === undefined ? -1 : v; }
+    function deckBuilt(x, y) { return dkAt(x, y) >= 1; }
+    function pcTiles(pc) { return { x0: Math.floor(pc.x) - 1, y0: Math.floor(pc.y) - 1, w: 3, h: 3 }; }
+    function pcAt(x, y) { var L = M().pc; for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.st === 'colgado') continue; var r = pcTiles(c); if (x >= r.x0 && y >= r.y0 && x < r.x0 + 3 && y < r.y0 + 3) return c; } return null; }
+    function carried() { var L = M().pc; for (var i = 0; i < L.length; i++) if (L[i].st === 'colgado') return L[i]; return null; }
+    function pcTot(pc) { var n = 0; for (var k in pc.it) n += pc.it[k] || 0; return n; }
+    function supported(x, y) { for (var j = -DECK_REACH; j <= DECK_REACH; j++) for (var i = -DECK_REACH; i <= DECK_REACH; i++) if (piAt(x + i, y + j) >= 1) return true; return false; }
+    function nearPillar(x, y) { for (var j = -DECK_REACH; j <= DECK_REACH; j++) for (var i = -DECK_REACH; i <= DECK_REACH; i++) if (piAt(x + i, y + j) >= 0) return true; return false; }
+    // las zonas que abren los núcleos portátiles (en el agua la zona cubre el mar)
+    function zoneSrc() { return M().pc.filter(function (c) { return c.p >= 1 && (c.st === 'suelo' || c.st === 'agua'); }).map(function (c) { return { x: c.x, y: c.y, r: c.st === 'agua' ? PC_RW : PC_R, w: c.st === 'agua' }; }); }
+    // con el dron lejos de tu base y dentro de la zona de un núcleo portátil, se construye con lo que lleva adentro
+    function activePC(px, py) { if (h.inMain(px, py)) return null; var L = M().pc; for (var i = 0; i < L.length; i++) { var c = L[i]; if (c.p < 1 || (c.st !== 'suelo' && c.st !== 'agua')) continue; if (Math.hypot(px - c.x, py - c.y) <= (c.st === 'agua' ? PC_RW : PC_R) + 1) return c; } return null; }
+
+    // ---- poner: pilares, piso y núcleo portátil ----
+    function pilWhy(x, y) { if (!raw(x, y)) return 'El pilar va en el agua.'; if (!h.inZone(x, y)) return 'Fuera de tu zona: suelta un núcleo portátil en el agua para tener zona en el mar.'; if (piAt(x, y) >= 0) return 'Ya hay un pilar.'; if (dkAt(x, y) >= 0) return 'Ahí ya va piso: pon el pilar antes.'; if (at(x, y) || pcAt(x, y)) return 'Ya hay algo.'; return h.waterWhy(x, y) || ''; }
+    function deckWhy(x, y) { if (!raw(x, y)) return 'El piso de titanio va sobre el agua.'; if (!h.inZone(x, y)) return 'Fuera de tu zona.'; if (dkAt(x, y) >= 0) return 'Ya hay piso.'; if ((at(x, y) && !(piAt(x, y) >= 0)) || pcAt(x, y)) return 'Ya hay algo.'; if (!nearPillar(x, y)) return 'Tiene que ir unido a un pilar: a ' + DECK_REACH + ' casillas de uno o menos.'; return h.waterWhy(x, y) || ''; }
+    function mPaintTile(x, y) {
+      var o = M(), k = K(x, y), isP = mtool === 'pilarT', Mp = isP ? o.pi : o.dk, C = isP ? C_PIL : C_DECK;
+      if (erase) { if (Mp[k] === undefined) return; delete Mp[k]; h.refund(C); return; }
+      var w = isP ? pilWhy(x, y) : deckWhy(x, y); if (w) { if (w !== 'Ya hay piso.' && w !== 'Ya hay un pilar.') h.toast(w); return; } if (!h.payable(C)) { h.toast('Cada casilla cuesta ' + h.costTxt(C) + '.'); return; }
+      h.pay(C); Mp[k] = 0;
+    }
+    function pcWhy(x0, y0) { if (M().pc.length >= PC_MAX) return 'Ya tienes ' + PC_MAX + ' núcleos portátiles.'; for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) { var tx = x0 + i, ty = y0 + j; if (raw(tx, ty)) return 'Se arma en tierra, en tu base. Después el dron lo puede llevar al agua.'; var w = h.landWhy(tx, ty); if (w) return w; if (at(tx, ty) || pcAt(tx, ty)) return 'Ahí ya hay algo.'; if (h.lgBusy && h.lgBusy(tx, ty)) return 'Ahí hay un patio, una pista o un almacén.'; } return ''; }
+    // dónde se puede soltar: todo en tierra libre o todo en el agua (sin pilares ni piso)
+    function dropWhy(cx, cy) { var nw = 0, nl = 0; for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) { var tx = cx + i, ty = cy + j; if (h.otherZone(tx + 0.5, ty + 0.5)) return 'Ahí es la zona de otro jugador.'; if (raw(tx, ty) && !deckBuilt(tx, ty)) { nw++; if (piAt(tx, ty) >= 0 || at(tx, ty)) return 'Ahí hay algo en el agua.'; } else { nl++; var w = h.landWhy(tx, ty, true); if (w) return w; if (at(tx, ty) || pcAt(tx, ty)) return 'Ahí ya hay algo.'; } } if (nw && nl) return 'Suéltalo todo en tierra o todo en el agua (no en la orilla).'; return ''; }
+    function mTap(t, x, y) {
+      mtool = t;
+      if (t === 'pilarT' || t === 'pisoT') { mPaintTile(x, y); h.save(); return true; }
+      if (t === 'nucleoP') { var w = pcWhy(x - 1, y - 1); if (w) { h.toast(w); return true; } if (!h.payable(C_PC)) { h.toast('El núcleo portátil cuesta ' + h.costTxt(C_PC) + '.'); return true; }
+        h.pay(C_PC); var c = { id: nid('c'), x: x + 0.5, y: y + 0.5, p: 0, st: 'obra', it: {}, fl: 0 }; M().pc.push(c); for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) if (h.clearTile) h.clearTile(x + i, y + j); sel = c; h.save();
+        h.toast('Núcleo portátil en obra: acerca el dron para que lo arme.'); return true; }
+      return false;
+    }
+    function lift(c) { var p = h.pos(); if (carried()) { h.toast('El dron ya lleva un núcleo portátil.'); return; } if (Math.hypot(p.x - c.x, p.y - c.y) > 7) { h.toast('Acerca el dron al núcleo portátil para engancharlo.'); return; } c.st = 'colgado'; c.fl = 0; sel = c; h.rezone(); h.save(); h.toast('Llevas el núcleo portátil colgando: el dron va más lento. Toca SOLTAR AQUÍ donde lo quieras.'); }
+    function drop(c) { var hp = h.hookPos(), cx = Math.floor(hp.x), cy = Math.floor(hp.y), w = dropWhy(cx, cy); if (w) { h.toast(w); return; }
+      var wet9 = raw(cx, cy) && !deckBuilt(cx, cy); c.x = cx + 0.5; c.y = cy + 0.5; c.st = wet9 ? 'agua' : 'suelo'; c.fl = 0; c.dropT = time; if (!wet9) for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) if (h.clearTile) h.clearTile(cx + i, cy + j);
+      h.rezone(); h.save(); h.toast(wet9 ? 'Núcleo portátil en el agua: abre sus flotadores y te da zona sobre el mar.' : 'Núcleo portátil en tierra: ya tienes zona a su alrededor.'); }
+    function putIn(c, k, n) { var have = Math.floor(h.inv()[k] || 0), room = PC_CAP - pcTot(c), m = Math.min(n, have, room); if (m <= 0) { h.toast(room <= 0 ? 'El núcleo portátil está lleno (' + PC_CAP + ').' : 'No tienes ' + (h.names()[k] || k).toLowerCase() + ' en el núcleo.'); return; } h.inv()[k] -= m; c.it[k] = (c.it[k] || 0) + m; h.save(); h.toast('Metiste ' + m + ' de ' + (h.names()[k] || k).toLowerCase() + '.'); }
+    function takeAll(c) { var n = 0; for (var k in c.it) { var v = Math.floor(c.it[k] || 0); if (v > 0) { h.inv()[k] = (h.inv()[k] || 0) + v; n += v; } } c.it = {}; h.save(); h.toast(n ? 'Sacaste ' + n + ' cosas al núcleo.' : 'Estaba vacío.'); }
+
+    // ---- submarinos ----
+    function launchSub(x, y, a) { var s = { id: nid('u'), x: x, y: y, a: a, c: 0, lv: 1, d: 0, ph: 'quieto', job: null, path: null, wk: 0, bad: {} }; M().sb.push(s); sel = s; h.toast('¡Submarino al agua! Va solo a armar los pilares y el piso de titanio que pongas.'); h.save(); return s; }
+    function subOK(x, y) { return raw(x, y) && !(piAt(x, y) >= 1); }
+    function subPath(x0, y0, x1, y1) {
+      var sx = Math.floor(x0), sy = Math.floor(y0), gx = Math.floor(x1), gy = Math.floor(y1), PAD = 30;
+      var mnx = Math.min(sx, gx) - PAD, mny = Math.min(sy, gy) - PAD, W = Math.max(sx, gx) + PAD - mnx, H = Math.max(sy, gy) + PAD - mny; if (W * H > 200000) return null;
+      var prev = new Int32Array(W * H).fill(-2), q = new Int32Array(W * H), qh = 0, qt = 0, si = (sy - mny) * W + (sx - mnx), gi = (gy - mny) * W + (gx - mnx);
+      prev[si] = -1; q[qt++] = si;
+      while (qh < qt) { var c = q[qh++]; if (c === gi) break; var cx = c % W, cy = (c / W) | 0;
+        for (var d = 0; d < 4; d++) { var nx = cx + DIRV[d][0], ny = cy + DIRV[d][1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; var ni = ny * W + nx; if (prev[ni] !== -2) continue; if (ni !== gi && !subOK(nx + mnx, ny + mny)) continue; prev[ni] = c; q[qt++] = ni; } }
+      if (prev[gi] === -2) return null;
+      var out = [], k = gi; while (k >= 0) { out.push([k % W + mnx + 0.5, ((k / W) | 0) + mny + 0.5]); k = prev[k]; } out.reverse();
+      var sm = [out[0]]; for (var i = 1; i < out.length - 1; i++) { var a = sm[sm.length - 1], b = out[i + 1]; if (!lineSub(a[0], a[1], b[0], b[1])) sm.push(out[i]); } sm.push(out[out.length - 1]); return sm;
+    }
+    function lineSub(x0, y0, x1, y1) { var L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L * 2); for (var i = 1; i < n; i++) { if (!subOK(Math.floor(x0 + (x1 - x0) * i / n), Math.floor(y0 + (y1 - y0) * i / n))) return false; } return true; }
+    function crowded(x, y) { for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) if (dkAt(x + i, y + j) >= 0 || piAt(x + i, y + j) >= 0 || !raw(x + i, y + j)) return true; return false; }
+    function openSpot(x, y) { for (var r = 3; r <= 10; r++) for (var k = 0; k < r * 8; k++) { var a = k / (r * 8) * Math.PI * 2, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r); if (!crowded(tx, ty)) return [tx, ty]; } return null; }
+    function pickJob(s) {
+      var o = M(), best = null, bd = 1e9, R = SUB_R[s.lv || 1], taken = {}; o.sb.forEach(function (u) { if (u !== s && u.job) taken[u.job.k] = 1; });
+      function tryK(k, kind) { if (taken[k] || (s.bad[k] && time - s.bad[k] < 20)) return; var p = P(k), d = Math.hypot(p[0] + 0.5 - s.x, p[1] + 0.5 - s.y); if (d > R) return; var dd = d + (kind === 'dk' ? 1000 : 0); if (dd < bd) { bd = dd; best = { k: k, t: kind, x: p[0], y: p[1] }; } }
+      for (var k in o.pi) if (o.pi[k] < 1) tryK(k, 'pi');
+      for (var k2 in o.dk) if (o.dk[k2] < 1) { var p2 = P(k2); if (supported(p2[0], p2[1])) tryK(k2, 'dk'); }
+      return best;
+    }
+    function updSub(s, dt) {
+      var o = M(), lv = s.lv || 1, Mp;
+      if (s.job) { Mp = s.job.t === 'pi' ? o.pi : o.dk; if (Mp[s.job.k] === undefined || Mp[s.job.k] >= 1) { s.job = null; s.ph = 'quieto'; } }
+      if (!s.job) { s.lookT = (s.lookT || 0) - dt; if (s.lookT <= 0) { s.lookT = 0.8; var j = pickJob(s); if (j) { var tx = j.x + 0.5, ty = j.y + 0.5, pth = subPath(s.x, s.y, tx, ty); if (pth) { s.job = j; s.path = pth; s.ph = 'ir'; } else s.bad[j.k] = time; } } }
+      if (s.ph === 'quieto') { var tx0 = Math.floor(s.x), ty0 = Math.floor(s.y);
+        // no sale a flote debajo del piso: primero se aleja a agua abierta
+        if (time - (s.parkT || -9) > 2 && crowded(tx0, ty0)) { s.parkT = time; var sp = openSpot(tx0, ty0); if (sp) { var pp = subPath(s.x, s.y, sp[0] + 0.5, sp[1] + 0.5); if (pp) { s.path = pp; s.ph = 'salir'; return; } } }
+        s.d = Math.max(0, s.d - dt * 0.6); return; }
+      if (s.ph === 'salir') { s.d = Math.min(1, s.d + dt * 0.7); var q0 = s.path && s.path[0]; if (!q0) { s.ph = 'quieto'; return; } var ex = q0[0] - s.x, ey = q0[1] - s.y, ed = Math.hypot(ex, ey); if (ed < 0.4) { s.path.shift(); if (!s.path.length) s.ph = 'quieto'; return; }
+        steer(s, Math.atan2(ey, ex), 2.2, dt); var al2 = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(ey, ex)))); s.x += Math.cos(s.a) * SUB_SP[lv] * dt * al2; s.y += Math.sin(s.a) * SUB_SP[lv] * dt * al2; s.wk += dt; return; }
+      s.d = Math.min(1, s.d + dt * 0.7);
+      if (s.ph === 'ir') { var p = s.path && s.path[0]; if (!p) { s.ph = 'obra'; return; } var dx = p[0] - s.x, dy = p[1] - s.y, d = Math.hypot(dx, dy);
+        var last = s.path.length === 1, stop = last ? 0.9 : 0.4; if (d < stop) { s.path.shift(); if (!s.path.length) s.ph = 'obra'; return; }
+        steer(s, Math.atan2(dy, dx), 2.2, dt); var al = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(dy, dx)))); s.x += Math.cos(s.a) * SUB_SP[lv] * dt * al; s.y += Math.sin(s.a) * SUB_SP[lv] * dt * al; s.wk += dt; return; }
+      if (s.ph === 'obra') { var j2 = s.job; Mp = j2.t === 'pi' ? o.pi : o.dk; if (j2.t === 'dk' && !supported(j2.x, j2.y)) { s.job = null; s.ph = 'quieto'; return; }
+        steer(s, Math.atan2(j2.y + 0.5 - s.y, j2.x + 0.5 - s.x), 1.5, dt);
+        Mp[j2.k] = Math.min(1, (Mp[j2.k] || 0) + dt * SUB_BLD[lv] / (j2.t === 'pi' ? PIL_T : DECK_T)); s.wT = time;
+        if (Mp[j2.k] >= 1) { Mp[j2.k] = 1; s.job = null; s.ph = 'quieto'; s.lookT = 0; h.save(); } }
+    }
+    function updMarine(dt) {
+      var o = M(), pos = h.pos();
+      o.sb.forEach(function (s) { updSub(s, dt); });
+      o.pc.forEach(function (c) {
+        if (c.st === 'obra') { if (Math.hypot(c.x - pos.x, c.y - pos.y) < h.BUILD_RANGE + 2) { c.p = Math.min(1, c.p + dt / PC_BUILD); if (Math.random() < 0.2 && h.beam) h.beam(c.x + (Math.random() - 0.5) * 3, c.y + (Math.random() - 0.5) * 3); if (c.p >= 1) { c.st = 'suelo'; h.rezone(); h.toast('Núcleo portátil listo: llénalo de materiales y llévalo con el dron.'); h.save(); } } return; }
+        if (c.st === 'colgado') { var hp = h.hookPos(); c.x += (hp.x - c.x) * Math.min(1, dt * 6); c.y += (hp.y + 0.3 - c.y) * Math.min(1, dt * 6); return; }
+        if (c.st === 'agua') c.fl = Math.min(1, (c.fl || 0) + dt / 1.6);
+      });
+      // el dron deja lo que lleva en el núcleo portátil si está al lado (lejos de tu base)
+    }
+
+    // ---- dibujar ----
+    function drawSub(AM, s, al, under) {
+      var lo = h.low, d = under ? 1 : (s.d || 0), col = SUB_COL[s.c || 0], tr = SUB_TRIM[s.lv || 1], ca = Math.cos(s.a), sa = Math.sin(s.a), S2 = 3.3;
+      var dk = 1 - 0.5 * d, bl = 1 - 0.2 * d, aa = (al === undefined ? 1 : al) * (1 - 0.35 * d);
+      function Q(u, v, w, hh, ang, sp, r, g, b, a, k) { quad(lo, s.x + ca * u - sa * v, s.y + sa * u + ca * v, w, hh, ang, sp, r, g, b, a, k); }
+      // estela o burbujas
+      if (s.ph === 'ir') { for (var i = 0; i < 5; i++) { var t = (time * 1.6 + i / 5) % 1; Q(-1.6 - t * 1.6, (Math.sin(i * 7 + time) * 0.25), 0.12 + t * 0.12, 0.12 + t * 0.12, 0, null, 0.85, 0.95, 1, (d > 0.5 ? 0.5 : 0.3) * (1 - t), 7); } }
+      if (d < 0.5) Q(0.1, 0.18, 3.2, 1.3, s.a, AM.sombra, 0, 0, 0, 0.3 * (1 - d * 2), 0);
+      for (var j = 0; j < 2; j++) for (var i2 = 0; i2 < 2; i2++) { var ou = (i2 - 0.5) * S2 / 2, ov = (j - 0.5) * S2 / 2;
+        Q(ou, ov, S2 / 2 * 1.006, S2 / 2 * 1.006, s.a, AM['subH' + i2 + j], col[0] * dk, col[1] * dk, col[2] * bl * dk + 0.12 * d, aa, 0);
+        if (tr) Q(ou, ov, S2 / 2 * 1.006, S2 / 2 * 1.006, s.a, AM['subT' + i2 + j], tr[0] * dk, tr[1] * dk, tr[2] * dk + 0.1 * d, aa, 0);
+        Q(ou, ov, S2 / 2 * 1.006, S2 / 2 * 1.006, s.a, AM['subD' + i2 + j], dk, dk, dk + 0.1 * d, aa, 0); }
+      // hélice girando en la tobera
+      var spin = Math.abs(Math.sin((s.wk || 0) * 18)); Q(-1.5, 0, 0.12, 0.2 + 0.32 * spin, s.a, AM.subHelice, dk, dk, dk, aa, 0);
+      // focos: conos de luz bajo el agua o de noche
+      if (d > 0.4 || h.sun() < 0.35) { [[-0.36], [0.36]].forEach(function (v) { Q(1.9, v[0] * 0.6, 1.8, 0.7, s.a, AM.brillo, 1, 0.96, 0.75, 0.22 * Math.max(d, 0.6), 1); }); }
+      // soldando: chispas y burbujas en el trabajo
+      if (s.ph === 'obra' && s.job) { var jx = s.job.x + 0.5, jy = s.job.y + 0.5, fl = Math.sin(time * 31) > 0.2; if (fl) quad(h.high, jx + (Math.random() - 0.5) * 0.4, jy + (Math.random() - 0.5) * 0.4, 0.35, 0.35, 0, AM.brillo, 0.7, 0.9, 1, 0.7, 1); seg(lo, s.x + ca * 1.6, s.y + sa * 1.6, jx, jy, 0.05, null, 0.6, 0.9, 1, 0.6, 2);
+        for (var b2 = 0; b2 < 3; b2++) { var tb = (time * 0.8 + b2 / 3) % 1; quad(lo, jx + Math.sin(b2 * 5 + time) * 0.3, jy - tb * 0.8, 0.1, 0.1, 0, null, 0.85, 0.95, 1, 0.6 * (1 - tb), 7); } }
+    }
+    function drawPC(AM, c, kGhost) {
+      var lo = h.low, hi = h.high, car = c.st === 'colgado', L = car ? hi : lo, gh = kGhost === 4 || c.p < 1, al = gh ? 0.35 + 0.65 * c.p : 1, tc = gh ? [0.35, 0.75, 1] : [1, 1, 1];
+      if (c.st === 'agua') { quad(lo, c.x, c.y, 4.4, 4.4, 0, null, 0.88, 0.95, 1, 0.16 + 0.06 * Math.sin(time * 1.5), 7);
+        var f = c.fl || 0, e = f < 1 ? 1 - Math.pow(1 - f, 3) : 1; [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(function (q) { var off = 1.1 + 0.55 * e, x = c.x + q[0] * off, y = c.y + q[1] * off, horiz = q[1] !== 0; quad(lo, x + 0.05, y + 0.1, (horiz ? 2.6 : 0.9) * (0.4 + 0.6 * e), (horiz ? 0.9 : 2.6) * (0.4 + 0.6 * e), 0, AM.sombra, 0, 0, 0, 0.25, 0); quad(lo, x, y, (horiz ? 2.6 : 0.9) * (0.4 + 0.6 * e) * (horiz ? 1 : 1), (horiz ? 0.9 : 2.6) * (0.4 + 0.6 * e), horiz ? 0 : Math.PI / 2, AM.pcFlot, 1, 1, 1, 1, 0); }); }
+      if (car) { var dp = h.pos(); seg(hi, dp.x, dp.y, c.x, c.y - 0.2, 0.05, null, 0.12, 0.12, 0.14, 0.9, 2); quad(lo, c.x + 1.4, c.y + 1.7, 3.1, 3.1, 0, AM.sombra, 0, 0, 0, 0.28, 0); }
+      else quad(lo, c.x + 0.15, c.y + 0.22, 3.1, 3.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
+      for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) quad(L, c.x + (i - 0.5) * 1.5, c.y + (j - 0.5) * 1.5, 1.51, 1.51, 0, AM['pcB' + i + j], tc[0], tc[1], tc[2], al, gh ? 4 : 0);
+      if (!gh) { var fill = Math.min(1, pcTot(c) / PC_CAP); quad(L, c.x, c.y + 1.1, 1.6, 0.12, 0, null, 0.12, 0.12, 0.14, 0.9, 3); if (fill > 0) quad(L, c.x - 0.8 + 0.8 * fill, c.y + 1.1, 1.6 * fill, 0.12, 0, null, 0.95, 0.75, 0.2, 1, 3);
+        quad(hi, c.x, c.y, 1.6, 1.6, 0, AM.brillo, 0.55, 1, 0.65, 0.08 + 0.05 * Math.sin(time * 2.5), 1); }
+      else { quad(hi, c.x, c.y - 1.8, 2.4, 0.14, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(hi, c.x - 1.2 + 1.2 * c.p, c.y - 1.8, 2.4 * c.p, 0.14, 0, null, 0.4, 1, 0.5, 0.95, 3); }
+      if (sel === c) h.outline({ x0: c.x - 1.55, y0: c.y - 1.55, w: 3.1, h: 3.1 });
+    }
+    // debajo de todo (antes de los pisos y las máquinas): submarinos sumergidos, pilares y el piso de titanio con su baranda
+    function drawFloor(AM, ctx) {
+      var o = M(), lo = h.low;
+      o.sb.forEach(function (s) { if (s.d > 0.5 && inView(s.x, s.y, ctx, 4)) drawSub(AM, s, 1); });
+      for (var k in o.pi) { var p = P(k), x = p[0] + 0.5, y = p[1] + 0.5; if (!inView(x, y, ctx, 1) || deckBuilt(p[0], p[1])) continue; var v = o.pi[k], b = v >= 1;
+        if (b) quad(lo, x, y, 1.15, 1.15, 0, null, 0.9, 0.96, 1, 0.18 + 0.06 * Math.sin(time * 1.6 + p[0]), 7);
+        quad(lo, x, y, 0.9, 0.9, 0, AM.tiPilar, b ? 1 : 0.35 + 0.5 * v, b ? 1 : 0.75, 1, b ? 1 : 0.35 + 0.5 * v, b ? 0 : 4); }
+      for (var k2 in o.dk) { var q = P(k2), x2 = q[0] + 0.5, y2 = q[1] + 0.5; if (!inView(x2, y2, ctx, 1)) continue; var v2 = o.dk[k2], b2 = v2 >= 1;
+        if (!b2) { var sup = supported(q[0], q[1]); quad(lo, x2, y2, 1.0, 1.0, 0, AM.tiPiso, sup ? 0.35 : 1, sup ? 0.75 : 0.45, sup ? 1 : 0.4, 0.3 + 0.5 * v2, 4); continue; }
+        quad(lo, x2 + 0.1, y2 + 0.14, 1.02, 1.02, 0, AM.sombra, 0, 0, 0, 0.25, 0); quad(lo, x2, y2, 1.02, 1.02, 0, AM.tiPiso, 1, 1, 1, 1, 0);
+        if (piAt(q[0], q[1]) >= 1) quad(lo, x2, y2, 0.42, 0.42, 0, AM.tiPilar, 0.85, 0.88, 0.92, 1, 0);
+        for (var d = 0; d < 4; d++) { var nx = q[0] + DIRV[d][0], ny = q[1] + DIRV[d][1]; if (deckBuilt(nx, ny) || !raw(nx, ny)) continue; var ex = x2 + DIRV[d][0] * 0.44, ey = y2 + DIRV[d][1] * 0.44;
+          quad(lo, ex, ey, d % 2 ? 1.0 : 0.08, d % 2 ? 0.08 : 1.0, 0, null, 0.82, 0.86, 0.9, 1, 3); quad(lo, ex + DIRV[d][0] * 0.03, ey + DIRV[d][1] * 0.03, d % 2 ? 1.0 : 0.03, d % 2 ? 0.03 : 1.0, 0, null, 0.3, 0.34, 0.4, 1, 3);
+          [-0.38, 0, 0.38].forEach(function (t) { quad(lo, ex + (d % 2 ? t : 0), ey + (d % 2 ? 0 : t), 0.1, 0.1, 0, null, 0.45, 0.5, 0.56, 1, 3); }); } }
+    }
+    function drawMarine(AM, ctx) {
+      var o = M();
+      o.pc.forEach(function (c) { if (inView(c.x, c.y, ctx, 4)) drawPC(AM, c); });
+      o.sb.forEach(function (s) { if (s.d <= 0.5 && inView(s.x, s.y, ctx, 4)) drawSub(AM, s, 1); if (sel === s) h.outline({ x0: s.x - 2, y0: s.y - 2, w: 4, h: 4 }); });
+      if (mtool === 'pilarT' || mtool === 'pisoT') zoneSrc().forEach(function (z) { if (z.w) quad(h.low, z.x, z.y, z.r * 2, z.r * 2, 0, null, 0.35, 0.75, 1, 0.35, 5); });
+    }
+    // ---- tarjetas ----
+    function mCard(t) {
+      var o = M();
+      if (t === 'pilarT') return { t: 'PILAR DE TITANIO' + (erase ? ' · BORRANDO' : ''), l: ['Cada pilar: ' + h.costTxt(C_PIL) + '. Va en el agua, dentro de la zona de un núcleo portátil que soltaste en el mar.', 'Solo los submarinos los arman (bajan y sueldan). Después pon el piso de titanio unido a los pilares.'], b: [[erase ? 'PONER PILAR' : 'BORRAR PILAR', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'pisoT') return { t: 'PISO DE TITANIO' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_DECK) + '. Va sobre el agua, a ' + DECK_REACH + ' casillas de un pilar o menos; los submarinos lo arman cuando el pilar está listo.', 'Encima va lo que quieras, como en tierra: máquinas, cintas, patios. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER PISO' : 'BORRAR PISO', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'nucleoP') return { t: 'NÚCLEO PORTÁTIL · ' + o.pc.length + '/' + PC_MAX, l: ['Cuesta ' + h.costTxt(C_PC) + '. Es de 3 x 3 y se arma en tu base.', 'Llénalo de materiales, engánchalo con el dron y suéltalo donde quieras: en tierra o en el agua (abre flotadores). Te da zona alrededor, y lejos de tu base construyes con lo que lleva adentro.'], b: [['LISTO', function () { h.setTool(null); }]] };
+      var cc = carried(); if (cc && !t) sel = cc;
+      if (t) return null; // con una herramienta en la mano, la tarjeta es la de la herramienta
+      if (sel && o.pc.indexOf(sel) >= 0) { var c = sel, tot = pcTot(c), home = h.inMain(c.x, c.y), top = Object.keys(c.it).filter(function (k) { return c.it[k] >= 1; }).sort(function (a, b) { return c.it[b] - c.it[a]; }).slice(0, 4).map(function (k) { return (h.names()[k] || k) + ' ' + Math.floor(c.it[k]); }).join(' · ');
+        var l = [c.st === 'obra' ? 'En obra ' + Math.round(c.p * 100) + '%: acerca el dron.' : c.st === 'colgado' ? 'Colgando del dron: vuela hasta donde lo quieras y toca SOLTAR AQUÍ.' : c.st === 'agua' ? 'En el agua, con los flotadores abiertos: zona de ' + PC_RW + ' casillas sobre el mar.' : 'En tierra: zona de ' + PC_R + ' casillas a su alrededor.', 'Lleva ' + Math.floor(tot) + ' de ' + PC_CAP + (top ? ': ' + top : '.'), home ? 'En tu base: puedes meter y sacar materiales.' : 'Lejos de tu base: lo que construyas en su zona se paga con lo que lleva adentro.'];
+        var b = [];
+        if (c.st === 'colgado') b.push(['SOLTAR AQUÍ', function () { drop(c); }, false, 'prim']);
+        else if (c.p >= 1) { b.push(['LLEVAR CON EL DRON', function () { lift(c); }, false, 'prim']); if (home) { b.push(['METER MATERIAL', function () { h.pickRes('METER AL NÚCLEO PORTÁTIL', lastPick, function (k) { lastPick = k; putIn(c, k, 100); }); }]); b.push(['SACAR TODO', function () { takeAll(c); }, !tot]); } }
+        b.push(['QUITAR', function () { if (c.st === 'colgado') { h.toast('Suéltalo primero.'); return; } var i = o.pc.indexOf(c); if (i < 0) return; for (var k in c.it) h.inv()[k] = (h.inv()[k] || 0) + Math.floor(c.it[k] || 0); o.pc.splice(i, 1); h.refund(C_PC); sel = null; h.rezone(); h.save(); }, false, 'danger']);
+        if (c.st !== 'colgado') b.push(['CERRAR', function () { sel = null; }]);
+        return { t: 'NÚCLEO PORTÁTIL', l: l, b: b }; }
+      if (sel && o.sb.indexOf(sel) >= 0) { var s = sel, lv = s.lv || 1, up = SUB_UP[lv + 1], np = 0, nd = 0; for (var k1 in o.pi) if (o.pi[k1] < 1) np++; for (var k2 in o.dk) if (o.dk[k2] < 1) nd++;
+        var ph = s.ph === 'ir' ? 'Va a trabajar (sumergido).' : s.ph === 'obra' ? 'Soldando bajo el agua: ' + Math.round(100 * ((s.job.t === 'pi' ? o.pi : o.dk)[s.job.k] || 0)) + '%.' : (np || nd) ? 'Esperando: lo que falta está muy lejos o sin pilar listo.' : 'En la superficie: no hay nada que armar bajo el agua.';
+        return { t: 'SUBMARINO · NIVEL ' + lv, l: [ph, 'Por armar: ' + np + ' pilar(es) y ' + nd + ' casilla(s) de piso. Alcanza ' + SUB_R[lv] + ' casillas.', 'Color: ' + SUB_COLN[s.c || 0].toLowerCase() + ' · franjas de ' + SUB_TRIMN[lv] + '.' + (up ? ' Mejorar cuesta ' + h.costTxt(up) + '.' : '')],
+          b: [['COLOR: ' + SUB_COLN[s.c || 0], function () { s.c = ((s.c || 0) + 1) % 3; h.save(); }], ['MEJORAR', function () { if (!up) return; if (!h.payable(up)) { h.toast('Mejorar cuesta ' + h.costTxt(up) + '.'); return; } h.pay(up); s.lv = lv + 1; s.upT = time; h.save(); h.toast('Submarino al nivel ' + s.lv + ': franjas de ' + SUB_TRIMN[s.lv] + ', más rápido y con más alcance.'); }, !up, 'prim'], ['QUITAR', function () { var i = o.sb.indexOf(s); if (i < 0) return; o.sb.splice(i, 1); h.refund(C_SUB); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
+      return null;
+    }
+
     // ---- tarjetas ----
     function card(t) {
+      var mc = mCard(t); if (mc) return mc;
       var o = S();
       if (t === 'muelle') return { t: 'MUELLE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_MUELLE) + '. Va en la orilla, pegada al agua: ahí atracan los barcos.', 'La grúa pluma tiene que alcanzarlo. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER MUELLE' : 'BORRAR MUELLE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
       if (t === 'borde') return { t: 'BORDE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_BDD) + '. El mismo cemento del muelle, pero va sobre el agua baja (a ' + SHALLOW + ' casillas de tu orilla o menos).', 'Es de adorno: ahí no atracan barcos, y los barcos no pasan por encima. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER BORDE' : 'BORRAR BORDE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
@@ -287,7 +472,7 @@
         if (pickA) l.unshift(pickA.n === 1 ? 'Ahora toca la otra grúa pluma (el puerto B).' : 'Toca la grúa del puerto A.');
         return { t: 'GRÚA PLUMA', l: l, b: [['QUITAR', function () { var i = o.gr.indexOf(g); if (i < 0) return; if (g.job && g.job.ct && g.job.fk) LG().ct()[g.job.fk] = g.job.ct; o.gr.splice(i, 1); h.refund(C_PLUMA); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       if (sel && o.as.indexOf(sel) >= 0) { var a = sel, lb = { obra: 'En obra ' + Math.round(a.p * 100) + '%: acerca el dron.', listo: 'Listo. CONSTRUIR BARCO cuesta ' + h.costTxt(C_BARCO) + '.', barco: 'Armando el barco: ' + Math.round(a.sp * 100) + '% (acerca el dron).', inundar: 'Llenando el dique de agua…', abrir: 'Abriendo la compuerta…', cerrar: 'Cerrando la compuerta…', vaciar: 'Vaciando el dique…' };
-        return { t: 'ASTILLERO', l: [lb[a.ph] || '', 'Barcos: ' + o.sh.length + '/' + SHIP_MAX + '.'], b: [['CONSTRUIR BARCO', function () { if (a.ph !== 'listo') return; if (o.sh.length >= SHIP_MAX) { h.toast('Ya tienes ' + SHIP_MAX + ' barcos.'); return; } if (!h.payable(C_BARCO)) { h.toast('El barco cuesta ' + h.costTxt(C_BARCO) + '.'); return; } h.pay(C_BARCO); a.ph = 'barco'; a.sp = 0; h.save(); }, a.ph !== 'listo', 'prim'], ['QUITAR', function () { var i = o.as.indexOf(a); if (i < 0) return; if (a.ph !== 'listo' && a.ph !== 'obra') { h.toast('Espera que termine.'); return; } o.as.splice(i, 1); h.refund(C_ASTI); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
+        return { t: 'ASTILLERO', l: [lb[a.ph] || '', 'Barcos: ' + o.sh.length + '/' + SHIP_MAX + ' · submarinos: ' + M().sb.length + '/' + SUB_MAX + ' (el submarino cuesta ' + h.costTxt(C_SUB) + ').'], b: [['CONSTRUIR BARCO', function () { if (a.ph !== 'listo') return; if (o.sh.length >= SHIP_MAX) { h.toast('Ya tienes ' + SHIP_MAX + ' barcos.'); return; } if (!h.payable(C_BARCO)) { h.toast('El barco cuesta ' + h.costTxt(C_BARCO) + '.'); return; } h.pay(C_BARCO); a.ph = 'barco'; a.kind = 'barco'; a.sp = 0; h.save(); }, a.ph !== 'listo', 'prim'], ['CONSTRUIR SUBMARINO', function () { if (a.ph !== 'listo') return; if (M().sb.length >= SUB_MAX) { h.toast('Ya tienes ' + SUB_MAX + ' submarinos.'); return; } if (!h.payable(C_SUB)) { h.toast('El submarino cuesta ' + h.costTxt(C_SUB) + '.'); return; } h.pay(C_SUB); a.ph = 'barco'; a.kind = 'sub'; a.sp = 0; h.save(); }, a.ph !== 'listo'], ['QUITAR', function () { var i = o.as.indexOf(a); if (i < 0) return; if (a.ph !== 'listo' && a.ph !== 'obra') { h.toast('Espera que termine.'); return; } o.as.splice(i, 1); h.refund(C_ASTI); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       if (sel && o.sh.indexOf(sel) >= 0) { var s = sel, ga = grById(s.A), gb = grById(s.B), nc = s.sl.filter(Boolean).length, phn = { navegar: 'Navegando.', atracar: 'Atracando.', atracado: 'En el puerto: la grúa sube y baja containers.', espera: 'Esperando.' };
         return { t: 'BARCO CARGUERO', l: [(phn[s.ph] || '') + (s.why ? ' ' + s.why : ''), 'Lleva ' + nc + ' de 4 containers. Gasolina: ' + Math.round(100 * (s.fu || 0) / SHIP_FUEL) + '% (carga en un puerto con gasolinera cerca).', ga && gb ? 'Va y viene entre sus dos puertos.' : 'Elige sus dos puertos: toca ELEGIR PUERTOS y después las dos grúas pluma.'],
           b: [['ELEGIR PUERTOS', function () { pickA = { s: s, n: 0 }; h.toast('Toca la grúa pluma del puerto A.'); }, false, 'prim'], ['QUITAR', function () { var i = o.sh.indexOf(s); if (i < 0) return; s.sl.forEach(function (ct) { if (ct) for (var it in ct.it) st().inv[it] = (st().inv[it] || 0) + ct.it[it]; }); o.sh.splice(i, 1); h.refund(C_BARCO); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
@@ -295,36 +480,43 @@
     }
     function selectAt(x, y) {
       var tx = Math.floor(x), ty = Math.floor(y), g = grAt(tx, ty);
+      if (!pickA) { var ub = null, ud = 1.9; M().sb.forEach(function (u) { var dd = Math.hypot(u.x - x, u.y - y); if (dd < ud) { ud = dd; ub = u; } }); if (ub) { sel = ub; return true; } var pc0 = pcAt(tx, ty); if (pc0) { sel = pc0; return true; } }
       if (pickA && g && g.p >= 1) { var s = pickA.s; if (pickA.n === 0) { s.A = g.id; pickA.n = 1; h.toast('Ahora toca la grúa del puerto B.'); sel = s; return true; } if (g.id === s.A) { h.toast('Elige otra grúa para el puerto B.'); return true; } s.B = g.id; pickA = null; sel = s; s.to = 'A'; s.ph = 'espera'; s.tw = 2; h.toast('Listo: el barco va al puerto A, carga y sigue al B.'); h.save(); return true; }
       var sh = shipNear(x, y, 2.2); if (sh) { sel = sh; return true; }
       if (g) { sel = g; return true; } var a = asAt(tx, ty); if (a) { sel = a; return true; }
       sel = null; return false;
     }
-    function delAt(x, y) { var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; if (bdAt(x, y)) return { k: 'po', key: 'b' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'bd' }; return null; }
+    function delAt(x, y) { var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; var pc1 = pcAt(x, y); if (pc1) return { k: 'po', key: 'c' + pc1.id, x: pc1.x, y: pc1.y, r: pc1, t: 'pc' }; if (dkAt(x, y) >= 0) return { k: 'po', key: 'd' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'dk' }; if (piAt(x, y) >= 0) return { k: 'po', key: 'i' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'pi' }; if (bdAt(x, y)) return { k: 'po', key: 'b' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'bd' }; return null; }
     function delDone(d) { var o = S(), i;
       if (d.t === 'gr') { i = o.gr.indexOf(d.r); if (i < 0) return ''; if (d.r.job && d.r.job.ct && d.r.job.fk) LG().ct()[d.r.job.fk] = d.r.job.ct; o.gr.splice(i, 1); h.refund(C_PLUMA); if (sel === d.r) sel = null; return 'la grúa pluma'; }
       if (d.t === 'as') { i = o.as.indexOf(d.r); if (i < 0 || (d.r.ph !== 'listo' && d.r.ph !== 'obra')) return ''; o.as.splice(i, 1); h.refund(C_ASTI); if (sel === d.r) sel = null; return 'el astillero'; }
       if (d.t === 'mu') { var k = K(d.tx, d.ty); if (o.mu[k] === undefined) return ''; delete o.mu[k]; h.refund(C_MUELLE); return 'el muelle'; }
+      if (d.t === 'pc') { i = M().pc.indexOf(d.r); if (i < 0) return ''; for (var ik in d.r.it) h.inv()[ik] = (h.inv()[ik] || 0) + Math.floor(d.r.it[ik] || 0); M().pc.splice(i, 1); h.refund(C_PC); if (sel === d.r) sel = null; h.rezone(); return 'el núcleo portátil'; }
+      if (d.t === 'pi' || d.t === 'dk') { var Mq = d.t === 'pi' ? M().pi : M().dk, kq = K(d.tx, d.ty); if (Mq[kq] === undefined) return ''; delete Mq[kq]; h.refund(d.t === 'pi' ? C_PIL : C_DECK); return d.t === 'pi' ? 'el pilar' : 'el piso'; }
       if (d.t === 'bd') { var k3 = K(d.tx, d.ty); if (o.bd[k3] === undefined) return ''; delete o.bd[k3]; h.refund(C_BDD); return 'el borde'; } return ''; }
-    function covered() { var o = S(), out = Object.keys(o.mu).map(P); o.gr.forEach(function (g) { for (var k = 0; k < 9; k++) out.push([g.x + k % 3, g.y + ((k / 3) | 0)]); }); o.as.forEach(function (a) { var r = asTiles(a); for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) out.push([r.x0 + i, r.y0 + j]); }); return out; }
-    function clear() { pend = null; erase = false; tool = null; paintOn = false; lastPaint = null; }
+    function covered() { var o = S(), out = Object.keys(o.mu).map(P); M().pc.forEach(function (c) { if (c.st === 'colgado' || c.st === 'agua') return; var r = pcTiles(c); for (var k = 0; k < 9; k++) out.push([r.x0 + k % 3, r.y0 + ((k / 3) | 0)]); }); o.gr.forEach(function (g) { for (var k = 0; k < 9; k++) out.push([g.x + k % 3, g.y + ((k / 3) | 0)]); }); o.as.forEach(function (a) { var r = asTiles(a); for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) out.push([r.x0 + i, r.y0 + j]); }); return out; }
+    function clear() { pend = null; erase = false; tool = null; mtool = null; paintOn = false; lastPaint = null; }
 
     // ---- guardar ----
     function ctSer(ct) { return ct ? { it: ct.it, c: ct.c, from: ct.from || '' } : null; }
     function tilesSer(M) { return Object.keys(M).map(function (k) { return k + (M[k] >= 1 ? '' : '~'); }).join(';'); }
-    function serialize() { var o = S(); return { mu: tilesSer(o.mu), bd: tilesSer(o.bd), gr: o.gr.map(function (g) { var hold = g.hold || (g.job && g.job.ct && g.job.ph === 'llevar' ? g.job.ct : null); return { id: g.id, x: g.x, y: g.y, p: +(+g.p).toFixed(2), ang: +(+g.ang).toFixed(2), hold: ctSer(hold) }; }),
-      as: o.as.map(function (a) { return { id: a.id, x: a.x, y: a.y, r: a.r, p: +(+a.p).toFixed(2), ph: a.ph === 'barco' ? 'barco' : a.p >= 1 ? 'listo' : 'obra', sp: +(+a.sp || 0).toFixed(2) }; }),
+    function serialize() { var o = S(), m = M(); return { mu: tilesSer(o.mu), bd: tilesSer(o.bd), pi: tilesSer(m.pi), dk: tilesSer(m.dk),
+      sb: m.sb.map(function (u) { return { id: u.id, x: +u.x.toFixed(2), y: +u.y.toFixed(2), a: +u.a.toFixed(2), c: u.c | 0, lv: u.lv | 0 }; }),
+      pc: m.pc.map(function (c) { var it = {}; for (var k in c.it) if (c.it[k] >= 1) it[k] = Math.floor(c.it[k]); return { id: c.id, x: +c.x.toFixed(2), y: +c.y.toFixed(2), p: +(+c.p).toFixed(2), st: c.st === 'colgado' ? 'suelo' : c.st, it: it }; }), gr: o.gr.map(function (g) { var hold = g.hold || (g.job && g.job.ct && g.job.ph === 'llevar' ? g.job.ct : null); return { id: g.id, x: g.x, y: g.y, p: +(+g.p).toFixed(2), ang: +(+g.ang).toFixed(2), hold: ctSer(hold) }; }),
+      as: o.as.map(function (a) { return { id: a.id, x: a.x, y: a.y, r: a.r, p: +(+a.p).toFixed(2), ph: a.ph === 'barco' ? 'barco' : a.p >= 1 ? 'listo' : 'obra', sp: +(+a.sp || 0).toFixed(2), kind: a.kind === 'sub' ? 'sub' : '' }; }),
       sh: o.sh.map(function (s) { return { id: s.id, x: +s.x.toFixed(2), y: +s.y.toFixed(2), a: +s.a.toFixed(2), sl: s.sl.map(ctSer), A: s.A || '', B: s.B || '', to: s.to, fu: +(+s.fu || 0).toFixed(1) }; }) }; }
     function parse(o, names) {
-      var r = { mu: {}, bd: {}, gr: [], as: [], sh: [] }; if (!o || typeof o !== 'object') return r;
+      var r = { mu: {}, bd: {}, pi: {}, dk: {}, sb: [], pc: [], gr: [], as: [], sh: [] }; if (!o || typeof o !== 'object') return r;
       function ctP(c) { if (!c || typeof c !== 'object') return null; var n = { it: {}, c: Math.max(0, Math.min(5, c.c | 0)), from: String(c.from || '').slice(0, 12) }, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < 40) { var v = Math.max(0, Math.min(40 - tot, c.it[k] | 0)); if (v) { n.it[k] = v; tot += v; } } return tot ? n : null; }
-      ['mu', 'bd'].forEach(function (f) { String(o[f] || '').split(';').slice(0, 2000).forEach(function (s) { var m = /^(-?\d+),(-?\d+)(~?)$/.exec(s); if (m) r[f][m[1] + ',' + m[2]] = m[3] ? 0 : 1; }); });
+      ['mu', 'bd', 'pi', 'dk'].forEach(function (f) { String(o[f] || '').split(';').slice(0, 2000).forEach(function (s) { var m = /^(-?\d+),(-?\d+)(~?)$/.exec(s); if (m) r[f][m[1] + ',' + m[2]] = m[3] ? 0 : 1; }); });
       (Array.isArray(o.gr) ? o.gr : []).slice(0, PLUMA_MAX).forEach(function (g) { if (g && typeof g.x === 'number') r.gr.push({ id: String(g.id || nid('g')).slice(0, 12), x: g.x | 0, y: g.y | 0, p: Math.min(1, Math.max(0, +g.p || 0)), ang: +g.ang || 0, tr: 4, hk: 0, hold: ctP(g.hold) }); });
-      (Array.isArray(o.as) ? o.as : []).slice(0, ASTI_MAX).forEach(function (a) { if (a && typeof a.x === 'number') r.as.push({ id: String(a.id || nid('a')).slice(0, 12), x: a.x | 0, y: a.y | 0, r: (a.r | 0) & 3, p: Math.min(1, Math.max(0, +a.p || 0)), ph: a.ph === 'barco' ? 'barco' : (+a.p >= 1 ? 'listo' : 'obra'), sp: Math.min(1, Math.max(0, +a.sp || 0)), fl: 0, gt: 0 }); });
+      (Array.isArray(o.as) ? o.as : []).slice(0, ASTI_MAX).forEach(function (a) { if (a && typeof a.x === 'number') r.as.push({ id: String(a.id || nid('a')).slice(0, 12), x: a.x | 0, y: a.y | 0, r: (a.r | 0) & 3, p: Math.min(1, Math.max(0, +a.p || 0)), ph: a.ph === 'barco' ? 'barco' : (+a.p >= 1 ? 'listo' : 'obra'), sp: Math.min(1, Math.max(0, +a.sp || 0)), fl: 0, gt: 0, kind: a.kind === 'sub' ? 'sub' : null }); });
       (Array.isArray(o.sh) ? o.sh : []).slice(0, SHIP_MAX).forEach(function (s) { if (!s || typeof s.x !== 'number') return; var sl = (Array.isArray(s.sl) ? s.sl : []).slice(0, 4).map(ctP); while (sl.length < 4) sl.push(null); r.sh.push({ id: String(s.id || nid('s')).slice(0, 12), x: +s.x, y: +s.y, a: +s.a || 0, sl: sl, A: s.A || null, B: s.B || null, to: s.to === 'B' ? 'B' : 'A', fu: Math.max(0, Math.min(SHIP_FUEL, +s.fu || 0)), ph: 'espera', tw: 0 }); });
+      (Array.isArray(o.sb) ? o.sb : []).slice(0, SUB_MAX).forEach(function (u) { if (!u || typeof u.x !== 'number') return; r.sb.push({ id: String(u.id || nid('u')).slice(0, 12), x: +u.x, y: +u.y, a: +u.a || 0, c: Math.max(0, Math.min(2, u.c | 0)), lv: Math.max(1, Math.min(3, u.lv | 0 || 1)), d: 0, ph: 'quieto', job: null, path: null, wk: 0, bad: {} }); });
+      (Array.isArray(o.pc) ? o.pc : []).slice(0, PC_MAX).forEach(function (c) { if (!c || typeof c.x !== 'number') return; var it = {}, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < PC_CAP) { var v = Math.max(0, Math.min(PC_CAP - tot, c.it[k] | 0)); if (v) { it[k] = v; tot += v; } } var p = Math.min(1, Math.max(0, +c.p || 0)); r.pc.push({ id: String(c.id || nid('c')).slice(0, 12), x: Math.floor(+c.x) + 0.5, y: Math.floor(+c.y) + 0.5, p: p, st: p < 1 ? 'obra' : c.st === 'agua' ? 'agua' : 'suelo', it: it, fl: 1 }); });
       return r;
     }
-    var api = { tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; } };
+    var api = { tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; }, drawFloor: drawFloor, deckAt: function (x, y) { return deckBuilt(x, y); }, zoneSrc: zoneSrc, activePC: activePC, carrying: function () { return !!carried(); }, putPC: function (c, k, n) { var room = PC_CAP - pcTot(c), m = Math.min(n, room); if (m > 0) c.it[k] = (c.it[k] || 0) + m; return Math.max(0, m); } };
     return api;
   }
   root.ExorPort = { create: create };
