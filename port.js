@@ -6,7 +6,7 @@
   var DIRV = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   function K(x, y) { return x + ',' + y; }
   function P(k) { var i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }
-  var C_MUELLE = { mortero: 2, hierro: 1 }, C_PLUMA = { metal: 60, hierro: 40, mortero: 50, circuito: 6 }, C_ASTI = { mortero: 200, hierro: 60, metal: 40 };
+  var C_MUELLE = { mortero: 2, hierro: 1 }, C_BDD = { mortero: 2 }, SHALLOW = 3, C_PLUMA = { metal: 60, hierro: 40, mortero: 50, circuito: 6 }, C_ASTI = { mortero: 200, hierro: 60, metal: 40 };
   var C_BARCO = { metal: 80, hierro: 60, caucho: 10, circuito: 8, procesador: 2 };
   var GR_R = 10, SHIP_MAX = 4, PLUMA_MAX = 6, ASTI_MAX = 2, SHIP_SP = 2.4, SHIP_FUEL = 20, FUEL_TRIP = 1.5, SHIP_BUILD = 25;
   var AW = 5, AL = 10; // el astillero mide 5 x 10
@@ -16,7 +16,7 @@
   function create(h) {
     var st = function () { return h.st(); }, quad = h.quad, seg = h.seg, time = 0;
     var tool = null, erase = false, sel = null, pend = null, pickA = null, paintOn = false, lastPaint = null, bT = 0, msg = '';
-    function S() { var s = st(); if (!s.po) s.po = { mu: {}, gr: [], as: [], sh: [] }; var o = s.po; o.mu = o.mu || {}; o.gr = o.gr || []; o.as = o.as || []; o.sh = o.sh || []; return o; }
+    function S() { var s = st(); if (!s.po) s.po = { mu: {}, gr: [], as: [], sh: [] }; var o = s.po; o.mu = o.mu || {}; o.bd = o.bd || {}; o.gr = o.gr || []; o.as = o.as || []; o.sh = o.sh || []; return o; }
     function wet(x, y) { return h.wet(x, y); }
     function LG() { return h.lg(); }
     function nid(p) { return p + Date.now().toString(36).slice(-5) + Math.floor(Math.random() * 36).toString(36); }
@@ -26,7 +26,13 @@
     function grAt(x, y) { var G = S().gr; for (var i = 0; i < G.length; i++) { var g = G[i]; if (x >= g.x && y >= g.y && x < g.x + 3 && y < g.y + 3) return g; } return null; }
     function asTiles(a) { var w = a.r % 2 ? AW : AL, hh = a.r % 2 ? AL : AW; return { x0: a.x, y0: a.y, w: w, h: hh }; }
     function asAt(x, y) { var A = S().as; for (var i = 0; i < A.length; i++) { var r = asTiles(A[i]); if (x >= r.x0 && y >= r.y0 && x < r.x0 + r.w && y < r.y0 + r.h) return A[i]; } return null; }
-    function at(x, y) { return grAt(x, y) || asAt(x, y) || (muAt(x, y) >= 0 ? { mu: 1 } : null); }
+    function bdAt(x, y) { return S().bd[K(x, y)] !== undefined ? 'd' : ''; }
+    function at(x, y) { return grAt(x, y) || asAt(x, y) || (muAt(x, y) >= 0 ? { mu: 1 } : null) || (bdAt(x, y) ? { bd: 1 } : null); }
+    // agua libre para los barcos: agua sin bordes encima
+    function sea(x, y) { return wet(x, y) && !bdAt(x, y); }
+    // agua poco profunda: hay tierra a 3 casillas o menos; y esa orilla tiene que ser de tu zona
+    function shoreOf(x, y) { var best = null, bd = 99; for (var j = -SHALLOW; j <= SHALLOW; j++) for (var i = -SHALLOW; i <= SHALLOW; i++) { if (wet(x + i, y + j)) continue; var d = Math.max(Math.abs(i), Math.abs(j)); if (d < bd || (d === bd && best && !best.z && h.inZone(x + i, y + j))) { bd = d; best = { x: x + i, y: y + j, z: h.inZone(x + i, y + j) }; } } return best; }
+    function zoneShore(x, y) { for (var j = -SHALLOW; j <= SHALLOW; j++) for (var i = -SHALLOW; i <= SHALLOW; i++) if (!wet(x + i, y + j) && h.inZone(x + i, y + j)) return true; return false; }
     function shipNear(x, y, r) { var L = S().sh, b = null, bd = r || 2; for (var i = 0; i < L.length; i++) { var d = Math.hypot(L[i].x - x, L[i].y - y); if (d < bd) { bd = d; b = L[i]; } } return b; }
     function nearWater(x, y) { for (var d = 0; d < 4; d++) if (wet(x + DIRV[d][0], y + DIRV[d][1])) return d; return -1; }
     function cc(g) { return { x: g.x + 1.5, y: g.y + 1.5 }; }
@@ -35,7 +41,7 @@
       if (g._dk && g._dk.t > time - 3) return g._dk.d; var c = cc(g), best = null, bd = 1e9, M = S().mu;
       for (var k in M) { if (M[k] < 1) continue; var p = P(k), dd = Math.hypot(p[0] + 0.5 - c.x, p[1] + 0.5 - c.y); if (dd > GR_R - 1.5) continue;
         for (var d = 0; d < 4; d++) { var wx = p[0] + DIRV[d][0], wy = p[1] + DIRV[d][1]; if (!wet(wx, wy)) continue;
-          var sx = wx + 0.5 + DIRV[d][0] * 1.0, sy = wy + 0.5 + DIRV[d][1] * 1.0, ds = Math.hypot(sx - c.x, sy - c.y); if (ds > GR_R - 0.5) continue;
+          if (bdAt(wx, wy)) continue; var sx = wx + 0.5 + DIRV[d][0] * 1.0, sy = wy + 0.5 + DIRV[d][1] * 1.0, ds = Math.hypot(sx - c.x, sy - c.y); if (ds > GR_R - 0.5) continue;
           if (dd < bd) { bd = dd; best = { x: sx, y: sy, a: (d % 2 ? 0 : Math.PI / 2), wx: wx, wy: wy, n: d }; } } }
       g._dk = { t: time, d: best }; return best;
     }
@@ -44,13 +50,15 @@
 
     // ---- poner ----
     function muWhy(x, y) { if (muAt(x, y) >= 0) return 'Ya hay muelle.'; if (wet(x, y)) return 'El muelle va en la orilla, en tierra.'; if (nearWater(x, y) < 0) return 'Tiene que tocar el agua.'; var w = h.landWhy(x, y); if (w) return w; if (h.lgFloor && h.lgFloor(x, y) >= 0) return 'Ahí hay piso de logística.'; if (at(x, y)) return 'Ahí ya hay algo.'; return ''; }
+    function bdWhy(x, y) { if (at(x, y)) return 'Ya hay algo.'; if (!wet(x, y)) return 'El borde va en el agua, cerca de la orilla.'; if (!shoreOf(x, y)) return 'Solo en agua poco profunda: a ' + SHALLOW + ' casillas de la orilla o menos.'; if (!zoneShore(x, y)) return 'Fuera de tu zona: la orilla de al lado tiene que ser tuya.'; var w = h.waterWhy(x, y); if (w) return w; if (shipNear(x + 0.5, y + 0.5, 1.6)) return 'Hay un barco encima.'; return ''; }
     function paintTile(x, y) {
-      var M = S().mu, k = K(x, y);
-      if (erase) { if (M[k] === undefined) return; delete M[k]; h.refund(C_MUELLE); return; }
-      var w = muWhy(x, y); if (w) { if (w !== 'Ya hay muelle.') h.toast(w); return; } if (!h.payable(C_MUELLE)) { h.toast('Cada casilla de muelle cuesta ' + h.costTxt(C_MUELLE) + '.'); return; }
-      h.pay(C_MUELLE); M[k] = 0; if (h.clearTile) h.clearTile(x, y);
+      var o = S(), k = K(x, y), isMu = tool === 'muelle', M = isMu ? o.mu : o.bd, C = isMu ? C_MUELLE : C_BDD;
+      if (erase) { if (M[k] === undefined) return; delete M[k]; h.refund(C); return; }
+      var w = isMu ? muWhy(x, y) : bdWhy(x, y); if (w) { if (w !== 'Ya hay muelle.' && w !== 'Ya hay algo.') h.toast(w); return; } if (!h.payable(C)) { h.toast('Cada casilla cuesta ' + h.costTxt(C) + '.'); return; }
+      h.pay(C); M[k] = 0; if (isMu && h.clearTile) h.clearTile(x, y);
     }
-    function paint(pt, phase) {
+    function paint(pt, phase, t) {
+      if (t) tool = t;
       var x = Math.floor(pt.x), y = Math.floor(pt.y);
       if (phase === 'start') { paintOn = true; lastPaint = null; }
       if (!paintOn) return; if (lastPaint && lastPaint[0] === x && lastPaint[1] === y) return;
@@ -74,7 +82,7 @@
     }
     function tap(t, x, y) {
       tool = t;
-      if (t === 'muelle') { paintTile(x, y); h.save(); return; }
+      if (t === 'muelle' || t === 'borde') { paintTile(x, y); h.save(); return; }
       if (t === 'pluma') { var gx = x - 1, gy = y - 1, w = plumaWhy(gx, gy); if (w) { h.toast(w); return; } if (!h.payable(C_PLUMA)) { h.toast('La grúa pluma cuesta ' + h.costTxt(C_PLUMA) + '.'); return; }
         h.pay(C_PLUMA); var g = { id: nid('g'), x: gx, y: gy, p: 0, ang: -Math.PI / 2, tr: 4, hk: 0 }; S().gr.push(g); sel = g; for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) if (h.clearTile) h.clearTile(gx + i, gy + j); h.save();
         h.toast('Grúa pluma puesta: acerca el dron para que la arme. Alcanza ' + GR_R + ' casillas: pon a su alcance el muelle y los patios de containers.'); return; }
@@ -83,14 +91,14 @@
     function asConfirm() { if (!pend || pend.t !== 'as') return; var q = pend.q; q.why = asWhy(q); if (q.why) { h.toast(q.why); return; } if (!h.payable(C_ASTI)) { h.toast('El astillero cuesta ' + h.costTxt(C_ASTI) + '.'); return; }
       h.pay(C_ASTI); var a = { id: nid('a'), x: q.x, y: q.y, r: q.r, p: 0, ph: 'obra', sp: 0, fl: 0, gt: 0 }; S().as.push(a); for (var j = 0; j < q.h; j++) for (var i = 0; i < q.w; i++) if (h.clearTile) h.clearTile(q.x + i, q.y + j); sel = a; pend = null; h.save();
       h.toast('Astillero en obra: acerca el dron. Cuando esté listo, toca CONSTRUIR BARCO.'); }
-    function wantsPaint(t) { return (t || tool) === 'muelle'; }
+    function wantsPaint(t) { var u = t || tool; return u === 'muelle' || u === 'borde'; }
 
     // ---- barcos: camino por el agua ----
     function waterPath(x0, y0, x1, y1) {
       var sx = Math.floor(x0), sy = Math.floor(y0), gx = Math.floor(x1), gy = Math.floor(y1);
       var mnx = Math.min(sx, gx) - 70, mny = Math.min(sy, gy) - 70, W = Math.max(sx, gx) + 70 - mnx, H = Math.max(sy, gy) + 70 - mny; if (W * H > 260000) return null;
       var prev = new Int32Array(W * H).fill(-2), q = new Int32Array(W * H), qh = 0, qt = 0, si = (sy - mny) * W + (sx - mnx), gi = (gy - mny) * W + (gx - mnx), wc = new Int8Array(W * H);
-      function ok(i) { if (wc[i]) return wc[i] > 0; var x = i % W + mnx, y = Math.floor(i / W) + mny, v = wet(x, y) && (wet(x + 1, y) || wet(x - 1, y)) && (wet(x, y + 1) || wet(x, y - 1)); wc[i] = v ? 1 : -1; return v; }
+      function ok(i) { if (wc[i]) return wc[i] > 0; var x = i % W + mnx, y = Math.floor(i / W) + mny, v = sea(x, y) && (sea(x + 1, y) || sea(x - 1, y)) && (sea(x, y + 1) || sea(x, y - 1)); wc[i] = v ? 1 : -1; return v; }
       prev[si] = -1; q[qt++] = si; var n = 0;
       while (qh < qt && n < 120000) { var c = q[qh++]; n++; if (c === gi) break; var cx = c % W, cy = (c / W) | 0;
         for (var d = 0; d < 4; d++) { var nx = cx + DIRV[d][0], ny = cy + DIRV[d][1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; var ni = ny * W + nx; if (prev[ni] !== -2) continue; if (ni !== gi && !ok(ni)) continue; prev[ni] = c; q[qt++] = ni; } }
@@ -99,7 +107,7 @@
       // se salta puntos en línea recta para que el barco no zigzaguee
       var sm = [out[0]]; for (var i = 1; i < out.length - 1; i++) { var a = sm[sm.length - 1], b = out[i + 1]; if (!lineWet(a[0], a[1], b[0], b[1])) sm.push(out[i]); } sm.push(out[out.length - 1]); return sm;
     }
-    function lineWet(x0, y0, x1, y1) { var L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L * 2); for (var i = 1; i < n; i++) { var x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (!wet(Math.floor(x), Math.floor(y))) return false; } return true; }
+    function lineWet(x0, y0, x1, y1) { var L = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(L * 2); for (var i = 1; i < n; i++) { var x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (!sea(Math.floor(x), Math.floor(y))) return false; } return true; }
     function grById(id) { var G = S().gr; for (var i = 0; i < G.length; i++) if (G[i].id === id) return G[i]; return null; }
     function angTo(a, b) { var d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
     function steer(o, ta, rate, dt) { var d = angTo(o.a, ta); o.a += Math.max(-rate * dt, Math.min(rate * dt, d)); return Math.abs(d) < 0.05; }
@@ -177,7 +185,7 @@
     // ---- cada cuadro ----
     function update(dt, AM, ctx) {
       time += dt; var o = S(), pos = h.pos(), R = h.BUILD_RANGE;
-      bT += dt; if (bT > 0.1) { bT = 0; var n = 0; for (var k in o.mu) { if (o.mu[k] >= 1) continue; var p = P(k); if (Math.hypot(p[0] + 0.5 - pos.x, p[1] + 0.5 - pos.y) > R) continue; o.mu[k] = 1; if (h.beam) h.beam(p[0] + 0.5, p[1] + 0.5); if (++n >= 2) break; } }
+      bT += dt; if (bT > 0.1) { bT = 0; var n = 0; [o.mu, o.bd].forEach(function (M) { for (var k in M) { if (M[k] >= 1 || n >= 3) continue; var p = P(k); if (Math.hypot(p[0] + 0.5 - pos.x, p[1] + 0.5 - pos.y) > R) continue; M[k] = 1; n++; if (h.beam) h.beam(p[0] + 0.5, p[1] + 0.5); } }); }
       o.gr.forEach(function (g) { if (g.p < 1) { if (Math.hypot(g.x + 1.5 - pos.x, g.y + 1.5 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt / 14); if (Math.random() < 0.2 && h.beam) h.beam(g.x + Math.random() * 3, g.y + Math.random() * 3); if (g.p >= 1) { h.toast('Grúa pluma lista.'); h.save(); } } return; } updCrane(g, dt); });
       o.as.forEach(function (a) { updYard(a, dt); });
       o.sh.forEach(function (s) { updShip(s, dt); });
@@ -191,6 +199,7 @@
         if (!b) continue; for (var d = 0; d < 4; d++) { if (!wet(p[0] + DIRV[d][0], p[1] + DIRV[d][1])) continue; var ex = x + DIRV[d][0] * 0.42, ey = y + DIRV[d][1] * 0.42;
           quad(lo, ex, ey, d % 2 ? 1.0 : 0.16, d % 2 ? 0.16 : 1.0, 0, AM.czRaya || null, 1, 1, 1, 1, 0); quad(lo, x + DIRV[d][0] * 0.52, y + DIRV[d][1] * 0.52, d % 2 ? 0.34 : 0.1, d % 2 ? 0.1 : 0.34, 0, null, 0.08, 0.08, 0.09, 1, 3);
           quad(lo, x + DIRV[d][0] * 0.22, y + DIRV[d][1] * 0.22, 0.2, 0.2, 0, AM.bita || null, 0.25, 0.27, 0.3, 1, AM.bita ? 0 : 7); } }
+      drawBorders(AM, ctx, o);
       // astilleros
       o.as.forEach(function (a) { var r = asTiles(a); if (!inView(r.x0 + r.w / 2, r.y0 + r.h / 2, ctx, 8)) return; drawYard(AM, a, r, a.p < 1 ? 4 : 0); });
       if (pend && pend.t === 'as') { var q = pend.q; drawYard(AM, { r: q.r, p: 0, fl: 0, gt: 0, ph: 'pend' }, { x0: q.x, y0: q.y, w: q.w, h: q.h }, 4); h.outline({ x0: q.x, y0: q.y, w: q.w, h: q.h }, pend.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1]); }
@@ -199,6 +208,19 @@
       // grúas: base abajo; la pluma va arriba de todo (capa alta)
       o.gr.forEach(function (g) { var c = cc(g); if (!inView(c.x, c.y, ctx, GR_R + 2)) return; drawCrane(AM, g, c); if (sel === g) { h.outline({ x0: g.x, y0: g.y, w: 3, h: 3 }); quad(lo, c.x, c.y, GR_R * 2, GR_R * 2, 0, null, 0.35, 0.75, 1, 0.5, 5); var dk = dockOf(g); if (dk) quad(lo, dk.x, dk.y, 1.2, 1.2, 0, null, 0.4, 1, 0.5, 0.8, 5); } });
       if (tool === 'pluma' && pend && pend.t === 'gr') {}
+    }
+    // borde decorativo: el mismo cemento del muelle, pero en el agua baja y sin bitas ni franjas (no es para atracar)
+    function drawBorders(AM, ctx, o) {
+      var lo = h.low, M = o.bd;
+      for (var k in M) { var p = P(k), x = p[0] + 0.5, y = p[1] + 0.5; if (!inView(x, y, ctx, 1)) continue; var b = M[k] >= 1;
+        if (b) quad(lo, x, y, 1.3, 1.3, 0, null, 0.9, 0.96, 1, 0.14 + 0.05 * Math.sin(time * 1.5 + p[0] * 0.7 + p[1]), 7);
+        if (b) quad(lo, x + 0.08, y + 0.1, 1.02, 1.02, 0, AM.sombra, 0, 0, 0, 0.3, 0);
+        quad(lo, x, y, 1.02, 1.02, 0, AM.muelleP, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4);
+        if (!b) continue;
+        // canto del cemento hacia el agua: una línea clara arriba y una sombra abajo
+        for (var d = 0; d < 4; d++) { var nx = p[0] + DIRV[d][0], ny = p[1] + DIRV[d][1]; if (!wet(nx, ny) || M[K(nx, ny)] !== undefined) continue; var ex = x + DIRV[d][0] * 0.47, ey = y + DIRV[d][1] * 0.47;
+          var fo = 0.28 + 0.1 * Math.sin(time * 2 + p[0] * 1.3 + p[1] * 0.9 + d); quad(lo, x + DIRV[d][0] * 0.62, y + DIRV[d][1] * 0.62, d % 2 ? 1.15 : 0.4, d % 2 ? 0.4 : 1.15, 0, null, 0.92, 0.97, 1, fo, 7);
+          quad(lo, ex, ey, d % 2 ? 1.02 : 0.07, d % 2 ? 0.07 : 1.02, 0, null, d === 3 || d === 2 ? 0.86 : 0.35, d === 3 || d === 2 ? 0.85 : 0.35, d === 3 || d === 2 ? 0.8 : 0.36, 0.9, 3); } }
     }
     function drawYard(AM, a, r, k) {
       var lo = h.low, gh = k === 4, al = gh ? 0.5 : 1, tc = gh ? [0.35, 0.75, 1] : [1, 1, 1], cx = r.x0 + r.w / 2, cy = r.y0 + r.h / 2, built = !gh && a.p >= 1;
@@ -256,6 +278,7 @@
     function card(t) {
       var o = S();
       if (t === 'muelle') return { t: 'MUELLE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_MUELLE) + '. Va en la orilla, pegada al agua: ahí atracan los barcos.', 'La grúa pluma tiene que alcanzarlo. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER MUELLE' : 'BORRAR MUELLE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'borde') return { t: 'BORDE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_BDD) + '. El mismo cemento del muelle, pero va sobre el agua baja (a ' + SHALLOW + ' casillas de tu orilla o menos).', 'Es de adorno: ahí no atracan barcos, y los barcos no pasan por encima. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER BORDE' : 'BORRAR BORDE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
       if (t === 'pluma') return { t: 'GRÚA PLUMA · ' + o.gr.length + '/' + PLUMA_MAX, l: ['Cuesta ' + h.costTxt(C_PLUMA) + '. Es de 3 x 3 y su brazo alcanza ' + GR_R + ' casillas.', 'Ponla entre el muelle y los patios de containers: sube al barco los containers llenos del patio de envío y deja en el de recepción los que llegan.'], b: [['LISTO', function () { h.setTool(null); }]] };
       if (t === 'astillero') { if (pend && pend.t === 'as') return { t: 'ASTILLERO · ' + AW + ' x ' + AL, l: [pend.why || 'Lugar válido. Cuesta ' + h.costTxt(C_ASTI) + '.', 'La punta con la flecha es la compuerta: tiene que dar al agua.'], b: [['GIRAR', function () { pend.q = asRect(pend.q.x + Math.floor(pend.q.w / 2), pend.q.y + Math.floor(pend.q.h / 2), (pend.q.r + 1) % 4); pend.why = asWhy(pend.q); }], ['CONFIRMAR', asConfirm, !!pend.why], ['CANCELAR', function () { pend = null; }]] };
         return { t: 'ASTILLERO · ' + o.as.length + '/' + ASTI_MAX, l: ['Cuesta ' + h.costTxt(C_ASTI) + '. Un dique de cemento de ' + AW + ' x ' + AL + ' en la orilla: adentro se arma el barco, después se llena de agua y se abre la compuerta.', 'Toca donde lo quieres; GIRAR cambia hacia dónde mira la compuerta.'], b: [['LISTO', function () { h.setTool(null); }]] }; }
@@ -277,23 +300,25 @@
       if (g) { sel = g; return true; } var a = asAt(tx, ty); if (a) { sel = a; return true; }
       sel = null; return false;
     }
-    function delAt(x, y) { var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; return null; }
+    function delAt(x, y) { var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; if (bdAt(x, y)) return { k: 'po', key: 'b' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'bd' }; return null; }
     function delDone(d) { var o = S(), i;
       if (d.t === 'gr') { i = o.gr.indexOf(d.r); if (i < 0) return ''; if (d.r.job && d.r.job.ct && d.r.job.fk) LG().ct()[d.r.job.fk] = d.r.job.ct; o.gr.splice(i, 1); h.refund(C_PLUMA); if (sel === d.r) sel = null; return 'la grúa pluma'; }
       if (d.t === 'as') { i = o.as.indexOf(d.r); if (i < 0 || (d.r.ph !== 'listo' && d.r.ph !== 'obra')) return ''; o.as.splice(i, 1); h.refund(C_ASTI); if (sel === d.r) sel = null; return 'el astillero'; }
-      if (d.t === 'mu') { var k = K(d.tx, d.ty); if (o.mu[k] === undefined) return ''; delete o.mu[k]; h.refund(C_MUELLE); return 'el muelle'; } return ''; }
+      if (d.t === 'mu') { var k = K(d.tx, d.ty); if (o.mu[k] === undefined) return ''; delete o.mu[k]; h.refund(C_MUELLE); return 'el muelle'; }
+      if (d.t === 'bd') { var k3 = K(d.tx, d.ty); if (o.bd[k3] === undefined) return ''; delete o.bd[k3]; h.refund(C_BDD); return 'el borde'; } return ''; }
     function covered() { var o = S(), out = Object.keys(o.mu).map(P); o.gr.forEach(function (g) { for (var k = 0; k < 9; k++) out.push([g.x + k % 3, g.y + ((k / 3) | 0)]); }); o.as.forEach(function (a) { var r = asTiles(a); for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) out.push([r.x0 + i, r.y0 + j]); }); return out; }
     function clear() { pend = null; erase = false; tool = null; paintOn = false; lastPaint = null; }
 
     // ---- guardar ----
     function ctSer(ct) { return ct ? { it: ct.it, c: ct.c, from: ct.from || '' } : null; }
-    function serialize() { var o = S(); return { mu: Object.keys(o.mu).map(function (k) { return k + (o.mu[k] >= 1 ? '' : '~'); }).join(';'), gr: o.gr.map(function (g) { var hold = g.hold || (g.job && g.job.ct && g.job.ph === 'llevar' ? g.job.ct : null); return { id: g.id, x: g.x, y: g.y, p: +(+g.p).toFixed(2), ang: +(+g.ang).toFixed(2), hold: ctSer(hold) }; }),
+    function tilesSer(M) { return Object.keys(M).map(function (k) { return k + (M[k] >= 1 ? '' : '~'); }).join(';'); }
+    function serialize() { var o = S(); return { mu: tilesSer(o.mu), bd: tilesSer(o.bd), gr: o.gr.map(function (g) { var hold = g.hold || (g.job && g.job.ct && g.job.ph === 'llevar' ? g.job.ct : null); return { id: g.id, x: g.x, y: g.y, p: +(+g.p).toFixed(2), ang: +(+g.ang).toFixed(2), hold: ctSer(hold) }; }),
       as: o.as.map(function (a) { return { id: a.id, x: a.x, y: a.y, r: a.r, p: +(+a.p).toFixed(2), ph: a.ph === 'barco' ? 'barco' : a.p >= 1 ? 'listo' : 'obra', sp: +(+a.sp || 0).toFixed(2) }; }),
       sh: o.sh.map(function (s) { return { id: s.id, x: +s.x.toFixed(2), y: +s.y.toFixed(2), a: +s.a.toFixed(2), sl: s.sl.map(ctSer), A: s.A || '', B: s.B || '', to: s.to, fu: +(+s.fu || 0).toFixed(1) }; }) }; }
     function parse(o, names) {
-      var r = { mu: {}, gr: [], as: [], sh: [] }; if (!o || typeof o !== 'object') return r;
+      var r = { mu: {}, bd: {}, gr: [], as: [], sh: [] }; if (!o || typeof o !== 'object') return r;
       function ctP(c) { if (!c || typeof c !== 'object') return null; var n = { it: {}, c: Math.max(0, Math.min(5, c.c | 0)), from: String(c.from || '').slice(0, 12) }, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < 40) { var v = Math.max(0, Math.min(40 - tot, c.it[k] | 0)); if (v) { n.it[k] = v; tot += v; } } return tot ? n : null; }
-      String(o.mu || '').split(';').slice(0, 2000).forEach(function (s) { var m = /^(-?\d+),(-?\d+)(~?)$/.exec(s); if (m) r.mu[m[1] + ',' + m[2]] = m[3] ? 0 : 1; });
+      ['mu', 'bd'].forEach(function (f) { String(o[f] || '').split(';').slice(0, 2000).forEach(function (s) { var m = /^(-?\d+),(-?\d+)(~?)$/.exec(s); if (m) r[f][m[1] + ',' + m[2]] = m[3] ? 0 : 1; }); });
       (Array.isArray(o.gr) ? o.gr : []).slice(0, PLUMA_MAX).forEach(function (g) { if (g && typeof g.x === 'number') r.gr.push({ id: String(g.id || nid('g')).slice(0, 12), x: g.x | 0, y: g.y | 0, p: Math.min(1, Math.max(0, +g.p || 0)), ang: +g.ang || 0, tr: 4, hk: 0, hold: ctP(g.hold) }); });
       (Array.isArray(o.as) ? o.as : []).slice(0, ASTI_MAX).forEach(function (a) { if (a && typeof a.x === 'number') r.as.push({ id: String(a.id || nid('a')).slice(0, 12), x: a.x | 0, y: a.y | 0, r: (a.r | 0) & 3, p: Math.min(1, Math.max(0, +a.p || 0)), ph: a.ph === 'barco' ? 'barco' : (+a.p >= 1 ? 'listo' : 'obra'), sp: Math.min(1, Math.max(0, +a.sp || 0)), fl: 0, gt: 0 }); });
       (Array.isArray(o.sh) ? o.sh : []).slice(0, SHIP_MAX).forEach(function (s) { if (!s || typeof s.x !== 'number') return; var sl = (Array.isArray(s.sl) ? s.sl : []).slice(0, 4).map(ctP); while (sl.length < 4) sl.push(null); r.sh.push({ id: String(s.id || nid('s')).slice(0, 12), x: +s.x, y: +s.y, a: +s.a || 0, sl: sl, A: s.A || null, B: s.B || null, to: s.to === 'B' ? 'B' : 'A', fu: Math.max(0, Math.min(SHIP_FUEL, +s.fu || 0)), ph: 'espera', tw: 0 }); });

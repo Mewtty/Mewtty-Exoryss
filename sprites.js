@@ -2198,6 +2198,7 @@
   }
   // un ícono suelto (para el menú de construcción)
   var ICONS = { ctEnv: function (c) { czFloor(c, 1, false); c.save(); c.translate(0, 0); containerTop(c); c.restore(); c.fillStyle = '#5a9eff'; c.fillRect(4, 20, 120, 5); c.fillRect(4, 103, 120, 5); }, ctRec: function (c) { czFloor(c, 1, false); containerTop(c); c.fillStyle = '#66e080'; c.fillRect(4, 20, 120, 5); c.fillRect(4, 103, 120, 5); },
+    borde: function (c) { c.fillStyle = '#2a5a7a'; c.fillRect(0, 0, 128, 128); c.fillStyle = 'rgba(220,240,255,0.35)'; c.fillRect(14, 30, 100, 68); c.save(); c.translate(20, 36); c.scale(0.25, 0.44); pierTile(c); c.restore(); c.save(); c.translate(52, 36); c.scale(0.25, 0.44); pierTile(c); c.restore(); c.save(); c.translate(84, 36); c.scale(0.25, 0.44); pierTile(c); c.restore(); },
     muelle: function (c) { pierTile(c); c.fillStyle = '#2a5a7a'; c.fillRect(0, 96, 128, 32); c.save(); c.translate(0, 84); c.scale(1, 0.1); stripesRect(c, 0, 0, 128, 128, 40); c.restore(); c.save(); c.translate(48, 40); c.scale(0.25, 0.25); bollard(c); c.restore(); },
     pluma: function (c) { c.save(); c.scale(0.6, 0.6); plumaBase(c); c.restore(); c.save(); c.translate(40, 30); c.scale(0.7, 0.35); plumaArm(c); c.restore(); c.save(); c.translate(30, 18); c.scale(0.3, 0.3); plumaCab(c); c.restore(); },
     astillero: function (c) { dockWall(c); c.fillStyle = '#2a5a7a'; c.fillRect(18, 14, 92, 100); c.save(); c.translate(36, 22); c.scale(0.45, 0.66); shipCargo(c); c.restore(); c.fillStyle = '#3c4148'; c.fillRect(18, 110, 92, 14); },
