@@ -58,6 +58,8 @@
     var saved = (o.load('pos', '') || '').split(',');
     if (saved.length === 3 && +saved[2] === SEED && isFinite(+saved[0]) && isFinite(+saved[1])) pos = { x: +saved[0], y: +saved[1] };
     if (!pos) pos = world.findSpawn();
+    var lostPos = saved.length === 3 && +saved[2] === SEED && !(isFinite(+saved[0]) && isFinite(+saved[1]) && saved[0] !== '' && saved[1] !== '');
+    var goodPos = { x: pos.x, y: pos.y };
     var cam = { x: pos.x, y: pos.y };
     var vel = { x: 0, y: 0 }, ang = 0, rot = 0, time = 0;
     var zoom = 0, zoomT = 0; // píxeles CSS por casilla
@@ -511,7 +513,7 @@
       bannerT = 4.2;
       o.audio.blip('hover');
     }
-    function savePos() { o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + SEED); }
+    function savePos() { if (!isFinite(pos.x) || !isFinite(pos.y)) return; o.save('pos', pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + SEED); }
 
     // ---------- Menú de desarrollador: "Buscar optimización" ----------
     // Vuela solo en círculo y apaga una cosa a la vez. Mide el tiempo entre cuadros (no el FPS promedio)
@@ -660,7 +662,8 @@
       if (base && landed && !paused && base.autoSteer) { if (Math.hypot(mx, my) > 0.3) base.autoStop(); else { var au = base.autoSteer(); if (au) { mx = au.x; my = au.y; } } }
       var L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; L = 1; }
       var turbo = keys.Shift || padTurbo || touchTurbo || !!test;
-      var sp = (turbo ? TURBO : SPEED) * (base ? base.speedMul() : 1);
+      var smul = base ? base.speedMul() : 1; if (!(smul > 0) || !isFinite(smul)) smul = 1;
+      var sp = (turbo ? TURBO : SPEED) * smul;
       var k = 1 - Math.pow(0.004, dt);
       var drv = base && landed && !paused ? base.driving() : null;
       if (drv) {
@@ -672,6 +675,8 @@
         vel.x += (mx * sp - vel.x) * k; vel.y += (my * sp - vel.y) * k;
         pos.x += vel.x * dt; pos.y += vel.y * dt;
       }
+      // si algo dejó la posición en NaN, vuelve al último lugar bueno (nunca se guarda ni se manda un NaN)
+      if (!isFinite(pos.x) || !isFinite(pos.y) || !isFinite(vel.x) || !isFinite(vel.y)) { pos.x = goodPos.x; pos.y = goodPos.y; vel.x = vel.y = 0; cam.x = pos.x; cam.y = pos.y; if (!isFinite(ang)) ang = 0; } else { goodPos.x = pos.x; goodPos.y = pos.y; }
       var spd = Math.hypot(vel.x, vel.y);
       if (spd > 0.6) {
         var ta = Math.atan2(vel.y, vel.x) + Math.PI / 2, da = ta - ang;
@@ -736,6 +741,7 @@
         } else pendBiome = -1;
       }
       if (landed && mapT <= 0 && devMap) { mapT = 0.25; mapSync(7); drawMap(mctx, mini.width, mini.height); if (bigOn) drawBig(); }
+      if (lostPos && base && base.core()) { lostPos = false; var lc = base.core(); teleport(lc.x, lc.y + 3, 'tu base'); }
       if (landed && saveT <= 0) { saveT = 3; savePos(); }
       wk1.js = performance.now() - tStart;
       devTick(rawMs, wk1.js, dt);
@@ -776,4 +782,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.13'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

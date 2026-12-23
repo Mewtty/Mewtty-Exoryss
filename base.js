@@ -42,7 +42,7 @@
     var MACHINES = {
     minera: { name: 'Máquina minera', cap: 48, speed: 2.6, turn: 2.5, stripSpeed: 0.55, drainMove: 0.0012, drainDig: 0.004, charge: 1 / 90, digTime: [0, 2.5, 4, 5.5], creep: 1.0, back: 0.65, lane: 2 }
   };
-  var QB = 2048;
+  var QB = 16000; // cupo de cuadrados por capa: con la cámara lejos una base grande pasa de 2048 y lo último dibujado (grúas, granjas) desaparecía
   var CORE_S = 3, PAN_DX = 3; // el núcleo mide 6 x 3: el cuerpo (3 x 3, centrado en core.x) y a su derecha el panel solar (3 x 3, en core.x + 3); lo mismo colgando y en el suelo
   var ARM1 = 0.95, ARM2 = 0.85;
 
@@ -3718,7 +3718,7 @@
       give: function (res, n) { if (!st || RES.indexOf(res) < 0) return false; st.inv[res] = (st.inv[res] || 0) + Math.max(1, Math.min(100000, n | 0)); save(); refreshUI(true); return true; }, resList: function () { return RES.map(function (k) { return [k, NAMES[k]]; }); },
       dump: function () { dumpDrone(); }, hold: function () { return st ? holdN() : 0; },
       update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return (mode === 'construir' && tool === 'borrar') || (mode === 'vista' && !probeOn && !drv); }, wantsPaint: function () { return mode === 'construir' && !!tool && ((FLT[tool] && tool === 'tubo' && !!FL) || (POT[tool] && !!PO && PO.wantsPaint(tool)) || (LOGI[tool] && !!LG && LG.wantsPaint(tool)) || (tool.slice(0, 2) === 'i:' && !!IND && !!IND.paintOk && IND.paintOk(tool.slice(2)))); }, paint: function (pt, phase) { payAt = pt; try { API.__p(pt, phase); } finally { payAt = null; } }, __p: function (pt, phase) { if (tool === 'tubo' && FL) { FL.paint(pt, phase); refreshUI(true); return; } if ((tool === 'muelle' || tool === 'borde' || tool === 'pilarT' || tool === 'pisoT') && PO) { PO.paint(pt, phase, tool); refreshUI(true); return; } if (LOGI[tool] && LG) { LG.paint(pt, phase, tool); refreshUI(true); return; } if (!IND || !tool || tool.slice(0, 2) !== 'i:') return; IND.paint(tool.slice(2), Math.floor(pt.x), Math.floor(pt.y), phase); refreshUI(true); }, rect: function (a, bb, done) { var kd = mode === 'vista' ? 'mina' : 'borrar'; if (!a) { delRect = null; return; } delRect = done ? null : { a: a, b: bb, k: kd }; if (done) { pendR = { a: a, b: bb, k: kd, n: kd === 'mina' ? objsInRect(a, bb).length + sandCount(a, bb) : countDelRect(a, bb) }; refreshUI(true); } }, autoSteer: autoSteer, autoStop: function () { if (auto) { auto = false; toast('Tomaste el control: lo marcado sigue marcado.'); } }, setMode: setMode, mode: function () { return mode; },
-      speedMul: function () { return carryB ? 0.3 : PO && PO.carrying && PO.carrying() ? 0.45 : st && loaded && !st.core ? 0.5 : 1; }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
+      speedMul: function () { return carryB ? 0.3 : st && PO && PO.carrying && PO.carrying() ? 0.45 : st && loaded && !st.core ? 0.5 : 1; }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _lg: function () { return LG; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
@@ -3735,4 +3735,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.13'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

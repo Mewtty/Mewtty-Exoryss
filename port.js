@@ -16,7 +16,8 @@
   function create(h) {
     var st = function () { return h.st(); }, quad = h.quad, seg = h.seg, time = 0;
     var tool = null, erase = false, sel = null, pend = null, pickA = null, paintOn = false, lastPaint = null, bT = 0, msg = '';
-    function S() { var s = st(); if (!s.po) s.po = { mu: {}, gr: [], as: [], sh: [] }; var o = s.po; o.mu = o.mu || {}; o.bd = o.bd || {}; o.gr = o.gr || []; o.as = o.as || []; o.sh = o.sh || []; return o; }
+    var NOPO = null;
+    function S() { var s = st(); if (!s) { NOPO = NOPO || {}; s = { po: NOPO }; NOPO.mu = {}; NOPO.bd = {}; NOPO.gr = []; NOPO.as = []; NOPO.sh = []; NOPO.sb = []; NOPO.pc = []; NOPO.pi = {}; NOPO.dk = {}; } if (!s.po) s.po = { mu: {}, gr: [], as: [], sh: [] }; var o = s.po; o.mu = o.mu || {}; o.bd = o.bd || {}; o.gr = o.gr || []; o.as = o.as || []; o.sh = o.sh || []; return o; }
     function wet(x, y) { return h.wet(x, y); }
     function LG() { return h.lg(); }
     function nid(p) { return p + Date.now().toString(36).slice(-5) + Math.floor(Math.random() * 36).toString(36); }
@@ -528,4 +529,4 @@
   }
   root.ExorPort = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.13'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

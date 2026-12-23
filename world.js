@@ -832,7 +832,7 @@
     var unit = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, unit);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
 
-    var MAXQ = 4096, idx = new Uint16Array(MAXQ * 6);
+    var MAXQ = 16000, idx = new Uint16Array(MAXQ * 6);
     for (var i = 0; i < MAXQ; i++) { idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6); }
     var ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
 
@@ -1715,4 +1715,4 @@
   root.ExorRender = { create: create, CS: CS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.13'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
