@@ -528,4 +528,4 @@
   }
   root.ExorAir = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

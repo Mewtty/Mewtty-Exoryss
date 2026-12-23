@@ -2511,4 +2511,4 @@
   root.ExorSprites = { build: build, CELL: CELL, icon: icon, has: function (k) { return !!ICONS[k]; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

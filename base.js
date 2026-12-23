@@ -143,7 +143,7 @@
         s.doors = (Array.isArray(s.doors) ? s.doors : []).slice(0, 30).filter(function (d) { return d && typeof d.x === 'number' && d.w >= 2 && d.h >= 2 && d.w <= 4 && d.h <= 4; }).map(function (d) { return { x: d.x | 0, y: d.y | 0, w: d.w | 0, h: d.h | 0, p: Math.min(1, Math.max(0, +d.p || 0)) }; });
         s.cam = (Array.isArray(s.cam) ? s.cam : []).slice(0, CAM_MAX).filter(function (t) { return Array.isArray(t) && t.length === 2; }).map(function (t) { return [t[0] | 0, t[1] | 0]; });
         s.br = (Array.isArray(s.br) ? s.br : []).slice(0, 12).filter(function (b) { return b && typeof b.x0 === 'number'; }).map(function (b) { return { x0: b.x0 | 0, y0: b.y0 | 0, x1: b.x1 | 0, y1: b.y1 | 0, p: Math.min(1, Math.max(0, +b.p || 0)), w: b.w === 3 ? 3 : 2, m: BR_MAT[b.m] ? b.m : 'cobre' }; });
-        s.ind = IND ? IND.parse(s.ind) : []; if (s.ind.gone && !remoteParse) { var gn = s.ind.gone, gnTxt = []; for (var gk in gn) { var gc = IND.T[gk].cost; for (var gr in gc) s.inv[gr] = (s.inv[gr] || 0) + gc[gr] * gn[gk]; gnTxt.push(gn[gk] + ' ' + ({ taladro: 'taladro', bomba: 'bomba', ascensor: 'ascensor' }[gk] || gk) + (gn[gk] > 1 ? (gk === 'ascensor' ? 'es' : 's') : '')); } setTimeout(function () { toast('Algunas construcciones salieron del juego por ahora. Te devolví lo que costaron: ' + gnTxt.join(', ') + '.'); }, 3200); } delete s.ind.gone; s.lv = Math.min(4, Math.max(1, s.lv | 0 || 1));
+        s.ind = IND ? IND.parse(s.ind) : []; if (IND && IND.itemsLoad) IND.itemsLoad(s.ind, s.ii, NAMES); delete s.ii; if (s.ind.gone && !remoteParse) { var gn = s.ind.gone, gnTxt = []; for (var gk in gn) { var gc = IND.T[gk].cost; for (var gr in gc) s.inv[gr] = (s.inv[gr] || 0) + gc[gr] * gn[gk]; gnTxt.push(gn[gk] + ' ' + ({ taladro: 'taladro', bomba: 'bomba', ascensor: 'ascensor' }[gk] || gk) + (gn[gk] > 1 ? (gk === 'ascensor' ? 'es' : 's') : '')); } setTimeout(function () { toast('Algunas construcciones salieron del juego por ahora. Te devolví lo que costaron: ' + gnTxt.join(', ') + '.'); }, 3200); } delete s.ind.gone; s.lv = Math.min(4, Math.max(1, s.lv | 0 || 1));
         s.j = (Array.isArray(s.j) ? s.j : []).filter(function (id) { return typeof id === 'string' && /^[A-Za-z0-9]{6,64}$/.test(id); }).slice(0, 8);
         if (s.core && (typeof s.core.x !== 'number' || typeof s.core.y !== 'number')) s.core = null;
         return s;
@@ -164,13 +164,13 @@
     var tsT = 60, catchUp = null, CATCH_MAX = 3 * 3600, CATCH_DT = 0.5;
     function catchTick() {
       var c = catchUp, t0 = Date.now(), Q0 = Q; Q = 0;
-      try { while (c.left > 0 && Date.now() - t0 < 10) { var d = Math.min(CATCH_DT, c.left); c.left -= d; if (CR && CR.sim) CR.sim(d); if (IND && IND.sim) IND.sim(d); } }
+      try { while (c.left > 0 && Date.now() - t0 < 10) { var d = Math.min(CATCH_DT, c.left); c.left -= d; if (CR && CR.sim) CR.sim(d); if (IND && IND.sim) IND.sim(d); if (LG && LG.sim) LG.sim(d); } }
       finally { Q = Q0; }
       if (c.left > 0 && Date.now() - c.t0 < 60000) return;
       catchUp = null; dust.length = 0; var got = [];
       for (var k in st.inv) { var dv = Math.floor((st.inv[k] || 0) - (c.inv0[k] || 0)); if (dv > 0) got.push(dv + ' ' + (NAMES[k] || k).toLowerCase()); }
       var hh = Math.floor(c.gone / 3600), mm = Math.floor((c.gone % 3600) / 60), tt = (hh ? hh + ' h ' : '') + mm + ' min';
-      toast(got.length ? 'Mientras no estabas (' + tt + (c.gone > CATCH_MAX ? ', se cuentan 3 h' : '') + ') llegó al núcleo: ' + got.slice(0, 6).join(', ') + (got.length > 6 ? '…' : '') + '.' : 'Mientras no estabas (' + tt + ') tus grúas trabajaron, pero no llegó nada nuevo al núcleo (revisa que sus tolvas tengan cintas hacia el núcleo).');
+      toast(got.length ? 'Mientras no estabas (' + tt + (c.gone > CATCH_MAX ? ', se cuentan 3 h' : '') + ') llegó al núcleo: ' + got.slice(0, 6).join(', ') + (got.length > 6 ? '…' : '') + '.' : 'Mientras no estabas (' + tt + ') tu base trabajó, pero no llegó nada nuevo al núcleo.');
       save(); refreshUI(true);
     }
     var giftOff = null, giftSeen = {};
@@ -185,7 +185,7 @@
       if (st.core) CK.guard('arranque: zona', makeZone);
       // mientras no estabas: las grúas (y las cintas y fábricas que llevan lo que sacan) siguen trabajando; se calcula ahora, hasta 3 horas
       CK.guard('arranque: ponerse al día', function () { var now0 = Net && Net.uid() && Net.serverNow ? Net.serverNow() : Date.now(), ts = +st.ts || 0, gone = ts ? (now0 - ts) / 1000 : 0;
-        if (CR && st.core && gone > 90 && (st.cr || []).length) { catchUp = { left: Math.min(CATCH_MAX, gone), tot: Math.min(CATCH_MAX, gone), gone: gone, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; toast('Tus grúas siguieron trabajando mientras no estabas: poniéndose al día…'); } });
+        if (st.core && gone > 90 && ((st.cr || []).length || (st.ind || []).length || (st.lg && st.lg.pt && st.lg.pt.length))) { catchUp = { left: Math.min(CATCH_MAX, gone), tot: Math.min(CATCH_MAX, gone), gone: gone, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; toast('Tu base siguió trabajando mientras no estabas: poniéndose al día…'); } });
       // materiales que te regaló un admin (llegan aunque estuvieras desconectado)
       if (Net && Net.watchGift && !giftOff) giftOff = Net.watchGift(function (g, key) {
         if (giftSeen[key]) return; giftSeen[key] = 1; Net.delGift(key);
@@ -202,7 +202,7 @@
       var copy = { v: 1, ts: Net && Net.uid() && Net.serverNow ? Net.serverNow() : Date.now(), sn: season, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { var o2 = { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; if (b.lq) o2.lq = b.lq; if (b.noAuto) o2.na = 1; return o2; }),
         cr: CR ? CR.serialize() : [], fm: FM ? FM.serialize() : [], lg: LG ? LG.serialize() : null, fl: FL ? FL.serialize() : null, po: PO ? PO.serialize() : null, air: AI ? AI.serialize() : null,
         q: st.q.map(function (q) { var cc = ''; var dz = '', deep = false; for (var k = 0; k < q.dd.length; k++) { cc += B32.charAt((q.dd[k] & 3) | (q.rs[k] << 2) | (q.sp[k] << 4)); dz += B32.charAt(q.dd[k]); if (q.dd[k] > 3) deep = true; } var omk = q.om && Object.keys(q.om).length ? q.om : undefined; return { cr: q.cr || undefined, id: q.id, ok: q.ok || 1, dz: deep ? dz : undefined, om: omk, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, par: q.par || undefined, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
-        doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, cw: st.cw || null, wv: 2, ind: IND ? IND.serialize() : [], j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), cam: st.cam || [], br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3), w: b.w || 2, m: b.m || 'cemento' }; }) };
+        doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, cw: st.cw || null, wv: 2, ind: IND ? IND.serialize() : [], ii: IND && IND.itemsSer ? IND.itemsSer() : null, j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), cam: st.cam || [], br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3), w: b.w || 2, m: b.m || 'cemento' }; }) };
       var txt = JSON.stringify(copy);
       try { localStorage.setItem('exoryss_base1', txt); } catch (e) {}
       if (Net && Net.uid()) Net.save(txt);
@@ -3841,4 +3841,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

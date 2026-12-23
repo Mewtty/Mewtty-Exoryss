@@ -592,6 +592,27 @@
       });
       return out;
     }
+    // lo que va encima de las cintas y adentro de las máquinas también se guarda (antes se perdía al salir del juego)
+    function itemsSer() {
+      var o = {}, n = 0;
+      list().forEach(function (b) { if (b.t === 'hidro' || b.p < 1) return; var e = {}, any = false;
+        if (b.it && b.it.length) { e.i = b.it.map(function (q) { return [q.k, +(+q.p || 0).toFixed(2)]; }); any = true; }
+        if (b.buf) { e.b = Array.isArray(b.buf) ? b.buf.map(function (q) { return [q.k, +(+q.t || 0).toFixed(2)]; }) : [b.buf.k, b.buf.from | 0]; any = true; }
+        if (b.q && (b.q[0] || b.q[1])) { e.q = [0, 1].map(function (ax) { var qq = b.q[ax]; return qq ? [qq.k, qq.d | 0] : 0; }); any = true; }
+        if (b.inb) { var ib = {}, ok = false; for (var k in b.inb) if (b.inb[k] > 0) { ib[k] = b.inb[k] | 0; ok = true; } if (ok) { e.n = ib; any = true; } }
+        if (b.out) { e.o = b.out; if (b.outN > 1) e.on = b.outN | 0; any = true; }
+        if (any && n < 1500) { o[b.x + ',' + b.y + ',' + ORDER.indexOf(b.t)] = e; n++; } });
+      return o;
+    }
+    function itemsLoad(L, o, names) {
+      if (!o || typeof o !== 'object' || !Array.isArray(L)) return; var N = names || h.NAMES, ok = function (k) { return typeof k === 'string' && !!N[k]; };
+      L.forEach(function (b) { if (b.t === 'hidro') return; var e = o[b.x + ',' + b.y + ',' + ORDER.indexOf(b.t)]; if (!e || typeof e !== 'object') return;
+        if (Array.isArray(e.i)) b.it = e.i.slice(0, 3).filter(function (q) { return Array.isArray(q) && ok(q[0]); }).map(function (q) { return { k: q[0], p: Math.max(0, Math.min(1, +q[1] || 0)) }; });
+        if (Array.isArray(e.b)) { if (b.t === 'puenteC') b.buf = e.b.slice(0, 3).filter(function (q) { return Array.isArray(q) && ok(q[0]); }).map(function (q) { return { k: q[0], t: Math.max(0, Math.min(1, +q[1] || 0)) }; }); else if (ok(e.b[0])) b.buf = { k: e.b[0], from: (e.b[1] | 0) & 3, t: 0 }; }
+        if (Array.isArray(e.q)) { b.q = {}; [0, 1].forEach(function (ax) { var qq = e.q[ax]; if (Array.isArray(qq) && ok(qq[0])) b.q[ax] = { k: qq[0], d: (qq[1] | 0) & 3, t: 0 }; }); }
+        if (e.n && typeof e.n === 'object') { b.inb = {}; for (var k in e.n) if (ok(k)) b.inb[k] = Math.max(0, Math.min(40, e.n[k] | 0)); }
+        if (ok(e.o)) { b.out = e.o; b.outN = Math.max(1, Math.min(12, e.on | 0 || 1)); } });
+    }
     function serialize() {
       return list().map(function (b) {
         var c = ORDER.indexOf(b.t), p = b.p >= 1 ? '' : b.p.toFixed(2);
@@ -603,6 +624,7 @@
     return {
       T: T, ORDER: ORDER, ITEMC: ITEMC,
       update: function (dt, AM, ctx, pos) { time += dt; if (dirty) rebuild(); acc += dt; var n = 0; while (acc >= 0.05 && n++ < 4) { step(0.05); acc -= 0.05; } if (acc > 0.2) acc = 0; buildTick(dt, pos, AM); drawList(list(), AM, ctx, false); },
+      itemsSer: itemsSer, itemsLoad: itemsLoad,
       sim: function (dt) { time += dt; if (dirty) rebuild(); var n = Math.round(dt / 0.05); for (var i = 0; i < n; i++) step(0.05); },
       drawRemote: function (L, AM, ctx) { drawList(L || [], AM, ctx, true); },
       drawOres: drawOres, oreAt: oreAt, oreCount: oreCount, sandAt: sandAt,
@@ -615,4 +637,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

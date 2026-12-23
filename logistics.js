@@ -54,19 +54,22 @@
     // la casilla de pista afuera de una entrada
     function outside(a, e) { var x = e[0], y = e[1]; if (x === a.x0) return [x - 1, y]; if (x === a.x0 + a.w - 1) return [x + 1, y]; if (y === a.y0) return [x, y - 1]; return [x, y + 1]; }
     function bays(a) { if (a._b) return a._b; var o = []; for (var y = a.y0; y < a.y0 + a.h; y++) for (var x = a.x0; x < a.x0 + a.w; x++) { if (a.ent.some(function (e) { return e[0] === x && e[1] === y; })) continue; o.push(K(x, y)); } a._b = o; return o; } // todas las casillas menos las entradas (las del borde guardan pegadas al muro)
-    function almRoom(a, k) { if (a.ph !== 'listo') return 0; var n = 0; bays(a).forEach(function (b) { var v = a.bay[b]; if (!v) n += BAY; else if (v.k === k) n += BAY - v.n; }); return n; }
-    function almPut(a, k) { var B = bays(a), i; for (i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && v.k === k && v.n < BAY) { v.n++; return true; } } for (i = 0; i < B.length; i++) if (!a.bay[B[i]]) { a.bay[B[i]] = { k: k, n: 1 }; return true; } return false; }
+    // cada casilla del almacén guarda hasta BAY cosas mezcladas (como la zona de carga): v = { it: { material: n }, n: total }
+    function bayAdd(a, b, k, d) { var v = a.bay[b] || (a.bay[b] = { it: {}, n: 0 }); v.it[k] = (v.it[k] || 0) + d; v.n += d; if (v.it[k] <= 0) delete v.it[k]; if (v.n <= 0) delete a.bay[b]; }
+    function almRoom(a, k) { if (a.ph !== 'listo') return 0; var n = 0; bays(a).forEach(function (b) { var v = a.bay[b]; n += BAY - (v ? v.n : 0); }); return n; }
+    function almPut(a, k) { if (a.ph !== 'listo') return false; var B = bays(a), best = null, bs = -1; for (var i = 0; i < B.length; i++) { var v = a.bay[B[i]], n = v ? v.n : 0; if (n >= BAY) continue; var sc = n + (v && v.it[k] ? 1000 : 0); if (sc > bs) { bs = sc; best = B[i]; } } if (!best) return false; bayAdd(a, best, k, 1); return true; } // llena una casilla antes de pasar a otra (primero la que ya tiene ese material)
     // al quitar un almacén se quitan sus cargadores (y vuelve lo que costaron y lo que llevaban)
     function almPorts(a) { var lg = L(); lg.pt = lg.pt.filter(function (q) { if (!(q.x >= a.x0 && q.y >= a.y0 && q.x < a.x0 + a.w && q.y < a.y0 + a.h) || zone(q.x, q.y)) return true; (q.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(q.n)); return false; }); zVer++; }
     // ¿este cargador puede elegir qué saca? los rojos del almacén y de los puntos de carga y descarga de helicópteros (como el bloque de descarga)
     function filtOk(q) { return q.io === 'out' && !zone(q.x, q.y) && (!!almAt(q.x, q.y) || !!(h.airKind && h.airKind(q.x, q.y))); }
     function filtBtn(q, label) { return ['🔍 SACA: ' + (q.f ? (h.NAMES[q.f] || q.f).toUpperCase() : 'DE TODO'), function () { if (h.pickRes) h.pickRes('QUÉ SACA · ' + label, q.f || 'hierro', function (k) { q.f = k; (q.it || []).forEach(function (it) { if (it.k !== k) st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); q.it = (q.it || []).filter(function (it) { return it.k === k; }); h.save(); }); }]; }
     // saca una unidad del almacén (del casillero más lleno) para el cargador de salida
-    function almTake(a, f) { if (a.ph !== 'listo') return null; var B = bays(a), bi = null, bn = 0; for (var i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && (!f || v.k === f) && v.n > bn) { bn = v.n; bi = B[i]; } } if (!bi) return null; var w = a.bay[bi], k = w.k; w.n--; if (w.n <= 0) delete a.bay[bi]; return k; }
+    function almTake(a, f) { if (a.ph !== 'listo') return null; var best = null, bk = null, bn = 0; for (var b in a.bay) { var v = a.bay[b]; for (var k in v.it) { if (f && k !== f) continue; if (v.it[k] > bn) { bn = v.it[k]; best = b; bk = k; } } } if (!best) return null; bayAdd(a, best, bk, -1); return bk; }
     // VACIAR del dron: una unidad al almacén armado más cercano al núcleo que tenga lugar
     function put(k) { var a = bestAlm(k); return !!(a && almPut(a, k)); }
-    function stock(k) { var n = 0; L().al.forEach(function (a) { for (var b in a.bay) if (a.bay[b].k === k) n += a.bay[b].n; }); return n; }
-    function take(k, n) { var A = L().al; for (var i = 0; i < A.length && n > 0; i++) for (var b in A[i].bay) { var v = A[i].bay[b]; if (v.k !== k) continue; var t = Math.min(n, v.n); v.n -= t; n -= t; if (!v.n) delete A[i].bay[b]; if (n <= 0) break; } return n; }
+    function stock(k) { var n = 0; L().al.forEach(function (a) { for (var b in a.bay) n += a.bay[b].it[k] || 0; }); return n; }
+    function take(k, n) { var A = L().al; for (var i = 0; i < A.length && n > 0; i++) for (var b in A[i].bay) { var v = A[i].bay[b], have = v.it[k] || 0; if (!have) continue; var t = Math.min(n, have); bayAdd(A[i], b, k, -t); n -= t; if (n <= 0) break; } return n; }
+    function almBack(a) { for (var b in a.bay) for (var k in a.bay[b].it) st().inv[k] = (st().inv[k] || 0) + a.bay[b].it[k]; } // lo guardado vuelve al núcleo
 
     // ---- caminos: solo por pistas; las casillas con otro camión cuentan como bloqueadas si se pide ----
     function path(sx, sy, goal, avoid, me) {
@@ -113,7 +116,7 @@
     function delDone(d) {
       var lg = L(), i;
       if (d.t === 'tr') { var tr = d.r; i = lg.tr.indexOf(tr); if (i < 0) return ''; release(tr); for (var k in tr.load) st().inv[k] = (st().inv[k] || 0) + tr.load[k]; lg.tr.splice(i, 1); h.refund(C_TRUCK); if (sel === tr) sel = null; return 'el camión'; }
-      if (d.t === 'al') { var a = d.r; i = lg.al.indexOf(a); if (i < 0) return ''; for (var b2 in a.bay) st().inv[a.bay[b2].k] = (st().inv[a.bay[b2].k] || 0) + a.bay[b2].n; h.refund(almCost(a)); almPorts(a); lg.al.splice(i, 1); if (sel === a) sel = null; zVer++; return 'el almacén'; }
+      if (d.t === 'al') { var a = d.r; i = lg.al.indexOf(a); if (i < 0) return ''; almBack(a); h.refund(almCost(a)); almPorts(a); lg.al.splice(i, 1); if (sel === a) sel = null; zVer++; return 'el almacén'; }
       if (d.t === 'pt') { var pq = d.r; i = lg.pt.indexOf(pq); if (i < 0) return ''; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(pq.n)); lg.pt.splice(i, 1); zVer++; if (sel === pq) sel = null; return 'el cargador'; }
       var x = d.tx, y = d.ty, kk = K(x, y); if (almAt(x, y) || truckAt(x, y)) return '';
       var z = lg.z[kk], fl = lg.f[kk];
@@ -331,6 +334,8 @@
     }
 
     // ---- cada cuadro ----
+    // mientras no estabas: los cargadores siguen moviendo cosas (los camiones esperan a que vuelvas)
+    function sim(dt) { time += dt; L().pt.forEach(function (q) { if (q.p >= 1) updPort(q, dt); }); }
     function update(dt, AM, ctx) {
       time += dt; var lg = L(), pos = h.pos(), R = h.BUILD_RANGE, n = 0;
       // el dron arma el piso y los almacenes que tiene cerca
@@ -486,7 +491,7 @@
       var ra = roofA[a.id] === undefined ? want : roofA[a.id]; ra += (want - ra) * 0.12; roofA[a.id] = ra;
       // piso y cajas (siempre debajo)
       for (var y = y0; y < y0 + H; y++) for (var x = x0; x < x0 + W; x++) { var hs = ((x * 73856093) ^ (y * 19349663)) >>> 0; Q(x + 0.5, y + 0.5, 1.02, 1.02, 0, AM['whPiso' + (hs % 11 === 0 ? 1 : hs % 7 === 0 ? 2 : 0)], built ? 1 : 0.6);
-        var v = a.bay && a.bay[K(x, y)]; if (v && built && ra < 0.98) { var nst = Math.min(4, Math.ceil(v.n / 13)), c = h.ITEMC[v.k] || [0.6, 0.6, 0.6], bl = Math.max(x, x0 + T + 0.03), br = Math.min(x + 1, x0 + W - T - 0.03), bt = Math.max(y, y0 + T + 0.03), bb = Math.min(y + 1, y0 + H - T - 0.03), cs = Math.min(0.38, (br - bl) / 2.1, (bb - bt) / 2.1); for (var s = 0; s < nst; s++) quad(lo, bl + (br - bl) * (s % 2 ? 0.74 : 0.26), bt + (bb - bt) * (s >> 1 ? 0.74 : 0.26), cs, cs, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); } }
+        var v = a.bay && a.bay[K(x, y)]; if (v && built && ra < 0.98) { var crs = []; Object.keys(v.it).sort(function (p2, q2) { return v.it[q2] - v.it[p2]; }).forEach(function (it2) { for (var c2 = 0; c2 < Math.ceil(v.it[it2] / 13) && crs.length < 4; c2++) crs.push(it2); }); var nst = crs.length, bl = Math.max(x, x0 + T + 0.03), br = Math.min(x + 1, x0 + W - T - 0.03), bt = Math.max(y, y0 + T + 0.03), bb = Math.min(y + 1, y0 + H - T - 0.03), cs = Math.min(0.38, (br - bl) / 2.1, (bb - bt) / 2.1); for (var s = 0; s < nst; s++) { var c = h.ITEMC[crs[s]] || [0.6, 0.6, 0.6], cx2 = bl + (br - bl) * (s % 2 ? 0.74 : 0.26), cy2 = bt + (bb - bt) * (s >> 1 ? 0.74 : 0.26); quad(lo, cx2, cy2, cs, cs, 0, AM.caja, Math.min(1, c[0] * 1.1 + 0.1), Math.min(1, c[1] * 1.1 + 0.1), Math.min(1, c[2] * 1.1 + 0.1), 1, 0); if (ra < 0.9 && h.itemQ) h.itemQ(lo, AM, crs[s], cx2, cy2, cs * 0.45, 0); } } }
       // luces del interior sobre el muro de arriba
       if (built && ra < 0.9) for (var lx = x0 + 1.5; lx < x0 + W - 1; lx += 3) quad(lo, lx, y0 + T + 0.12, 0.5, 0.2, 0, AM.whLuz, 1, 1, 1, 1 - ra, 0);
       // techo de chapa con juntas y detalles según el tamaño
@@ -532,10 +537,10 @@
         return { t: 'CAMIÓN DE CARGA', l: [ph + (tr.wait ? ' Espera a que pase otro camión.' : ''), 'Lleva: ' + (ld || 'nada') + ' (hasta ' + TRUCK_CAP + ').', tr.why || 'Solo anda por las pistas de tránsito.'], b: [['QUITAR EL CAMIÓN', function () { var i = lg.tr.indexOf(tr); if (i < 0) return; release(tr); for (var k in tr.load) st().inv[k] = (st().inv[k] || 0) + tr.load[k]; lg.tr.splice(i, 1); h.refund(C_TRUCK); sel = null; h.save(); h.toast('Camión desarmado: volvió lo que costó y su carga.'); }], ['CERRAR', function () { sel = null; }]] };
       }
       if (sel && lg.al.indexOf(sel) >= 0) {
-        var a = sel, inv = {}; for (var b in a.bay) inv[a.bay[b].k] = (inv[a.bay[b].k] || 0) + a.bay[b].n;
+        var a = sel, inv = {}; for (var b in a.bay) for (var kb in a.bay[b].it) inv[kb] = (inv[kb] || 0) + a.bay[b].it[kb];
         var txt = Object.keys(inv).map(function (k) { return h.NAMES[k] + ' ' + inv[k]; }).join(' · ');
-        return { t: 'ALMACÉN ' + a.w + ' x ' + a.h, l: [a.ph === 'obra' ? 'En obra ' + Math.round(a.p * 100) + '%: acerca el dron.' : bays(a).length + ' casilleros de ' + BAY + ' (uno por material). ' + Object.keys(a.bay).length + ' ocupados.', txt || 'Vacío.', 'Lo que hay aquí cuenta para construir, como si estuviera en el núcleo.', a.ent.length + (a.ent.length === 1 ? ' entrada' : ' entradas') + ' para los camiones.'],
-          b: [['QUITAR EL ALMACÉN', function () { var i = lg.al.indexOf(a); if (i < 0) return; for (var b2 in a.bay) st().inv[a.bay[b2].k] = (st().inv[a.bay[b2].k] || 0) + a.bay[b2].n; h.refund(almCost(a)); almPorts(a); lg.al.splice(i, 1); sel = null; h.save(); h.toast('Almacén desarmado: lo guardado volvió al núcleo.'); }], ['CERRAR', function () { sel = null; }]] };
+        return { t: 'ALMACÉN ' + a.w + ' x ' + a.h, l: [a.ph === 'obra' ? 'En obra ' + Math.round(a.p * 100) + '%: acerca el dron.' : bays(a).length + ' casilleros de ' + BAY + ' (con materiales mezclados). ' + Object.keys(a.bay).length + ' ocupados.', txt || 'Vacío.', 'Lo que hay aquí cuenta para construir, como si estuviera en el núcleo.', a.ent.length + (a.ent.length === 1 ? ' entrada' : ' entradas') + ' para los camiones.'],
+          b: [['QUITAR EL ALMACÉN', function () { var i = lg.al.indexOf(a); if (i < 0) return; almBack(a); h.refund(almCost(a)); almPorts(a); lg.al.splice(i, 1); sel = null; h.save(); h.toast('Almacén desarmado: lo guardado volvió al núcleo.'); }], ['CERRAR', function () { sel = null; }]] };
       }
       if (sel && lg.pt.indexOf(sel) >= 0) {
         var pq = sel, isIn = pq.io === 'in', inA = !zone(pq.x, pq.y) && almAt(pq.x, pq.y), inH = !zone(pq.x, pq.y) && !inA && h.airKind ? h.airKind(pq.x, pq.y) : '';
@@ -566,7 +571,7 @@
     // ---- guardar ----
     function serialize() {
       var lg = L(), f = Object.keys(lg.f).map(function (k) { return k + (lg.f[k] >= 1 ? '' : '~'); }).join(';'), z = Object.keys(lg.z).map(function (k) { return k + ':' + lg.z[k]; }).join(';');
-      return { f: f, z: z, cb: lg.cb, ct: lg.ct, pt: lg.pt.map(function (q) { return { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; }), al: lg.al.map(function (a) { return { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load, col: t.col, fu: t.fu === undefined ? 1 : +(+t.fu).toFixed(2) }; }) };
+      return { f: f, z: z, cb: lg.cb, ct: lg.ct, pt: lg.pt.map(function (q) { var o2 = { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; if (q.f) o2.f = q.f; if (q.it && q.it.length) o2.it = q.it.map(function (it) { return [it.k, +(+it.p || 0).toFixed(2)]; }); return o2; }), al: lg.al.map(function (a) { return { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load, col: t.col, fu: t.fu === undefined ? 1 : +(+t.fu).toFixed(2) }; }) };
     }
     function parse(o, names) {
       var lg = { f: {}, z: {}, cb: {}, al: [], tr: [], pt: [] }; if (!o || typeof o !== 'object') return lg; zVer++;
@@ -574,9 +579,10 @@
       String(o.z || '').split(';').slice(0, 6000).forEach(function (s) { var m = /^(-?\d+),(-?\d+):([tcekv])$/.exec(s); if (m && lg.f[m[1] + ',' + m[2]] !== undefined) lg.z[m[1] + ',' + m[2]] = m[3]; });
       lg.ct = {}; if (o.ct && typeof o.ct === 'object') for (var kc in o.ct) if ((lg.z[kc] === 'k' || lg.z[kc] === 'v') && o.ct[kc]) { var cn = { it: {}, c: Math.max(0, Math.min(5, o.ct[kc].c | 0)) }, tot = 0; for (var itc in (o.ct[kc].it || {})) if (names[itc] && tot < CT_CAP) { var vv = Math.max(0, Math.min(CT_CAP - tot, o.ct[kc].it[itc] | 0)); if (vv) { cn.it[itc] = vv; tot += vv; } } lg.ct[kc] = cn; }
       if (o.cb && typeof o.cb === 'object') for (var k in o.cb) if (lg.z[k] === 'c' && o.cb[k]) { var c = {}; for (var it in o.cb[k]) if (names[it]) c[it] = Math.max(0, Math.min(CARGA_CAP, o.cb[k][it] | 0)); lg.cb[k] = c; }
-      (Array.isArray(o.pt) ? o.pt : []).slice(0, 40).forEach(function (q) { if (!q || typeof q.x !== 'number' || 'ckv'.indexOf(lg.z[(q.x | 0) + ',' + (q.y | 0)] || 'x') < 0) return; lg.pt.push({ id: String(q.id || 'p').slice(0, 10), x: q.x | 0, y: q.y | 0, d: Math.max(0, Math.min(3, q.d | 0)), n: Math.max(PORT_MIN, Math.min(PORT_MAX, q.n | 0)), io: q.io === 'out' ? 'out' : 'in', p: Math.max(0, Math.min(1, +q.p || 0)), it: [] }); });
-      (Array.isArray(o.al) ? o.al : []).slice(0, 20).forEach(function (a) { if (!a || typeof a.x0 !== 'number') return; var w = Math.max(ALM_MIN, Math.min(ALM_MAX, a.w | 0)), hh = Math.max(ALM_MIN, Math.min(ALM_MAX, a.h | 0)), bay = {}; if (a.bay) for (var b in a.bay) { var v = a.bay[b]; if (v && names[v.k]) bay[b] = { k: v.k, n: Math.max(0, Math.min(BAY, v.n | 0)) }; }
+      (Array.isArray(o.al) ? o.al : []).slice(0, 20).forEach(function (a) { if (!a || typeof a.x0 !== 'number') return; var w = Math.max(ALM_MIN, Math.min(ALM_MAX, a.w | 0)), hh = Math.max(ALM_MIN, Math.min(ALM_MAX, a.h | 0)), bay = {}; if (a.bay) for (var b in a.bay) { var v = a.bay[b]; if (!v) continue; var it3 = {}, nn = 0; if (v.it && typeof v.it === 'object') { for (var k4 in v.it) if (names[k4]) { var c4 = Math.max(0, Math.min(BAY - nn, v.it[k4] | 0)); if (c4) { it3[k4] = c4; nn += c4; } } } else if (names[v.k]) { nn = Math.max(0, Math.min(BAY, v.n | 0)); if (nn) it3[v.k] = nn; } if (nn) bay[b] = { it: it3, n: nn }; }
         lg.al.push({ id: String(a.id || 'a').slice(0, 10), x0: a.x0 | 0, y0: a.y0 | 0, w: w, h: hh, ent: (Array.isArray(a.ent) ? a.ent : []).slice(0, 8).map(function (e) { return [e[0] | 0, e[1] | 0]; }), ph: a.ph === 'listo' ? 'listo' : 'obra', p: Math.min(1, Math.max(0, +a.p || 0)), bay: bay }); });
+      (Array.isArray(o.pt) ? o.pt : []).slice(0, 40).forEach(function (q) { if (!q || typeof q.x !== 'number') return; var qx = q.x | 0, qy = q.y | 0, inZ = 'ckv'.indexOf(lg.z[qx + ',' + qy] || 'x') >= 0, inA = lg.al.some(function (a) { return qx >= a.x0 && qy >= a.y0 && qx < a.x0 + a.w && qy < a.y0 + a.h; }); /* también los de almacén y de puntos de helicóptero (antes se perdían al cargar) */
+        var nq = { id: String(q.id || 'p').slice(0, 10), x: qx, y: qy, d: Math.max(0, Math.min(3, q.d | 0)), n: Math.max(PORT_MIN, Math.min(PORT_MAX, q.n | 0)), io: q.io === 'out' ? 'out' : 'in', p: Math.max(0, Math.min(1, +q.p || 0)), it: [] }; if (typeof q.f === 'string' && names[q.f]) nq.f = q.f; if (Array.isArray(q.it)) nq.it = q.it.slice(0, 2 * PORT_MAX).filter(function (it) { return Array.isArray(it) && names[it[0]]; }).map(function (it) { return { k: it[0], p: Math.max(0, Math.min(nq.n, +it[1] || 0)) }; }); void inZ; void inA; lg.pt.push(nq); });
       (Array.isArray(o.tr) ? o.tr : []).slice(0, 8).forEach(function (t) { if (!t || typeof t.home !== 'string') return; var ld = {}; if (t.load) for (var k2 in t.load) if (names[k2]) ld[k2] = Math.max(0, Math.min(TRUCK_CAP, t.load[k2] | 0)); var hp = P(t.home); lg.tr.push({ id: String(t.id || 't').slice(0, 10), x: Math.floor(+t.x || hp[0]) + 0.5, y: Math.floor(+t.y || hp[1]) + 0.5, a: 0, home: t.home, ph: 'volver', load: ld, path: null, w: 0, col: /^[WBGNK]$/.test(t.col) ? t.col : null, fu: Math.max(0, Math.min(1, t.fu === undefined ? 1 : +t.fu || 0)), goal: function (x, y) { return K(x, y) === t.home; } }); });
       return lg;
     }
@@ -587,7 +593,7 @@
       sel = null; aPend = null; pPend = null; tool = null; bc = { lg: null, v: -1, t: -9 }; zc = { v: -1 }; zVer = zv0 + 1000003; roofA = lg._roofA || (lg._roofA = {});
       try { draw(AM, ctx); } finally { sel = s0; aPend = a0; pPend = p0; bc = bc0; zc = zc0; zVer = zv0; roofA = ra0; tool = t0; }
     }
-    return { _resv: function () { return resv; }, lane: function (x, y) { return zone(x, y) === 't' && floor(x, y) >= 1; },
+    return { _resv: function () { return resv; }, sim: sim, lane: function (x, y) { return zone(x, y) === 't' && floor(x, y) >= 1; },
       tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: selected, update: update, accept: accept, at: at, floor: floor, stock: stock, put: put, delAt: delAt, delDone: delDone, floorAt: floor, busy: function (x, y) { return floor(x, y) >= 0 || !!almAt(x, y); }, portApi: function () { return portApi; }, covered: function () { return Object.keys(L().f).map(P); }, take: take,
       clear: clear, serialize: serialize, parse: parse, drawOnly: drawOnly, setToolFn: function (f) { setTool = f; }, resetResv: function () { resv = {}; }
     };
@@ -595,4 +601,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
