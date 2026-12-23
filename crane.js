@@ -523,8 +523,23 @@
         }
         drawFx(AM);
       },
+      // ponerse al día (lo que hicieron mientras no estabas): trabajar sin dibujar
+      sim: function (dt) { time += dt; list().forEach(function (b) { var g = G(b); if (g && built(b)) { work(b, g, dt); hopperOut(b, g, dt); } }); },
       drawPreview: drawPreview,
-      drawOnly: function (AM, ctx) { var s0 = sel; sel = null; list().forEach(function (b) { if (G(b)) drawCrane(b, AM, ctx, null); }); sel = s0; fpMap = null; },
+      // grúas de otro jugador (su estado ya está puesto como st). Si está conectado, el carro se desliza suave entre un guardado y otro;
+      // si no está, se ve trabajando con una animación (lo que de verdad cava se calcula cuando su dueño vuelve)
+      drawOnly: function (AM, ctx, r) {
+        var s0 = sel; sel = null; var dt = r ? Math.min(0.2, Math.max(0, time - (r.crT === undefined ? time : r.crT))) : 0; if (r) r.crT = time;
+        list().forEach(function (b) { var g = G(b); if (!g) return;
+          if (!r || !built(b)) { drawCrane(b, AM, ctx, null); return; }
+          var u0 = b.u, v0 = b.v, z0 = b.z, sp0 = b.spin, KD = K(b), zT = KD.HB - 0.45;
+          if (r.online) { if (b.ru === undefined) { b.ru = b.u; b.rv = b.v; b.rz = b.z; } var k = Math.min(1, dt * 1.6); b.ru += (b.u - b.ru) * k; b.rv += (b.v - b.rv) * k; b.rz += (b.z - b.rz) * k; b.u = b.ru; b.v = b.rv; b.z = b.rz; }
+          else if (h.digLeft && h.digLeft(g.q)) { var hs = 0; for (var ci = 0; ci < b.id.length; ci++) hs = (hs * 31 + b.id.charCodeAt(ci)) | 0; var P2 = 10, tt = time + (Math.abs(hs) % 97) / 9.7, cyc = Math.floor(tt / P2), ph = tt - cyc * P2;
+            var ta = Math.abs((cyc * 7919 + hs) % Math.max(1, g.L)), tc = Math.abs((cyc * 104729 + hs * 3) % Math.max(1, g.W)), sm = function (x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+            var f = ph < 3.5 ? sm(ph / 3.5) : ph < 6.5 ? 1 : 1 - sm((ph - 6.5) / 3.5); b.u = g.hu + (ta + 0.5 - g.hu) * f; b.v = g.hv + (tc + 0.5 - g.hv) * f;
+            b.z = ph < 3.5 || ph > 6.5 ? zT : ph < 5 ? zT - (zT + 1) * sm((ph - 3.5) / 1.5) : -1 + (zT + 1) * sm((ph - 5) / 1.5); b.spin = (b.spin || 0) + (ph > 4.5 && ph < 5.5 ? dt * 10 : 0); }
+          drawCrane(b, AM, ctx, null); b.u = u0; b.v = v0; b.z = z0; if (!r.online) b.spin = sp0 === undefined ? b.spin : b.spin; });
+        sel = s0; fpMap = null; },
       tap: tap, card: card, cardFor: cardFor, at: at, list: list,
       selectAt: function (tx, ty) { var b = at(tx, ty); sel = b || null; return !!b; },
       forPit: function (q) { var L2 = list(); for (var i = 0; i < L2.length; i++) if (L2[i].q === q.id) return L2[i]; return null; },
@@ -540,4 +555,4 @@
   root.ExorCrane = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

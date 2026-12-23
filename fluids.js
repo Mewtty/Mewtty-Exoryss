@@ -226,10 +226,9 @@
     function draw(AM, ctx) {
       var f = F(), lo = h.low, hi = h.high, night = h.sun() < 0.35;
       // charcos debajo de todo
-      for (var k in spills) { var s = spills[k]; if (!inView(s.x, s.y, ctx, 3)) continue; var cx = s.x + 0.5, cy = s.y + 0.5, a = s.a, sd = (s.x * 73 + s.y * 37) % 7;
+      for (var k in spills) { var s = spills[k]; if (!inView(s.x, s.y, ctx, 3)) continue; var cx = s.x + 0.5, cy = s.y + 0.5, a = s.a, sd = Math.abs(s.x * 73 + s.y * 37) % 7;
         // charco: mancha de agua irregular (dibujo), crece con lo que sobra
         var csz = 0.7 + a * 1.7, oilS = s.lq === 'petroleo'; quad(lo, cx + 0.05, cy + 0.1, csz, csz * 0.9, sd * 0.9, AM['charco' + (sd % 2)] || null, oilS ? 0.16 : 1, oilS ? 0.13 : 1, oilS ? 0.12 : 1, 0.95, AM.charco0 ? 0 : 7); if (oilS) continue;
-        quad(lo, cx - 0.2 * a, cy - 0.15 * a, 0.3 + a * 0.5, 0.16 + a * 0.25, 0, null, 0.75, 0.9, 1, 0.45, 7);
         var rp = (time * 0.8 + (s.x * 0.37 + s.y * 0.61)) % 1; quad(lo, cx, cy, 0.25 + rp * (0.5 + a), 0.25 + rp * (0.42 + a * 0.8), 0, null, 0.8, 0.92, 1, 0.4 * (1 - rp), 5);
         if (s.on) { var sw = 0.08 + 0.04 * Math.sin(time * 20 + s.x); quad(lo, cx, cy - 0.05, sw, 0.3, 0, null, 0.55, 0.78, 1, 0.8, 3); } }
       // tubos de vidrio con anillos de hierro; con agua se ve el agua corriendo adentro
@@ -312,7 +311,7 @@
 
     // la toma de agua de cada grúa (en la punta de su riel, del lado de la tolva): se dibuja encima de la grúa
     function drawTop(AM, ctx) {
-      h.intakes().forEach(function (I) { if (!inView(I.x, I.y, ctx, 2)) return; var lo = h.low, x = I.x + 0.5, y = I.y + 0.5, d = I.d, ang = d * Math.PI / 2, con = pipe(I.px, I.py) >= 1, w = con && (boostOf[I.id] || 1) > 1;
+      h.intakes().forEach(function (I) { if (!inView(I.x, I.y, ctx, 2)) return; var lo = h.low, x = I.x + 0.5, y = I.y + 0.5, d = I.d, ang = d * Math.PI / 2, con = pipe(I.px, I.py) >= 1, w = con && (boostOf[I.id] || 1) > 1; if (I.opt && !con) return;
         quad(lo, x + DIRV[d][0] * 0.3, y + DIRV[d][1] * 0.3, 0.5, 0.5, ang, AM.tuboB, 1, 1, 1, 1, 0);
         quad(lo, x, y, 0.86, 0.86, ang, AM.tomaAg, 1, 1, 1, 1, 0);
         if (w) quad(lo, x, y, 0.2, 0.2, 0, null, 0.3, 0.6, 0.95, 0.6 + 0.3 * Math.sin(time * 6), 7); });
@@ -359,9 +358,15 @@
       if (Array.isArray(o.gs)) o.gs.slice(0, 20).forEach(function (a) { if (!Array.isArray(a) || a.length < 6) return; var w = cl(a[2] | 0, 2, ST_MAX), hh = cl(a[3] | 0, 2, ST_MAX); if (Math.min(w, hh) !== 2) return; var g = { x: a[0] | 0, y: a[1] | 0, w: w, h: hh, r: cl(a[4] | 0, 0, 3), p: cl(a[5], 0, 1), L: 0 }; g.L = cl(a[6], 0, stCap(gsLen(g))); f.gs.push(g); });
       nT = 0; return f;
     }
-    return { covered: covered, stations: stations, refuel: refuel, tap: tap, paint: paint, wantsPaint: wantsPaint, clear: clear, card: card, selectAt: selectAt, selected: function () { return sel; }, update: update, drawTop: drawTop, boost: boost, at: at, delAt: delAt, delDone: delDone, serialize: serialize, parse: parse, nets: function () { return nets; }, spills: function () { return spills; } };
+    // tubos, bombas y máquinas de otro jugador (su estado ya está puesto como st): se arma su red solo para dibujarla
+    function drawOnly(AM, ctx) {
+      var sv = [nets, boostOf, flowOf, mvOf, lqOf, spills, drops, sel, pumpGhost, ePend, tool];
+      spills = {}; drops = []; sel = null; pumpGhost = null; ePend = null; tool = null;
+      try { rebuild(); solve(0); draw(AM, ctx); drawTop(AM, ctx); } finally { nets = sv[0]; boostOf = sv[1]; flowOf = sv[2]; mvOf = sv[3]; lqOf = sv[4]; spills = sv[5]; drops = sv[6]; sel = sv[7]; pumpGhost = sv[8]; ePend = sv[9]; tool = sv[10]; }
+    }
+    return { drawOnly: drawOnly, covered: covered, stations: stations, refuel: refuel, tap: tap, paint: paint, wantsPaint: wantsPaint, clear: clear, card: card, selectAt: selectAt, selected: function () { return sel; }, update: update, drawTop: drawTop, boost: boost, at: at, delAt: delAt, delDone: delDone, serialize: serialize, parse: parse, nets: function () { return nets; }, spills: function () { return spills; } };
   }
   root.ExorFluid = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

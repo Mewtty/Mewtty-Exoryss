@@ -524,9 +524,11 @@
       (Array.isArray(o.pc) ? o.pc : []).slice(0, PC_MAX).forEach(function (c) { if (!c || typeof c.x !== 'number') return; var it = {}, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < PC_CAP) { var v = Math.max(0, Math.min(PC_CAP - tot, c.it[k] | 0)); if (v) { it[k] = v; tot += v; } } var p = Math.min(1, Math.max(0, +c.p || 0)); r.pc.push({ id: String(c.id || nid('c')).slice(0, 12), x: Math.floor(+c.x) + 0.5, y: Math.floor(+c.y) + 0.5, p: p, st: p < 1 ? 'obra' : c.st === 'agua' ? 'agua' : 'suelo', it: it, fl: 1 }); });
       return r;
     }
-    var api = { tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; }, drawFloor: drawFloor, deckAt: function (x, y) { return deckBuilt(x, y); }, zoneSrc: zoneSrc, activePC: activePC, carrying: function () { return !!carried(); }, putPC: function (c, k, n) { var room = PC_CAP - pcTot(c), m = Math.min(n, room); if (m > 0) c.it[k] = (c.it[k] || 0) + m; return Math.max(0, m); } };
+    // el puerto y la base marina de otro jugador (su estado ya está puesto como st): solo se dibujan
+    function drawOnly(AM, ctx, part) { var s0 = sel, p0 = pend, t0 = tool, m0 = mtool; sel = null; pend = null; tool = null; mtool = null; try { if (part !== 'top') drawFloor(AM, ctx); if (part !== 'floor') draw(AM, ctx); } finally { sel = s0; pend = p0; tool = t0; mtool = m0; } }
+    var api = { drawOnly: drawOnly, tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; }, drawFloor: drawFloor, deckAt: function (x, y) { return deckBuilt(x, y); }, zoneSrc: zoneSrc, activePC: activePC, carrying: function () { return !!carried(); }, putPC: function (c, k, n) { var room = PC_CAP - pcTot(c), m = Math.min(n, room); if (m > 0) c.it[k] = (c.it[k] || 0) + m; return Math.max(0, m); } };
     return api;
   }
   root.ExorPort = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

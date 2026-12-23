@@ -772,6 +772,7 @@
     t[B.sylvaren] = { layers: [pollen], fog: [1, 1, 1, 0], wind: 0.4, dark: 0 };
     return t;
   })();
+  var AIR = { off: [0, 0] };
 
   // ---------- Renderer ----------
   function create(gl, opts) {
@@ -1378,7 +1379,7 @@
       }
       lastDarkW = darkW; lastWetW = wetW;
       weatherState.gust = 0.5 + 0.5 * Math.sin(tm * 0.37) * Math.sin(tm * 0.13 + 1.3);
-      var wang = 0.35 + Math.sin(tm * 0.021) * 0.6;
+      var wang = root.ExorWind.toward(), wkNow = root.ExorWind.k(); windK *= wkNow / 0.8;
       var wind = dWind; wind[0] = Math.cos(wang) * windK; wind[1] = Math.sin(wang) * windK * 0.6;
       var light = dLight; light[0] = L.light[0] * (1 - darkW); light[1] = L.light[1] * (1 - darkW); light[2] = L.light[2] * (1 - darkW * 0.6);
       var cloudsOn = fx.sombras !== false;
@@ -1619,6 +1620,23 @@
             gl.drawElements(gl.TRIANGLES, cnt * 6, gl.UNSIGNED_SHORT, 0);
           }
         }
+        // rayitas de aire: siempre, en la dirección del viento de todo el mapa; más y más claras con más viento
+        if (fx.viento !== false) {
+          var ws = Math.max(0, Math.min(1, (wkNow - 0.6) / 0.4)), wsp = 6 + 6 * ws, aly = AIR;
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          var agx = Math.cos(wang) * wsp, agy = Math.sin(wang) * wsp;
+          gl.uniform2f(progWeather.u.uVel, agx, agy);
+          aly.off[0] = (aly.off[0] + agx * dt) % 8192; aly.off[1] = (aly.off[1] + agy * dt) % 8192;
+          gl.uniform2f(progWeather.u.uOff, aly.off[0], aly.off[1]);
+          gl.uniform1f(progWeather.u.uSize, Math.max(0.06, minSize));
+          gl.uniform1f(progWeather.u.uStreak, 0.3);
+          var an = Math.min(1, (0.035 + 0.045 * ws) * density);
+          gl.uniform1f(progWeather.u.uCount, an);
+          gl.uniform1f(progWeather.u.uWiggle, 0); gl.uniform1f(progWeather.u.uTwinkle, 0); gl.uniform1f(progWeather.u.uRise, 1.6);
+          var anl = Math.max(light[0], 0.4), aa = (0.17 + 0.15 * ws) * wFade;
+          gl.uniform4f(progWeather.u.uCol, anl, anl, anl, aa);
+          gl.drawElements(gl.TRIANGLES, Math.min(NP, Math.ceil(an * NP) + 1) * 6, gl.UNSIGNED_SHORT, 0);
+        }
         gl.disableVertexAttribArray(1);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         if (fogC[3] > 0.005) {
@@ -1712,7 +1730,13 @@
     };
   }
 
+  // Viento de todo el mapa: el mismo para todos los jugadores (va por la hora real), cambia de a poco.
+  // toward = hacia dónde sopla (0 = este, +y = sur en pantalla). k = fuerza 0,6 a 1.
+  root.ExorWind = {
+    toward: function () { var T = Date.now() / 1000; return 0.5 * Math.sin(T / 421) + 0.2 * Math.sin(T / 97); },
+    k: function () { var T = Date.now() / 1000; return 0.8 + 0.12 * Math.sin(T / 173) + 0.08 * Math.sin(T / 61 + 1.3); }
+  };
   root.ExorRender = { create: create, CS: CS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

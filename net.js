@@ -465,6 +465,7 @@
       ansUnsub = d.D.onValue(bref('exo/ans/' + me.id), function (s) { onAns(s.val() || {}); }, function () {});
     },
     serverNow: function () { return now(); },
+    online: function (id) { return isOn(players[id]); },
     // HQ espacial: exo/hq/<uid> { s: texto JSON, t } (solo tú lo lees y escribes)
     hqLoad: function (cb) {
       var d = db(); if (!d || !me) { cb(null); return; }
@@ -508,4 +509,4 @@
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
 
-;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

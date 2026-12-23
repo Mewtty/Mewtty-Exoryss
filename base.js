@@ -151,6 +151,18 @@
         ready();
       });
     }
+    var tsT = 60, catchUp = null, CATCH_MAX = 3 * 3600, CATCH_DT = 0.5;
+    function catchTick() {
+      var c = catchUp, t0 = Date.now(), Q0 = Q; Q = 0;
+      try { while (c.left > 0 && Date.now() - t0 < 10) { var d = Math.min(CATCH_DT, c.left); c.left -= d; if (CR && CR.sim) CR.sim(d); if (IND && IND.sim) IND.sim(d); } }
+      finally { Q = Q0; }
+      if (c.left > 0 && Date.now() - c.t0 < 60000) return;
+      catchUp = null; dust.length = 0; var got = [];
+      for (var k in st.inv) { var dv = Math.floor((st.inv[k] || 0) - (c.inv0[k] || 0)); if (dv > 0) got.push(dv + ' ' + (NAMES[k] || k).toLowerCase()); }
+      var hh = Math.floor(c.gone / 3600), mm = Math.floor((c.gone % 3600) / 60), tt = (hh ? hh + ' h ' : '') + mm + ' min';
+      toast(got.length ? 'Mientras no estabas (' + tt + (c.gone > CATCH_MAX ? ', se cuentan 3 h' : '') + ') llegó al núcleo: ' + got.slice(0, 6).join(', ') + (got.length > 6 ? '…' : '') + '.' : 'Mientras no estabas (' + tt + ') tus grúas trabajaron, pero no llegó nada nuevo al núcleo (revisa que sus tolvas tengan cintas hacia el núcleo).');
+      save(); refreshUI(true);
+    }
     var giftOff = null, giftSeen = {};
     function ready() {
       loaded = true; ZR = ZB + 4 * ((st.lv || 1) - 1); if (IND) CK.guard('arranque: fábricas', function () { IND.markDirty(); });
@@ -161,6 +173,9 @@
       // el núcleo ahora mide 3 x 3 casillas justas: los de antes se acomodan a la grilla
       if (st.core && (Math.abs(st.core.x - Math.floor(st.core.x) - 0.5) > 1e-6 || Math.abs(st.core.y - Math.floor(st.core.y) - 0.5) > 1e-6)) { st.core.x = Math.floor(st.core.x) + 0.5; st.core.y = Math.floor(st.core.y) + 0.5; save(); if (Net && Net.setCore) try { Net.setCore(st.core, fi, st.j); } catch (e) {} }
       if (st.core) CK.guard('arranque: zona', makeZone);
+      // mientras no estabas: las grúas (y las cintas y fábricas que llevan lo que sacan) siguen trabajando; se calcula ahora, hasta 3 horas
+      CK.guard('arranque: ponerse al día', function () { var now0 = Net && Net.uid() && Net.serverNow ? Net.serverNow() : Date.now(), ts = +st.ts || 0, gone = ts ? (now0 - ts) / 1000 : 0;
+        if (CR && st.core && gone > 90 && (st.cr || []).length) { catchUp = { left: Math.min(CATCH_MAX, gone), tot: Math.min(CATCH_MAX, gone), gone: gone, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; toast('Tus grúas siguieron trabajando mientras no estabas: poniéndose al día…'); } });
       // materiales que te regaló un admin (llegan aunque estuvieras desconectado)
       if (Net && Net.watchGift && !giftOff) giftOff = Net.watchGift(function (g, key) {
         if (giftSeen[key]) return; giftSeen[key] = 1; Net.delGift(key);
@@ -174,7 +189,7 @@
     function save() { dirty = true; }
     function flush() {
       if (!dirty || !st || saveOff) return; dirty = false;
-      var copy = { v: 1, sn: season, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { var o2 = { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; if (b.lq) o2.lq = b.lq; if (b.noAuto) o2.na = 1; return o2; }),
+      var copy = { v: 1, ts: Net && Net.uid() && Net.serverNow ? Net.serverNow() : Date.now(), sn: season, core: st.core, inv: st.inv, hold: st.hold, pad: st.pad ? { x: st.pad.x, y: st.pad.y, p: +st.pad.p.toFixed(3) } : null, bld: st.bld.map(function (b) { var o2 = { k: b.k, x: +b.x.toFixed(2), y: +b.y.toFixed(2), a: +(b.a || 0).toFixed(2), p: +b.p.toFixed(3), b: +b.b.toFixed(3), ld: b.ld || {} }; if (b.lq) o2.lq = b.lq; if (b.noAuto) o2.na = 1; return o2; }),
         cr: CR ? CR.serialize() : [], fm: FM ? FM.serialize() : [], lg: LG ? LG.serialize() : null, fl: FL ? FL.serialize() : null, po: PO ? PO.serialize() : null,
         q: st.q.map(function (q) { var cc = ''; var dz = '', deep = false; for (var k = 0; k < q.dd.length; k++) { cc += B32.charAt((q.dd[k] & 3) | (q.rs[k] << 2) | (q.sp[k] << 4)); dz += B32.charAt(q.dd[k]); if (q.dd[k] > 3) deep = true; } var omk = q.om && Object.keys(q.om).length ? q.om : undefined; return { cr: q.cr || undefined, id: q.id, ok: q.ok || 1, dz: deep ? dz : undefined, om: omk, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, par: q.par || undefined, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
         doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: st.lv || 1, cw: st.cw || null, wv: 2, ind: IND ? IND.serialize() : [], j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), cam: st.cam || [], br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3), w: b.w || 2, m: b.m || 'cemento' }; }) };
@@ -565,6 +580,7 @@
       edgesOverMachines(AM);
       if (FL) FL.update(dt, AM, ctx);
       if (PO) { PO.update(dt, AM, ctx); PO.draw(AM, ctx); }
+      if (catchUp) CK.guard('ponerse al día', catchTick);
       if (CR) { CR.update(dt, AM, ctx); if (mode === 'construir') CR.drawPreview(AM, ctx); }
       if (FL) FL.drawTop(AM, ctx);
       if (FM) FM.update(dt, AM, ctx);
@@ -637,6 +653,7 @@
       }
       else if (st.core && holdN() && !pump) { var pcN = apc(); if (pcN && Math.hypot(pos.x - pcN.x, pos.y - pcN.y) < 4) { var pp = []; Object.keys(st.hold).forEach(function (k) { var n = Math.floor(st.hold[k] || 0); if (n <= 0) return; var m = PO.putPC(pcN, k, n); if (m > 0) { st.hold[k] -= m; pp.push([k, m]); } }); if (pp.length) { save(); pickup(pp, 'nucleo'); } } }
       // guardar de vez en cuando
+      tsT -= dt; if (tsT <= 0) { tsT = 60; dirty = true; } // así la hora del guardado sigue al día aunque no cambie nada (ponerse al día cuenta desde ahí)
       saveT -= dt; if (saveT <= 0) { saveT = 4; flush(); }
       uiT -= dt; if (uiT <= 0) { uiT = 0.25; refreshUI(false); }
       return ovl;
@@ -657,6 +674,7 @@
       ns.walls.forEach(function (w) { clearTile(w.x, w.y); });
       if (ns.pad) for (var pj = 0; pj < 2; pj++) for (var pi = 0; pi < 2; pi++) clearTile(ns.pad.x + pi, ns.pad.y + pj);
       var cs = new Set(); (ns.cam || []).forEach(function (t) { cs.add(t[0] + ',' + t[1]); clearTile(t[0], t[1]); });
+      if (r.st && r.st.cr && ns.cr) ns.cr.forEach(function (b) { var ob = r.st.cr.filter(function (o) { return o.id === b.id; })[0]; if (ob && ob.ru !== undefined) { b.ru = ob.ru; b.rv = ob.rv; b.rz = ob.rz; } });
       r.st = ns; r.ws = ws; r.bs = bs; r.cs = cs;
     }
     function remoteTick(ctx) {
@@ -664,7 +682,7 @@
       var cs = Net.cores(), want = cs.map(function (c) { return { id: c.id, d: Math.hypot(c.x - ctx.cam.x, c.y - ctx.cam.y) }; }).filter(function (c) { return c.d < RFAR; }).sort(function (a, b) { return a.d - b.d; }).slice(0, RMAX);
       var keep = {}; want.forEach(function (c) { keep[c.id] = 1; if (!remote[c.id]) { remote[c.id] = { st: null }; remote[c.id].off = Net.watchBase(c.id, function (txt) { remoteData(c.id, txt); }); } });
       Object.keys(remote).forEach(function (id) {
-        if (keep[id]) return; var c = cs.filter(function (x) { return x.id === id; })[0];
+        if (keep[id] || remote[id].keep) return; var c = cs.filter(function (x) { return x.id === id; })[0];
         if (c && Math.hypot(c.x - ctx.cam.x, c.y - ctx.cam.y) < RDROP && Object.keys(remote).length <= RMAX) return;
         if (remote[id].off) remote[id].off(); delete remote[id];
       });
@@ -676,8 +694,8 @@
       mode = 'vista'; sel = null; selQ = null; growQ = null; qa = qp = brA = brP = null; selW = null; wDrag = null;
       try {
         ids.forEach(function (id) {
-          var r = remote[id]; if (!r.st) return; st = r.st; wallSet = r.ws; bridgeSet = r.bs; camSet = r.cs || new Set();
-          drawStage2(AM, ctx); drawPad(AM); if (IND && st.ind && st.ind.length) IND.drawRemote(st.ind, AM, ctx); if (FM && st.fm && st.fm.length) FM.drawOnly(AM, ctx); if (CR && st.cr && st.cr.length) CR.drawOnly(AM, ctx);
+          var r = remote[id]; if (!r.st) return; r.online = !!(Net && Net.online && Net.online(id)); st = r.st; wallSet = r.ws; bridgeSet = r.bs; camSet = r.cs || new Set();
+          drawStage2(AM, ctx); drawPad(AM); if (PO && PO.drawOnly && st.po) PO.drawOnly(AM, ctx, 'floor'); if (LG && LG.drawOnly && st.lg) LG.drawOnly(AM, ctx); if (IND && st.ind && st.ind.length) IND.drawRemote(st.ind, AM, ctx); if (FM && st.fm && st.fm.length) FM.drawOnly(AM, ctx); if (CR && st.cr && st.cr.length) CR.drawOnly(AM, ctx, r); if (FL && FL.drawOnly && st.fl) FL.drawOnly(AM, ctx); if (PO && PO.drawOnly && st.po) PO.drawOnly(AM, ctx, 'top');
           var k = Math.min(1, dt * 0.9);
           st.bld.forEach(function (b) {
             if (Math.abs(b.x - ctx.cam.x) > ctx.hw + 4 || Math.abs(b.y - ctx.cam.y) > ctx.hh + 4) { b.rx = b.x; b.ry = b.y; b.ra = b.a; return; }
@@ -844,11 +862,12 @@
       blockedTile: indBlocked, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt, refund: refund,
       coreTile: coreTile, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
       tool: function () { return tool && tool.slice(0, 2) === 'i:' ? tool.slice(2) : tool; },
+      waterBoostId: function (id) { return FL ? FL.boost(id) : 1; },
       extraPw: function () { return CR ? CR.pwList() : []; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 28, FARO_RS: FARO_RS
     }) : null, cat = 'mineria';
     // grúas de cantera (crane.js): todo lo que necesitan de la base
     var CR = root.ExorCrane ? root.ExorCrane.create({ capa: function (n) { return capa(n); }, LN: function (n) { return LN(n); },
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, BUILD_RANGE: BUILD_RANGE, waterBoost: function (b) { return FL ? FL.boost(b.id) : 1; }, pickup: function (l, d) { pickup(l, d); },
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, BUILD_RANGE: BUILD_RANGE, waterBoost: function (b) { return FL ? FL.boost(b.id) : 1; }, waterBoostId: function (id) { return FL ? FL.boost(id) : 1; }, pickup: function (l, d) { pickup(l, d); },
       pos: function () { return pos; }, sun: function () { return sun; }, lv: function () { return st.lv || 1; }, coreRoom: function (k) { return coreRoom(k); }, Q: function () { return Q; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, markPw: function () { if (IND) IND.markDirty(); },
       pitWhy: function (tx, ty) { return craneTileWhy(tx, ty, true); }, padWhy: function (tx, ty) { return craneTileWhy(tx, ty, false); },
@@ -898,7 +917,7 @@
       st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; }, Q: function () { return Q; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, setTool: function (t) { setTool(t); },
       outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); }, beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
-      wet: function (x, y) { return waterT(x, y); }, oil: function (x, y) { return oilT(x, y); }, lane: function (x, y) { return !!(LG && LG.lane && LG.lane(x, y)); }, give: function (k, n) { st.inv[k] = (st.inv[k] || 0) + n; pickup && pickup(['+' + n + ' ' + (NAMES[k] || k).toLowerCase()]); refreshUI(true); }, intakes: function () { return CR && CR.intakes ? CR.intakes() : []; }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; },
+      wet: function (x, y) { return waterT(x, y); }, oil: function (x, y) { return oilT(x, y); }, lane: function (x, y) { return !!(LG && LG.lane && LG.lane(x, y)); }, give: function (k, n) { st.inv[k] = (st.inv[k] || 0) + n; pickup && pickup(['+' + n + ' ' + (NAMES[k] || k).toLowerCase()]); refreshUI(true); }, intakes: function () { var o = CR && CR.intakes ? CR.intakes() : []; return IND && IND.intakes ? o.concat(IND.intakes()) : o; }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; },
       waterWhy: function (x, y) { return !inZoneB(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : (IND && IND.occupied(x, y)) ? 'Ahí hay una central o una construcción.' : ''; },
       landWhy: function (x, y) { return !inZoneB(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : (CR && CR.at(x, y)) || (FM && FM.at(x, y)) ? 'Ahí hay una grúa o una granja.' : qAt(x, y) ? 'Ahí hay una cantera.' : nearCoreOrPanel(x, y, 0.05) ? 'Ahí está el núcleo.' : nearMachine(x, y, 1.3) ? 'Hay una máquina.' : wallSet.has(x + ',' + y) ? 'Hay un muro.' : doorAt(x, y) ? 'Hay una puerta.' : (IND && IND.occupied(x, y)) ? 'Ahí hay una cinta o una construcción.' : (LG && LG.at(x, y)) ? 'Ahí hay una pista o un almacén.' : (st.pad && x >= st.pad.x && x < st.pad.x + 2 && y >= st.pad.y && y < st.pad.y + 2) ? 'Ahí está la lanzadera.' : solidObj(x, y); }
     }) : null;
@@ -3406,21 +3425,21 @@
       ['produccion', 'FÁBRICAS', 'PRODUCCIÓN <span>hornos y refinería</span>'], ['energia', 'ENERGÍA', 'ENERGÍA <span>central y nodos</span>'], ['nucleo', 'NÚCLEO', 'NÚCLEO <span>tu base y la lanzadera</span>']]; if (LOGI_ON) TABS.splice(3, 0, LOGI_TAB);
     var TAB_OF = { tuboE: 'liquidos', tubo: 'liquidos', bombaAg: 'liquidos', bombaPe: 'liquidos', refPe: 'liquidos', estGas: 'liquidos', piso: 'logistica', transito: 'logistica', carga: 'logistica', estac: 'logistica', ctEnv: 'logistica', ctRec: 'logistica', muelle: 'logistica', borde: 'logistica', pilarT: 'logistica', pisoT: 'logistica', nucleoP: 'nucleo', pluma: 'logistica', astillero: 'logistica', puerto: 'logistica', almacen: 'logistica', camion: 'logistica', camino: 'estructuras', muro: 'estructuras', puerta: 'estructuras', puente: 'estructuras', talar: 'mineria', sonda: 'mineria', agua: 'mineria', cantera: 'mineria', rampa: 'mineria', minera: 'mineria', gruaB: 'mineria', gruaA: 'mineria', gruaM: 'mineria', granjaA: 'mineria', granjaB: 'mineria', 'i:abono': 'produccion', 'i:faro': 'nucleo', 'i:taladro': 'mineria', 'i:bomba': 'mineria',
       'i:cinta': 'transporte', 'i:router': 'transporte', 'i:cruce': 'transporte', 'i:puenteC': 'transporte', 'i:clasif': 'transporte', 'i:clasifI': 'transporte', 'i:descarga': 'transporte', 'i:ascensor': 'transporte',
-      'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:ensambla': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', lanzadera: 'nucleo' };
-    var SHORT = { cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'CINTA ELEVADA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', ensambla: 'ENSAMBLADORA', hornoSi: 'SILICIO', abono: 'ABONO', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
+      'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:ensambla': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', 'i:eolica': 'energia', 'i:arenero': 'mineria', lanzadera: 'nucleo' };
+    var SHORT = { arenero: 'RECOLECTOR DE ARENA', eolica: 'GENERADOR EÓLICO', cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'CINTA ELEVADA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', ensambla: 'ENSAMBLADORA', hornoSi: 'SILICIO', abono: 'ABONADOR', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
     function tabOf(t) { return t ? TAB_OF[t] || null : null; }
-    function tabRes(t) { return { liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena', 'caucho'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'arena'], transporte: ['hierro', 'piezas', 'piedra', 'mortero'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero', 'cobre', 'caucho', 'estano', 'oro', 'cable', 'circuito', 'procesador'], energia: ['hierro', 'mortero', 'piedra'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
+    function tabRes(t) { return { liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena', 'caucho'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'arena', 'cobre'], transporte: ['hierro', 'piezas', 'piedra', 'mortero'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero', 'cobre', 'caucho', 'estano', 'oro', 'cable', 'circuito', 'procesador'], energia: ['hierro', 'mortero', 'piedra', 'cobre', 'titanio'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
     function tabItems(t) {
       var o = [], nc = !st.core;
       function T2(k, lab, dis) { o.push([k, lab, function () { setTool(k); }, tool === k, nc || !!dis]); }
       function I2(k) { if (IND) o.push([k, SHORT[k] || IND.T[k].n.toUpperCase(), function () { setTool('i:' + k); }, tool === 'i:' + k, nc]); }
       if (t === 'estructuras') { T2('muro', 'MURO'); T2('puerta', 'PUERTA'); T2('puente', 'PUENTE'); T2('camino', 'CAMINO'); }
-      else if (t === 'mineria') { T2('sonda', 'SONDA'); T2('gruaB', 'GRÚA BÁSICA'); T2('gruaM', (st.lv || 1) >= 2 ? 'GRÚA MEDIA' : 'GRÚA MEDIA · NIVEL 2', (st.lv || 1) < 2); T2('gruaA', (st.lv || 1) >= 3 ? 'GRÚA ALTA DE TITANIO' : 'GRÚA ALTA · NIVEL 3', (st.lv || 1) < 3); T2('granjaA', 'GRANJA DE ÁRBOLES'); T2('granjaB', 'GRANJA DE ARBUSTOS'); }
+      else if (t === 'mineria') { T2('sonda', 'SONDA'); T2('gruaB', 'GRÚA BÁSICA'); T2('gruaM', (st.lv || 1) >= 2 ? 'GRÚA MEDIA' : 'GRÚA MEDIA · NIVEL 2', (st.lv || 1) < 2); T2('gruaA', (st.lv || 1) >= 3 ? 'GRÚA ALTA DE TITANIO' : 'GRÚA ALTA · NIVEL 3', (st.lv || 1) < 3); T2('granjaA', 'GRANJA DE ÁRBOLES'); T2('granjaB', 'GRANJA DE ARBUSTOS'); I2('arenero'); }
       else if (t === 'liquidos') { T2('bombaAg', 'BOMBA DE AGUA'); T2('tubo', 'TUBO DE VIDRIO'); T2('tuboE', 'TUBO ELEVADO'); T2('bombaPe', 'BOMBA DE PETRÓLEO'); T2('refPe', 'REFINERÍA'); T2('estGas', 'GASOLINERA'); }
       else if (t === 'logistica') { T2('piso', 'PISO'); T2('transito', 'PISTA'); T2('carga', 'CARGA'); T2('estac', 'ESTACIONAR'); T2('puerto', 'CARGADOR'); T2('almacen', 'ALMACÉN'); T2('camion', 'CAMIÓN'); T2('ctEnv', 'CONTAINERS ENVÍO'); T2('ctRec', 'CONTAINERS RECEPCIÓN'); T2('muelle', 'MUELLE'); T2('borde', 'BORDE'); T2('pilarT', 'PILAR DE TITANIO'); T2('pisoT', 'PISO DE TITANIO'); T2('pluma', 'GRÚA PLUMA'); T2('astillero', 'ASTILLERO'); }
       else if (t === 'transporte') ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor'].forEach(I2);
       else if (t === 'produccion') ['horno', 'refineria', 'hornoSi', 'abono', 'ensambla'].forEach(I2);
-      else if (t === 'energia') ['hidro', 'nodo'].forEach(I2);
+      else if (t === 'energia') ['hidro', 'eolica', 'nodo'].forEach(I2);
       else {
         if (!st.core) o.push(['nucleo', 'SOLTAR', dropCore, false, !!drop, true]);
         else if (canLift()) o.push(['nucleo', 'LEVANTAR', liftCore, false, false, false]);
@@ -3465,13 +3484,16 @@
         cardKey = ck; var el = $('gCard');
         el.classList.toggle('on', !!show); el.innerHTML = '';
         if (show) {
-          if (card.t) { var h = document.createElement('div'); h.className = 'gct'; h.textContent = card.t; el.appendChild(h); }
-          (card.l || []).forEach(function (l) { var p = document.createElement('div'); p.className = 'gcl'; p.textContent = l; el.appendChild(p); });
+          if (card.t) { var h = document.createElement('div'); h.className = 'gct'; h.textContent = card.t; el.appendChild(h);
+            // flechita para esconder el texto de la tarjeta (los botones siguen a mano); se recuerda
+            if (card.l && card.l.length) { var mn = document.createElement('button'); mn.className = 'gmin'; mn.textContent = cardMin ? '▸' : '▾'; mn.title = cardMin ? 'Mostrar la información' : 'Esconder la información'; mn.addEventListener('click', function (e) { e.stopPropagation(); cardMin = !cardMin; try { localStorage.setItem('exoryss_cardmin', cardMin ? '1' : ''); } catch (er) {} refreshUI(true); }); h.appendChild(mn); } }
+          if (!cardMin) (card.l || []).forEach(function (l) { var p = document.createElement('div'); p.className = 'gcl'; p.textContent = l; el.appendChild(p); });
           if (card.b && card.b.length) { var a = document.createElement('div'); a.className = 'gca'; card.b.forEach(function (x) { var lb = x[0], cl = x[3] || ''; if (lb === 'CONFIRMAR') { lb = '✓'; cl = 'ok'; } else if (lb === 'CANCELAR') { lb = '✕'; cl = 'no'; } var be = btn(lb, x[1], cl, x[2]); if (cl === 'ok' || cl === 'no') be.title = x[0]; a.appendChild(be); }); el.appendChild(a); }
         }
       }
       refreshHint(card);
     }
+    var cardMin = false; try { cardMin = localStorage.getItem('exoryss_cardmin') === '1'; } catch (e) {}
     function probeShown() { return probeCard && time < probeCard.until; }
     function cardData() {
       if (!st) return null;
@@ -3511,7 +3533,7 @@
         if (IND && (sel === 'ind' || (tool && tool.slice(0, 2) === 'i:'))) {
           var ic = IND.card(); if (ic) return ic;
           if (tool && tool.slice(0, 2) === 'i:') { var it = tool.slice(2), td = IND.T[it];
-            return { t: td.n.toUpperCase(), l: [td.d, it === 'hidro' ? 'Cada casilla: ' + costTxt(td.costTile) : 'Cuesta ' + costTxt(td.cost)], b: td.dir ? [['GIRAR', function () { IND.setRot(IND.rot() + 1); }]] : [],
+            return { t: td.n.toUpperCase(), l: [td.d, it === 'hidro' ? 'Cada casilla: ' + costTxt(td.costTile) : 'Cuesta ' + costTxt(td.cost)], b: td.dir || td.rot ? [['GIRAR', function () { IND.setRot(IND.rot() + 1); }]] : [],
               h: it === 'hidro' ? 'Toca una orilla del río.' : td.dir ? 'Toca donde ponerlo; mira hacia ' + ['la derecha', 'abajo', 'la izquierda', 'arriba'][IND.rot()] + (it === 'cinta' ? '. Mantén apretado y arrastra para pintar una línea de cintas.' : '. Toca al lado del último para seguir la línea.') : 'Toca donde ponerlo.' }; }
         }
         if (tool === 'rampa') return { h: 'Toca una casilla cavada al pie de un talud: queda una rampa de cemento (las máquinas suben y bajan más rápido). La máquina igual hace sus bajadas sola.' };
@@ -3728,6 +3750,8 @@
     };
     Object.keys(API).forEach(function (k) { if (typeof API[k] === 'function' && k !== 'update') API[k] = safe(k, API[k], /^(tap|paint|drag|rect|hold)/.test(k)); });
     var upd0 = API.update; API.update = function (dt, ctx) { try { return upd0(dt, ctx); } catch (e) { CK.err('juego', e); errN++; if (time - errT > 3) { errT = time; recover('juego'); } return null; } };
+    API._remoteTest = function (id, txt) { if (!remote[id]) remote[id] = { st: null, keep: true }; remoteData(id, txt); var r = remote[id]; return r.st ? { ind: r.st.ind.length, fl: r.st.fl ? Object.keys(r.st.fl.p).length : -1, lg: r.st.lg ? Object.keys(r.st.lg.f).length : -1 } : null; };
+    API._catchUp = function (sec) { catchUp = { left: sec, tot: sec, gone: sec, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; };
     API.bootStep = function (dt) { var AM = null; try { AM = R.amap(); } catch (e) {} return bootStep(dt, AM); };
     return API;
   }
@@ -3735,4 +3759,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

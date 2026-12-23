@@ -554,12 +554,18 @@
       return lg;
     }
     function selected() { return !!sel; }
+    // la logística de otro jugador (su estado ya está puesto como st): solo se dibuja, con cachés propios para no mezclar con la tuya
+    function drawOnly(AM, ctx) {
+      var s0 = sel, a0 = aPend, p0 = pPend, bc0 = bc, zc0 = zc, zv0 = zVer, ra0 = roofA, t0 = tool, lg = L();
+      sel = null; aPend = null; pPend = null; tool = null; bc = { lg: null, v: -1, t: -9 }; zc = { v: -1 }; zVer = zv0 + 1000003; roofA = lg._roofA || (lg._roofA = {});
+      try { draw(AM, ctx); } finally { sel = s0; aPend = a0; pPend = p0; bc = bc0; zc = zc0; zVer = zv0; roofA = ra0; tool = t0; }
+    }
     return { _resv: function () { return resv; }, lane: function (x, y) { return zone(x, y) === 't' && floor(x, y) >= 1; },
       tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: selected, update: update, accept: accept, at: at, floor: floor, stock: stock, put: put, delAt: delAt, delDone: delDone, floorAt: floor, busy: function (x, y) { return floor(x, y) >= 0 || !!almAt(x, y); }, portApi: function () { return portApi; }, covered: function () { return Object.keys(L().f).map(P); }, take: take,
-      clear: clear, serialize: serialize, parse: parse, setToolFn: function (f) { setTool = f; }, resetResv: function () { resv = {}; }
+      clear: clear, serialize: serialize, parse: parse, drawOnly: drawOnly, setToolFn: function (f) { setTool = f; }, resetResv: function () { resv = {}; }
     };
   }
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
