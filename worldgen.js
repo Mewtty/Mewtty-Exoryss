@@ -417,4 +417,4 @@
   root.ExorWorld = { World: World, BIOMES: BIOMES, B: B, CS: CS, DN: DN, BORDER: BORDER, biomeOf: biomeOf, isWater: isWater, hash: hash, noise: noise };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['worldgen.js'] = '0.7.11'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['worldgen.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

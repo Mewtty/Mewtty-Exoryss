@@ -16,22 +16,24 @@
       cost: [null, null, { piedra: 60, mortero: 30, hierro: 10 }, { piedra: 150, mortero: 80, hierro: 30, litio: 4 }, { oscura: 200, mortero: 160, hierro: 80, litio: 10 }] },
     almacen: { name: 'Almacén', max: 5, desc: 'Guarda más materiales en el espacio.',
       cost: [null, null, { piedra: 40, mortero: 20 }, { piedra: 80, mortero: 40, hierro: 10 }, { oscura: 120, mortero: 80, hierro: 30 }, { oscura: 240, mortero: 160, hierro: 60, litio: 6 }] },
-    exportacion: { name: 'Área de exportación', max: 1, need: { estacion: 2 }, desc: 'Para vender en los mercados (los mercados llegan en una próxima versión).',
+    exportacion: { name: 'Área de exportación', max: 1, need: { estacion: 2 }, desc: 'Para vender: al agente Mewtty y en el mercado entre jugadores del Community Center.',
       cost: [null, { piedra: 80, mortero: 40, hierro: 20 }] },
-    recepcion: { name: 'Área de recepción', max: 1, need: { estacion: 2 }, desc: 'Donde llega lo que compres en los mercados (próxima versión).',
+    recepcion: { name: 'Área de recepción', max: 1, need: { estacion: 2 }, desc: 'Donde llega lo que compres en los mercados del Community Center.',
       cost: [null, { piedra: 80, mortero: 40, hierro: 20 }] },
     cc: { name: 'Community Center', max: 1, need: { estacion: 3 }, locked: true, desc: 'Taller para diseñar máquinas nuevas y proponerlas. Todavía no se puede usar.',
       cost: [null, { oscura: 150, mortero: 100, hierro: 50, litio: 8 }] }
   };
-  function fresh() { return { v: 1, estacion: 1, almacen: 1, exportacion: 0, recepcion: 0, cc: 0, inv: {}, down: [], pad: 0, t: 0 }; }
+  function fresh() { return { v: 1, estacion: 1, almacen: 1, exportacion: 0, recepcion: 0, cc: 0, inv: {}, down: [], pad: 0, t: 0, ex: 0, mw: null }; }
   var hq = fresh(), listeners = [], loadedNet = false;
   function fix(o) {
     var h = fresh(); if (!o || typeof o !== 'object') return h;
-    ['estacion', 'almacen', 'exportacion', 'recepcion', 'cc', 'pad', 't'].forEach(function (k) { if (typeof o[k] === 'number' && isFinite(o[k])) h[k] = Math.max(0, Math.floor(o[k])); });
+    ['estacion', 'almacen', 'exportacion', 'recepcion', 'cc', 'pad', 't', 'ex'].forEach(function (k) { if (typeof o[k] === 'number' && isFinite(o[k])) h[k] = Math.max(0, Math.floor(o[k])); });
     h.estacion = Math.max(1, Math.min(UP.estacion.max, h.estacion)); h.almacen = Math.max(1, Math.min(UP.almacen.max, h.almacen));
     h.exportacion = Math.min(1, h.exportacion); h.recepcion = Math.min(1, h.recepcion); h.cc = Math.min(1, h.cc);
     if (o.inv && typeof o.inv === 'object') RES.forEach(function (k) { var v = o.inv[k]; if (typeof v === 'number' && v > 0) h.inv[k] = Math.floor(v); });
     if (Array.isArray(o.down)) h.down = o.down.slice(0, 6).filter(function (s) { return s && typeof s === 'object'; }).map(function (s) { var m = {}; RES.forEach(function (k) { if (typeof s[k] === 'number' && s[k] > 0) m[k] = Math.floor(s[k]); }); return m; });
+    // lo que le compraste a Mewtty en su turno de ahora (para el límite por jugador)
+    if (o.mw && typeof o.mw === 'object' && typeof o.mw.r === 'number') { h.mw = { r: o.mw.r | 0, b: {} }; RES.forEach(function (k) { var v = o.mw.b && o.mw.b[k]; if (typeof v === 'number' && v > 0) h.mw.b[k] = Math.floor(v); }); }
     return h;
   }
   function net() { return root.ExorNet && root.ExorNet.base; }
@@ -98,4 +100,4 @@
   };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.11'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

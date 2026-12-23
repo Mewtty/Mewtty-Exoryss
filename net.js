@@ -471,6 +471,14 @@
       d.D.get(bref('exo/hq/' + me.id)).then(function (s) { var v = s.val(); cb(v && typeof v.s === 'string' ? v.s : ''); }, function () { cb(null); });
     },
     hqSave: function (str) { var d = db(); if (!d || !me) return; d.D.set(bref('exo/hq/' + me.id), { s: str.slice(0, 8000), t: d.D.serverTimestamp() }).catch(function () {}); },
+    // mercado entre jugadores: exo/mkt/<id> { u, n, k, q, p, t, b?, bt? } (lo ven todos; solo el dueño publica o cancela, se compra una sola vez)
+    // y el buzón exo/mail/<uid>/<id de la oferta> { e, f, o, t } con lo que te pagaron (se escribe junto con la compra, en un solo paso)
+    mktWatch: function (cb) { var d = db(); if (!d || !me) return function () {}; var off = d.D.onValue(d.D.query(bref('exo/mkt'), d.D.orderByChild('t'), d.D.limitToLast(200)), function (s) { cb(s.val() || {}); }, function () { cb({}); }); return function () { try { off(); } catch (e) {} }; },
+    mktPut: function (o) { var d = db(); if (!d || !me) return Promise.reject(); return d.D.push(bref('exo/mkt'), { u: me.id, n: (me.name || 'Jugador').slice(0, 24), k: String(o.k).slice(0, 12), q: o.q | 0, p: o.p | 0, t: d.D.serverTimestamp() }); },
+    mktDel: function (id) { var d = db(); if (!d || !me) return Promise.reject(); return d.D.remove(bref('exo/mkt/' + id)); },
+    mktBuy: function (o, pay) { var d = db(); if (!d || !me) return Promise.reject(); var up = {}; up['exo/mkt/' + o.id + '/b'] = me.id; up['exo/mkt/' + o.id + '/bt'] = d.D.serverTimestamp(); up['exo/mail/' + o.u + '/' + o.id] = { e: pay | 0, f: me.id, o: o.id, t: d.D.serverTimestamp() }; return d.D.update(d.D.ref(d.db), up); },
+    mailWatch: function (cb) { var d = db(); if (!d || !me) return function () {}; var off = d.D.onValue(bref('exo/mail/' + me.id), function (s) { cb(s.val() || {}); }, function () {}); return function () { try { off(); } catch (e) {} }; },
+    mailTake: function (id) { var d = db(); if (!d || !me) return Promise.reject(); return d.D.remove(bref('exo/mail/' + me.id + '/' + id)); },
     // notificaciones: exo/news (las escriben los admins, las leen todos) y exo/notif/<uid> (avisos para ti)
     watchNotif: function (cb) {
       var d = db(); if (!d || !me) return function () {};
@@ -500,4 +508,4 @@
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
 
-;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.11'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -232,6 +232,9 @@
   .sb { height: 32px; padding: 0 12px; border: 1px solid var(--line); background: rgba(5,9,18,.6); color: var(--text); font-size: 10px; letter-spacing: .14em; font-weight: 600; border-radius: 16px; }
   .sb.prim { border-color: rgba(var(--accent-rgb), .85); color: var(--accent); } .sb[disabled] { opacity: .4; }
   .sb b { color: var(--accent); margin-left: 4px; } .sb span { color: var(--dim); font-weight: 400; }
+  .sexo { font-size: 15px; font-weight: 600; letter-spacing: .06em; display: flex; align-items: center; gap: 7px; } .sexo span { font-size: 10px; color: var(--dim); letter-spacing: .2em; }
+  .sexo i { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #e8b93a 55%, #8a6312); box-shadow: 0 0 0 2px rgba(0,0,0,.4); display: inline-block; }
+  .sq { height: 32px; border: 1px solid var(--line); background: rgba(5,9,18,.7); color: var(--text); padding: 0 12px; border-radius: 16px; font-size: 12px; } .slist { display: flex; flex-direction: column; gap: 8px; }
   .sman { display: flex; flex-wrap: wrap; gap: 6px; } .srow { display: flex; gap: 8px; flex-wrap: wrap; }
   .sfoot { padding: 10px 16px 14px; border-top: 1px solid var(--line); justify-content: flex-end; }
   @media (orientation: portrait) { .spanel { left: calc(12px + var(--sal)); right: calc(12px + var(--sar)); width: auto; top: auto; height: 44vh; } }
@@ -567,7 +570,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.11</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.12</div>
     <div class="icons">
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
         <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><i class="nbadge" id="nBadge"></i>
@@ -756,27 +759,28 @@
   <div id="toast"></div>
 </div>
 
-<script>window.__EXPECT = '0.7.11';</script>
-<script src="check.js?v=0.7.11"></script>
-<script src="shaders.js?v=0.7.11"></script>
-<script src="planet.js?v=0.7.11"></script>
-<script src="worldgen.js?v=0.7.11"></script>
-<script src="cranesprites.js?v=0.7.11"></script>
-<script src="sprites.js?v=0.7.11"></script>
-<script src="mesh.js?v=0.7.11"></script>
-<script src="world.js?v=0.7.11"></script>
-<script src="hq.js?v=0.7.11"></script>
-<script src="industry.js?v=0.7.11"></script>
-<script src="crane.js?v=0.7.11"></script>
-<script src="farm.js?v=0.7.11"></script>
-<script src="logistics.js?v=0.7.11"></script>
-<script src="fluids.js?v=0.7.11"></script>
-<script src="port.js?v=0.7.11"></script>
-<script src="base.js?v=0.7.11"></script>
-<script src="space.js?v=0.7.11"></script>
-<script src="game.js?v=0.7.11"></script>
-<script src="auth.js?v=0.7.11"></script>
-<script src="net.js?v=0.7.11"></script>
-<script src="main.js?v=0.7.11"></script>
+<script>window.__EXPECT = '0.7.12';</script>
+<script src="check.js?v=0.7.12"></script>
+<script src="shaders.js?v=0.7.12"></script>
+<script src="planet.js?v=0.7.12"></script>
+<script src="worldgen.js?v=0.7.12"></script>
+<script src="cranesprites.js?v=0.7.12"></script>
+<script src="sprites.js?v=0.7.12"></script>
+<script src="mesh.js?v=0.7.12"></script>
+<script src="world.js?v=0.7.12"></script>
+<script src="hq.js?v=0.7.12"></script>
+<script src="industry.js?v=0.7.12"></script>
+<script src="crane.js?v=0.7.12"></script>
+<script src="farm.js?v=0.7.12"></script>
+<script src="logistics.js?v=0.7.12"></script>
+<script src="fluids.js?v=0.7.12"></script>
+<script src="port.js?v=0.7.12"></script>
+<script src="base.js?v=0.7.12"></script>
+<script src="market.js?v=0.7.12"></script>
+<script src="space.js?v=0.7.12"></script>
+<script src="game.js?v=0.7.12"></script>
+<script src="auth.js?v=0.7.12"></script>
+<script src="net.js?v=0.7.12"></script>
+<script src="main.js?v=0.7.12"></script>
 </body>
 </html>

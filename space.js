@@ -164,6 +164,22 @@
       var ex = bx + Math.cos(a1) * l1, ey = y + Math.sin(a1) * l1, tx2 = ex + Math.cos(a2) * l2, ty2 = ey + Math.sin(a2) * l2;
       g.strokeStyle = '#f1f3f5'; g.lineCap = 'round'; g.lineWidth = 0.09 * S; g.beginPath(); g.moveTo(bx, y); g.lineTo(ex, ey); g.lineTo(tx2, ty2); g.stroke();
       g.fillStyle = '#5c6470'; g.beginPath(); g.arc(bx, y, 0.07 * S, 0, 7); g.arc(ex, ey, 0.06 * S, 0, 7); g.fill(); g.fillStyle = fca(0.9); g.beginPath(); g.arc(tx2, ty2, 0.05 * S, 0, 7); g.fill();
+      // plataformas de carga bajo exportación y recepción: una caja por cada oferta tuya a la venta / por cada material que le compraste a Mewtty en este turno
+      if (h.estacion >= 2) [['exportacion', 1], ['recepcion', -1]].forEach(function (m) {
+        if (!h[m[0]]) return; var px = x + m[1] * 1.06 * S, py = Ly.yN2 + 0.34 * S, pw = 1.1 * S, ph = 0.36 * S;
+        g.fillStyle = '#5c6470'; g.fillRect(px - 0.04 * S, Ly.yN2 + 0.26 * S, 0.08 * S, 0.1 * S);
+        g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(px - pw / 2 + 3 * dpr, py + 4 * dpr, pw, ph);
+        g.fillStyle = '#3d434c'; g.fillRect(px - pw / 2, py, pw, ph); g.fillStyle = '#6b7380'; g.fillRect(px - pw / 2 + 0.03 * S, py + 0.03 * S, pw - 0.06 * S, ph - 0.06 * S);
+        g.fillStyle = 'rgba(0,0,0,0.25)'; for (var q = 1; q < 6; q++) g.fillRect(px - pw / 2 + q * pw / 6, py + 0.03 * S, 1 * dpr, ph - 0.06 * S);
+        var keys = m[0] === 'exportacion' ? MK.mine().filter(function (of) { return !of.b; }).map(function (of) { return of.k; }) : (h.mw && h.mw.r === MK.rotation() ? Object.keys(h.mw.b || {}) : []);
+        var CC2 = ['#c8873a', '#3d8bd9', '#e8b93a', '#5cb85c', '#d9534f', '#8a6cc4'], cs = 0.16 * S;
+        keys.slice(0, 6).forEach(function (k, i) { var cx2 = px + ((i % 3) - 1) * 0.32 * S - cs / 2, cy2 = py + 0.02 * S + Math.floor(i / 3) * 0.17 * S;
+          var hsh = 0; for (var j = 0; j < k.length; j++) hsh = (hsh * 31 + k.charCodeAt(j)) | 0; var col = CC2[Math.abs(hsh) % CC2.length];
+          g.fillStyle = '#16141c'; g.fillRect(cx2 - 1 * dpr, cy2 - 1 * dpr, cs + 2 * dpr, cs + 2 * dpr); g.fillStyle = col; g.fillRect(cx2, cy2, cs, cs);
+          g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(cx2, cy2 + cs * 0.45, cs, cs * 0.1); g.fillRect(cx2 + cs * 0.45, cy2, cs * 0.1, cs);
+          g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = '700 ' + Math.round(cs * 0.55) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((H.NAMES[k] || k).charAt(0).toUpperCase(), cx2 + cs / 2, cy2 + cs / 2 + 0.5); });
+        if (!keys.length) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.font = '600 ' + Math.round(Math.max(7, 0.085 * S)) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VACÍA', px, py + ph / 2); }
+      });
       // cohetes acoplados o llegando
       if (h.down.length || arrive > 0) drawRocket(g, x, Ly.yDock + 0.85 * S + (arrive > 0 ? arrive * Hh * dpr * 0.5 : 0), 0.55 * S, arrive > 0);
       // luces de navegación: roja a la izquierda, verde a la derecha, blanca arriba parpadeando
@@ -244,12 +260,13 @@
       // el anillo con sus rayos, girando
       g.save(); g.translate(cxs, cys); g.rotate(rot); g.drawImage(ccRing, -ccRing.width / 2, -ccRing.height / 2); g.restore();
       // las tres salas, pegadas al anillo (giran con él); cada una con su luz
-      var rooms = [['taller', 'TALLER DE PROYECTOS', -0.6, 'rgba(255,170,60,', true], ['tablon', 'TABLÓN', 1.5, 'rgba(110,190,255,', false], ['galeria', 'MÁQUINAS APROBADAS', 3.6, 'rgba(255,220,150,', false]];
+      var rooms = [['taller', 'TALLER DE PROYECTOS', -0.6, 'rgba(255,170,60,', true], ['mercado', 'MERCADO', 0.97, 'rgba(120,255,160,', false], ['tablon', 'TABLÓN', 2.54, 'rgba(110,190,255,', false], ['galeria', 'MÁQUINAS APROBADAS', 4.11, 'rgba(255,220,150,', false]];
       rooms.forEach(function (rm) {
         var a = rm[2] + rot, x = cxs + Math.cos(a) * S, y = cys + Math.sin(a) * S;
         var lg = g.createRadialGradient(x, y, 0, x, y, 0.42 * S); lg.addColorStop(0, rm[3] + (rm[4] ? 0.22 + 0.08 * Math.sin(t * 2) : 0.32) + ')'); lg.addColorStop(1, rm[3] + '0)'); g.fillStyle = lg; g.beginPath(); g.arc(x, y, 0.42 * S, 0, 7); g.fill();
         g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2); cyl(g, 0, 0, 0.62 * S, 0.3 * S, false, '', rm[3] + '0.9)', !rm[4]); g.restore();
         if (rm[4]) { g.fillStyle = 'rgba(20,20,24,0.85)'; rr(g, x - 0.05 * S, y - 0.03 * S, 0.1 * S, 0.08 * S, 2 * dpr); g.fill(); g.strokeStyle = 'rgba(255,190,90,0.95)'; g.lineWidth = 1.6 * dpr; g.beginPath(); g.arc(x, y - 0.03 * S, 0.032 * S, Math.PI, 0); g.stroke(); }
+        if (rm[0] === 'mercado') { g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2); var cs = 0.07 * S; [[-1.6, 0, '#d9534f'], [0, 0, '#e8b93a'], [1.6, 0, '#3d8bd9']].forEach(function (c2) { g.fillStyle = 'rgba(15,15,18,0.9)'; g.fillRect(c2[0] * cs - cs * 0.62, -cs * 0.62, cs * 1.24, cs * 1.24); g.fillStyle = c2[2]; g.fillRect(c2[0] * cs - cs / 2, -cs / 2, cs, cs); }); g.restore(); }
         label(g, x, y - 0.22 * S, rm[1]); hot.push({ k: rm[0], x: x, y: y, r: 0.3 * S });
       });
       // núcleo fijo (sobre un rodamiento) con puertos de acople arriba y abajo
@@ -263,7 +280,7 @@
       // naves: llegan desde fuera de la pantalla por distintos lados, frenan y se acoplan; después aceleran y se van
       // hasta perderse (se achican con la distancia) y pasa un rato antes de que llegue la siguiente
       var diag = Math.hypot(cv.width, cv.height) * 0.75;
-      [-1, 1].forEach(function (sd, id) {
+      [-1].forEach(function (sd, id) {
         var P = 24, tt = t + id * 12.5, n = Math.floor(tt / P), ph = (tt % P) / P;
         if (ph > 0.82) return; // pausa: no hay nave a la vista
         var px = cxs, py = cys + sd * 0.56 * S, dockA = sd < 0 ? 0 : Math.PI;
@@ -274,6 +291,12 @@
         else { var e2 = (ph - 0.56) / 0.26, e3 = e2 * e2 * e2, d2 = diag * 1.15 * e3, ma2 = th2 + Math.PI / 2; x = px + Math.cos(th2) * d2; y = py + Math.sin(th2) * d2; a = e2 < 0.25 ? dockA + angDiff(ma2, dockA) * (e2 / 0.25) : ma2; sc = 1 - 0.6 * e3; fire = e2 > 0.08; }
         ship(g, x, y, 0.16 * S * sc, a, fire);
       });
+      // la nave de Mewtty: llega al empezar su turno (cada 30 min), queda acoplada abajo y se va al terminar
+      if (MK.isOpen()) { var left = Math.min(MK.rotLeft(), MK.untilClose()), into = 30 * 60 * 1000 - MK.rotLeft(), mx = cxs, my = cys + 0.64 * S, ma = -Math.PI / 2, msc = 1, mf = false, mvis = true, AR = 9000;
+        if (into < AR) { var e4 = into / AR, ee4 = 1 - Math.pow(1 - e4, 3); my += diag * (1 - ee4); msc = 0.6 + 0.4 * ee4; mf = true; }
+        else if (left < AR) { var e5 = 1 - left / AR; my += diag * e5 * e5 * e5; msc = 1 - 0.5 * e5; mf = true; ma = -Math.PI / 2 + Math.PI * Math.min(1, e5 * 4); }
+        if (mvis) { mewttyShip(g, mx, my, 0.44 * S * msc, ma, mf); if (into >= AR && left >= AR) { label(g, mx - 0.36 * S, my + 0.12 * S, 'MEWTTY'); hot.push({ k: 'agente', x: mx, y: my, r: 0.26 * S }); var pl = 0.5 + 0.5 * Math.sin(t * 3); g.fillStyle = 'rgba(232,185,58,' + (0.35 + 0.4 * pl) + ')'; g.beginPath(); g.arc(mx + 0.16 * S, my - 0.2 * S, 0.022 * S, 0, 7); g.fill(); } } }
+      if (!MK.isOpen()) { var my2 = cys + 0.64 * S; g.save(); g.setLineDash([5 * dpr, 4 * dpr]); g.strokeStyle = 'rgba(141,255,158,0.55)'; g.lineWidth = 1.5 * dpr; g.strokeRect(cxs - 0.16 * S, my2 - 0.25 * S, 0.32 * S, 0.5 * S); g.restore(); label(g, cxs, my2 + 0.06 * S, 'MEWTTY'); label(g, cxs, my2 + 0.2 * S, 'VUELVE EN ' + MK.approx(MK.untilOpen()).toUpperCase()); hot.push({ k: 'agente', x: cxs, y: my2, r: 0.26 * S }); }
       // luces de navegación: roja y verde en las alas, blanca en los puertos
       var bl = (t % 1.5) < 0.16;
       [[cxs - mL, cys, '255,60,50', (t * 0.9) % 2 < 1.4], [cxs + mL, cys, '60,255,110', (t * 0.9 + 0.5) % 2 < 1.4], [cxs, cys - 0.55 * S, '255,255,255', bl], [cxs, cys + 0.55 * S, '255,255,255', !bl && (t % 1.5) < 0.32]].forEach(function (l) { var lg2 = g.createRadialGradient(l[0], l[1], 0, l[0], l[1], 0.12 * S); lg2.addColorStop(0, 'rgba(' + l[2] + ',' + (l[3] ? 0.95 : 0.15) + ')'); lg2.addColorStop(1, 'rgba(' + l[2] + ',0)'); g.fillStyle = lg2; g.beginPath(); g.arc(l[0], l[1], 0.12 * S, 0, 7); g.fill(); });
@@ -287,6 +310,7 @@
       if (!bg) bg = makeBg();
       cx.drawImage(bg, 0, 0);
       if (place === 'hq') drawHQ(cx); else drawCC(cx);
+      if (sel === 'agente') { var op = MK.isOpen(); if (op !== lastOpen) { lastOpen = op; render(); } var tl = panel.querySelector('.mwT'); if (tl) { var tx = op ? mmss(MK.rotLeft()) : MK.approx(MK.untilOpen()); if (tl.textContent !== tx) tl.textContent = tx; if (tx === '0:01') setTimeout(render, 1500); } }
     }
 
     // ---- panel de la derecha (o abajo en celular parado) ----
@@ -308,6 +332,86 @@
       if (r.why) d.appendChild(el('div', 'sdim', esc(r.why)));
       return d;
     }
+    // ---- mercados (Community Center) ----
+    var MK = root.ExorMarket, mtab = 'comprar', atab = 'comprar', mq = '', sellK = null, sellQ = 10, sellP = 0, busy = false;
+    function fold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function nm(k) { return H.NAMES[k] || k; }
+    function mmss(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+    function tabs(cur, list, fn) { var r = el('div', 'srow'); list.forEach(function (t2) { r.appendChild(btn(t2[1], function () { fn(t2[0]); render(); }, false, cur === t2[0] ? 'prim' : '')); }); return r; }
+    function exoLine() { return el('div', 'sexo', '<i></i>' + MK.exos() + ' <span>Exos</span>'); }
+    var lastOpen = null;
+    function hm(ms) { var m = Math.max(1, Math.ceil(ms / 60000)); return (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + (m % 60 ? (m % 60) + ' min' : '').trim(); }
+    function agentPanel(body) {
+      var h = H.get();
+      if (!MK.isOpen()) { body.appendChild(el('div', 'sdim', 'Mewtty no está ahora. Viene de día y se va de noche, y su horario cambia un poco cada día.')); body.appendChild(el('div', 'supt', 'Vuelve en <b class="mwT">' + MK.approx(MK.untilOpen()) + '</b>')); body.appendChild(el('div', 'sdim', 'Mientras tanto, en el MERCADO puedes comprar y vender con otros jugadores.')); body.appendChild(btn('IR AL MERCADO', function () { sel = 'mercado'; render(); }, false, 'prim')); return; }
+      body.appendChild(el('div', 'sdim', '«¡Hola! Soy Mewtty. Traigo cosas básicas y te compro lo que quieras, pero barato.» Surtido nuevo en <b class="mwT">' + mmss(MK.rotLeft()) + '</b>. Se va en ' + MK.approx(MK.untilClose()) + '.'));
+      body.appendChild(exoLine());
+      body.appendChild(tabs(atab, [['comprar', 'COMPRAR'], ['vender', 'VENDER']], function (k) { atab = k; }));
+      if (atab === 'comprar') {
+        if (!h.recepcion) body.appendChild(el('div', 'sdim', 'Para comprar necesitas el Área de recepción en tu HQ: lo que compras llega ahí.'));
+        MK.stock().forEach(function (s) { var left = s.n - MK.bought(s.k), d = el('div', 'sup'); d.appendChild(el('div', 'supt', esc(nm(s.k)) + ' <span>' + s.p + ' Exos c/u</span>')); d.appendChild(el('div', 'sdim', left > 0 ? 'Te quedan ' + left + ' en este turno.' : 'Ya le compraste todo lo de este turno.'));
+          var r = el('div', 'srow'); [1, 10].forEach(function (n) { r.appendChild(btn('COMPRAR ' + n, function () { var w = MK.agentBuy(s.k, n); o.toast(typeof w === 'string' ? w : 'Compraste ' + w.n + ' de ' + nm(s.k).toLowerCase() + ' por ' + w.cost + ' Exos.'); render(); }, !h.recepcion || left <= 0 || MK.exos() < s.p, n === 10 ? 'prim' : '')); }); d.appendChild(r); body.appendChild(d); });
+      } else {
+        if (!h.exportacion) body.appendChild(el('div', 'sdim', 'Para vender necesitas el Área de exportación en tu HQ: lo que vendes sale por ahí.'));
+        var ks = H.VALUE.filter(function (k) { return h.inv[k] > 0; }); if (!ks.length) body.appendChild(el('div', 'sdim', 'Tu HQ está vacío: manda materiales con un cohete desde la lanzadera de tu base.'));
+        ks.forEach(function (k) { var d = el('div', 'sup'); d.appendChild(el('div', 'supt', esc(nm(k)) + ' <b>' + h.inv[k] + '</b> <span>Mewtty paga ' + MK.minPrice(k) + ' c/u</span>'));
+          var r = el('div', 'srow'); r.appendChild(btn('VENDER 10', function () { var w = MK.agentSell(k, 10); o.toast(typeof w === 'string' ? w : 'Vendiste ' + w.n + ' por ' + w.got + ' Exos.'); render(); }, !h.exportacion)); r.appendChild(btn('VENDER TODO', function () { var w = MK.agentSell(k, h.inv[k] || 0); o.toast(typeof w === 'string' ? w : 'Vendiste ' + w.n + ' por ' + w.got + ' Exos.'); render(); }, !h.exportacion)); d.appendChild(r); body.appendChild(d); });
+        body.appendChild(el('div', 'sdim', 'En el MERCADO entre jugadores puedes pedir más por lo mismo.'));
+      }
+    }
+    function marketPanel(body) {
+      var h = H.get(); body.appendChild(exoLine());
+      if (!MK.online()) { body.appendChild(el('div', 'sdim', 'Para el mercado entre jugadores tienes que entrar con tu cuenta.')); return; }
+      body.appendChild(tabs(mtab, [['comprar', 'COMPRAR'], ['vender', 'VENDER'], ['mias', 'MIS OFERTAS']], function (k) { mtab = k; }));
+      if (mtab === 'comprar') {
+        if (!h.recepcion) body.appendChild(el('div', 'sdim', 'Para comprar necesitas el Área de recepción en tu HQ.'));
+        var inp = el('input', 'sq'); inp.placeholder = '🔍 Buscar material'; inp.value = mq; inp.addEventListener('input', function () { mq = inp.value; fill(); }); inp.addEventListener('click', function (e) { e.stopPropagation(); }); body.appendChild(inp);
+        var box = el('div', 'slist'); body.appendChild(box);
+        var fill = function () { box.innerHTML = ''; var f = fold(mq.trim()), L = MK.list().filter(function (of) { return !f || fold(nm(of.k)).indexOf(f) >= 0; }).slice(0, 40);
+          if (!L.length) box.appendChild(el('div', 'sdim', f ? 'Nadie vende eso ahora.' : 'Todavía no hay ofertas. ¡Publica la primera!'));
+          L.forEach(function (of) { var d = el('div', 'sup'), tot = of.q * of.p; d.appendChild(el('div', 'supt', esc(nm(of.k)) + ' ×' + of.q + ' <span>' + of.p + ' Exos c/u · total ' + tot + '</span>')); d.appendChild(el('div', 'sdim', 'Vende ' + esc(of.n || 'un jugador') + ' · quedan ' + Math.max(1, Math.ceil((MK.OFFER_LIFE - (MK.now() - of.t)) / 3600000)) + ' h.'));
+            d.appendChild(btn('COMPRAR · ' + tot, function () { if (busy) return; busy = true; MK.buy(of, function (w) { busy = false; o.toast(w || 'Compraste ' + of.q + ' de ' + nm(of.k).toLowerCase() + ': llega a tu HQ.'); render(); }); }, !h.recepcion || MK.exos() < tot, 'prim')); box.appendChild(d); }); };
+        fill();
+      } else if (mtab === 'vender') {
+        if (!h.exportacion) { body.appendChild(el('div', 'sdim', 'Para vender necesitas el Área de exportación en tu HQ.')); return; }
+        var ks = H.VALUE.filter(function (k) { return h.inv[k] > 0; }); if (!ks.length) { body.appendChild(el('div', 'sdim', 'Tu HQ está vacío: manda materiales con un cohete desde tu base.')); return; }
+        if (!sellK || !(h.inv[sellK] > 0)) { sellK = ks[0]; sellP = 0; }
+        if (sellP < MK.minPrice(sellK)) sellP = Math.max(MK.minPrice(sellK), MK.val(sellK));
+        sellQ = Math.max(1, Math.min(sellQ, h.inv[sellK]));
+        body.appendChild(el('div', 'slab', 'QUÉ VENDES'));
+        var pick = el('div', 'sman'); ks.forEach(function (k) { pick.appendChild(btn(esc(nm(k)) + ' <span>' + h.inv[k] + '</span>', function () { sellK = k; sellP = 0; render(); }, false, sellK === k ? 'prim' : '')); }); body.appendChild(pick);
+        function stepper(lab, v, steps, fn, extra) { var d = el('div', 'sup'); d.appendChild(el('div', 'supt', lab + ' <b>' + v + '</b>')); var r = el('div', 'srow'); steps.forEach(function (s2) { r.appendChild(btn((s2 > 0 ? '+' : '') + s2, function () { fn(s2); render(); })); }); if (extra) r.appendChild(extra); d.appendChild(r); return d; }
+        body.appendChild(stepper('CANTIDAD', sellQ, [-10, -1, 1, 10], function (s2) { sellQ = Math.max(1, Math.min(h.inv[sellK], sellQ + s2)); }, btn('TODO', function () { sellQ = Math.min(1000, h.inv[sellK]); render(); })));
+        body.appendChild(stepper('PRECIO POR UNIDAD', sellP + ' Exos', [-10, -1, 1, 10], function (s2) { sellP = Math.max(MK.minPrice(sellK), sellP + s2); }));
+        var tot2 = sellQ * sellP, net2 = Math.floor(tot2 * (1 - MK.FEE));
+        body.appendChild(el('div', 'sdim', 'Mínimo: ' + MK.minPrice(sellK) + ' Exos (lo que paga Mewtty). Si se vende recibes <b>' + net2 + '</b> de ' + tot2 + ' Exos: el 5 % se queda para mantener el Community Center, que no se mantiene solo.'));
+        body.appendChild(btn('PUBLICAR · ' + sellQ + ' ' + esc(nm(sellK).toLowerCase()), function () { if (busy) return; busy = true; MK.publish(sellK, sellQ, sellP, function (w) { busy = false; o.toast(w || 'Oferta publicada: dura 3 días.'); if (!w) mtab = 'mias'; render(); }); }, MK.mine().filter(function (of) { return !of.b; }).length >= MK.MAX_OFFERS, 'prim'));
+      } else {
+        var my = MK.mine(); body.appendChild(el('div', 'sdim', 'Hasta ' + MK.MAX_OFFERS + ' ofertas a la vez, de 3 días cada una. Los Exos de lo vendido se cobran solos.'));
+        if (!my.length) body.appendChild(el('div', 'sdim', 'No tienes ofertas.'));
+        my.forEach(function (of) { var d = el('div', 'sup'), old = MK.now() - of.t > MK.OFFER_LIFE; d.appendChild(el('div', 'supt', esc(nm(of.k)) + ' ×' + of.q + ' <span>' + of.p + ' Exos c/u</span>')); d.appendChild(el('div', 'sdim', of.b ? '¡Vendida! Los Exos llegan solos.' : old ? 'Venció: cancélala para que vuelva a tu HQ.' : 'A la venta.'));
+          if (!of.b) d.appendChild(btn('CANCELAR', function () { if (busy) return; busy = true; MK.cancel(of, function (w) { busy = false; o.toast(w || 'Oferta cancelada: volvió a tu HQ.'); render(); }); })); body.appendChild(d); });
+      }
+    }
+    // nave de Mewtty (vista desde arriba): casco morado de bloques, cabina de vidrio, 6 containers y dos motores; franja dorada con la M
+    function mewttyShip(g, x, y, s, ang, fire) {
+      g.save(); g.translate(x, y); g.rotate(ang); var u = s / 10;
+      if (fire) [-1.6, 1.6].forEach(function (k) { var fg = g.createRadialGradient(-5.6 * u, k * u, 0, -5.6 * u, k * u, 3 * u); fg.addColorStop(0, 'rgba(180,230,255,0.95)'); fg.addColorStop(1, 'rgba(80,140,255,0)'); g.fillStyle = fg; g.beginPath(); g.arc(-6.4 * u, k * u, 3 * u, 0, 7); g.fill(); });
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-5 * u + 3 * dpr, -3.2 * u + 4 * dpr, 10.6 * u, 6.4 * u);
+      g.fillStyle = '#16141c'; g.fillRect(-5.2 * u, -3.4 * u, 10.6 * u, 6.8 * u);
+      var hg = g.createLinearGradient(0, -3.2 * u, 0, 3.2 * u); hg.addColorStop(0, '#b8ffc2'); hg.addColorStop(1, '#4fa862'); g.fillStyle = hg; g.fillRect(-5 * u, -3.2 * u, 10.2 * u, 6.4 * u);
+      g.fillStyle = '#e8b93a'; g.fillRect(-5 * u, -0.35 * u, 10.2 * u, 0.7 * u);
+      // cabina
+      g.fillStyle = '#16141c'; g.fillRect(3.2 * u, -2.2 * u, 2.6 * u, 4.4 * u); var cg = g.createLinearGradient(3.4 * u, 0, 5.6 * u, 0); cg.addColorStop(0, '#2a8fb8'); cg.addColorStop(1, '#bff0ff'); g.fillStyle = cg; g.fillRect(3.5 * u, -1.9 * u, 2 * u, 3.8 * u); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(4.6 * u, -1.6 * u, 0.4 * u, 1.6 * u);
+      // containers (2 filas de 3)
+      var cols = ['#d9534f', '#3d8bd9', '#e8b93a', '#8a6cc4', '#d97a2b', '#8a8f98'];
+      for (var i = 0; i < 3; i++) for (var j = 0; j < 2; j++) { var bx = -4.3 * u + i * 2.4 * u, by = (j ? 0.6 : -2.8) * u; g.fillStyle = '#16141c'; g.fillRect(bx - 0.1 * u, by - 0.1 * u, 2.2 * u, 2.4 * u); g.fillStyle = cols[i * 2 + j]; g.fillRect(bx, by, 2 * u, 2.2 * u); g.fillStyle = 'rgba(0,0,0,0.25)'; for (var q = 1; q < 4; q++) g.fillRect(bx + q * 0.5 * u, by, 0.12 * u, 2.2 * u); }
+      // motores
+      [-1.6, 1.6].forEach(function (k) { g.fillStyle = '#16141c'; g.fillRect(-6.2 * u, k * u - 1 * u, 1.4 * u, 2 * u); g.fillStyle = '#6b7380'; g.fillRect(-6 * u, k * u - 0.8 * u, 1.1 * u, 1.6 * u); });
+      // la M dorada
+      g.save(); g.translate(2.25 * u, 0); g.rotate(-ang); g.fillStyle = '#16141c'; g.fillRect(-1.2 * u, -1.2 * u, 2.4 * u, 2.4 * u); g.strokeStyle = '#e8b93a'; g.lineWidth = 0.35 * u; g.lineJoin = 'miter'; g.beginPath(); g.moveTo(-0.75 * u, 0.75 * u); g.lineTo(-0.75 * u, -0.75 * u); g.lineTo(0, 0.2 * u); g.lineTo(0.75 * u, -0.75 * u); g.lineTo(0.75 * u, 0.75 * u); g.stroke(); g.restore();
+      g.restore();
+    }
     function render() {
       panel.innerHTML = '';
       var h = H.get(), top = el('div', 'shead');
@@ -317,7 +421,7 @@
       var body = el('div', 'sbody'); panel.appendChild(body);
       if (place === 'hq') {
         if (!sel || sel === 'mando') {
-          body.appendChild(el('div', 'sdim', 'Lo que guardes aquí no se pierde aunque pierdas tu base. Toca un módulo de la estación para verlo.'));
+          body.appendChild(el('div', 'sdim', 'Lo que guardes aquí no se pierde aunque pierdas tu base. Toca un módulo de la estación para verlo.')); body.appendChild(exoLine());
           body.appendChild(el('div', 'slab', 'ALMACÉN · ' + H.total(h.inv) + ' / ' + H.cap())); body.appendChild(el('div', '', invHtml(h.inv)));
           body.appendChild(upBlock('estacion'));
         } else if (sel === 'almacen') {
@@ -335,7 +439,10 @@
           if (h.down.length) body.appendChild(el('div', 'sdim', h.down.length + (h.down.length > 1 ? ' cohetes en camino' : ' cohete en camino') + ' al planeta.'));
         } else body.appendChild(upBlock(sel));
       } else {
-        if (!sel) body.appendChild(el('div', 'sdim', 'Aquí se juntan todos los jugadores. Toca una sala para verla.'));
+        if (!sel) { body.appendChild(el('div', 'sdim', 'Aquí se juntan todos los jugadores. Toca una sala para verla, o la nave de Mewtty para comerciar.')); body.appendChild(exoLine()); }
+        if (sel === 'mercado') { body.appendChild(el('div', 'slab', 'MERCADO ENTRE JUGADORES')); marketPanel(body); }
+        if (sel === 'agente') { body.appendChild(el('div', 'slab', 'MEWTTY · AGENTE')); agentPanel(body); }
+        if (!sel) { var bm = el('div', 'srow'); bm.appendChild(btn('MERCADO', function () { sel = 'mercado'; render(); }, false, 'prim')); bm.appendChild(btn(MK.isOpen() ? 'MEWTTY' : 'MEWTTY · VUELVE EN ' + MK.approx(MK.untilOpen()), function () { sel = 'agente'; render(); })); body.appendChild(bm); }
         if (!sel || sel === 'taller') { var b2 = el('div', 'sup'); b2.appendChild(el('div', 'supt', 'Taller de proyectos <span>próximamente</span>')); b2.appendChild(el('div', 'sdim', 'Aquí vas a poder diseñar máquinas, torretas, autos y muros con un editor y mandarlos a los admins, que los aprueban o rechazan con un mensaje. Todavía no se puede usar.')); b2.appendChild(btn('ABRIR EDITOR', function () {}, true)); body.appendChild(b2); }
         if (sel === 'tablon') { body.appendChild(el('div', 'slab', 'TABLÓN')); body.appendChild(el('div', 'sdim', 'Las novedades del juego y los avisos de los admins están en la campana de arriba.')); }
         if (sel === 'galeria') { body.appendChild(el('div', 'slab', 'MÁQUINAS APROBADAS')); body.appendChild(el('div', 'sdim', 'Aún no hay. Cuando los admins aprueben un proyecto, va a aparecer aquí.')); }
@@ -351,15 +458,15 @@
       sel = best ? best.k : null; if (sel === 'mando') sel = null; man = {}; render();
     }
     cv.addEventListener('pointerdown', function (e) { if (!running) return; var r = cv.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); });
-    H.on(function () { if (running) render(); });
+    H.on(function () { if (running) render(); }); MK.on(function () { var ae = document.activeElement; if (running && sel === 'mercado' && !(ae && ae.classList && ae.classList.contains('sq'))) render(); });
     root.addEventListener('resize', function () { if (running) resize(); });
     return {
-      start: function (p) { place = p; sel = null; man = {}; running = true; resize(); render(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); H.sync(); },
-      stop: function () { running = false; cancelAnimationFrame(raf); bg = null; },
+      start: function (p) { place = p; sel = null; man = {}; running = true; if (p === 'cc') MK.watch(); else MK.unwatch(); resize(); render(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); H.sync(); },
+      stop: function () { MK.unwatch(); running = false; cancelAnimationFrame(raf); bg = null; },
       place: function () { return place; }
     };
   }
   root.ExorSpace = { create: create };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.11'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.12'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
