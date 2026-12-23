@@ -784,4 +784,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

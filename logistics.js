@@ -58,8 +58,11 @@
     function almPut(a, k) { var B = bays(a), i; for (i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && v.k === k && v.n < BAY) { v.n++; return true; } } for (i = 0; i < B.length; i++) if (!a.bay[B[i]]) { a.bay[B[i]] = { k: k, n: 1 }; return true; } return false; }
     // al quitar un almacén se quitan sus cargadores (y vuelve lo que costaron y lo que llevaban)
     function almPorts(a) { var lg = L(); lg.pt = lg.pt.filter(function (q) { if (!(q.x >= a.x0 && q.y >= a.y0 && q.x < a.x0 + a.w && q.y < a.y0 + a.h) || zone(q.x, q.y)) return true; (q.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(q.n)); return false; }); zVer++; }
+    // ¿este cargador puede elegir qué saca? los rojos del almacén y de los puntos de carga y descarga de helicópteros (como el bloque de descarga)
+    function filtOk(q) { return q.io === 'out' && !zone(q.x, q.y) && (!!almAt(q.x, q.y) || !!(h.airKind && h.airKind(q.x, q.y))); }
+    function filtBtn(q, label) { return ['🔍 SACA: ' + (q.f ? (h.NAMES[q.f] || q.f).toUpperCase() : 'DE TODO'), function () { if (h.pickRes) h.pickRes('QUÉ SACA · ' + label, q.f || 'hierro', function (k) { q.f = k; (q.it || []).forEach(function (it) { if (it.k !== k) st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); q.it = (q.it || []).filter(function (it) { return it.k === k; }); h.save(); }); }]; }
     // saca una unidad del almacén (del casillero más lleno) para el cargador de salida
-    function almTake(a) { if (a.ph !== 'listo') return null; var B = bays(a), bi = null, bn = 0; for (var i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && v.n > bn) { bn = v.n; bi = B[i]; } } if (!bi) return null; var w = a.bay[bi], k = w.k; w.n--; if (w.n <= 0) delete a.bay[bi]; return k; }
+    function almTake(a, f) { if (a.ph !== 'listo') return null; var B = bays(a), bi = null, bn = 0; for (var i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && (!f || v.k === f) && v.n > bn) { bn = v.n; bi = B[i]; } } if (!bi) return null; var w = a.bay[bi], k = w.k; w.n--; if (w.n <= 0) delete a.bay[bi]; return k; }
     // VACIAR del dron: una unidad al almacén armado más cercano al núcleo que tenga lugar
     function put(k) { var a = bestAlm(k); return !!(a && almPut(a, k)); }
     function stock(k) { var n = 0; L().al.forEach(function (a) { for (var b in a.bay) if (a.bay[b].k === k) n += a.bay[b].n; }); return n; }
@@ -80,12 +83,12 @@
     function almGoal(a) { return function (x, y) { return a.ent.some(function (e) { var o = outside(a, e); return o[0] === x && o[1] === y; }); }; }
 
     // ---- herramientas ----
-    function floorWhy(x, y) { return h.floorWhy ? h.floorWhy(x, y) : ''; }
+    function floorWhy(x, y, under) { return h.floorWhy ? h.floorWhy(x, y, under) : ''; } // under: el piso de cemento sí va debajo de muros y puertas
     function paintTile(x, y) {
       var lg = L(), k = K(x, y);
       if (tool === 'piso') {
         if (erase) { if (floor(x, y) < 0) return; if (almAt(x, y)) { h.toast('Primero quita el almacén.'); return; } if (truckAt(x, y)) { h.toast('Hay un camión encima.'); return; } ctBack(k); delete lg.f[k]; delete lg.z[k]; delete lg.cb[k]; h.refund(C_PISO); return; }
-        if (floor(x, y) >= 0) return; var w = floorWhy(x, y); if (w) { h.toast(w); return; } if (!h.payable(C_PISO)) { h.toast('Cada casilla de piso cuesta ' + h.costTxt(C_PISO) + '.'); return; }
+        if (floor(x, y) >= 0) return; var w = floorWhy(x, y, true); if (w) { h.toast(w); return; } if (!h.payable(C_PISO)) { h.toast('Cada casilla de piso cuesta ' + h.costTxt(C_PISO) + '.'); return; }
         h.pay(C_PISO); lg.f[k] = 0; if (h.clearTile) h.clearTile(x, y); return;
       }
       if (tool === 'transito' || tool === 'carga' || tool === 'estac' || tool === 'ctEnv' || tool === 'ctRec') {
@@ -153,7 +156,7 @@
     }
     function portConfirm() {
       var q = pPend; if (!q || !q.n) return; q.why = portWhy(q); if (q.why) { h.toast(q.why); return; } var c = portCost(q.n); if (!h.payable(c)) { h.toast('El cargador cuesta ' + h.costTxt(c) + '.'); return; }
-      h.pay(c); zVer++; L().pt.push({ id: 'p' + Date.now().toString(36).slice(-6), x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: 0, it: [] }); pPend = null; h.save();
+      h.pay(c); zVer++; var nq = { id: 'p' + Date.now().toString(36).slice(-6), x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: 0, it: [] }; if (filtOk(nq)) nq.f = q.f || ''; L().pt.push(nq); pPend = null; sel = nq; h.save();
       h.toast('Cargador en obra: acerca el dron para que lo arme.');
     }
 
@@ -304,12 +307,12 @@
       if (kq) { // punto de carga o descarga de helicópteros: verde mete en las cajas, rojo (descargador) saca de las cajas a la cinta de la punta
         if (q.io === 'in') { if (it.length && it[0].p >= q.n && h.airPut(q.x, q.y, it[0].k)) it.shift(); return; }
         if (it.length && it[0].p >= q.n) { var ek = portEnd(q, q.n + 1); if (h.accept && h.accept(ek[0], ek[1], it[0].k, q.d)) it.shift(); }
-        q.tm = (q.tm || 0) + dt; if (q.tm > 0.3 && it.length < q.n * 2 && (!it.length || it[it.length - 1].p > PORT_GAP)) { q.tm = 0; var kt = h.airTake(q.x, q.y); if (kt) it.push({ k: kt, p: 0 }); }
+        q.tm = (q.tm || 0) + dt; if (q.tm > 0.3 && it.length < q.n * 2 && (!it.length || it[it.length - 1].p > PORT_GAP)) { q.tm = 0; var kt = h.airTake(q.x, q.y, q.f || ''); if (kt) it.push({ k: kt, p: 0 }); }
         return; }
       if (aq) { // almacén: entrada guarda lo que llega; salida (descargador) saca lo que hay guardado y lo deja en la cinta de la punta
         if (q.io === 'in') { if (it.length && it[0].p >= q.n && almRoom(aq, it[0].k) > 0 && almPut(aq, it[0].k)) it.shift(); return; }
         if (it.length && it[0].p >= q.n) { var ea = portEnd(q, q.n + 1); if (h.accept && h.accept(ea[0], ea[1], it[0].k, q.d)) it.shift(); }
-        q.tm = (q.tm || 0) + dt; if (q.tm > 0.3 && it.length < q.n * 2 && (!it.length || it[it.length - 1].p > PORT_GAP)) { q.tm = 0; var ka = almTake(aq); if (ka) it.push({ k: ka, p: 0 }); }
+        q.tm = (q.tm || 0) + dt; if (q.tm > 0.3 && it.length < q.n * 2 && (!it.length || it[it.length - 1].p > PORT_GAP)) { q.tm = 0; var ka = almTake(aq, q.f || ''); if (ka) it.push({ k: ka, p: 0 }); }
         return; }
       if (zq === 'k' || zq === 'v') { // containers: entrada llena el container más lleno que no esté completo; salida saca de cualquiera
         if (q.io === 'in') { if (it.length && it[0].p >= q.n) { var bk = null, bnk = -1; zoneComp(q.x, q.y).forEach(function (ck) { var c = lg.ct[ck], n = ctN(c); if (n >= CT_CAP || (c && c.go)) return; if (n > bnk) { bnk = n; bk = ck; } }); if (bk) { var cc = lg.ct[bk] || (lg.ct[bk] = ctNew()); cc.it[it[0].k] = (cc.it[it[0].k] || 0) + 1; it.shift(); } } }
@@ -366,8 +369,8 @@
       }
       drawBays(AM, ctx, night);
       drawPorts(AM, ctx);
-      if (pPend) drawPortPend(AM);
       lg.al.forEach(function (a) { drawAlm(a, AM, ctx, false); });
+      if (pPend) drawPortPend(AM); // después del almacén: si no, su techo y sus muros tapaban la marca
       if (aPend) drawPend(AM);
       lg.tr.forEach(function (t) {
         if (!inView(t.x, t.y, ctx, 2)) return;
@@ -466,9 +469,9 @@
         if (i === q.n && !ghost) stripeRun(lo, AM, x + dx * 0.38, y + dy * 0.38, -dy, dx, 4, 0.17); }
     }
     function drawPortPend(AM) {
-      var lo = h.low, q = pPend; quad(lo, q.x + 0.5, q.y + 0.5, 0.9, 0.9, 0, null, 0.4, 1, 0.5, 0.9, 5);
+      var lo = h.low, q = pPend, ov = almAt(q.x, q.y) || (h.airKind && h.airKind(q.x, q.y)) ? h.high : lo; quad(ov, q.x + 0.5, q.y + 0.5, 0.9, 0.9, 0, null, 0.4, 1, 0.5, 0.9, 5);
       if (!q.n) return; drawArm(AM, q, 0.8, true); var dx = DIRV[q.d][0], dy = DIRV[q.d][1], col = q.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1];
-      for (var i = 1; i <= q.n; i++) quad(lo, q.x + 0.5 + dx * i, q.y + 0.5 + dy * i, 1, 1, 0, null, col[0], col[1], col[2], 0.2, 3);
+      for (var i = 1; i <= q.n; i++) quad(ov, q.x + 0.5 + dx * i, q.y + 0.5 + dy * i, 1, 1, 0, null, col[0], col[1], col[2], 0.2, 3);
     }
     // almacén por piezas: piso con manchas, cajas, muro de cemento con pilares, portones con rampa;
     // de lejos se ve el techo de chapa (con juntas, rejillas, equipo de aire) y al acercarte se desvanece y se ve adentro
@@ -536,8 +539,8 @@
       }
       if (sel && lg.pt.indexOf(sel) >= 0) {
         var pq = sel, isIn = pq.io === 'in', inA = !zone(pq.x, pq.y) && almAt(pq.x, pq.y), inH = !zone(pq.x, pq.y) && !inA && h.airKind ? h.airKind(pq.x, pq.y) : '';
-        return { t: (inA ? (isIn ? 'CARGADOR DEL ALMACÉN' : 'DESCARGADOR DEL ALMACÉN') : inH ? (isIn ? 'CARGADOR DE CAJAS' : 'DESCARGADOR DE CAJAS') : 'CARGADOR DE METAL') + ' · ' + (isIn ? 'ENTRADA (VERDE)' : 'SALIDA (ROJO)'), l: [pq.p < 1 ? 'En obra ' + Math.round(pq.p * 100) + '%: acerca el dron.' : inH ? (isIn ? 'Una cinta que llega a la punta mete lo que trae en las cajas de suministros.' : 'Saca lo que traen las cajas de suministros y lo deja en la cinta pegada a la punta.') : inA ? (isIn ? 'Una cinta que llega a la punta guarda lo que trae en el almacén.' : 'Saca lo que hay guardado en el almacén (lo que más tenga) y lo deja en la cinta pegada a la punta.') : isIn ? 'Una cinta que llega a la punta mete lo que trae en la zona de carga.' : 'Saca lo que hay en la zona de carga y lo deja en la cinta pegada a la punta.', pq.n + ' casillas hacia afuera. Lleva ' + (pq.it || []).length + ' cosas encima.'],
-          b: [[isIn ? 'CAMBIAR A SALIDA' : 'CAMBIAR A ENTRADA', function () { pq.io = isIn ? 'out' : 'in'; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); pq.it = []; h.save(); }], ['QUITAR', function () { var i = lg.pt.indexOf(pq); if (i < 0) return; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(pq.n)); lg.pt.splice(i, 1); zVer++; sel = null; h.save(); h.toast('Cargador quitado: volvió lo que costó.'); }], ['CERRAR', function () { sel = null; }]] };
+        return { t: (inA ? (isIn ? 'CARGADOR DEL ALMACÉN' : 'DESCARGADOR DEL ALMACÉN') : inH ? (isIn ? 'CARGADOR DE CAJAS' : 'DESCARGADOR DE CAJAS') : 'CARGADOR DE METAL') + ' · ' + (isIn ? 'ENTRADA (VERDE)' : 'SALIDA (ROJO)'), l: [pq.p < 1 ? 'En obra ' + Math.round(pq.p * 100) + '%: acerca el dron.' : inH ? (isIn ? 'Una cinta que llega a la punta mete lo que trae en las cajas de suministros.' : (pq.f ? 'Saca solo ' + (h.NAMES[pq.f] || pq.f).toLowerCase() + ' de las cajas' : 'Saca de todo lo que traen las cajas') + ' y lo deja en la cinta pegada a la punta. Elige el material con SACA.') : inA ? (isIn ? 'Una cinta que llega a la punta guarda lo que trae en el almacén.' : (pq.f ? 'Saca solo ' + (h.NAMES[pq.f] || pq.f).toLowerCase() + ' del almacén' : 'Saca de todo lo guardado (lo que más haya)') + ' y lo deja en la cinta pegada a la punta. Elige el material con SACA.') : isIn ? 'Una cinta que llega a la punta mete lo que trae en la zona de carga.' : 'Saca lo que hay en la zona de carga y lo deja en la cinta pegada a la punta.', pq.n + ' casillas hacia afuera. Lleva ' + (pq.it || []).length + ' cosas encima.'],
+          b: (filtOk(pq) ? [filtBtn(pq, inA ? 'DESCARGADOR DEL ALMACÉN' : 'DESCARGADOR DE CAJAS')].concat(pq.f ? [['SACAR DE TODO', function () { pq.f = ''; h.save(); }]] : []) : []).concat([[isIn ? 'CAMBIAR A SALIDA' : 'CAMBIAR A ENTRADA', function () { pq.io = isIn ? 'out' : 'in'; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); pq.it = []; h.save(); }], ['QUITAR', function () { var i = lg.pt.indexOf(pq); if (i < 0) return; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(pq.n)); lg.pt.splice(i, 1); zVer++; sel = null; h.save(); h.toast('Cargador quitado: volvió lo que costó.'); }], ['CERRAR', function () { sel = null; }]]) };
       }
       var er = function (lbl) { return [erase ? 'PONER ' + lbl : 'BORRAR ' + lbl, function () { erase = !erase; }]; };
       if (t === 'piso') return { t: erase ? 'PISO · BORRANDO' : 'PISO DE CEMENTO', l: ['Cada casilla: ' + h.costTxt(C_PISO) + '. Toca o mantén apretado y arrastra para pintar de cualquier forma.', 'El dron lo arma cuando está cerca. Sobre el piso van las pistas, las zonas de carga y los almacenes.'], b: [er('CASILLAS'), ['LISTO', function () { setTool(null); }]] };
@@ -592,4 +595,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

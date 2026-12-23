@@ -139,10 +139,10 @@
     // para los cargadores de logística: qué es la casilla, sacar una unidad (rojo) o meterla (verde)
     function kindAt(x, y) { var a = pkAt(x, y); if (a && built(a, x, y)) return 'pk'; a = dpAt(x, y); if (a && built(a, x, y)) return 'dp'; return ''; }
     function sameArea(x0, y0, x1, y1) { var a = pkAt(x0, y0) || dpAt(x0, y0); return !!a && (a === pkAt(x1, y1) || a === dpAt(x1, y1)); }
-    function take(x, y) {
+    function take(x, y, f) {
       var a = dpAt(x, y) || pkAt(x, y); if (!a || !built(a, x, y)) return null; var best = null, bn = 0;
-      for (var sk in a.bx) { var b = a.bx[sk]; if (!b || hooked(a, sk) || S().he.some(function (e) { return e.dst === a.id && e.dslot === sk && e.ph === 'gancho'; })) continue; if (b.n > bn) { bn = b.n; best = sk; } }
-      if (!best) return null; var bx = a.bx[best], k = null; for (var kk in bx.it) if (bx.it[kk] > 0) { k = kk; break; }
+      for (var sk in a.bx) { var b = a.bx[sk]; if (!b || hooked(a, sk) || (f && !(b.it[f] > 0)) || S().he.some(function (e) { return e.dst === a.id && e.dslot === sk && e.ph === 'gancho'; })) continue; var bnn = f ? b.it[f] : b.n; if (bnn > bn) { bn = bnn; best = sk; } }
+      if (!best) return null; var bx = a.bx[best], k = f && bx.it[f] > 0 ? f : null; if (!k) for (var kk in bx.it) if (bx.it[kk] > 0) { k = kk; break; }
       if (!k) { delete a.bx[best]; return null; } bx.it[k]--; if (!bx.it[k]) delete bx.it[k]; bx.n--; if (bx.n <= 0) delete a.bx[best]; return k;
     }
     function put(x, y, k) { return accept(x, y, k); }
@@ -528,4 +528,4 @@
   }
   root.ExorAir = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

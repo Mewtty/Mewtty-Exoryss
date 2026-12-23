@@ -964,14 +964,14 @@
     }) : null;
     var LOGI = { piso: 1, transito: 1, carga: 1, estac: 1, puerto: 1, almacen: 1, camion: 1, ctEnv: 1, ctRec: 1 };
     var LG = root.ExorLogi ? root.ExorLogi.create({
-      airKind: function (x, y) { return AI ? AI.kindAt(x, y) : ''; }, airSame: function (a, b, c, d) { return AI ? AI.sameArea(a, b, c, d) : false; }, airTake: function (x, y) { return AI ? AI.take(x, y) : null; }, airPut: function (x, y, k) { return AI ? AI.put(x, y, k) : false; },
+      airKind: function (x, y) { return AI ? AI.kindAt(x, y) : ''; }, airSame: function (a, b, c, d) { return AI ? AI.sameArea(a, b, c, d) : false; }, airTake: function (x, y, f) { return AI ? AI.take(x, y, f) : null; }, pickRes: function (t, c, cb) { pickRes(t, c, cb); }, airPut: function (x, y, k) { return AI ? AI.put(x, y, k) : false; },
       clearTile: function (x, y) { clearTile(x, y); },
       st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; }, lv: function () { return st.lv || 1; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save,
       itemQ: function (lay, AM, k, x, y, sz, rot) { if (IND) IND.itemQ(lay, AM, k, x, y, sz, rot); }, outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); },
       beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
       indAt: function (x, y) { return !!(IND && IND.occupied(x, y)); }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; }, stations: function () { return FL && FL.stations ? FL.stations() : []; }, refuel: function (g, n) { return FL && FL.refuel ? FL.refuel(g, n) : 0; }, biome: function (x, y) { var W0 = root.ExorWorld, bi = world.tileInfo(x + 0.5, y + 0.5).biome; return W0 && W0.BIOMES[bi] ? W0.BIOMES[bi].id : ''; },
-      floorWhy: function (tx, ty) { return !inZoneB(tx + 0.5, ty + 0.5) ? 'Fuera de tu zona.' : wet(tx, ty) ? 'Hay agua.' : (PO && PO.at(tx, ty)) ? 'Ahí hay algo del puerto.' : (CR && CR.at(tx, ty)) || (FM && FM.at(tx, ty)) ? 'Ahí hay una grúa o una granja.' : qAt(tx, ty) ? 'Ahí hay una cantera.' : nearCoreOrPanel(tx, ty, 0.05) ? 'Ahí está el núcleo.' : nearMachine(tx, ty, 1.3) ? 'Hay una máquina.' : wallSet.has(tx + ',' + ty) ? 'Hay un muro.' : doorAt(tx, ty) ? 'Hay una puerta.' : solidObj(tx, ty); }
+      floorWhy: function (tx, ty, under) { return !inZoneB(tx + 0.5, ty + 0.5) ? 'Fuera de tu zona.' : wet(tx, ty) ? 'Hay agua.' : (PO && PO.at(tx, ty)) ? 'Ahí hay algo del puerto.' : (CR && CR.at(tx, ty)) || (FM && FM.at(tx, ty)) ? 'Ahí hay una grúa o una granja.' : qAt(tx, ty) ? 'Ahí hay una cantera.' : nearCoreOrPanel(tx, ty, 0.05) ? 'Ahí está el núcleo.' : nearMachine(tx, ty, 1.3) ? 'Hay una máquina.' : !under && wallSet.has(tx + ',' + ty) ? 'Hay un muro.' : !under && doorAt(tx, ty) ? 'Hay una puerta.' : solidObj(tx, ty); }
     }) : null;
     if (LG) LG.setToolFn(function (t) { setTool(t); });
     var FL = root.ExorFluid ? root.ExorFluid.create({
@@ -3841,4 +3841,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.18'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
