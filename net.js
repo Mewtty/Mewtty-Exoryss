@@ -153,8 +153,9 @@
     if (++syncT % 10 === 0) syncRemote();
     if (!api || !me) return;
     var p = api.pos(), t = Date.now(); if (!p || !isFinite(p.x) || !isFinite(p.y)) return;
-    if (!lastPres || t - lastPres.t >= 5000 || (t - lastPres.t >= 1000 && Math.hypot(p.x - lastPres.x, p.y - lastPres.y) > 0.4)) {
-      lastPres = { x: p.x, y: p.y, t: t }; presence();
+    var tw0 = api.tow ? api.tow() | 0 : 0;
+    if (!lastPres || t - lastPres.t >= 5000 || (t - lastPres.t >= 1000 && Math.hypot(p.x - lastPres.x, p.y - lastPres.y) > 0.4) || (tw0 !== lastPres.w && t - lastPres.t >= 300)) {
+      lastPres = { x: p.x, y: p.y, t: t, w: tw0 }; presence();
     }
   }
   // ---------- Otros jugadores en el mundo ----------
@@ -176,7 +177,7 @@
       if (!r) r = remote[k] = { id: k, x: p.x, y: p.y, ang: 0, rot: Math.random() * 6, alt: 1, size: 2.0 };
       if (Math.hypot(p.x - r.x, p.y - r.y) > 300) { r.x = p.x; r.y = p.y; }
       r.tx = p.x; r.ty = p.y; r.n = p.n || 'Jugador'; r.p = p.p || ''; r.c = validColor(p.c) ? p.c : COLORS[0];
-      r.f = p.f || ''; r.fi = facIndex(p.f); r.b = p.b;
+      r.f = p.f || ''; r.fi = facIndex(p.f); r.b = (p.b | 0) % 100; r.tow = Math.floor((p.b | 0) / 100);
       var F = (root.ExorFactions || [])[r.fi]; r.fc = F ? F.color : r.c;
     });
     Object.keys(remote).forEach(function (k) { if (!seen[k]) delete remote[k]; });
@@ -198,13 +199,13 @@
     var d = db(); if (!d || !me || !api) return;
     var p = api.pos(); if (!p || !isFinite(p.x) || !isFinite(p.y)) return;
     d.D.set(d.D.ref(d.db, 'exo/pres/' + me.id), {
-      x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, b: api.biome() | 0, t: d.D.serverTimestamp(),
+      x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, b: (api.biome() | 0) % 100 + 100 * (api.tow ? Math.min(9, api.tow() | 0) : 0), t: d.D.serverTimestamp(), // b = bioma + 100 x lo que lleva colgando
       n: me.name.slice(0, 24), p: (me.photo || '').slice(0, 500), c: myColor || COLORS[0], f: (api.factionName || '').slice(0, 24)
     }).catch(function () {});
   }
   function online() {
     var t = now(), out = [];
-    Object.keys(players).forEach(function (k) { var p = players[k]; if (p && typeof p.t === 'number' && t - p.t < 45000) out.push({ id: k, x: p.x, y: p.y, b: p.b, n: p.n, p: p.p, c: p.c, f: p.f }); });
+    Object.keys(players).forEach(function (k) { var p = players[k]; if (p && typeof p.t === 'number' && t - p.t < 45000) out.push({ id: k, x: p.x, y: p.y, b: (p.b | 0) % 100, n: p.n, p: p.p, c: p.c, f: p.f }); });
     return out;
   }
 
@@ -238,7 +239,7 @@
     if (cmd === 'opt' || cmd === 'optimizar') { setOpen(false); api && api.devTest(); return; }
     sys('Comandos: /Mewtty (menú), /tp bioma o jugador, /jugadores, /biomas, /aviso texto, /opt (buscar optimización).');
   }
-  function biomeName(b) { var B = root.ExorWorld.BIOMES[b | 0]; return B ? B.name : '?'; }
+  function biomeName(b) { var B = root.ExorWorld.BIOMES[(b | 0) % 100]; return B ? B.name : '?'; }
   function goTo(arg) {
     var a = norm(arg); if (!a) { sys('Escribe un bioma o un jugador: /tp Nivaria'); return; }
     var bs = root.ExorWorld.BIOMES, bi = -1;
@@ -517,4 +518,4 @@
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
 
-;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -56,6 +56,10 @@
     function bays(a) { if (a._b) return a._b; var o = []; for (var y = a.y0; y < a.y0 + a.h; y++) for (var x = a.x0; x < a.x0 + a.w; x++) { if (a.ent.some(function (e) { return e[0] === x && e[1] === y; })) continue; o.push(K(x, y)); } a._b = o; return o; } // todas las casillas menos las entradas (las del borde guardan pegadas al muro)
     function almRoom(a, k) { if (a.ph !== 'listo') return 0; var n = 0; bays(a).forEach(function (b) { var v = a.bay[b]; if (!v) n += BAY; else if (v.k === k) n += BAY - v.n; }); return n; }
     function almPut(a, k) { var B = bays(a), i; for (i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && v.k === k && v.n < BAY) { v.n++; return true; } } for (i = 0; i < B.length; i++) if (!a.bay[B[i]]) { a.bay[B[i]] = { k: k, n: 1 }; return true; } return false; }
+    // al quitar un almacén se quitan sus cargadores (y vuelve lo que costaron y lo que llevaban)
+    function almPorts(a) { var lg = L(); lg.pt = lg.pt.filter(function (q) { if (!(q.x >= a.x0 && q.y >= a.y0 && q.x < a.x0 + a.w && q.y < a.y0 + a.h) || zone(q.x, q.y)) return true; (q.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(q.n)); return false; }); zVer++; }
+    // saca una unidad del almacén (del casillero más lleno) para el cargador de salida
+    function almTake(a) { if (a.ph !== 'listo') return null; var B = bays(a), bi = null, bn = 0; for (var i = 0; i < B.length; i++) { var v = a.bay[B[i]]; if (v && v.n > bn) { bn = v.n; bi = B[i]; } } if (!bi) return null; var w = a.bay[bi], k = w.k; w.n--; if (w.n <= 0) delete a.bay[bi]; return k; }
     // VACIAR del dron: una unidad al almacén armado más cercano al núcleo que tenga lugar
     function put(k) { var a = bestAlm(k); return !!(a && almPut(a, k)); }
     function stock(k) { var n = 0; L().al.forEach(function (a) { for (var b in a.bay) if (a.bay[b].k === k) n += a.bay[b].n; }); return n; }
@@ -106,7 +110,7 @@
     function delDone(d) {
       var lg = L(), i;
       if (d.t === 'tr') { var tr = d.r; i = lg.tr.indexOf(tr); if (i < 0) return ''; release(tr); for (var k in tr.load) st().inv[k] = (st().inv[k] || 0) + tr.load[k]; lg.tr.splice(i, 1); h.refund(C_TRUCK); if (sel === tr) sel = null; return 'el camión'; }
-      if (d.t === 'al') { var a = d.r; i = lg.al.indexOf(a); if (i < 0) return ''; for (var b2 in a.bay) st().inv[a.bay[b2].k] = (st().inv[a.bay[b2].k] || 0) + a.bay[b2].n; h.refund(almCost(a)); lg.al.splice(i, 1); if (sel === a) sel = null; zVer++; return 'el almacén'; }
+      if (d.t === 'al') { var a = d.r; i = lg.al.indexOf(a); if (i < 0) return ''; for (var b2 in a.bay) st().inv[a.bay[b2].k] = (st().inv[a.bay[b2].k] || 0) + a.bay[b2].n; h.refund(almCost(a)); almPorts(a); lg.al.splice(i, 1); if (sel === a) sel = null; zVer++; return 'el almacén'; }
       if (d.t === 'pt') { var pq = d.r; i = lg.pt.indexOf(pq); if (i < 0) return ''; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(pq.n)); lg.pt.splice(i, 1); zVer++; if (sel === pq) sel = null; return 'el cargador'; }
       var x = d.tx, y = d.ty, kk = K(x, y); if (almAt(x, y) || truckAt(x, y)) return '';
       var z = lg.z[kk], fl = lg.f[kk];
@@ -133,15 +137,17 @@
 
     // ---- cargador de metal: 1) toca la casilla de la zona de carga del borde, 2) toca hacia afuera (2 a 6 casillas), 3) entrada o salida ----
     function portWhy(q) {
-      var z0 = zone(q.x, q.y); if (z0 !== 'c' && z0 !== 'k' && z0 !== 'v') return 'Empieza en una casilla de la zona de carga o de containers.';
-      var o = portEnd(q, 1), oz = zone(o[0], o[1]); if (oz === 'c' || oz === 'e' || oz === z0) return 'Tiene que salir hacia afuera de la zona, no hacia adentro.';
+      var z0 = zone(q.x, q.y), a0 = almAt(q.x, q.y), k0 = !z0 && !a0 && h.airKind ? h.airKind(q.x, q.y) : ''; if (z0 !== 'c' && z0 !== 'k' && z0 !== 'v' && !a0 && !k0) return 'Empieza en una casilla de la zona de carga, de containers, del borde de un almacén o de un punto de carga o descarga de helicópteros.';
+      var o = portEnd(q, 1), oz = zone(o[0], o[1]); if (k0) { if (h.airSame(q.x, q.y, o[0], o[1])) return 'Tiene que salir hacia afuera del punto, no hacia adentro.'; }
+      else if (a0) { if (almAt(o[0], o[1]) === a0) return 'Tiene que salir hacia afuera del almacén, no hacia adentro.'; if (a0.ent.some(function (e) { return e[0] === q.x && e[1] === q.y; })) return 'Esa casilla es una entrada de camiones: elige otra del borde.'; }
+      else if (oz === 'c' || oz === 'e' || oz === z0) return 'Tiene que salir hacia afuera de la zona, no hacia adentro.';
       if (q.n < PORT_MIN) return 'Al menos ' + PORT_MIN + ' casillas hacia afuera.'; if (q.n > PORT_MAX) return 'Hasta ' + PORT_MAX + ' casillas hacia afuera.';
       if (L().pt.some(function (r) { return r.x === q.x && r.y === q.y && r.d === q.d; })) return 'Esa casilla ya tiene un cargador para ese lado.';
-      for (var i = 1; i <= q.n; i++) { var e = portEnd(q, i), w = floorWhy(e[0], e[1]); if (w) return w; if (zone(e[0], e[1])) return 'Choca con una pista o una zona.'; if (almAt(e[0], e[1])) return 'Choca con un almacén.'; if (portAt(e[0], e[1])) return 'Choca con otro cargador.'; if (h.indAt && h.indAt(e[0], e[1])) return 'Choca con una cinta o una construcción.'; }
+      for (var i = 1; i <= q.n; i++) { var e = portEnd(q, i), w = floorWhy(e[0], e[1]); if (w) return w; if (zone(e[0], e[1])) return 'Choca con una pista o una zona.'; if (almAt(e[0], e[1])) return 'Choca con un almacén.'; if (h.airKind && h.airKind(e[0], e[1])) return 'Choca con un punto de carga o descarga.'; if (portAt(e[0], e[1])) return 'Choca con otro cargador.'; if (h.indAt && h.indAt(e[0], e[1])) return 'Choca con una cinta o una construcción.'; }
       return '';
     }
     function portTap(x, y) {
-      if (!pPend || pPend.n || (x === pPend.x && y === pPend.y)) { var z1 = zone(x, y); if (z1 !== 'c' && z1 !== 'k' && z1 !== 'v') { h.toast('Toca una casilla de la zona de carga o de un patio de containers, en su borde.'); return; } pPend = { x: x, y: y, io: pPend ? pPend.io : 'in' }; return; }
+      if (!pPend || pPend.n || (x === pPend.x && y === pPend.y)) { var z1 = zone(x, y), a1 = almAt(x, y), k1 = !z1 && !a1 && h.airKind ? h.airKind(x, y) : ''; if (z1 !== 'c' && z1 !== 'k' && z1 !== 'v' && !(a1 && edge(a1, x, y)) && !k1) { h.toast('Toca una casilla del borde de la zona de carga, de un patio de containers, de un almacén o de un punto de carga o descarga.'); return; } pPend = { x: x, y: y, io: k1 ? (k1 === 'dp' ? 'out' : 'in') : pPend ? pPend.io : (a1 ? 'out' : 'in') }; return; }
       var dx = x - pPend.x, dy = y - pPend.y; if (dx && dy) { h.toast('Toca en línea recta desde la casilla elegida.'); return; }
       pPend.d = dx > 0 ? 0 : dy > 0 ? 1 : dx < 0 ? 2 : 3; pPend.n = Math.abs(dx + dy); pPend.why = portWhy(pPend);
     }
@@ -233,9 +239,9 @@
         t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; goTo(t, t.goal, 'No hay pista de vuelta a su estacionamiento.'); return; }
       if (t.ph === 'espera' || t.ph === 'cargar') {
         if (K(c[0], c[1]) !== t.home) { t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; goTo(t, t.goal, 'No hay pista de vuelta a su zona de carga.'); return; }
-        // carga de a uno lo que haya en la zona de carga pegada
+        // carga de a uno lo que haya en toda la zona de carga de su nave y en las zonas de carga cercanas (las más cercanas primero)
         t.lt = (t.lt || 0) + dt; var n = sum(t.load);
-        if (t.lt > 0.15 && n < TRUCK_CAP) { t.lt = 0; for (var d = 0; d < 4; d++) { var zk = K(c[0] + DIRV[d][0], c[1] + DIRV[d][1]), cb = lg.cb[zk]; if (!cb) continue; for (var k in cb) { if (cb[k] > 0) { cb[k]--; if (!cb[k]) delete cb[k]; t.load[k] = (t.load[k] || 0) + 1; t.ph = 'cargar'; t.idle = 0; return; } } } }
+        if (t.lt > 0.15 && n < TRUCK_CAP) { t.lt = 0; var src = loadTiles(t, c); for (var si = 0; si < src.length; si++) { var cb = lg.cb[src[si]]; if (!cb) continue; for (var k in cb) { if (cb[k] > 0) { cb[k]--; if (!cb[k]) delete cb[k]; t.load[k] = (t.load[k] || 0) + 1; t.ph = 'cargar'; t.idle = 0; return; } } } }
         t.idle = (t.idle || 0) + dt;
         // sale lleno, o con algo cuando no llega más; antes mira que el camino esté libre de otros camiones
         if (n > 0 && (n >= TRUCK_CAP || t.idle > 3)) {
@@ -256,6 +262,14 @@
       if (t.ph === 'volver') { if (!t.path) { if (t.goal) goTo(t, t.goal, t.why || 'Sin camino.'); return; } if (drive(t, dt)) { t.ph = 'espera'; t.idle = 0; } }
     }
 
+    // de dónde saca carga un camión estacionado: toda la zona de carga de su nave más las casillas de carga a 8 o menos de su estacionamiento
+    function loadTiles(t, c) {
+      var B = bay(), key = t.home + '|' + B.v + '|' + Math.floor(B.t); if (t.ltK === key && t.ltL) return t.ltL;
+      var set = {}, out = [], ci = B.tiles[t.home]; if (ci !== undefined) B.comps[ci].c.forEach(function (k) { set[k] = 1; });
+      var lg = L(); for (var k in lg.z) { if (lg.z[k] !== 'c' || set[k]) continue; var p = P(k); if (Math.abs(p[0] - c[0]) + Math.abs(p[1] - c[1]) <= 8 && floor(p[0], p[1]) >= 1) set[k] = 1; }
+      for (var k2 in set) out.push(k2); out.sort(function (a, b) { var pa = P(a), pb = P(b); return (Math.abs(pa[0] - c[0]) + Math.abs(pa[1] - c[1])) - (Math.abs(pb[0] - c[0]) + Math.abs(pb[1] - c[1])); });
+      t.ltK = key; t.ltL = out; return out;
+    }
     // ---- nave de carga: cada grupo de casillas pegadas de carga y estacionamiento es un edificio ----
     var bc = { lg: null, v: -1, t: -9 };
     function bay() {
@@ -286,7 +300,17 @@
     function updPort(q, dt) {
       var it = q.it || (q.it = []), lg = L();
       for (var m = 0; m < it.length; m++) { var lim = m === 0 ? q.n : it[m - 1].p - PORT_GAP; it[m].p = Math.min(lim, it[m].p + PORT_SP * dt); }
-      var zq = zone(q.x, q.y);
+      var zq = zone(q.x, q.y), aq = zq ? null : almAt(q.x, q.y), kq = !zq && !aq && h.airKind ? h.airKind(q.x, q.y) : '';
+      if (kq) { // punto de carga o descarga de helicópteros: verde mete en las cajas, rojo (descargador) saca de las cajas a la cinta de la punta
+        if (q.io === 'in') { if (it.length && it[0].p >= q.n && h.airPut(q.x, q.y, it[0].k)) it.shift(); return; }
+        if (it.length && it[0].p >= q.n) { var ek = portEnd(q, q.n + 1); if (h.accept && h.accept(ek[0], ek[1], it[0].k, q.d)) it.shift(); }
+        q.tm = (q.tm || 0) + dt; if (q.tm > 0.3 && it.length < q.n * 2 && (!it.length || it[it.length - 1].p > PORT_GAP)) { q.tm = 0; var kt = h.airTake(q.x, q.y); if (kt) it.push({ k: kt, p: 0 }); }
+        return; }
+      if (aq) { // almacén: entrada guarda lo que llega; salida (descargador) saca lo que hay guardado y lo deja en la cinta de la punta
+        if (q.io === 'in') { if (it.length && it[0].p >= q.n && almRoom(aq, it[0].k) > 0 && almPut(aq, it[0].k)) it.shift(); return; }
+        if (it.length && it[0].p >= q.n) { var ea = portEnd(q, q.n + 1); if (h.accept && h.accept(ea[0], ea[1], it[0].k, q.d)) it.shift(); }
+        q.tm = (q.tm || 0) + dt; if (q.tm > 0.3 && it.length < q.n * 2 && (!it.length || it[it.length - 1].p > PORT_GAP)) { q.tm = 0; var ka = almTake(aq); if (ka) it.push({ k: ka, p: 0 }); }
+        return; }
       if (zq === 'k' || zq === 'v') { // containers: entrada llena el container más lleno que no esté completo; salida saca de cualquiera
         if (q.io === 'in') { if (it.length && it[0].p >= q.n) { var bk = null, bnk = -1; zoneComp(q.x, q.y).forEach(function (ck) { var c = lg.ct[ck], n = ctN(c); if (n >= CT_CAP || (c && c.go)) return; if (n > bnk) { bnk = n; bk = ck; } }); if (bk) { var cc = lg.ct[bk] || (lg.ct[bk] = ctNew()); cc.it[it[0].k] = (cc.it[it[0].k] || 0) + 1; it.shift(); } } }
         else { if (it.length && it[0].p >= q.n) { var e2 = portEnd(q, q.n + 1); if (h.accept && h.accept(e2[0], e2[1], it[0].k, q.d)) it.shift(); }
@@ -508,11 +532,11 @@
         var a = sel, inv = {}; for (var b in a.bay) inv[a.bay[b].k] = (inv[a.bay[b].k] || 0) + a.bay[b].n;
         var txt = Object.keys(inv).map(function (k) { return h.NAMES[k] + ' ' + inv[k]; }).join(' · ');
         return { t: 'ALMACÉN ' + a.w + ' x ' + a.h, l: [a.ph === 'obra' ? 'En obra ' + Math.round(a.p * 100) + '%: acerca el dron.' : bays(a).length + ' casilleros de ' + BAY + ' (uno por material). ' + Object.keys(a.bay).length + ' ocupados.', txt || 'Vacío.', 'Lo que hay aquí cuenta para construir, como si estuviera en el núcleo.', a.ent.length + (a.ent.length === 1 ? ' entrada' : ' entradas') + ' para los camiones.'],
-          b: [['QUITAR EL ALMACÉN', function () { var i = lg.al.indexOf(a); if (i < 0) return; for (var b2 in a.bay) st().inv[a.bay[b2].k] = (st().inv[a.bay[b2].k] || 0) + a.bay[b2].n; h.refund(almCost(a)); lg.al.splice(i, 1); sel = null; h.save(); h.toast('Almacén desarmado: lo guardado volvió al núcleo.'); }], ['CERRAR', function () { sel = null; }]] };
+          b: [['QUITAR EL ALMACÉN', function () { var i = lg.al.indexOf(a); if (i < 0) return; for (var b2 in a.bay) st().inv[a.bay[b2].k] = (st().inv[a.bay[b2].k] || 0) + a.bay[b2].n; h.refund(almCost(a)); almPorts(a); lg.al.splice(i, 1); sel = null; h.save(); h.toast('Almacén desarmado: lo guardado volvió al núcleo.'); }], ['CERRAR', function () { sel = null; }]] };
       }
       if (sel && lg.pt.indexOf(sel) >= 0) {
-        var pq = sel, isIn = pq.io === 'in';
-        return { t: 'CARGADOR DE METAL · ' + (isIn ? 'ENTRADA (VERDE)' : 'SALIDA (ROJO)'), l: [pq.p < 1 ? 'En obra ' + Math.round(pq.p * 100) + '%: acerca el dron.' : isIn ? 'Una cinta que llega a la punta mete lo que trae en la zona de carga.' : 'Saca lo que hay en la zona de carga y lo deja en la cinta pegada a la punta.', pq.n + ' casillas hacia afuera. Lleva ' + (pq.it || []).length + ' cosas encima.'],
+        var pq = sel, isIn = pq.io === 'in', inA = !zone(pq.x, pq.y) && almAt(pq.x, pq.y), inH = !zone(pq.x, pq.y) && !inA && h.airKind ? h.airKind(pq.x, pq.y) : '';
+        return { t: (inA ? (isIn ? 'CARGADOR DEL ALMACÉN' : 'DESCARGADOR DEL ALMACÉN') : inH ? (isIn ? 'CARGADOR DE CAJAS' : 'DESCARGADOR DE CAJAS') : 'CARGADOR DE METAL') + ' · ' + (isIn ? 'ENTRADA (VERDE)' : 'SALIDA (ROJO)'), l: [pq.p < 1 ? 'En obra ' + Math.round(pq.p * 100) + '%: acerca el dron.' : inH ? (isIn ? 'Una cinta que llega a la punta mete lo que trae en las cajas de suministros.' : 'Saca lo que traen las cajas de suministros y lo deja en la cinta pegada a la punta.') : inA ? (isIn ? 'Una cinta que llega a la punta guarda lo que trae en el almacén.' : 'Saca lo que hay guardado en el almacén (lo que más tenga) y lo deja en la cinta pegada a la punta.') : isIn ? 'Una cinta que llega a la punta mete lo que trae en la zona de carga.' : 'Saca lo que hay en la zona de carga y lo deja en la cinta pegada a la punta.', pq.n + ' casillas hacia afuera. Lleva ' + (pq.it || []).length + ' cosas encima.'],
           b: [[isIn ? 'CAMBIAR A SALIDA' : 'CAMBIAR A ENTRADA', function () { pq.io = isIn ? 'out' : 'in'; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); pq.it = []; h.save(); }], ['QUITAR', function () { var i = lg.pt.indexOf(pq); if (i < 0) return; (pq.it || []).forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; }); h.refund(portCost(pq.n)); lg.pt.splice(i, 1); zVer++; sel = null; h.save(); h.toast('Cargador quitado: volvió lo que costó.'); }], ['CERRAR', function () { sel = null; }]] };
       }
       var er = function (lbl) { return [erase ? 'PONER ' + lbl : 'BORRAR ' + lbl, function () { erase = !erase; }]; };
@@ -522,8 +546,8 @@
       if (t === 'ctEnv' || t === 'ctRec') { var env = t === 'ctEnv'; return { t: (env ? 'CONTAINERS · ENVÍO' : 'CONTAINERS · RECEPCIÓN') + (erase ? ' · BORRANDO' : ''), l: [env ? 'Pinta sobre el piso el patio donde se llenan los containers: cada casilla es un container de ' + CT_CAP + ' cosas (pueden ir mezcladas). Un cargador verde desde aquí los llena; lleno, la grúa pluma lo sube al barco.' : 'Pinta sobre el piso el patio donde la grúa pluma deja los containers que traen los barcos. Un cargador rojo desde aquí los vacía hacia cintas o almacenes.', 'Mantén apretado y arrastra para pintar varias casillas.'], b: [er('PATIO'), ['LISTO', function () { setTool(null); }]] }; }
       if (t === 'estac') return { t: erase ? 'ESTACIONAMIENTO · BORRANDO' : 'ESTACIONAMIENTO', l: ['Pinta las casillas donde se estacionan los camiones para cargar: van pegadas a la zona de carga y por fuera tienen que dar a una pista.', 'Los camiones solo cargan en estas casillas.'], b: [er('CASILLAS'), ['LISTO', function () { setTool(null); }]] };
       if (t === 'puerto') {
-        if (pPend && pPend.n) { var pc = portCost(pPend.n), pin = pPend.io === 'in'; return { t: 'CARGADOR · ' + pPend.n + ' CASILLAS · ' + (pin ? 'ENTRADA' : 'SALIDA'), l: [pPend.why || (pin ? 'Verde: lo que traiga una cinta a la punta entra a la zona de carga.' : 'Rojo: saca lo que hay en la zona de carga hacia una cinta en la punta.'), 'Cuesta ' + h.costTxt(pc) + '.'], b: [[pin ? 'CAMBIAR A SALIDA' : 'CAMBIAR A ENTRADA', function () { pPend.io = pin ? 'out' : 'in'; }], ['✓', portConfirm, !!pPend.why || !h.payable(pc), 'prim'], ['CANCELAR', function () { pPend = null; }]] }; }
-        return { t: 'CARGADOR DE METAL', l: [pPend ? 'Paso 2: toca hacia afuera de la nave, en línea recta, de ' + PORT_MIN + ' a ' + PORT_MAX + ' casillas.' : 'Paso 1: toca una casilla de la zona de carga (o de un patio de containers) en su borde.', 'Verde = entrada, rojo = salida. Sin piezas mecánicas: ' + h.costTxt(portCost(PORT_MIN)) + ' con 2 casillas, y ' + h.costTxt(C_PORT_T) + ' por cada casilla más.'], b: [['LISTO', function () { pPend = null; setTool(null); }]] };
+        if (pPend && pPend.n) { var pc = portCost(pPend.n), pin = pPend.io === 'in'; return { t: 'CARGADOR · ' + pPend.n + ' CASILLAS · ' + (pin ? 'ENTRADA' : 'SALIDA'), l: [pPend.why || (!zone(pPend.x, pPend.y) && !almAt(pPend.x, pPend.y) && h.airKind && h.airKind(pPend.x, pPend.y) ? (pin ? 'Verde: lo que traiga una cinta a la punta entra a las cajas de suministros.' : 'Rojo (descargador): saca lo que traen las cajas de suministros hacia una cinta en la punta.') : (!zone(pPend.x, pPend.y) && almAt(pPend.x, pPend.y) ? (pin ? 'Verde: lo que traiga una cinta a la punta se guarda en el almacén.' : 'Rojo (descargador): saca lo que hay guardado en el almacén hacia una cinta en la punta.') : pin ? 'Verde: lo que traiga una cinta a la punta entra a la zona de carga.' : 'Rojo: saca lo que hay en la zona de carga hacia una cinta en la punta.')), 'Cuesta ' + h.costTxt(pc) + '.'], b: [[pin ? 'CAMBIAR A SALIDA' : 'CAMBIAR A ENTRADA', function () { pPend.io = pin ? 'out' : 'in'; }], ['✓', portConfirm, !!pPend.why || !h.payable(pc), 'prim'], ['CANCELAR', function () { pPend = null; }]] }; }
+        return { t: 'CARGADOR DE METAL', l: [pPend ? 'Paso 2: toca hacia afuera de la nave, en línea recta, de ' + PORT_MIN + ' a ' + PORT_MAX + ' casillas.' : 'Paso 1: toca una casilla del borde de la zona de carga, de un patio de containers o de un almacén (en el almacén, rojo = descargador: saca lo guardado).', 'Verde = entrada, rojo = salida. Sin piezas mecánicas: ' + h.costTxt(portCost(PORT_MIN)) + ' con 2 casillas, y ' + h.costTxt(C_PORT_T) + ' por cada casilla más.'], b: [['LISTO', function () { pPend = null; setTool(null); }]] };
       }
       if (t === 'camion') { var mx = TRUCK_MAX[h.lv()] || 8; return { t: 'CAMIÓN DE CARGA · ' + lg.tr.length + '/' + mx, l: ['Cuesta ' + h.costTxt(C_TRUCK) + ' (el caucho es para las ruedas: sale de la refinería). Lleva ' + TRUCK_CAP + ' por viaje y gasta poca gasolina.', 'Toca un estacionamiento: ahí espera, se llena, va al almacén por las pistas y vuelve.'], b: [['LISTO', function () { setTool(null); }]] }; }
       if (t === 'almacen') {
@@ -568,4 +592,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

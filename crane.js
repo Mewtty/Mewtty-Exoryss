@@ -182,7 +182,7 @@
     }
     function loadN(b) { return eff(b).cap; }
     function upCostAll(b) { var u = up(b), o = {}; function addc(c) { for (var k in c) o[k] = (o[k] || 0) + c[k]; } if (b.k === 'm') { for (var i = 0; i < u.n; i++) if (UPM[u.p] && UPM[u.p][i]) addc(UPM[u.p][i]); } else ['v', 'c', 't'].forEach(function (r) { for (var i = 0; i < u[r]; i++) addc(UPB[r][i]); }); return o; }
-    function maxL(b, q) { return Math.min(K(b).layers, q.ok || 1); }
+    function maxL(b, q) { return K(b).layers; }
     function reach(b, g, a) { var r = g.row(a); return r >= 0 && r < b.rn; }
     function objsOf(b, g) {
       var c = objC[b.id]; if (c && time - c.t < 3) return c.l;
@@ -226,8 +226,7 @@
         var j = pickJob(b, g);
         if (!j) {
           moveZ(zT); if (moveUV(g.hu, g.hv)) {}
-          if ((q.ok || 1) < KD.layers && !h.digLeft(q)) { b.ph2 = 'permiso'; if (b.wl !== q.ok) { h.layerDone(q, KD.n); } h.allowNext(q); b.wl = null; h.save(); }
-          else if (!h.digLeft(q)) b.ph2 = 'fin';
+          if (!h.digLeft(q)) b.ph2 = 'fin';
           else b.ph2 = 'rieles';
           return;
         }
@@ -555,4 +554,4 @@
   root.ExorCrane = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

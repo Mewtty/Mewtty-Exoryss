@@ -19,7 +19,7 @@
     ascensor: { n: 'Ascensor', s: 1, cost: { hierro: 4, mortero: 2 }, dir: true, d: 'Como una cinta pero hacia arriba o abajo: sube o baja recursos de una capa a otra sin ocupar más lugar.' },
     taladro: { n: 'Taladro', s: 2, cost: { hierro: 12, piezas: 4 }, d: 'Sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena. Saca más rápido cuantas más casillas de depósito tenga debajo.' },
     horno: { n: 'Horno', s: 2, cost: { piedra: 20, mortero: 10, hierro: 6 }, pw: 1, rec: { i: { hierro: 2 }, o: 'metal', t: 2.5 }, recs: [{ i: { hierro: 2 }, o: 'metal', t: 2.5 }, { i: { arena: 2 }, o: 'vidrio', t: 2.5 }], d: '2 hierro → 1 metal, o 2 arena → 1 vidrio. Usa energía.' },
-    refineria: { n: 'Refinería', s: 2, cost: { hierro: 20, piezas: 6 }, pw: 1.5, rec: { i: { metal: 2 }, o: 'piezas', t: 3 }, d: '2 metal → 1 pieza. Usa energía.' },
+    refineria: { n: 'Refinería', s: 2, cost: { hierro: 40, cobre: 20, metal: 10 }, pw: 1.5, rec: { i: { metal: 2 }, o: 'piezas', t: 3, n: 6 }, d: '2 metal → 6 piezas. Usa energía.' },
     hornoSi: { n: 'Horno de silicio', s: 2, cost: { hierro: 20, piezas: 8, mortero: 10 }, pw: 2, rec: { i: { carbon: 1, arena: 2 }, o: 'silicio', t: 3 }, d: '1 carbón + 2 arena → 1 silicio. Usa energía.' },
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     abono: { n: 'Abonador', water: true, rot: true, s: 2, cost: { cobre: 12, mortero: 8, piedra: 10 }, pw: 1, rec: { i: { azufre: 2, agua: 1 }, o: 'fertilizante', t: 4 }, d: '2 azufre + 1 agua → 1 fertilizante. Las granjas crecen un 50% más rápido con él. Usa energía. El agua puede llegar por cinta o por un tubo con agua conectado a cualquier lado.' },
@@ -33,8 +33,9 @@
     eolica: { n: 'Generador eólico', s: 2, cost: { mortero: 20, cobre: 15 }, d: 'Da energía con el viento, sin gastar nada. El viento cambia: a veces da un poco menos. Se mejora a hierro y después a titanio: más grande y más energía.' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
-  // taladro y bomba salieron del juego (sacaban sin fin); siguen en ORDER para leer partidas viejas
-  var GONE = { taladro: 1, bomba: 1 };
+  // taladro y bomba salieron del juego (sacaban sin fin); el ascensor también salió (V0.7.17), pero su código queda guardado por si vuelve.
+  // Siguen en ORDER para leer partidas viejas: al cargar se quitan y se devuelve lo que costaron.
+  var GONE = { taladro: 1, bomba: 1, ascensor: 1 };
   var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
@@ -79,7 +80,7 @@
     function depthOf(x, y) { return h.depthAt(x, y); }
 
     // ---- depósitos al fondo de cada capa y arena en la superficie ----
-    // menas: casillas de mineral dentro de cada capa (cada una da de 15 a 35). Van en grupos de un solo tipo.
+    // menas: casillas de mineral dentro de cada capa (cada una da de 40 a 80). Van en grupos de un solo tipo.
     // N1 (cobre, hierro, carbón, azufre): pocas en la tierra, muchas en la piedra, menos en la piedra profunda y algo en la roca.
     // N2 (litio, cobalto, plata, oro, bauxita, wolframio, estaño, níquel): roca, roca profunda y pizarra; menos en el granito.
     // N3 (titanio, cromo, uranio, platino, molibdeno, iridio, osmio): un poco en el granito, más en el basalto y más abajo.
@@ -104,8 +105,8 @@
       }
       return null;
     }
-    // cuánto tiene una mena (15 a 35)
-    function oreAmt(tx, ty, layer) { return 15 + Math.floor(oreHash(tx, ty, (h.world.seed | 0) + 900 + layer) * 21); }
+    // cuánto tiene una mena (40 a 80)
+    function oreAmt(tx, ty, layer) { return 40 + Math.floor(oreHash(tx, ty, (h.world.seed | 0) + 900 + layer) * 41); } // 40 a 80 (antes 15 a 35)
     function sandAt(tx, ty) {
       var W = root.ExorWorld; if (!W) return false; var ti = h.world.tileInfo(tx + 0.5, ty + 0.5); if (ti.water) return false;
       if (ti.biome === W.B.askaran || ti.biome === W.B.ocreth) return true;
@@ -214,6 +215,12 @@
       var tl = h.bandTiles(a[0], a[1], b[0], b[1], hWd), water = 0;
       for (i = 0; i < tl.length; i++) { var x = tl[i][0], y = tl[i][1]; if (at(x, y)) return 'Choca con otra construcción.'; var bt = h.blockedTile(x, y); if (bt && !/puente/.test(bt)) return bt; if (h.wet(x, y)) water++; }
       if (!water) return 'Tiene que cruzar agua.';
+      // tiene que cruzar el río de orilla a orilla: entre las puntas casi todo es agua, en un solo tramo (no puede ir por la orilla)
+      var inner = 0, iw = 0, runs = 0, prevW = false, steps = Math.max(2, Math.ceil(LL * 2));
+      for (i = 0; i < tl.length; i++) { var tt = ((tl[i][0] + 0.5 - a[0] - 0.5) * dx + (tl[i][1] + 0.5 - a[1] - 0.5) * dy) / (LL * LL); if (tt * LL < 1.5 || (1 - tt) * LL < 1.5) continue; inner++; if (h.wet(tl[i][0], tl[i][1])) iw++; }
+      for (i = 0; i <= steps; i++) { var sx = a[0] + 0.5 + dx * i / steps, sy = a[1] + 0.5 + dy * i / steps, ww = !!h.world.tileInfo(sx, sy).water; if (ww && !prevW) runs++; prevW = ww; }
+      if (runs > 1) return 'Tiene que cruzar el agua de una sola vez, de orilla a orilla (sin pasar por tierra en el medio).';
+      if (inner && iw / inner < 0.6) return 'Tiene que cruzar el río de una orilla a la otra, no ir por la orilla: casi todo el muro tiene que quedar sobre el agua.';
       if (!h.inZone(a[0] + 0.5, a[1] + 0.5) && !h.inZone(b[0] + 0.5, b[1] + 0.5)) return 'Una de las orillas tiene que estar en tu zona.';
       return '';
     }
@@ -235,6 +242,7 @@
       var c = h.coreTile(tx, ty); if (c) { if (src && src.t === 'descarga') return false; if (h.coreRoom && h.coreRoom(k) < 1) return false; var s = st(); s.inv[k] = (s.inv[k] || 0) + 1; h.coreGot(k); return true; }
       if (h.farmAccept && h.farmAccept(tx, ty, k)) return true;
       if (h.logiAccept && h.logiAccept(tx, ty, k)) return true;
+      if (h.airAccept && h.airAccept(tx, ty, k)) return true;
       var b = at(tx, ty); if (!b || b.p < 1) return false;
       var sx = tx - DIRV[md][0], sy = ty - DIRV[md][1]; if (!canPass(src, b, sx, sy, tx, ty)) return false;
       var t = b.t;
@@ -451,7 +459,10 @@
         if (p.t === 'cinta') { var lk = function (x, y) { var i4 = planIdx(x, y); return i4 >= 0 ? plan[i4] : at(x, y); }, bk4 = lk(p.x - DIRV[p.r][0], p.y - DIRV[p.r][1]), cin4 = -1;
           if (!(bk4 && (bk4.t === 'cinta' ? bk4.r === p.r : true))) for (var sd4 = 1; sd4 <= 3; sd4 += 2) { var sdr = (p.r + sd4) % 4, nb4 = lk(p.x + DIRV[sdr][0], p.y + DIRV[sdr][1]); if (nb4 && nb4.t === 'cinta' && nb4.r === (sdr + 2) % 4) cin4 = cin4 < 0 ? sdr : -2; }
           if (cin4 >= 0) sp3 = AM[(cin4 === (p.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + '0'] || sp3; }
-        quad(hi, cx3, cy3, n3, n3, (d2.dir || d2.rot) && p.r !== undefined ? p.r * Math.PI / 2 : 0, sp3, 0.35, 0.75, 1, 0.75, 4);
+        /* el eólico y el recolector de arena se dibujan en 4 partes: sin ícono propio el plano mostraba manchas (todo el atlas) */
+        if (p.t === 'eolica' && AM.eolB1_00) split2(hi, AM, 'eolB1_', cx3, cy3, 2 * EOL_SZ[1], 0, 0.35, 0.75, 1, 0.75, 4);
+        else if (p.t === 'arenero' && AM.arenS00) split2(hi, AM, 'arenS', cx3, cy3, 2, 0, 0.35, 0.75, 1, 0.75, 4);
+        else quad(hi, cx3, cy3, n3, n3, (d2.dir || d2.rot) && p.r !== undefined ? p.r * Math.PI / 2 : 0, sp3 || AM.muro, 0.35, 0.75, 1, 0.75, 4);
         if (d2.dir) { var dv = DIRV[p.r], ax = cx3 - dv[0] * 0.28, ay = cy3 - dv[1] * 0.28, bx = cx3 + dv[0] * 0.3, by = cy3 + dv[1] * 0.3, nx = -dv[1], ny = dv[0];
           seg(hi, ax, ay, bx, by, 0.12, null, 1, 1, 1, 0.95, 3); seg(hi, bx + dv[0] * 0.04, by + dv[1] * 0.04, bx - dv[0] * 0.2 + nx * 0.18, by - dv[1] * 0.2 + ny * 0.18, 0.12, null, 1, 1, 1, 0.95, 3); seg(hi, bx + dv[0] * 0.04, by + dv[1] * 0.04, bx - dv[0] * 0.2 - nx * 0.18, by - dv[1] * 0.2 - ny * 0.18, 0.12, null, 1, 1, 1, 0.95, 3); }
       });
@@ -604,4 +615,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

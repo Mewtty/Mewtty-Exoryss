@@ -434,7 +434,8 @@
       ctx.restore();
     }
     // ---------- Otros jugadores: nombre y foto sobre su dron, flechas hacia aliados fuera de la pantalla ----------
-    var peerEls = {}, peerBox = $('gPeers');
+    var peerEls = {}, peerBox = $('gPeers'); if (peerBox) peerBox.innerHTML = ''; /* lo que dejó una partida anterior */
+    function clearPeers() { for (var id in peerEls) { peerEls[id].root.remove(); peerEls[id].arrow.remove(); } peerEls = {}; if (peerBox) peerBox.innerHTML = ''; }
     function peerEl(r) {
       var e = peerEls[r.id];
       if (!e) {
@@ -609,6 +610,7 @@
       faction: o.faction.color, factionName: o.faction.name || '',
       pos: function () { return pos; },
       biome: function () { return curBiome < 0 ? 0 : curBiome; },
+      tow: function () { return base && base.tow ? base.tow() | 0 : 0; }, // lo que el dron lleva colgando (los demás lo ven)
       openDev: function () { if (!landed) return; if (!paused) togglePause(); devUI.show(true); },
       devTest: function () { devUI.start(); },
       toBiome: toBiome, toPlayer: toPlayer,
@@ -756,7 +758,7 @@
       $('gHelp').style.display = touch ? 'none' : '';
       if (Net) Net.attach(netApi);
     }
-    function stop() { if (base) base.flush(); if (Net) Net.detach(); devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
+    function stop() { if (base) base.flush(); if (Net) Net.detach(); clearPeers(); devCancel(); devUI.cancelled(); devUI.show(false); running = false; keys = {}; turboOff(); o.audio.motor && o.audio.motor(0, false); }
     function dispose(noSave) {
       if (noSave && base && base.noSave) base.noSave();
       stop();
@@ -782,4 +784,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

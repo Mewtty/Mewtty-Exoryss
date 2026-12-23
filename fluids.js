@@ -150,23 +150,25 @@
       var u = pumpAt(nx, ny); if (u && u.p >= 1 && (u.f === 'petroleo' || !h.wet(nx, ny))) return true;
       var m = machAt(nx, ny); if (m && m.p >= 1 && machLink(x, y, m)) return true;
       if (intakeLink(x, y, nx, ny)) return true;
+      if (h.gasSinkAt && pipe(x, y) >= 1 && h.gasSinkAt(nx, ny) && !h.gasSinkAt(x, y)) return true; /* hangar o estacionamiento de helicópteros */
       return false;
     }
     function rebuild() {
       var f = F(), seen = {}, out = [], I = h.intakes(); boostOf = {}; flowOf = {}; mvOf = {}; lqOf = {};
       for (var k in f.p) {
         if (f.p[k] < 1 || seen[k]) continue;
-        var net = { tiles: [], pumps: [], cranes: [], rin: [], rout: [], gs: [], lq: null }, q = [k]; seen[k] = 1;
+        var net = { tiles: [], pumps: [], cranes: [], rin: [], rout: [], gs: [], sk: [], lq: null }, q = [k]; seen[k] = 1;
         while (q.length) { var c = q.pop(), p = P(c); net.tiles.push(c);
           for (var d = 0; d < 4; d++) { if (!linkTo(p[0], p[1], d)) continue; var t2 = stepTo(p[0], p[1], d), nx = t2[0], ny = t2[1], nk = K(nx, ny);
             if (f.p[nk] >= 1) { if (!seen[nk]) { seen[nk] = 1; q.push(nk); } continue; }
             var u = pumpAt(nx, ny); if (u && u.p >= 1 && net.pumps.indexOf(u) < 0) { net.pumps.push(u); continue; }
+            var sk = h.gasSinkAt ? h.gasSinkAt(nx, ny) : null; if (sk) { if (net.sk.indexOf(sk) < 0) net.sk.push(sk); continue; }
             var m = machAt(nx, ny); if (m && m.p >= 1) { if (m.w === undefined) { if (rfSide(m, p[0], p[1]) === 'in') { if (net.rin.indexOf(m) < 0) net.rin.push(m); } else if (net.rout.indexOf(m) < 0) net.rout.push(m); } else if (net.gs.indexOf(m) < 0) net.gs.push(m); } }
           for (var i = 0; i < I.length; i++) if (touches(I[i], p[0], p[1]) && net.cranes.indexOf(I[i]) < 0) net.cranes.push(I[i]); }
         out.push(net);
       }
       // las bombas sin ningún tubo forman su propia red (todo lo que bombean se derrama)
-      f.pu.forEach(function (u) { if (u.p < 1) return; if (!out.some(function (n) { return n.pumps.indexOf(u) >= 0; })) out.push({ tiles: [], pumps: [u], cranes: [], rin: [], rout: [], gs: [], lq: null }); });
+      f.pu.forEach(function (u) { if (u.p < 1) return; if (!out.some(function (n) { return n.pumps.indexOf(u) >= 0; })) out.push({ tiles: [], pumps: [u], cranes: [], rin: [], rout: [], gs: [], sk: [], lq: null }); });
       // qué lleva cada red: lo que le meten las bombas o la salida de la refinería; si son dos cosas distintas, se traba
       out.forEach(function (n) { var kinds = {}; n.pumps.forEach(function (u) { kinds[u.f || 'agua'] = 1; }); if (n.rout.length) kinds.gasolina = 1; var ks = Object.keys(kinds); n.mix = ks.length > 1; n.lq = n.mix ? null : ks[0] || null; n.tiles.forEach(function (t) { lqOf[t] = n.lq; }); });
       // distancia de cada tubo a la bomba (o a la salida de gasolina): así el brillo del líquido corre desde la bomba hacia las máquinas
@@ -187,14 +189,15 @@
         var oilPumps = n.pumps.filter(function (u) { return u.f === 'petroleo'; });
         oilPumps.forEach(function (u) { if (u.p >= 1) u.o = Math.min(PE_TANK, (u.o || 0) + PUMP_LS * dt); });
         var lq = n.lq, pumpSup = n.mix ? 0 : n.pumps.reduce(function (a, u) { return a + (u.f === 'petroleo' ? ((u.o || 0) > 0.01 ? PUMP_LS * 1.5 : 0) : PUMP_LS); }, 0), gasSup = n.mix ? 0 : n.rout.reduce(function (a, r) { return a + (r.gas > 0.01 ? GAS_OUT : 0); }, 0);
-        var users = lq === 'agua' ? n.cranes.filter(function (c) { return c.active; }) : [], rIn = lq === 'petroleo' ? n.rin.filter(function (r) { return r.oil < RF_TANK - 0.01; }) : [], gIn = lq === 'gasolina' ? n.gs.filter(function (g) { return g.L < stCap(gsLen(g)) - 0.01; }) : [];
-        var dem = users.length * CRANE_LS + rIn.length * RF_IN + gIn.length * ST_IN, sup = pumpSup + gasSup;
+        var users = lq === 'agua' ? n.cranes.filter(function (c) { return c.active; }) : [], rIn = lq === 'petroleo' ? n.rin.filter(function (r) { return r.oil < RF_TANK - 0.01; }) : [], gIn = lq === 'gasolina' ? n.gs.filter(function (g) { return g.L < stCap(gsLen(g)) - 0.01; }) : [], sIn = lq === 'gasolina' && h.gasWant ? (n.sk || []).filter(function (o) { return h.gasWant(o) > 0.01; }) : [];
+        var dem = users.length * CRANE_LS + rIn.length * RF_IN + gIn.length * ST_IN + sIn.length * ST_IN, sup = pumpSup + gasSup;
         n.sup = sup; n.dem = dem; n.sat = dem ? Math.min(1, sup / dem) : 0; n.ex = 0; // ya no se derrama: la bomba saca solo lo que se usa n.users = users.length + rIn.length + gIn.length;
         if (oilPumps.length && lq === 'petroleo' && dem > 0) { var take = Math.min(pumpSup, dem) * dt, tot = oilPumps.reduce(function (a, u) { return a + (u.o || 0); }, 0); if (tot > 0) oilPumps.forEach(function (u) { u.o = Math.max(0, (u.o || 0) - take * (u.o || 0) / tot); }); }
         users.forEach(function (c) { boostOf[c.id] = 1 + BOOST * n.sat; });
         n.cranes.forEach(function (c) { if (!users.includes(c)) boostOf[c.id] = 1; });
         rIn.forEach(function (r) { r.oil = Math.min(RF_TANK, r.oil + RF_IN * n.sat * dt); });
         gIn.forEach(function (g) { g.L = Math.min(stCap(gsLen(g)), g.L + ST_IN * n.sat * dt); });
+        sIn.forEach(function (o) { h.gasPut(o, ST_IN * n.sat * dt); });
         if (gasSup > 0 && dem > 0) { var used = Math.min(gasSup, dem) * dt, per = used / n.rout.length; n.rout.forEach(function (r) { r.gas = Math.max(0, r.gas - per); }); }
         // presión: más bombas = más fuerte; si piden más de lo que llega, baja. Con presión alta el líquido se ve bien; con baja, más transparente
         var pres = sup > 0 ? Math.max(0.12, Math.min(1, sup / (PUMP_LS * 2)) * (dem > sup ? sup / dem : 1)) : 0;
@@ -387,4 +390,4 @@
   root.ExorFluid = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.17'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
