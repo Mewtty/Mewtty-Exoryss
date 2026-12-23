@@ -378,7 +378,7 @@
   // ---------- Base del jugador y árboles talados ----------
   // exo/base/<uid>: el estado de tu base (texto JSON; lo escribes tú y lo ven los que están cerca). exo/core/<uid>: dónde está tu núcleo (lo ven todos).
   // exo/cut/<chunk>/<casilla>: árboles talados (los ven todos: el mundo es uno solo).
-  var coresVal = {}, coreUnsub = null, baseWatch = new Set(), cutWatch = new Map(), cutCb = null, reqUnsub = null, ansUnsub = null;
+  var myZ = '', coresOut = null, coresMe = null, coresVal = {}, coreUnsub = null, baseWatch = new Set(), cutWatch = new Map(), cutCb = null, reqUnsub = null, ansUnsub = null;
   function bref(p) { var d = db(); return d ? d.D.ref(d.db, p) : null; }
   var Base = {
     uid: function () { return me && db() ? me.id : null; },
@@ -417,15 +417,23 @@
     },
     setCore: function (c, fi, j) {
       var d = db(); if (!d || !me) return;
-      if (c) { var v = { x: +c.x.toFixed(2), y: +c.y.toFixed(2), f: fi | 0 }; if (j && j.length) v.j = j.join(',').slice(0, 400); d.D.set(bref('exo/core/' + me.id), v).catch(function () {}); }
+      if (c) { var v = { x: +c.x.toFixed(2), y: +c.y.toFixed(2), f: fi | 0 }; if (j && j.length) v.j = j.join(',').slice(0, 400); d.D.set(bref('exo/core/' + me.id), v).then(function () { if (myZ) d.D.set(bref('exo/core/' + me.id + '/z'), myZ).catch(function () {}); }).catch(function () {}); }
       else d.D.remove(bref('exo/core/' + me.id)).catch(function () {});
+    },
+    // faros y núcleos portátiles de tu zona ("x,y,r[,1]" separados por ;): así todos ven tu zona entera aunque no estés conectado
+    // (va aparte del núcleo: si las reglas todavía no lo permiten, solo falla esto y el núcleo se guarda igual)
+    setZoneSrc: function (z) {
+      z = String(z || '').slice(0, 200); if (z === myZ) return; myZ = z;
+      var d = db(); if (!d || !me) return;
+      if (z) d.D.set(bref('exo/core/' + me.id + '/z'), z).catch(function () {}); else d.D.remove(bref('exo/core/' + me.id + '/z')).catch(function () {});
     },
     cores: function () {
       var d = db(); if (!d || !me) return [];
-      if (!coreUnsub) coreUnsub = d.D.onValue(bref('exo/core'), function (s) { coresVal = s.val() || {}; }, function () {});
-      var out = [];
-      Object.keys(coresVal).forEach(function (k) { var c = coresVal[k]; if (k !== me.id && c && typeof c.x === 'number' && typeof c.y === 'number') out.push({ id: k, x: c.x, y: c.y, f: c.f | 0, j: typeof c.j === 'string' ? c.j.split(',') : [] }); });
-      return out;
+      if (!coreUnsub) coreUnsub = d.D.onValue(bref('exo/core'), function (s) { coresVal = s.val() || {}; coresOut = null; }, function () {});
+      if (coresOut && coresMe === me.id) return coresOut; var out = [];
+      Object.keys(coresVal).forEach(function (k) { var c = coresVal[k]; if (!(k !== me.id && c && typeof c.x === 'number' && typeof c.y === 'number')) return; var zs = []; if (typeof c.z === 'string') c.z.split(';').slice(0, 8).forEach(function (e) { var a = e.split(',').map(Number); if (a.length >= 3 && isFinite(a[0]) && isFinite(a[1]) && a[2] > 0) zs.push({ x: a[0], y: a[1], r: Math.min(80, a[2]), w: a[3] === 1 }); });
+        out.push({ id: k, x: c.x, y: c.y, f: c.f | 0, j: typeof c.j === 'string' ? c.j.split(',') : [], z: zs, zk: typeof c.z === 'string' ? c.z : '' }); });
+      coresOut = out; coresMe = me.id; return out;
     },
     cut: function (tx, ty) {
       var d = db(); if (!d || !me) return;
@@ -509,4 +517,4 @@
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
 
-;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

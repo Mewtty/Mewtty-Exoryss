@@ -55,6 +55,7 @@
   // cuadrado centrado en (x, y), de w (a lo largo del ángulo) por h
   function quad(b, x, y, w, h, ang, uv, r, g, bl, a, k) {
     if (b.n >= QB) return;
+    if (!uv && !k) return; // un dibujo que no existe (sin uv y tipo textura) pintaba el atlas entero aplastado: rayas y manchas
     var c = Math.cos(ang), s = Math.sin(ang), d = b.data, o = b.n * 36;
     for (var i = 0; i < 4; i++, o += 9) {
       var px = CX[i] * w * 0.5, py = CY[i] * h * 0.5;
@@ -212,7 +213,7 @@
       for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) {
         var wx = x0 + i + 0.5, wy = y0 + j + 0.5, dx = wx - cx, dy = wy - cy;
         if (dx * dx + dy * dy > RR * RR) continue;
-        land[j * N + i] = (!wOK && waterAt(x0 + i, y0 + j) && !(own && bridgeSet.has((x0 + i) + ',' + (y0 + j)))) || (own && rad && otherZoneAt(x0 + i + 0.5, y0 + j + 0.5)) ? 0 : 1; // la zona de un faro no entra en la de otro jugador
+        land[j * N + i] = (!wOK && waterAt(x0 + i, y0 + j) && !(own && bridgeSet.has((x0 + i) + ',' + (y0 + j)))) || (own && otherZoneAt(x0 + i + 0.5, y0 + j + 0.5)) ? 0 : 1; // la zona de un faro no entra en la de otro jugador
       }
       var si = Math.floor(cx) - x0, sj = Math.floor(cy) - y0; if (si < 0 || sj < 0 || si >= N || sj >= N) return;
       var q = [sj * N + si]; seen[q[0]] = 1;
@@ -261,21 +262,56 @@
       zone = { x0: x0, y0: y0, N: N, mask: mask, main: main, tiles: n };
       partnerKey = cs.slice(1).map(function (c) { return c.id + c.x.toFixed(1) + c.y.toFixed(1); }).join('|');
       R.setZone(mask, x0, y0, N);
+      // los demás ven tu zona entera (faros y núcleos portátiles) aunque no estés conectado
+      if (Net && Net.setZoneSrc && st.core) Net.setZoneSrc([st.core.x.toFixed(1) + ',' + st.core.y.toFixed(1) + ',' + ZR].concat(fs.map(function (f) { return Math.round(f.x) + ',' + Math.round(f.y) + ',' + f.r; }).concat(ps.map(function (p) { return Math.round(p.x) + ',' + Math.round(p.y) + ',' + p.r + (p.w ? ',1' : ''); }))).join(';'));
     }
     // ¿(x, y) cae en la zona de otro jugador (que no es socio)?
     var otherZones = {};
+    // la zona de otro jugador: su núcleo y también sus faros y núcleos portátiles (vienen guardados con su núcleo, así se ven aunque no esté conectado)
+    function zoneSrcsOf(c) { var z = c.z || []; if (z.length && Math.abs(z[0].x - c.x) < 0.6 && Math.abs(z[0].y - c.y) < 0.6) return z; return [{ x: c.x, y: c.y, r: ZB }].concat(z); } // el primero es su núcleo con el radio de su nivel
+    function otherZoneMask(c, srcs) {
+      var key = c.x.toFixed(2) + ',' + c.y.toFixed(2) + '|' + (c.zk || ''), z = otherZones[c.id];
+      if (z && z.key === key) return z;
+      var minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9, RM = 0;
+      srcs.forEach(function (q) { minx = Math.min(minx, q.x); miny = Math.min(miny, q.y); maxx = Math.max(maxx, q.x); maxy = Math.max(maxy, q.y); RM = Math.max(RM, q.r); });
+      var x0 = Math.floor(minx) - RM - 2, y0 = Math.floor(miny) - RM - 2, N = Math.min(420, Math.max(Math.floor(maxx) - x0, Math.floor(maxy) - y0) + RM + 3), m = new Uint8Array(N * N);
+      srcs.forEach(function (q) { floodZone(q.x, q.y, m, x0, y0, N, false, q.r, q.w); });
+      z = otherZones[c.id] = { key: key, x0: x0, y0: y0, N: N, m: m, runs: null, edges: null }; return z;
+    }
     function otherZoneAt(x, y) {
       if (!Net || !Net.uid()) return null;
       var list = Net.cores();
       for (var i = 0; i < list.length; i++) {
         var c = list[i]; if (st.j && st.j.indexOf(c.id) >= 0) continue;
-        if (Math.hypot(c.x - x, c.y - y) > ZR + 1) continue;
-        var key = c.x.toFixed(2) + ',' + c.y.toFixed(2), z = otherZones[c.id];
-        if (!z || z.key !== key) { var N = ZR * 2 + 5, x0 = Math.floor(c.x) - ZR - 2, y0 = Math.floor(c.y) - ZR - 2, m = new Uint8Array(N * N); floodZone(c.x, c.y, m, x0, y0, N, false); z = otherZones[c.id] = { key: key, x0: x0, y0: y0, N: N, m: m }; }
-        var ii = Math.floor(x) - z.x0, jj = Math.floor(y) - z.y0;
+        var srcs = zoneSrcsOf(c), near = false;
+        for (var k = 0; k < srcs.length && !near; k++) if (Math.hypot(srcs[k].x - x, srcs[k].y - y) <= srcs[k].r + 1) near = true;
+        if (!near) continue;
+        var z = otherZoneMask(c, srcs), ii = Math.floor(x) - z.x0, jj = Math.floor(y) - z.y0;
         if (ii >= 0 && jj >= 0 && ii < z.N && jj < z.N && z.m[jj * z.N + ii]) return c;
       }
       return null;
+    }
+    // dibujar las zonas de los demás: relleno suave por filas y el borde, del color de su facción
+    function zoneShape(z) {
+      if (z.runs) return; var N = z.N, m = z.m, runs = [], ed = [];
+      for (var j = 0; j < N; j++) { var a = -1; for (var i = 0; i <= N; i++) { var on = i < N && m[j * N + i]; if (on && a < 0) a = i; else if (!on && a >= 0) { runs.push(z.x0 + a, z.y0 + j, i - a); a = -1; } }
+        for (i = 0; i < N; i++) { if (!m[j * N + i]) continue; var x = z.x0 + i, y = z.y0 + j;
+          if (i === 0 || !m[j * N + i - 1]) ed.push(x, y + 0.5, 1); if (i === N - 1 || !m[j * N + i + 1]) ed.push(x + 1, y + 0.5, 1);
+          if (j === 0 || !m[(j - 1) * N + i]) ed.push(x + 0.5, y, 0); if (j === N - 1 || !m[(j + 1) * N + i]) ed.push(x + 0.5, y + 1, 0); } }
+      z.runs = runs; z.edges = ed;
+    }
+    var FLATUV = [0, 1, 1, 1]; // con el tipo 9 (degradé) y v = 1 en todo el cuadro: color plano
+    function drawOtherZones(ctx) {
+      if (!Net || !Net.uid()) return;
+      var FA = root.ExorFactions || [], fillA = mode === 'construir' ? 0.13 : clamp((view.zMin * 2.4 - view.zoom) / (view.zMin * 1.3), 0, 1) * 0.12, lw = Math.max(0.07, 1.6 / view.zoom);
+      Net.cores().forEach(function (c) {
+        if (st.j && st.j.indexOf(c.id) >= 0) return;
+        var srcs = zoneSrcsOf(c), vis = srcs.some(function (q) { return Math.abs(q.x - ctx.cam.x) < ctx.hw + q.r + 2 && Math.abs(q.y - ctx.cam.y) < ctx.hh + q.r + 2; }); if (!vis) return;
+        var z = otherZoneMask(c, srcs); zoneShape(z);
+        var fc = FA[c.f] && FA[c.f].rgb ? FA[c.f].rgb : [255, 160, 90], r = fc[0] / 255, g = fc[1] / 255, b = fc[2] / 255, R2 = z.runs, E = z.edges, i;
+        if (fillA > 0.005) for (i = 0; i < R2.length; i += 3) { var ry = R2[i + 1] + 0.5; if (Math.abs(ry - ctx.cam.y) > ctx.hh + 1) continue; var rx = R2[i] + R2[i + 2] / 2; if (Math.abs(rx - ctx.cam.x) > ctx.hw + R2[i + 2] / 2 + 1) continue; quad(low, rx, ry, R2[i + 2], 1, 0, FLATUV, r, g, b, fillA, 9); }
+        for (i = 0; i < E.length; i += 3) { if (Math.abs(E[i] - ctx.cam.x) > ctx.hw + 1 || Math.abs(E[i + 1] - ctx.cam.y) > ctx.hh + 1) continue; if (E[i + 2]) quad(low, E[i], E[i + 1], lw, 1 + lw, 0, FLATUV, r, g, b, 0.8, 9); else quad(low, E[i], E[i + 1], 1 + lw, lw, 0, FLATUV, r, g, b, 0.8, 9); }
+      });
     }
     // para construir: un poco de tolerancia en el borde (vale si la casilla está dentro o a menos de 1 casilla del borde)
     function inZoneB(x, y) { return inZone(x, y) || inZone(x + 0.9, y) || inZone(x - 0.9, y) || inZone(x, y + 0.9) || inZone(x, y - 0.9); }
@@ -545,7 +581,8 @@
         var za = Math.max(mode === 'construir' ? 0.75 : 0, clamp((view.zMin * 2.4 - view.zoom) / (view.zMin * 1.3), 0, 1) * 0.95);
         if (za > 0.01) quad(low, zone.x0 + zone.N / 2, zone.y0 + zone.N / 2, zone.N, zone.N, 0, null, FC[0], FC[1], FC[2], za, 6);
       }
-      // los núcleos de otros jugadores
+      // las zonas y los núcleos de otros jugadores (se ven aunque no estén conectados)
+      drawOtherZones(ctx);
       if (Net && Net.uid()) Net.cores().forEach(function (c) {
         if (Math.abs(c.x - ctx.cam.x) > ctx.hw + 4 || Math.abs(c.y - ctx.cam.y) > ctx.hh + 4) return;
         drawCore(AM, c.x, c.y, AM['nucleo_' + c.f] || AM.nucleo, 1, null);
@@ -679,11 +716,11 @@
     }
     function remoteTick(ctx) {
       if (!Net || !Net.uid() || !Net.watchBase) return;
-      var cs = Net.cores(), want = cs.map(function (c) { return { id: c.id, d: Math.hypot(c.x - ctx.cam.x, c.y - ctx.cam.y) }; }).filter(function (c) { return c.d < RFAR; }).sort(function (a, b) { return a.d - b.d; }).slice(0, RMAX);
+      var cs = Net.cores(), rf = Math.max(RFAR, Math.hypot(ctx.hw, ctx.hh) + 30), want = cs.map(function (c) { return { id: c.id, d: Math.hypot(c.x - ctx.cam.x, c.y - ctx.cam.y) }; }).filter(function (c) { return c.d < rf; }).sort(function (a, b) { return a.d - b.d; }).slice(0, RMAX);
       var keep = {}; want.forEach(function (c) { keep[c.id] = 1; if (!remote[c.id]) { remote[c.id] = { st: null }; remote[c.id].off = Net.watchBase(c.id, function (txt) { remoteData(c.id, txt); }); } });
       Object.keys(remote).forEach(function (id) {
         if (keep[id] || remote[id].keep) return; var c = cs.filter(function (x) { return x.id === id; })[0];
-        if (c && Math.hypot(c.x - ctx.cam.x, c.y - ctx.cam.y) < RDROP && Object.keys(remote).length <= RMAX) return;
+        if (c && Math.hypot(c.x - ctx.cam.x, c.y - ctx.cam.y) < rf + 25 && Object.keys(remote).length <= RMAX) return;
         if (remote[id].off) remote[id].off(); delete remote[id];
       });
     }
@@ -3752,6 +3789,7 @@
     var upd0 = API.update; API.update = function (dt, ctx) { try { return upd0(dt, ctx); } catch (e) { CK.err('juego', e); errN++; if (time - errT > 3) { errT = time; recover('juego'); } return null; } };
     API._remoteTest = function (id, txt) { if (!remote[id]) remote[id] = { st: null, keep: true }; remoteData(id, txt); var r = remote[id]; return r.st ? { ind: r.st.ind.length, fl: r.st.fl ? Object.keys(r.st.fl.p).length : -1, lg: r.st.lg ? Object.keys(r.st.lg.f).length : -1 } : null; };
     API._catchUp = function (sec) { catchUp = { left: sec, tot: sec, gone: sec, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; };
+    API._otherZone = function (x, y) { var c = otherZoneAt(x, y); return c ? c.id : null; }; API._inZone = function (x, y) { return inZone(x, y); }; API._remake = function () { otherZones = {}; makeZone(); };
     API.bootStep = function (dt) { var AM = null; try { AM = R.amap(); } catch (e) {} return bootStep(dt, AM); };
     return API;
   }
@@ -3759,4 +3797,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

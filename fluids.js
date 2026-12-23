@@ -2,7 +2,7 @@
 // Por ahora solo agua; cada red guarda el líquido que lleva (lq) para sumar petróleo o lava después.
 // Una red = tubos conectados + las bombas y tomas de grúa que tocan. La bomba básica da 0,5 L/s y cada grúa
 // trabajando usa 1 L/s: con agua de sobra la grúa se mueve y baja el gancho un 50% más rápido (menos agua, menos ayuda).
-// Si una red tiene más agua de la que se usa, sale por las puntas abiertas de los tubos y se hace un charco.
+// Las bombas solo sacan lo que se usa: si nada pide agua, no bombean ni se derrama (no hay charcos).
 // Vive en st.fl = { p: { 'x,y': 0 plano / 1 armado }, pu: [{ x, y, r, p }] }.
 (function (root) {
   'use strict';
@@ -22,7 +22,7 @@
 
   function create(h) {
     var st = function () { return h.st(); }, quad = h.quad, seg = h.seg, time = 0;
-    var lqOf = {}, mvOf = {}, tool = null, ePend = null, lastPaint = null, bT = 0, nT = 0, nets = [], boostOf = {}, flowOf = {}, spills = {}, drops = [], sel = null, pumpGhost = null;
+    var distOf = {}, lqOf = {}, mvOf = {}, tool = null, ePend = null, lastPaint = null, bT = 0, nT = 0, nets = [], boostOf = {}, flowOf = {}, spills = {}, drops = [], sel = null, pumpGhost = null;
     function F() { var s = st(); if (!s.fl) s.fl = { p: {}, pu: [], e: {}, rf: [], gs: [] }; var f = s.fl; if (!f.e) f.e = {}; if (!f.rf) f.rf = []; if (!f.gs) f.gs = []; return f; }
     function eAt(x, y) { return F().e[K(x, y)] || null; }
     function stepTo(x, y, d) { var e = eAt(x, y); if (e && e.d === d) return [x + DIRV[d][0] * e.n, y + DIRV[d][1] * e.n]; return [x + DIRV[d][0], y + DIRV[d][1]]; }
@@ -38,11 +38,17 @@
     function portOut(x0, y0, w, hh, d, off) { var o = off === undefined ? (d % 2 ? Math.floor(w / 2) : Math.floor(hh / 2)) : off; return d === 0 ? [x0 + w, y0 + o] : d === 2 ? [x0 - 1, y0 + o] : d === 1 ? [x0 + o, y0 + hh] : [x0 + o, y0 - 1]; }
     function rfIn(r) { return portOut(r.x, r.y, 3, 3, (r.r + 2) % 4); }
     function rfGas(r) { return portOut(r.x, r.y, 3, 3, r.r); }
+    // cualquier casilla pegada a un lado de la refinería: el frente (flecha amarilla) saca gasolina; los otros 3 lados reciben petróleo
+    function rfSide(r, x, y) {
+      var inX = x >= r.x && x < r.x + 3, inY = y >= r.y && y < r.y + 3, d = -1;
+      if (inY && x === r.x + 3) d = 0; else if (inY && x === r.x - 1) d = 2; else if (inX && y === r.y + 3) d = 1; else if (inX && y === r.y - 1) d = 3;
+      return d < 0 ? null : d === r.r ? 'gas' : 'in';
+    }
     function clr(x0, y0, w, hh) { if (!h.clearTile) return; for (var j = 0; j < hh; j++) for (var i = 0; i < w; i++) h.clearTile(x0 + i, y0 + j); }
     function covered() { var f = F(), o = Object.keys(f.p).map(P); f.pu.forEach(function (u) { for (var k = 0; k < 4; k++) o.push([u.x + (k & 1), u.y + (k >> 1)]); }); f.rf.forEach(function (r) { for (var k = 0; k < 9; k++) o.push([r.x + k % 3, r.y + ((k / 3) | 0)]); }); f.gs.forEach(function (g) { for (var j = 0; j < g.h; j++) for (var i = 0; i < g.w; i++) o.push([g.x + i, g.y + j]); }); return o; }
     function machAt(x, y) { return rfAt(x, y) || gsAt(x, y); }
     // ¿el tubo de (x,y) entra a la máquina vecina m por un lado válido?
-    function machLink(x, y, m) { if (m.w === undefined) { var a = rfIn(m), b = rfGas(m); return (a[0] === x && a[1] === y) || (b[0] === x && b[1] === y); } if (m.p < 1) return false; var inside = x >= m.x && y >= m.y && x < m.x + m.w && y < m.y + m.h; if (inside) return false; return !gsSpots(m).some(function (sp) { return sp[0] === x && sp[1] === y; }) && !frontTile(m, x, y); }
+    function machLink(x, y, m) { if (m.w === undefined) return rfSide(m, x, y) !== null; if (m.p < 1) return false; var inside = x >= m.x && y >= m.y && x < m.x + m.w && y < m.y + m.h; if (inside) return false; return !gsSpots(m).some(function (sp) { return sp[0] === x && sp[1] === y; }) && !frontTile(m, x, y); }
     function frontTile(g, x, y) { if (g.r === 1) return y === g.y + g.h; if (g.r === 3) return y === g.y - 1; if (g.r === 0) return x === g.x + g.w; return x === g.x - 1; }
     function at(x, y) { return pipe(x, y) >= 0 || pumpAt(x, y) || rfAt(x, y) || gsAt(x, y) ? true : null; }
     function pumpTiles(u) { return [[u.x, u.y], [u.x + 1, u.y], [u.x, u.y + 1], [u.x + 1, u.y + 1]]; }
@@ -92,7 +98,7 @@
         var rx = x - 1, ry = y - 1, why = machWhy(rx, ry, 3, 3); if (why) { h.toast(why); return; }
         if (!h.payable(C_REF)) { h.toast('La refinería cuesta ' + h.costTxt(C_REF) + '.'); return; }
         h.pay(C_REF); var rr = { x: rx, y: ry, r: 0, p: 0, oil: 0, gas: 0, cau: 0, t: 0 }; F().rf.push(rr); clr(rx, ry, 3, 3); sel = rr; h.save();
-        h.toast('Refinería puesta: entra petróleo por atrás (flecha negra) y sale gasolina por delante (flecha amarilla); el caucho sale por los costados. GIRAR para darla vuelta.'); return;
+        h.toast('Refinería puesta: el petróleo entra por un tubo pegado a cualquier lado menos el frente, y la gasolina sale por el frente (flecha amarilla); el caucho sale por los costados. GIRAR para darla vuelta.'); return;
       }
       if (t === 'estGas') { gsTap(x, y); return; }
       if (t === 'bombaAg') {
@@ -131,7 +137,10 @@
 
     // ---- redes ----
     function conns(x, y) { var n = 0; for (var d = 0; d < 4; d++) if (linkTo(x, y, d)) n++; return n; }
-    function intakeAt(x, y) { var I = h.intakes(); for (var i = 0; i < I.length; i++) if (I[i].px === x && I[i].py === y) return I[i]; return null; }
+    // ¿un tubo en (x,y) llega a esta toma? las de la grúa aceptan un tubo pegado por cualquier lado; las del abonador y el recolector, uno por cada lado
+    function touches(I, x, y) { if (I.opt) return I.px === x && I.py === y; return Math.abs(x - I.x) + Math.abs(y - I.y) === 1; }
+    function intakeAt(x, y) { var I = h.intakes(); for (var i = 0; i < I.length; i++) if (touches(I[i], x, y)) return I[i]; return null; }
+    function intakeLink(x, y, nx, ny) { var I = h.intakes(); for (var i = 0; i < I.length; i++) if (I[i].x === nx && I[i].y === ny && touches(I[i], x, y)) return true; return false; }
     // ¿el tubo de (x,y) se une hacia d? con otro tubo armado, con una bomba (lado tierra) o con la toma de una grúa
     function linkTo(x, y, d) {
       var e = eAt(x, y), t = stepTo(x, y, d), nx = t[0], ny = t[1];
@@ -140,7 +149,7 @@
       if (pipe(nx, ny) >= 1) return true;
       var u = pumpAt(nx, ny); if (u && u.p >= 1 && (u.f === 'petroleo' || !h.wet(nx, ny))) return true;
       var m = machAt(nx, ny); if (m && m.p >= 1 && machLink(x, y, m)) return true;
-      var I = intakeAt(x, y); if (I && I.x === nx && I.y === ny) return true;
+      if (intakeLink(x, y, nx, ny)) return true;
       return false;
     }
     function rebuild() {
@@ -152,16 +161,25 @@
           for (var d = 0; d < 4; d++) { if (!linkTo(p[0], p[1], d)) continue; var t2 = stepTo(p[0], p[1], d), nx = t2[0], ny = t2[1], nk = K(nx, ny);
             if (f.p[nk] >= 1) { if (!seen[nk]) { seen[nk] = 1; q.push(nk); } continue; }
             var u = pumpAt(nx, ny); if (u && u.p >= 1 && net.pumps.indexOf(u) < 0) { net.pumps.push(u); continue; }
-            var m = machAt(nx, ny); if (m && m.p >= 1) { if (m.w === undefined) { var ri = rfIn(m); if (ri[0] === p[0] && ri[1] === p[1]) { if (net.rin.indexOf(m) < 0) net.rin.push(m); } else if (net.rout.indexOf(m) < 0) net.rout.push(m); } else if (net.gs.indexOf(m) < 0) net.gs.push(m); } }
-          for (var i = 0; i < I.length; i++) if (I[i].px === p[0] && I[i].py === p[1] && net.cranes.indexOf(I[i]) < 0) net.cranes.push(I[i]); }
+            var m = machAt(nx, ny); if (m && m.p >= 1) { if (m.w === undefined) { if (rfSide(m, p[0], p[1]) === 'in') { if (net.rin.indexOf(m) < 0) net.rin.push(m); } else if (net.rout.indexOf(m) < 0) net.rout.push(m); } else if (net.gs.indexOf(m) < 0) net.gs.push(m); } }
+          for (var i = 0; i < I.length; i++) if (touches(I[i], p[0], p[1]) && net.cranes.indexOf(I[i]) < 0) net.cranes.push(I[i]); }
         out.push(net);
       }
       // las bombas sin ningún tubo forman su propia red (todo lo que bombean se derrama)
       f.pu.forEach(function (u) { if (u.p < 1) return; if (!out.some(function (n) { return n.pumps.indexOf(u) >= 0; })) out.push({ tiles: [], pumps: [u], cranes: [], rin: [], rout: [], gs: [], lq: null }); });
       // qué lleva cada red: lo que le meten las bombas o la salida de la refinería; si son dos cosas distintas, se traba
       out.forEach(function (n) { var kinds = {}; n.pumps.forEach(function (u) { kinds[u.f || 'agua'] = 1; }); if (n.rout.length) kinds.gasolina = 1; var ks = Object.keys(kinds); n.mix = ks.length > 1; n.lq = n.mix ? null : ks[0] || null; n.tiles.forEach(function (t) { lqOf[t] = n.lq; }); });
+      // distancia de cada tubo a la bomba (o a la salida de gasolina): así el brillo del líquido corre desde la bomba hacia las máquinas
+      distOf = {};
+      out.forEach(function (n) { var q2 = [];
+        n.tiles.forEach(function (t) { var p = P(t); for (var d = 0; d < 4; d++) { if (!linkTo(p[0], p[1], d)) continue; if (srcAt(p[0], p[1], d)) { distOf[t] = 0; q2.push(t); break; } } });
+        for (var qi = 0; qi < q2.length; qi++) { var t = q2[qi], p = P(t); for (var d = 0; d < 4; d++) { if (!linkTo(p[0], p[1], d)) continue; var s2 = stepTo(p[0], p[1], d), nk = K(s2[0], s2[1]); if (f.p[nk] >= 1 && distOf[nk] === undefined) { distOf[nk] = distOf[t] + 1; q2.push(nk); } } } });
       nets = out; return out;
     }
+    // ¿hacia d hay algo que mete líquido? (una bomba o el frente de una refinería)
+    function srcAt(x, y, d) { var s2 = stepTo(x, y, d), nx = s2[0], ny = s2[1]; if (pipe(nx, ny) >= 0) return false; if (pumpAt(nx, ny)) return true; var m = rfAt(nx, ny); return !!(m && rfSide(m, x, y) === 'gas'); }
+    // "altura" del vecino en el camino del líquido: menos = más cerca de la bomba
+    function nDist(x, y, d) { var s2 = stepTo(x, y, d), nk = K(s2[0], s2[1]); if (pipe(s2[0], s2[1]) >= 1) return distOf[nk] === undefined ? 1e6 : distOf[nk]; return srcAt(x, y, d) ? -1 : 1e9; }
     function solve(dt) {
       dt = dt || 0;
       nets.forEach(function (n) {
@@ -171,7 +189,7 @@
         var lq = n.lq, pumpSup = n.mix ? 0 : n.pumps.reduce(function (a, u) { return a + (u.f === 'petroleo' ? ((u.o || 0) > 0.01 ? PUMP_LS * 1.5 : 0) : PUMP_LS); }, 0), gasSup = n.mix ? 0 : n.rout.reduce(function (a, r) { return a + (r.gas > 0.01 ? GAS_OUT : 0); }, 0);
         var users = lq === 'agua' ? n.cranes.filter(function (c) { return c.active; }) : [], rIn = lq === 'petroleo' ? n.rin.filter(function (r) { return r.oil < RF_TANK - 0.01; }) : [], gIn = lq === 'gasolina' ? n.gs.filter(function (g) { return g.L < stCap(gsLen(g)) - 0.01; }) : [];
         var dem = users.length * CRANE_LS + rIn.length * RF_IN + gIn.length * ST_IN, sup = pumpSup + gasSup;
-        n.sup = sup; n.dem = dem; n.sat = dem ? Math.min(1, sup / dem) : 0; n.ex = oilPumps.length ? 0 : Math.max(0, pumpSup - dem); n.users = users.length + rIn.length + gIn.length;
+        n.sup = sup; n.dem = dem; n.sat = dem ? Math.min(1, sup / dem) : 0; n.ex = 0; // ya no se derrama: la bomba saca solo lo que se usa n.users = users.length + rIn.length + gIn.length;
         if (oilPumps.length && lq === 'petroleo' && dem > 0) { var take = Math.min(pumpSup, dem) * dt, tot = oilPumps.reduce(function (a, u) { return a + (u.o || 0); }, 0); if (tot > 0) oilPumps.forEach(function (u) { u.o = Math.max(0, (u.o || 0) - take * (u.o || 0) / tot); }); }
         users.forEach(function (c) { boostOf[c.id] = 1 + BOOST * n.sat; });
         n.cranes.forEach(function (c) { if (!users.includes(c)) boostOf[c.id] = 1; });
@@ -205,7 +223,7 @@
       time += dt; var f = F(), pos = h.pos(), R = h.BUILD_RANGE, n = 0, dirty = false;
       bT += dt;
       if (bT > 0.1) { bT = 0; for (var k in f.p) { if (f.p[k] >= 1) continue; var p = P(k); if (Math.hypot(p[0] + 0.5 - pos.x, p[1] + 0.5 - pos.y) > R) continue; f.p[k] = 1; dirty = true; if (h.beam) h.beam(p[0] + 0.5, p[1] + 0.5); if (++n >= 3) break; } }
-      f.pu.forEach(function (u) { if (u.p >= 1) return; if (Math.hypot(u.x + 1 - pos.x, u.y + 1 - pos.y) > R + 1) return; u.p = Math.min(1, u.p + dt / 4); if (Math.random() < 0.3 && h.beam) h.beam(u.x + Math.random() * 2, u.y + Math.random() * 2); if (u.p >= 1) { dirty = true; h.toast(u.f === 'petroleo' ? 'Bomba de petróleo lista: lleva el petróleo con tubos hasta la entrada de una refinería (flecha negra).' : 'Bomba de agua lista: une tubos de vidrio desde su lado de tierra hasta la toma de agua de una grúa.'); h.save(); } });
+      f.pu.forEach(function (u) { if (u.p >= 1) return; if (Math.hypot(u.x + 1 - pos.x, u.y + 1 - pos.y) > R + 1) return; u.p = Math.min(1, u.p + dt / 4); if (Math.random() < 0.3 && h.beam) h.beam(u.x + Math.random() * 2, u.y + Math.random() * 2); if (u.p >= 1) { dirty = true; h.toast(u.f === 'petroleo' ? 'Bomba de petróleo lista: lleva el petróleo con tubos hasta cualquier lado de una refinería, menos el frente.' : 'Bomba de agua lista: une tubos de vidrio desde su lado de tierra hasta la toma de agua de una grúa.'); h.save(); } });
       f.rf.forEach(function (r) { if (r.p < 1) { if (Math.hypot(r.x + 1.5 - pos.x, r.y + 1.5 - pos.y) < R + 1.5) { r.p = Math.min(1, r.p + dt / 8); if (Math.random() < 0.3 && h.beam) h.beam(r.x + Math.random() * 3, r.y + Math.random() * 3); if (r.p >= 1) { dirty = true; h.toast('Refinería lista.'); h.save(); } } } else updRef(r, dt); });
       f.gs.forEach(function (g) { if (g.p < 1 && Math.hypot(g.x + g.w / 2 - pos.x, g.y + g.h / 2 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt / (4 + g.w * g.h * 0.4)); if (Math.random() < 0.3 && h.beam) h.beam(g.x + Math.random() * g.w, g.y + Math.random() * g.h); if (g.p >= 1) { dirty = true; h.toast('Estación de gasolina lista: los camiones vienen solos a cargar.'); h.save(); } } });
       nT -= dt; if (dirty || nT <= 0) { nT = 0.5; rebuild(); }
@@ -248,8 +266,8 @@
         if (b) D.forEach(function (dd2) { if (ee && dd2 === ee.d) return; var nx3 = p[0] + DIRV[dd2][0], ny3 = p[1] + DIRV[dd2][1]; if (pipe(nx3, ny3) >= 0) return; if (!(pumpAt(nx3, ny3) || machAt(nx3, ny3))) return; quad(lo, x + DIRV[dd2][0] * 0.78, y + DIRV[dd2][1] * 0.78, 0.6, 1.0, dd2 * Math.PI / 2, AM.tuboB, 1, 1, 1, 1, 0); });
         // el líquido adentro, encima del vidrio: más fuerte con más presión, más transparente con poca; brillos que corren si alguien lo usa
         if (b && fl > 0) { var wa = 0.15 + 0.75 * fl, LC = LQ[lqOf[k]] || LQ.agua, HL = lqHi(lqOf[k]), sp2 = lqSp(k, fl);
-          if (straight) { var A2 = D[0] % 2 ? Math.PI / 2 : 0, dd = D[0] % 2 ? [0, 1] : [1, 0]; quad(lo, x, y, 1.02, 0.32, A2, null, LC[0], LC[1], LC[2], wa, 3); for (var q2 = 0; q2 < 2; q2++) { var ph = ((time * sp2 + (p[0] + p[1]) * 0.5 + q2 * 0.5) % 1) - 0.5; quad(lo, x + dd[0] * ph, y + dd[1] * ph, 0.18, 0.07, A2, null, HL[0], HL[1], HL[2], 0.25 + 0.6 * fl, 3); } }
-          else { D.forEach(function (dd2) { quad(lo, x + DIRV[dd2][0] * 0.26, y + DIRV[dd2][1] * 0.26, 0.54, 0.32, dd2 * Math.PI / 2, null, LC[0], LC[1], LC[2], wa, 3); var ph4 = (time * sp2 + (p[0] + p[1]) * 0.37) % 1; quad(lo, x + DIRV[dd2][0] * (0.05 + 0.45 * ph4), y + DIRV[dd2][1] * (0.05 + 0.45 * ph4), 0.14, 0.07, dd2 * Math.PI / 2, null, HL[0], HL[1], HL[2], (0.25 + 0.6 * fl) * (1 - ph4), 3); }); quad(lo, x, y, 0.4, 0.4, 0, null, LC[0], LC[1], LC[2], wa, 7); }
+          if (straight) { var A2 = D[0] % 2 ? Math.PI / 2 : 0, dd = D[0] % 2 ? [0, 1] : [1, 0], fs = nDist(p[0], p[1], D[0]) < nDist(p[0], p[1], (D[0] + 2) % 4) ? -1 : 1; dd = [dd[0] * fs, dd[1] * fs]; quad(lo, x, y, 1.02, 0.32, A2, null, LC[0], LC[1], LC[2], wa, 3); for (var q2 = 0; q2 < 2; q2++) { var ph = (((time * sp2 + (p[0] + p[1]) * 0.5 + q2 * 0.5) % 1) - 0.5) * 0.82; /* sin pasarse del tubo: antes asomaba una rayita en las puntas */ quad(lo, x + dd[0] * ph, y + dd[1] * ph, 0.18, 0.07, A2, null, HL[0], HL[1], HL[2], 0.25 + 0.6 * fl, 3); } }
+          else { D.forEach(function (dd2) { quad(lo, x + DIRV[dd2][0] * 0.26, y + DIRV[dd2][1] * 0.26, 0.54, 0.32, dd2 * Math.PI / 2, null, LC[0], LC[1], LC[2], wa, 3); var ph4 = (time * sp2 + (p[0] + p[1]) * 0.37) % 1, inA = nDist(p[0], p[1], dd2) < (distOf[k] === undefined ? 1e6 : distOf[k]), pp = inA ? 0.43 - 0.38 * ph4 : 0.05 + 0.38 * ph4; quad(lo, x + DIRV[dd2][0] * pp, y + DIRV[dd2][1] * pp, 0.14, 0.07, dd2 * Math.PI / 2, null, HL[0], HL[1], HL[2], (0.25 + 0.6 * fl) * (inA ? Math.min(1, ph4 * 3) : 1 - ph4), 3); }); quad(lo, x, y, 0.4, 0.4, 0, null, LC[0], LC[1], LC[2], wa, 7); }
           D.forEach(function (dd2) { if (ee && dd2 === ee.d) return; var nx3 = p[0] + DIRV[dd2][0], ny3 = p[1] + DIRV[dd2][1]; if (pipe(nx3, ny3) < 0 && (pumpAt(nx3, ny3) || machAt(nx3, ny3))) quad(lo, x + DIRV[dd2][0] * 0.75, y + DIRV[dd2][1] * 0.75, 0.5, 0.32, dd2 * Math.PI / 2, null, LC[0], LC[1], LC[2], wa, 3); });
           // reflejo del vidrio por encima del líquido
           if (straight) quad(lo, x - (D[0] % 2 ? 0.09 : 0), y - (D[0] % 2 ? 0 : 0.09), D[0] % 2 ? 0.04 : 1.0, D[0] % 2 ? 1.0 : 0.04, 0, null, 1, 1, 1, 0.35, 3); }
@@ -262,7 +280,7 @@
         var spk = u.f === 'petroleo' ? 'bombaPe' : 'bombaAg'; for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) { var ox = i - 0.5, oy = j - 0.5, rx = ox * ca - oy * sa, ry = ox * sa + oy * ca; if (built) quad(lo, cx + rx, cy + ry, 1.01, 1.01, ang, AM[spk + i + j], 1, 1, 1, 1, 0); else quad(lo, cx + rx, cy + ry, 1, 1, ang, AM[spk + i + j], 0.35, 0.75, 1, 0.5, 4); }
         if (u.f === 'petroleo' && built && (u.o || 0) >= PE_TANK - 0.05) { var nu = netOf(u); if (nu && nu.tiles.length && !nu.dem && nu.gs.length) warnAt(AM, cx, u.y - 0.4); }
         if (u.f === 'petroleo') { if (built) { var onP = (u.o || 0) < PE_TANK - 0.05; /* bombea mientras le quede lugar en el tanque */ quad(lo, cx + 0.53, cy, 0.42, 0.42, onP ? time * 2.4 : 0.6, AM.bombaPeK, 1, 1, 1, 1, 0); var bob = onP ? Math.sin(time * 2.4) * 0.03 : 0; quad(lo, cx - 0.62 + bob, cy, 0.18, 0.4, 0, null, 0.85, 0.66, 0.16, 1, 3); if (night) quad(hi, cx, cy, 0.9, 0.9, 0, AM.brillo, 1, 0.8, 0.45, 0.25, 1); } else { quad(h.high, cx, u.y - 0.35, 1.6, 0.14, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(h.high, cx - 0.8 + 0.8 * u.p, u.y - 0.35, 1.6 * u.p, 0.14, 0, null, 0.4, 1, 0.5, 0.95, 3); } if (sel === u) h.outline({ x0: u.x - 0.05, y0: u.y - 0.05, w: 2.1, h: 2.1 }); return; }
-        if (built) { var on = nets.some(function (n) { return n.pumps.indexOf(u) >= 0 && n.sup > 0; }); var wx = cx + ca * 1.05, wy = cy + sa * 1.05, sw = Math.sin(time * 5 + u.x) * 0.5 + 0.5;
+        if (built) { var on = nets.some(function (n) { return n.pumps.indexOf(u) >= 0 && n.sup > 0 && n.dem > 0; }); var wx = cx + ca * 1.05, wy = cy + sa * 1.05, sw = Math.sin(time * 5 + u.x) * 0.5 + 0.5;
           quad(lo, cx, cy, 1.15, 1.15, on ? time * 3.2 : 0.3, AM.bombaRot, 1, 1, 1, 1, 0); if (on) quad(lo, cx, cy, 1.4, 1.4, 0, null, 0.45, 0.75, 1, 0.12 + 0.08 * Math.sin(time * 4), 7);
           if (on) { for (var rq = 0; rq < 3; rq++) { var ph3 = (time * 0.9 + rq / 3) % 1; quad(lo, wx + ca * ph3 * 0.3 + (rq - 1) * sa * 0.25, wy + sa * ph3 * 0.3 + (rq - 1) * ca * 0.25, 0.16, 0.06, ang + Math.PI / 2, null, 0.85, 0.95, 1, 0.5 * (1 - ph3), 3); } }
           if (night) quad(hi, cx, cy, 0.9, 0.9, 0, AM.brillo, 0.6, 0.85, 1, 0.3, 1); }
@@ -311,7 +329,7 @@
 
     // la toma de agua de cada grúa (en la punta de su riel, del lado de la tolva): se dibuja encima de la grúa
     function drawTop(AM, ctx) {
-      h.intakes().forEach(function (I) { if (!inView(I.x, I.y, ctx, 2)) return; var lo = h.low, x = I.x + 0.5, y = I.y + 0.5, d = I.d, ang = d * Math.PI / 2, con = pipe(I.px, I.py) >= 1, w = con && (boostOf[I.id] || 1) > 1; if (I.opt && !con) return;
+      h.intakes().forEach(function (I) { if (!inView(I.x, I.y, ctx, 2)) return; var lo = h.low, x = I.x + 0.5, y = I.y + 0.5, d = I.d, ang = d * Math.PI / 2, con = pipe(I.px, I.py) >= 1; if (!con && !I.opt) for (var k5 = 0; k5 < 4; k5++) if (pipe(I.x + DIRV[k5][0], I.y + DIRV[k5][1]) >= 1) { d = k5; ang = d * Math.PI / 2; con = true; break; } var w = con && (boostOf[I.id] || 1) > 1; if (I.opt && !con) return;
         quad(lo, x + DIRV[d][0] * 0.3, y + DIRV[d][1] * 0.3, 0.5, 0.5, ang, AM.tuboB, 1, 1, 1, 1, 0);
         quad(lo, x, y, 0.86, 0.86, ang, AM.tomaAg, 1, 1, 1, 1, 0);
         if (w) quad(lo, x, y, 0.2, 0.2, 0, null, 0.3, 0.6, 0.95, 0.6 + 0.3 * Math.sin(time * 6), 7); });
@@ -322,10 +340,10 @@
       if (t === 'tubo') return { t: 'TUBO DE VIDRIO', l: ['Cada casilla: ' + h.costTxt(C_TUBO) + '. El vidrio sale del horno: 2 arena → 1 vidrio.', 'Toca o mantén apretado y arrastra para tender el tubo. Se une solo con los tubos de al lado, con la bomba y con la toma de agua de las grúas.', 'Si el tubo no llega a nada, el agua se derrama por la punta.'], b: [['LISTO', function () { h.setTool(null); }]] };
       if (t === 'tuboE') return { t: 'TUBO ELEVADO' + (ePend ? ' · OTRA PUNTA' : ''), l: ['Pasa por arriba de muros, cintas, tubos y otras cosas: hasta ' + (SPAN - 1) + ' casillas entre las dos puntas.', 'Cuesta ' + h.costTxt({ vidrio: C_TUBOE.vidrio * 2, hierro: C_TUBOE.hierro * 2 }) + ' (las dos puntas con sus patas).', ePend ? 'Ahora toca la otra punta, en la misma fila o columna.' : 'Toca donde va la primera punta.'], b: [['LISTO', function () { h.setTool(null); }]] };
       if (t === 'bombaPe') return { t: 'BOMBA DE PETRÓLEO', l: ['Cuesta ' + h.costTxt(C_BOMBAPE) + '. Saca ' + fmtL(PUMP_LS) + ' de petróleo.', 'Va encima de una poza de petróleo (las manchas negras brillantes): 2 x 2, con al menos la mitad sobre el petróleo. Toca la poza.', 'Lleva el petróleo con tubos de vidrio hasta la refinería. Cada red lleva un solo líquido.'], b: [['LISTO', function () { h.setTool(null); }]] };
-      if (t === 'refPe') return { t: 'REFINERÍA DE PETRÓLEO', l: ['Cuesta ' + h.costTxt(C_REF) + '. Es de 3 x 3.', 'Entra petróleo por atrás (flecha negra): ' + RF_OIL + ' L → 1 caucho + 1 L de gasolina cada ' + RF_T + ' s.', 'La gasolina sale por delante (flecha amarilla) hacia la estación; el caucho sale por los costados a una cinta o al núcleo.'], b: [['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'refPe') return { t: 'REFINERÍA DE PETRÓLEO', l: ['Cuesta ' + h.costTxt(C_REF) + '. Es de 3 x 3.', 'Entra petróleo por un tubo pegado a cualquier lado menos el frente: ' + RF_OIL + ' L → 1 caucho + 1 L de gasolina cada ' + RF_T + ' s.', 'La gasolina sale por delante (flecha amarilla) hacia la estación; el caucho sale por los costados a una cinta o al núcleo.'], b: [['LISTO', function () { h.setTool(null); }]] };
       if (t === 'estGas') { if (gPend && gPend.g) { var L0 = gsLen(gPend.g), c0 = stCost(L0); return { t: 'ESTACIÓN DE GASOLINA · ' + L0 + ' DE LARGO', l: [gPend.why || stPumps(L0) + ' surtidor' + (stPumps(L0) === 1 ? '' : 'es') + ' y tanque de ' + stCap(L0) + ' L. Los surtidores miran a la pista.', 'Cuesta ' + h.costTxt(c0) + '.'], b: [['GIRAR', function () { var g0 = gPend.g; g0.r = g0.w === g0.h ? (g0.r + 1) % 4 : (g0.w > g0.h ? (g0.r === 1 ? 3 : 1) : (g0.r === 0 ? 2 : 0)); gPend.why = gsWhy(g0); }], ['✓', gsConfirm, !!gPend.why || !h.payable(c0), 'prim'], ['CANCELAR', function () { gPend = null; }]] }; }
         return { t: 'ESTACIÓN DE GASOLINA', l: ['Toca dos esquinas: 2 casillas de fondo y de ' + ST_MIN + ' a ' + ST_MAX + ' de largo. Más larga = más surtidores y más tanque, pero cuesta más.', 'Ponla con los surtidores mirando a una pista. Llévale gasolina desde la refinería con un tubo por atrás o por un lado.', 'Los camiones vienen solos a cargar cuando les queda poca.'], b: [['LISTO', function () { gPend = null; h.setTool(null); }]] }; }
-      if (sel && sel.oil !== undefined) { var r = sel, lr = []; if (r.p < 1) lr.push('Armándose: ' + Math.round(r.p * 100) + '%. Acerca el dron.'); else { lr.push('Petróleo: ' + Math.round(r.oil * 10) / 10 + ' de ' + RF_TANK + ' L · gasolina: ' + Math.round(r.gas * 10) / 10 + ' L · caucho adentro: ' + r.cau + '.'); lr.push(r.t > 0 ? 'Refinando.' : r.oil < RF_OIL ? 'Esperando petróleo por atrás (flecha negra).' : r.cau >= RF_CAU ? 'Llena de caucho: pon una cinta a un costado o sácalo.' : 'Llena de gasolina: llévala a una estación por delante (flecha amarilla).'); }
+      if (sel && sel.oil !== undefined) { var r = sel, lr = []; if (r.p < 1) lr.push('Armándose: ' + Math.round(r.p * 100) + '%. Acerca el dron.'); else { lr.push('Petróleo: ' + Math.round(r.oil * 10) / 10 + ' de ' + RF_TANK + ' L · gasolina: ' + Math.round(r.gas * 10) / 10 + ' L · caucho adentro: ' + r.cau + '.'); lr.push(r.t > 0 ? 'Refinando.' : r.oil < RF_OIL ? 'Esperando petróleo: pega un tubo a cualquier lado menos el frente.' : r.cau >= RF_CAU ? 'Llena de caucho: pon una cinta a un costado o sácalo.' : 'Llena de gasolina: llévala a una estación por delante (flecha amarilla).'); }
         return { t: 'REFINERÍA DE PETRÓLEO', l: lr, b: [['GIRAR', function () { r.r = (r.r + 1) % 4; nT = 0; h.save(); }], ['SACAR CAUCHO', function () { if (!r.cau) return; h.give && h.give('caucho', r.cau); r.cau = 0; h.save(); }, !r.cau], ['QUITAR', function () { var f = F(), i = f.rf.indexOf(r); if (i >= 0) { f.rf.splice(i, 1); h.refund(C_REF); if (r.cau && h.give) h.give('caucho', r.cau); } sel = null; nT = 0; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       if (sel && sel.L !== undefined && sel.w !== undefined) { var g = sel, Lg = gsLen(g), lg = [];
         if (g.p < 1) lg.push('En obra: ' + Math.round(g.p * 100) + '%. Acerca el dron.'); else { lg.push('Tanque: ' + Math.round(g.L * 10) / 10 + ' de ' + stCap(Lg) + ' L de gasolina. ' + stPumps(Lg) + ' surtidor' + (stPumps(Lg) === 1 ? '' : 'es') + '.'); lg.push(g.L < 1 ? 'Sin gasolina: llévale con un tubo desde la salida amarilla de la refinería.' : 'Los camiones con poca gasolina vienen solos.'); var gn = nets.filter(function (n) { return n.gs.indexOf(g) >= 0; })[0]; if (gn && gn.lq === 'petroleo') lg.unshift('¡Le llega PETRÓLEO! La gasolinera usa gasolina: lleva el petróleo primero a una refinería (entra por la flecha negra) y de su salida amarilla saca la gasolina hasta aquí.'); }
@@ -334,9 +352,9 @@
       if (sel) { var u = sel, n = netOf(u), l = [];
         if (u.p < 1) l.push('Armándose: ' + Math.round(u.p * 100) + '%. Acerca el dron.');
         else if (u.f === 'petroleo') { var full = (u.o || 0) >= PE_TANK - 0.05; l.push('Tanque: ' + Math.floor(u.o || 0) + ' de ' + PE_TANK + ' L' + (full ? ' (lleno: deja de bombear hasta que algo use el petróleo).' : '.'));
-          if (!n || !n.tiles.length) l.push('Sin tubos: guarda lo que saca. Une un tubo hasta la entrada de una refinería (flecha negra).'); else l.push(n.dem ? 'Mandando ' + fmtL(Math.min(n.sup, n.dem)) + ' a ' + n.users + ' refinería(s).' : n.gs.length ? 'Los tubos llevan el petróleo a una gasolinera, pero la gasolinera usa gasolina: pon una refinería en el camino (el petróleo entra por su flecha negra y la gasolina sale por la amarilla).' : 'Los tubos no llegan a ninguna refinería que pida petróleo (o la refinería está llena: saca el caucho).'); }
-        else if (!n || !n.tiles.length) l.push('No tiene tubos: lo que saca se derrama al lado de la bomba.');
-        else { l.push('Su red: ' + n.pumps.length + ' bomba' + (n.pumps.length === 1 ? '' : 's') + ' (' + fmtL(n.sup) + ') para ' + (n.users || 0) + ' máquina(s) usando ' + (LQN[n.lq] || 'líquido') + ' (' + fmtL(n.dem) + ').'); if (n.dem && n.lq === 'agua') l.push('Agua para las grúas: ' + Math.round(n.sat * 100) + '% · ayuda +' + Math.round(n.sat * BOOST * 100) + '% de velocidad.'); if (n.ex > 0) l.push('Sobra ' + fmtL(n.ex) + ': se derrama por ' + (n.ends.length === 1 ? 'la punta del tubo' : n.ends.length + ' puntas') + '.'); }
+          if (!n || !n.tiles.length) l.push('Sin tubos: guarda lo que saca. Une un tubo hasta cualquier lado de una refinería, menos el frente.'); else l.push(n.dem ? 'Mandando ' + fmtL(Math.min(n.sup, n.dem)) + ' a ' + n.users + ' refinería(s).' : n.gs.length ? 'Los tubos llevan el petróleo a una gasolinera, pero la gasolinera usa gasolina: pon una refinería en el camino (el petróleo entra por cualquier lado menos el frente, y la gasolina sale por la flecha amarilla).' : 'Los tubos no llegan a ninguna refinería que pida petróleo (o la refinería está llena: saca el caucho).'); }
+        else if (!n || !n.tiles.length) l.push('Sin tubos: está quieta y no derrama nada. Une tubos de vidrio hasta una grúa, un abonador o un recolector de arena.');
+        else { l.push('Su red: ' + n.pumps.length + ' bomba' + (n.pumps.length === 1 ? '' : 's') + ' (' + fmtL(n.sup) + ') para ' + (n.users || 0) + ' máquina(s) usando ' + (LQN[n.lq] || 'líquido') + ' (' + fmtL(n.dem) + ').'); if (n.dem && n.lq === 'agua') l.push('Agua para las grúas: ' + Math.round(n.sat * 100) + '% · ayuda +' + Math.round(n.sat * BOOST * 100) + '% de velocidad.'); if (!n.dem) l.push('Nada está pidiendo agua ahora: la bomba espera y no derrama nada.'); }
         if (n && n.mix) l = ['Esta red mezcla líquidos distintos: separa los tubos de agua, petróleo y gasolina.'];
         return { t: u.f === 'petroleo' ? 'BOMBA DE PETRÓLEO' : 'BOMBA DE AGUA', l: l, b: [['QUITAR', function () { var f = F(), i = f.pu.indexOf(u); if (i >= 0) { f.pu.splice(i, 1); h.refund(u.f === 'petroleo' ? C_BOMBAPE : C_BOMBA); h.toast('Quitaste la bomba: te devolví lo que costó.'); } sel = null; nT = 0; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       return null;
@@ -360,13 +378,13 @@
     }
     // tubos, bombas y máquinas de otro jugador (su estado ya está puesto como st): se arma su red solo para dibujarla
     function drawOnly(AM, ctx) {
-      var sv = [nets, boostOf, flowOf, mvOf, lqOf, spills, drops, sel, pumpGhost, ePend, tool];
+      var sv = [nets, boostOf, flowOf, mvOf, lqOf, spills, drops, sel, pumpGhost, ePend, tool, distOf];
       spills = {}; drops = []; sel = null; pumpGhost = null; ePend = null; tool = null;
-      try { rebuild(); solve(0); draw(AM, ctx); drawTop(AM, ctx); } finally { nets = sv[0]; boostOf = sv[1]; flowOf = sv[2]; mvOf = sv[3]; lqOf = sv[4]; spills = sv[5]; drops = sv[6]; sel = sv[7]; pumpGhost = sv[8]; ePend = sv[9]; tool = sv[10]; }
+      try { rebuild(); solve(0); draw(AM, ctx); drawTop(AM, ctx); } finally { nets = sv[0]; boostOf = sv[1]; flowOf = sv[2]; mvOf = sv[3]; lqOf = sv[4]; spills = sv[5]; drops = sv[6]; sel = sv[7]; pumpGhost = sv[8]; ePend = sv[9]; tool = sv[10]; distOf = sv[11]; }
     }
     return { drawOnly: drawOnly, covered: covered, stations: stations, refuel: refuel, tap: tap, paint: paint, wantsPaint: wantsPaint, clear: clear, card: card, selectAt: selectAt, selected: function () { return sel; }, update: update, drawTop: drawTop, boost: boost, at: at, delAt: delAt, delDone: delDone, serialize: serialize, parse: parse, nets: function () { return nets; }, spills: function () { return spills; } };
   }
   root.ExorFluid = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

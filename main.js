@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.15'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.16'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -753,6 +753,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.16', t: Date.UTC(2026, 11, 23, 20, 10), m: 'V0.7.16: las bombas ya no derraman ni hacen charcos (solo bombean lo que se usa). Arreglados los charcos con rayas o manchas negras. Los tubos se pegan a la refinería por cualquier casilla de sus lados (el frente saca gasolina) y a la grúa por cualquier lado de su toma, sin importar qué pusiste primero. El brillo del líquido corre desde la bomba hacia las máquinas. Los camiones vuelven a buscar gasolina cuando les queda poca. Las zonas de otros jugadores, con sus faros, se ven con el color de su facción aunque no estén conectados, y no se puede construir en ellas.' },
     { id: '0.7.15', t: Date.UTC(2026, 11, 23, 19, 10), m: 'V0.7.15: energía eólica: GENERADOR EÓLICO (20 cemento, 15 cobre) que se mejora a hierro y a titanio, más grande y con más energía; mira hacia donde viene el viento, y el viento ahora se ve con rayitas de aire. RECOLECTOR DE ARENA (12 hierro, 6 cobre, 10 cemento, usa energía): saca arena sin fin si está sobre arena, más rápido con agua por tubo. El ABONADOR recibe agua por tubo y se puede girar. Ahora ves las pistas, almacenes, camiones, tubos y puerto de otros jugadores, y sus grúas trabajando. Tus grúas siguen cavando mientras no estás (hasta 3 horas). Flechita para esconder la información de la tarjeta. Arreglados los charcos que se veían con rayas.' },
     { id: '0.7.14', t: Date.UTC(2026, 11, 23, 3, 45), m: 'V0.7.14: el DESCARGADOR ya no necesita piezas: ahora cuesta 6 de hierro y 3 de cobre.' },
     { id: '0.7.13', t: Date.UTC(2026, 11, 23, 2, 15), m: 'V0.7.13: arreglo urgente. Al abrir el juego con tu cuenta, mientras se cargaba tu base, el dron podía quedar en una posición rota y salían errores en rojo. Ahora eso no pasa, y si tu posición guardada quedó rota, el juego te lleva solo a tu base. Tu base y tus materiales no se tocaron. También: con la cámara alejada al máximo en una base grande, la grúa, la granja de árboles y otras cosas desaparecían porque el juego tenía un tope de dibujos por pantalla; ahora el tope es mucho más alto y se ven a cualquier distancia.' },

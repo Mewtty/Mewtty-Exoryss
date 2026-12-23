@@ -224,9 +224,9 @@
         var used = {}; lg.tr.forEach(function (o) { if (o !== t) used[o.home] = 1; }); var p0 = path(c[0], c[1], function (x, y) { return isDock(x, y) && !used[K(x, y)]; }, false, t.id);
         if (p0) { var en = p0.length ? p0[p0.length - 1] : c; t.home = K(en[0], en[1]); t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; t.path = p0; t.why = ''; } else t.why = 'No hay estacionamiento libre: pinta uno pegado a la zona de carga.'; } return; } }
       // a cargar gasolina: vacío, con poca, y hay una estación con gasolina y un surtidor libre en una pista
-      if (t.ph === 'espera' && !sum(t.load) && (t.fu === undefined ? 1 : t.fu) < FUEL_LOW && h.stations) { t.gT = (t.gT || 0) - dt; if (t.gT <= 0) { t.gT = 2;
+      if (t.ph === 'espera' && !sum(t.load) && (t.fu === undefined ? 1 : t.fu) < FUEL_LOW && h.stations) { /* antes el reloj solo corría mientras esperaba vacío (un instante): tras una búsqueda fallida casi nunca volvía a buscar */ if (time - (t.gLast === undefined ? -9 : t.gLast) >= 2) { t.gLast = time; t.gNo = 1;
         var S = h.stations().filter(function (o) { return o.g.L > 0.3 && lane(o.x, o.y) && (!resv[K(o.x, o.y)] || resv[K(o.x, o.y)] === t.id); });
-        if (S.length) { var gp = path(c[0], c[1], function (x, y) { return S.some(function (o) { return o.x === x && o.y === y; }); }, false, t.id); if (gp && gp.length) { var en = gp[gp.length - 1]; t.gs = K(en[0], en[1]); t.path = gp; t.goal = function (x, y) { return K(x, y) === t.gs; }; t.ph = 'gas'; t.why = ''; return; } } } }
+        if (S.length) { var gp = path(c[0], c[1], function (x, y) { return S.some(function (o) { return o.x === x && o.y === y; }); }, false, t.id); if (gp && gp.length) { var en = gp[gp.length - 1]; t.gs = K(en[0], en[1]); t.path = gp; t.goal = function (x, y) { return K(x, y) === t.gs; }; t.ph = 'gas'; t.why = ''; t.gNo = 0; return; } } } }
       if (t.ph === 'gas') { if (drive(t, dt)) { t.ph = 'llenar'; } return; }
       if (t.ph === 'llenar') { var here = h.stations ? h.stations().filter(function (o) { return K(o.x, o.y) === ck; })[0] : null, fu0 = t.fu === undefined ? 1 : t.fu;
         if (here && fu0 < 1) { var got = h.refuel(here.g, Math.min((1 - fu0) * TANK_L, FILL_LS * dt)); t.fu = Math.min(1, fu0 + got / TANK_L); if (got > 0.0001) return; }
@@ -501,7 +501,7 @@
       var lg = L(), B = [];
       if (sel && lg.tr.indexOf(sel) >= 0) {
         var tr = sel, ld = Object.keys(tr.load).map(function (k) { return tr.load[k] + ' ' + h.NAMES[k].toLowerCase(); }).join(', ');
-        var ph = { espera: 'Esperando carga en la zona de carga.', cargar: 'Cargando.', ir: 'Llevando la carga al almacén.', descargar: 'Descargando en el almacén.', volver: 'Volviendo a la zona de carga.', gas: 'Yendo a cargar gasolina.', llenar: 'Cargando gasolina.' }[tr.ph]; var fuP = Math.round((tr.fu === undefined ? 1 : tr.fu) * 100); ph += ' Gasolina: ' + fuP + '%' + (fuP <= 0 ? ' (sin gasolina anda lento).' : '.');
+        var ph = { espera: 'Esperando carga en la zona de carga.', cargar: 'Cargando.', ir: 'Llevando la carga al almacén.', descargar: 'Descargando en el almacén.', volver: 'Volviendo a la zona de carga.', gas: 'Yendo a cargar gasolina.', llenar: 'Cargando gasolina.' }[tr.ph]; var fuP = Math.round((tr.fu === undefined ? 1 : tr.fu) * 100); ph += ' Gasolina: ' + fuP + '%' + (fuP <= 0 ? ' (sin gasolina anda lento).' : '.') + (fuP < FUEL_LOW * 100 ? (tr.gNo ? ' Quiere cargar, pero no encuentra un surtidor con gasolina frente a una pista libre.' : ' Irá a cargar gasolina cuando quede vacío.') : ' Va a cargar solo cuando baje de ' + Math.round(FUEL_LOW * 100) + '%.');
         return { t: 'CAMIÓN DE CARGA', l: [ph + (tr.wait ? ' Espera a que pase otro camión.' : ''), 'Lleva: ' + (ld || 'nada') + ' (hasta ' + TRUCK_CAP + ').', tr.why || 'Solo anda por las pistas de tránsito.'], b: [['QUITAR EL CAMIÓN', function () { var i = lg.tr.indexOf(tr); if (i < 0) return; release(tr); for (var k in tr.load) st().inv[k] = (st().inv[k] || 0) + tr.load[k]; lg.tr.splice(i, 1); h.refund(C_TRUCK); sel = null; h.save(); h.toast('Camión desarmado: volvió lo que costó y su carga.'); }], ['CERRAR', function () { sel = null; }]] };
       }
       if (sel && lg.al.indexOf(sel) >= 0) {
@@ -568,4 +568,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.15'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.16'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
