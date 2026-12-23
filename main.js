@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.13'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.14'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -753,6 +753,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.14', t: Date.UTC(2026, 11, 23, 3, 45), m: 'V0.7.14: el DESCARGADOR ya no necesita piezas: ahora cuesta 6 de hierro y 3 de cobre.' },
     { id: '0.7.13', t: Date.UTC(2026, 11, 23, 2, 15), m: 'V0.7.13: arreglo urgente. Al abrir el juego con tu cuenta, mientras se cargaba tu base, el dron podía quedar en una posición rota y salían errores en rojo. Ahora eso no pasa, y si tu posición guardada quedó rota, el juego te lleva solo a tu base. Tu base y tus materiales no se tocaron. También: con la cámara alejada al máximo en una base grande, la grúa, la granja de árboles y otras cosas desaparecían porque el juego tenía un tope de dibujos por pantalla; ahora el tope es mucho más alto y se ven a cualquier distancia.' },
     { id: '0.7.12', t: Date.UTC(2026, 11, 23, 2, 0), m: 'V0.7.12: mercados y Exos, la moneda del juego (se guardan en tu HQ). MEWTTY, el agente: su nave verde llega al Community Center de día y se va de noche (cambia un poco cada día; el letrero dice cuánto falta). Vende cosas básicas (5 al azar cada 30 min, con un límite por jugador) y te compra cualquier material al precio mínimo. Para comprar necesitas el Área de recepción y para vender el Área de exportación. MERCADO ENTRE JUGADORES (nueva sala del Community Center): COMPRAR con buscador, VENDER con precio mínimo por material y MIS OFERTAS. Hasta 5 ofertas de 3 días; lo que publicas sale de tu HQ y vuelve si cancelas o vence. Lo vendido se cobra solo, menos un 5 % porque el Community Center no se mantiene solo. Las plataformas bajo exportación y recepción muestran una caja por cada oferta tuya o cada compra a Mewtty. Para el mercado entre jugadores hay reglas nuevas de Firebase (v6).' },
     { id: '0.7.11', t: Date.UTC(2026, 11, 22, 22, 45), m: 'V0.7.11: base marina. SUBMARINO DE CONSTRUCCIÓN: se arma en el astillero (CONSTRUIR SUBMARINO), eliges su color (amarillo, azul marino o metal) y lo mejoras: franjas de cobre, hierro y planchas de metal, cada nivel más rápido y con más alcance. Se sumerge y suelda solo los pilares y el piso de titanio. NÚCLEO PORTÁTIL (pestaña NÚCLEO): lo llenas de materiales, el dron lo lleva colgando y lo sueltas donde quieras; en el agua abre 4 flotadores y te da zona sobre el mar, y lejos de tu base lo que construyes ahí se paga con lo que lleva adentro. PILAR DE TITANIO (2 x 2, columna de acero con la cabeza de titanio) y PISO DE TITANIO unido a los pilares (en LOGÍSTICA): encima va lo que quieras, como en tierra. Arreglos: el tubo se mete debajo de la bomba de petróleo, el líquido se ve pasar por los tubos (más fuerte con más presión), el tubo elevado horizontal ya no queda corrido y la gasolinera avisa si le llega petróleo en vez de gasolina.' },

@@ -15,7 +15,7 @@
     puenteC: { n: 'Cinta elevada', s: 1, cost: { hierro: 3, cobre: 1 }, dir: true, d: 'Pon una de entrada y otra de salida mirando para el mismo lado, con hasta 4 casillas entre medio: los recursos pasan por arriba de muros, cintas, tubos y otras cosas.' },
     clasif: { n: 'Clasificador', s: 1, cost: { hierro: 4 }, filt: true, dir: true, d: 'Gíralo como una cinta: el recurso elegido sale por el frente (la flecha); los demás salen por los costados. Recibe por atrás y por los costados.' },
     clasifI: { n: 'Clasificador inverso', s: 1, cost: { hierro: 4 }, filt: true, dir: true, d: 'Gíralo como una cinta: el recurso elegido sale por los costados; los demás salen por el frente (la flecha).' },
-    descarga: { n: 'Descargador', s: 1, cost: { hierro: 6, piezas: 2 }, filt: true, d: 'Pegado al núcleo: saca el recurso elegido hacia las cintas de al lado.' },
+    descarga: { n: 'Descargador', s: 1, cost: { hierro: 6, cobre: 3 }, filt: true, d: 'Pegado al núcleo: saca el recurso elegido hacia las cintas de al lado.' },
     ascensor: { n: 'Ascensor', s: 1, cost: { hierro: 4, mortero: 2 }, dir: true, d: 'Como una cinta pero hacia arriba o abajo: sube o baja recursos de una capa a otra sin ocupar más lugar.' },
     taladro: { n: 'Taladro', s: 2, cost: { hierro: 12, piezas: 4 }, d: 'Sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena. Saca más rápido cuantas más casillas de depósito tenga debajo.' },
     horno: { n: 'Horno', s: 2, cost: { piedra: 20, mortero: 10, hierro: 6 }, pw: 1, rec: { i: { hierro: 2 }, o: 'metal', t: 2.5 }, recs: [{ i: { hierro: 2 }, o: 'metal', t: 2.5 }, { i: { arena: 2 }, o: 'vidrio', t: 2.5 }], d: '2 hierro → 1 metal, o 2 arena → 1 vidrio. Usa energía.' },
@@ -537,4 +537,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.13'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.14'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
