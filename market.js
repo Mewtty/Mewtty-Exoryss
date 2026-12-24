@@ -94,4 +94,4 @@
     agentBuy: agentBuy, agentSell: agentSell, watch: watch, unwatch: unwatch, list: list, mine: mine, publish: publish, cancel: cancel, buy: buy, online: function () { return !!me(); }, on: function (f) { listeners.push(f); }, now: now };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['market.js'] = '0.7.26.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['market.js'] = '0.7.26.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
