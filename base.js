@@ -660,7 +660,7 @@
       if (FL) CK.guard('líquidos', function () { FL.update(dt, AM, ctx); });
       if (PO) CK.guard('puerto', function () { PO.update(dt, AM, ctx); PO.draw(AM, ctx); });
       if (AI) CK.guard('aéreo', function () { AI.update(dt); AI.draw(AM, ctx); });
-      if (HP && !catchUp) CK.guard('drones ayudantes', function () { HP.update(dt, AM, ctx); });
+      if (HP) CK.guard('drones ayudantes', function () { HP.update(dt, AM, ctx); });
       if (catchUp) CK.guard('ponerse al día', catchTick);
       if (CR) CK.guard('grúas', function () { CR.update(dt, AM, ctx); if (mode === 'construir') CR.drawPreview(AM, ctx); });
       if (FL) FL.drawTop(AM, ctx);
