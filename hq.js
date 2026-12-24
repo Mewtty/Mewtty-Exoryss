@@ -21,10 +21,10 @@
       cost: [null, null, { ex: 300, t: 1 }, { ex: 850, t: 3 }, { ex: 1500, t: 5 }] },
     al: { name: 'Almacén', max: 2, min: 0, desc: 'Cada nivel multiplica por 1,5 lo que cabe de cada material.',
       cost: [null, { ex: 1900, t: 4 }, { ex: 4700, t: 5 }] },
-    exportacion: { name: 'Área de exportación', max: 1, need: { estacion: 2 }, desc: 'Para vender: al agente Mewtty y en el mercado entre jugadores del Community Center.',
-      cost: [null, { ex: 420, t: 2 }] },
-    recepcion: { name: 'Área de recepción', max: 1, need: { estacion: 2 }, desc: 'Donde llega lo que compres en los mercados del Community Center.',
-      cost: [null, { ex: 420, t: 2 }] },
+    exportacion: { name: 'Área de exportación', max: 1, desc: 'Para vender: al agente Mewtty y en el mercado entre jugadores del Community Center. Es gratis: así sacas tus primeros Exos.',
+      cost: [null, { ex: 0, t: 2 }] },
+    recepcion: { name: 'Área de recepción', max: 1, desc: 'Donde llega lo que compres en los mercados del Community Center. Es gratis.',
+      cost: [null, { ex: 0, t: 2 }] },
     cc: { name: 'Community Center', max: 1, need: { estacion: 3 }, locked: true, desc: 'Taller para diseñar máquinas nuevas y proponerlas. Todavía no se puede usar.',
       cost: [null, { ex: 1050, t: 4 }] }
   };
@@ -123,4 +123,4 @@
   };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.28.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.28.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

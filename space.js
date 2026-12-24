@@ -142,7 +142,7 @@
       // puerto de acople al final del muelle
       g.fillStyle = '#5c6470'; rr(g, x - 0.2 * S, Ly.yDock + 0.42 * S, 0.4 * S, 0.14 * S, 3 * dpr); g.fill(); g.strokeStyle = fca(0.9); g.lineWidth = 2 * dpr; g.stroke();
       // módulos a los lados (si están construidos; si no, el lugar marcado)
-      var side = [['exportacion', 1, Ly.yN2, 'EXPORTACIÓN', 2], ['recepcion', -1, Ly.yN2, 'RECEPCIÓN', 2], ['cc', 1, y - 1.95 * S, 'COMMUNITY CENTER', 3]];
+      var side = [['exportacion', 1, Ly.yN2, 'EXPORTACIÓN', 1], ['recepcion', -1, Ly.yN2, 'RECEPCIÓN', 1], ['cc', 1, y - 1.95 * S, 'COMMUNITY CENTER', 3]];
       side.forEach(function (m) {
         if (h.estacion < m[4]) return; var mx = x + m[1] * (0.31 + 0.75) * S;
         if (h[m[0]]) cyl(g, mx, m[2], 1.5 * S, 0.56 * S, false, m[3], m[0] === 'cc' ? 'rgba(255,190,80,0.85)' : fca(0.8), true);
@@ -165,7 +165,7 @@
       g.strokeStyle = '#f1f3f5'; g.lineCap = 'round'; g.lineWidth = 0.09 * S; g.beginPath(); g.moveTo(bx, y); g.lineTo(ex, ey); g.lineTo(tx2, ty2); g.stroke();
       g.fillStyle = '#5c6470'; g.beginPath(); g.arc(bx, y, 0.07 * S, 0, 7); g.arc(ex, ey, 0.06 * S, 0, 7); g.fill(); g.fillStyle = fca(0.9); g.beginPath(); g.arc(tx2, ty2, 0.05 * S, 0, 7); g.fill();
       // plataformas de carga bajo exportación y recepción: una caja por cada oferta tuya a la venta / por cada material que le compraste a Mewtty en este turno
-      if (h.estacion >= 2) [['exportacion', 1], ['recepcion', -1]].forEach(function (m) {
+      [['exportacion', 1], ['recepcion', -1]].forEach(function (m) {
         if (!h[m[0]]) return; var px = x + m[1] * 1.06 * S, py = Ly.yN2 + 0.34 * S, pw = 1.1 * S, ph = 0.36 * S;
         g.fillStyle = '#5c6470'; g.fillRect(px - 0.04 * S, Ly.yN2 + 0.26 * S, 0.08 * S, 0.1 * S);
         g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(px - pw / 2 + 3 * dpr, py + 4 * dpr, pw, ph);
@@ -186,7 +186,7 @@
       var blink = (t % 1.6) < 0.18;
       [[x - Ly.L, y, '255,60,50'], [x + Ly.L, y, '60,255,110'], [x, Ly.yTop - 0.3 * S, '255,255,255']].forEach(function (l, i) { var on = i === 2 ? blink : (t * 0.9 + i * 0.5) % 2 < 1.4; var lg = g.createRadialGradient(l[0], l[1], 0, l[0], l[1], 0.22 * S); lg.addColorStop(0, 'rgba(' + l[2] + ',' + (on ? 0.95 : 0.15) + ')'); lg.addColorStop(1, 'rgba(' + l[2] + ',0)'); g.fillStyle = lg; g.beginPath(); g.arc(l[0], l[1], 0.22 * S, 0, 7); g.fill(); });
       hot = [{ k: 'mando', x: x, y: y - 1.15 * S, r: 0.7 * S }, { k: 'almacen', x: x, y: Ly.yA + Ly.lenA / 2, r: Math.max(0.5 * S, Ly.lenA / 2) }, { k: 'muelle', x: x, y: Ly.yDock + 0.2 * S, r: 0.6 * S }];
-      if (h.estacion >= 2) { hot.push({ k: 'exportacion', x: x + 1.06 * S, y: Ly.yN2, r: 0.75 * S }); hot.push({ k: 'recepcion', x: x - 1.06 * S, y: Ly.yN2, r: 0.75 * S }); }
+      { hot.push({ k: 'exportacion', x: x + 1.06 * S, y: Ly.yN2, r: 0.75 * S }); hot.push({ k: 'recepcion', x: x - 1.06 * S, y: Ly.yN2, r: 0.75 * S }); }
       if (h.estacion >= 3) hot.push({ k: 'cc', x: x + 1.06 * S, y: y - 1.95 * S, r: 0.75 * S });
       if (sel) { var hs = hot.filter(function (q) { return q.k === sel; })[0]; if (hs) { g.strokeStyle = fca(0.95); g.lineWidth = 2 * dpr; g.setLineDash([5 * dpr, 4 * dpr]); g.beginPath(); g.arc(hs.x, hs.y, hs.r + 6 * dpr, 0, 7); g.stroke(); g.setLineDash([]); } }
     }
@@ -315,7 +315,7 @@
     }
 
     // ---- panel de la derecha (o abajo en celular parado) ----
-    function costHtml(c) { if (c && c.ex !== undefined) { var hx = H.get().ex || 0; return '<span class="' + (hx >= c.ex ? 'ok' : 'no') + '">' + c.ex + ' Exos</span> · obra de ' + c.t + ' min'; } var a = []; for (var k in c) { var have = (H.get().inv[k] || 0); a.push('<span class="' + (have >= c[k] ? 'ok' : 'no') + '">' + c[k] + ' ' + H.NAMES[k].toLowerCase() + '</span>'); } return a.join(' · '); }
+    function costHtml(c) { if (c && c.ex === 0) return '<span class="ok">Gratis</span> · obra de ' + c.t + ' min'; if (c && c.ex !== undefined) { var hx = H.get().ex || 0; return '<span class="' + (hx >= c.ex ? 'ok' : 'no') + '">' + c.ex + ' Exos</span> · obra de ' + c.t + ' min'; } var a = []; for (var k in c) { var have = (H.get().inv[k] || 0); a.push('<span class="' + (have >= c[k] ? 'ok' : 'no') + '">' + c[k] + ' ' + H.NAMES[k].toLowerCase() + '</span>'); } return a.join(' · '); }
     function invHtml(inv, lim) {
       var ks = H.VALUE.filter(function (k) { return inv[k] > 0; });
       if (!ks.length) return '<div class="sdim">Vacío. Manda materiales con un cohete desde la lanzadera de tu base.</div>';
@@ -480,4 +480,4 @@
   root.ExorSpace = { create: create };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.28.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.28.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
