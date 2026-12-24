@@ -1745,4 +1745,4 @@
   root.ExorRender = { create: create, CS: CS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.27'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

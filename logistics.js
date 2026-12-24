@@ -25,9 +25,9 @@
 
   function create(h) {
     var st = function () { return h.st(); }, quad = h.quad, seg = h.seg, time = 0;
-    var rectOn = false, rA = null, rB = null; // V0.7.27: piso en rectángulo (dos esquinas, se planea entero y el dron lo arma)
+    var rectOn = false, rA = null, rB = null, pisoDk = false; // V0.7.27.1 pisoDk: piso oscuro (el mismo cemento del muelle) // V0.7.27: piso en rectángulo (dos esquinas, se planea entero y el dron lo arma)
     var tool = null, erase = false, sel = null, aPend = null, pPend = null, paintOn = false, lastPaint = null, resv = {}, bT = 0, zVer = 0;
-    function L() { var s = st(); if (!s.lg) s.lg = { f: {}, z: {}, cb: {}, al: [], tr: [], pt: [] }; if (!s.lg.pt) s.lg.pt = []; if (!s.lg.ct) s.lg.ct = {}; return s.lg; }
+    function L() { var s = st(); if (!s.lg) s.lg = { f: {}, z: {}, cb: {}, al: [], tr: [], pt: [] }; if (!s.lg.pt) s.lg.pt = []; if (!s.lg.dk) s.lg.dk = {}; if (!s.lg.ct) s.lg.ct = {}; return s.lg; }
     // ---- consultas ----
     // ---- containers del puerto: zona 'k' (envío: los cargadores los llenan) y 'v' (recepción: los cargadores los vacían) ----
     function ctBack(k) { var lg = L(), c = lg.ct[k]; if (!c) return; for (var it in c.it) st().inv[it] = (st().inv[it] || 0) + c.it[it]; delete lg.ct[k]; }
@@ -100,18 +100,20 @@
     // casillas del rectángulo: cuántas faltan (sin piso y sin nada que lo impida) y cuánto cuestan
     function rectBox() { if (!rA) return null; var b = rB || rA; return { x0: Math.min(rA.x, b.x), y0: Math.min(rA.y, b.y), x1: Math.max(rA.x, b.x), y1: Math.max(rA.y, b.y) }; }
     var rtC = null;
-    function rectTiles() { var r = rectBox(), out = [], skip = 0; if (!r) return { t: out, skip: 0 }; var ck = r.x0 + ',' + r.y0 + ',' + r.x1 + ',' + r.y1; if (rtC && rtC.k === ck && time - rtC.t < 0.5) return rtC.v; for (var y = r.y0; y <= r.y1; y++) for (var x = r.x0; x <= r.x1; x++) { if (floor(x, y) >= 0) continue; if (floorWhy(x, y, true)) { skip++; continue; } out.push([x, y]); } rtC = { k: ck, t: time, v: { t: out, skip: skip } }; return rtC.v; }
+    function rectTiles() { var r = rectBox(), out = [], skip = 0; if (!r) return { t: out, skip: 0 }; var ck = r.x0 + ',' + r.y0 + ',' + r.x1 + ',' + r.y1; if (rtC && rtC.k === ck + (pisoDk ? 'd' : '') && time - rtC.t < 0.5) return rtC.v; var rc = 0, lgk = L(); for (var y = r.y0; y <= r.y1; y++) for (var x = r.x0; x <= r.x1; x++) { if (floor(x, y) >= 0) { if (!!lgk.dk[K(x, y)] !== pisoDk) rc++; continue; } if (floorWhy(x, y, true)) { skip++; continue; } out.push([x, y]); } rtC = { k: ck + (pisoDk ? 'd' : ''), t: time, v: { t: out, skip: skip, rc: rc } }; return rtC.v; }
     function rectGo() {
-      var T = rectTiles().t, lg = L(), n = 0; if (!T.length) { h.toast('En ese rectángulo no queda dónde poner piso.'); return; }
-      for (var i = 0; i < T.length; i++) { if (!h.payable(C_PISO)) break; h.pay(C_PISO); lg.f[K(T[i][0], T[i][1])] = 0; if (h.clearTile) h.clearTile(T[i][0], T[i][1]); n++; }
+      var RT0 = rectTiles(), T = RT0.t, lg = L(), n = 0, bx = rectBox(); if (!T.length && !RT0.rc) { h.toast('En ese rectángulo no queda dónde poner piso.'); return; }
+      if (RT0.rc) for (var yy = bx.y0; yy <= bx.y1; yy++) for (var xx = bx.x0; xx <= bx.x1; xx++) { var kr = K(xx, yy); if (lg.f[kr] === undefined) continue; if (pisoDk) lg.dk[kr] = 1; else delete lg.dk[kr]; } // cambiar el color del piso que ya está: gratis
+      for (var i = 0; i < T.length; i++) { if (!h.payable(C_PISO)) break; h.pay(C_PISO); var kn = K(T[i][0], T[i][1]); lg.f[kn] = 0; if (pisoDk) lg.dk[kn] = 1; else delete lg.dk[kn]; if (h.clearTile) h.clearTile(T[i][0], T[i][1]); n++; }
+      if (!T.length) { rA = rB = null; h.save(); h.toast('Listo: cambié el color de ' + RT0.rc + ' casillas.'); return; }
       rA = rB = null; h.save(); h.toast(n < T.length ? 'Planeé ' + n + ' de ' + T.length + ' casillas: no alcanzan los materiales para el resto.' : 'Piso planeado: ' + n + ' casillas. El dron las arma cuando está cerca.');
     }
     function paintTile(x, y) {
       var lg = L(), k = K(x, y);
       if (tool === 'piso') {
-        if (erase) { if (floor(x, y) < 0) return; if (almAt(x, y)) { h.toast('Primero quita el almacén.'); return; } if (truckAt(x, y)) { h.toast('Hay un camión encima.'); return; } ctBack(k); delete lg.f[k]; delete lg.z[k]; delete lg.cb[k]; h.refund(C_PISO); return; }
-        if (floor(x, y) >= 0) return; var w = floorWhy(x, y, true); if (w) { h.toast(w); return; } if (!h.payable(C_PISO)) { h.toast('Cada casilla de piso cuesta ' + h.costTxt(C_PISO) + '.'); return; }
-        h.pay(C_PISO); lg.f[k] = 0; if (h.clearTile) h.clearTile(x, y); return;
+        if (erase) { if (floor(x, y) < 0) return; if (almAt(x, y)) { h.toast('Primero quita el almacén.'); return; } if (truckAt(x, y)) { h.toast('Hay un camión encima.'); return; } ctBack(k); delete lg.f[k]; delete lg.dk[k]; delete lg.z[k]; delete lg.cb[k]; h.refund(C_PISO); return; }
+        if (floor(x, y) >= 0) { if (!!lg.dk[k] !== pisoDk) { if (pisoDk) lg.dk[k] = 1; else delete lg.dk[k]; } return; } // pintar encima con el otro color lo cambia, gratis var w = floorWhy(x, y, true); if (w) { h.toast(w); return; } if (!h.payable(C_PISO)) { h.toast('Cada casilla de piso cuesta ' + h.costTxt(C_PISO) + '.'); return; }
+        h.pay(C_PISO); lg.f[k] = 0; if (pisoDk) lg.dk[k] = 1; else delete lg.dk[k]; if (h.clearTile) h.clearTile(x, y); return;
       }
       if (tool === 'transito' || tool === 'carga' || tool === 'estac' || tool === 'ctEnv' || tool === 'ctRec') {
         var z = tool === 'transito' ? 't' : tool === 'carga' ? 'c' : tool === 'ctEnv' ? 'k' : tool === 'ctRec' ? 'v' : 'e';
@@ -141,7 +143,7 @@
       var z = lg.z[kk], fl = lg.f[kk];
       if (z === 'k' || z === 'v') ctBack(kk);
       if (z === 'c') { var cb = lg.cb[kk]; if (cb) for (var it in cb) st().inv[it] = (st().inv[it] || 0) + cb[it]; lg.pt = lg.pt.filter(function (q2) { if (K(q2.x, q2.y) !== kk) return true; h.refund(portCost(q2.n)); return false; }); }
-      delete lg.z[kk]; delete lg.cb[kk]; if (fl !== undefined) { delete lg.f[kk]; h.refund(C_PISO); } zVer++;
+      delete lg.z[kk]; delete lg.cb[kk]; if (fl !== undefined) { delete lg.f[kk]; delete lg.dk[kk]; h.refund(C_PISO); } zVer++;
       return fl !== undefined ? (z ? 'la pista y su piso' : 'el piso de cemento') : 'la pista';
     }
     function tap(t, x, y) {
@@ -386,7 +388,7 @@
       if (tool === 'piso' && rectOn && rA) { var rb = rectBox(); h.outline({ x0: rb.x0, y0: rb.y0, w: rb.x1 - rb.x0 + 1, h: rb.y1 - rb.y0 + 1 }, [0.35, 0.75, 1]); if ((rb.x1 - rb.x0 + 1) * (rb.y1 - rb.y0 + 1) <= 900) rectTiles().t.forEach(function (q) { quad(hi, q[0] + 0.5, q[1] + 0.5, 0.86, 0.86, 0, null, 0.35, 0.75, 1, 0.22, 3); }); }
       for (var k in lg.f) {
         var p = P(k), x = p[0] + 0.5, y = p[1] + 0.5; if (!inView(x, y, ctx, 1)) continue; var b = lg.f[k] >= 1, z = lg.z[k];
-        if (b && (z === 'c' || z === 'e')) continue; if (b) quad(lo, x, y, 1.02, 1.02, 0, AM.pisoC, 1, 1, 1, 1, 0); else quad(lo, x, y, 1, 1, 0, AM.pisoC, 0.35, 0.75, 1, 0.45, 4);
+        if (b && (z === 'c' || z === 'e')) continue; var dkT = lg.dk && lg.dk[k] && z !== 't', tx = dkT ? (AM.muelleP || AM.pisoC) : AM.pisoC, tk = dkT && !AM.muelleP ? 0.8 : 1; if (b) quad(lo, x, y, 1.02, 1.02, 0, tx, tk, tk, tk, 1, 0); else quad(lo, x, y, 1, 1, 0, tx, 0.35, 0.75, 1, 0.45, 4);
         if (z === 't') { // asfalto: el piso teñido oscuro (bordes nítidos, igual en horizontal y en vertical)
           if (b) quad(lo, x, y, 1.02, 1.02, 0, AM.pisoC, 0.38, 0.39, 0.42, 1, 0); else quad(lo, x, y, 1.02, 1.02, 0, null, 0.16, 0.17, 0.19, 0.3, 3);
           // hacia dónde va: el lado con el tramo más largo (una pista de 2 de ancho no cuenta como cruce)
@@ -576,13 +578,13 @@
       }
       var er = function (lbl) { return [erase ? 'PONER ' + lbl : 'BORRAR ' + lbl, function () { erase = !erase; }]; };
       if (t === 'piso' && rectOn) {
-        var modeB = ['MODO: RECTÁNGULO', function () { rectOn = false; rA = rB = null; }];
-        if (!rA) return { t: 'PISO · RECTÁNGULO', l: ['Toca una esquina y después la esquina contraria. Ves el rectángulo y cuánto cuesta antes de confirmar.', 'Cada casilla: ' + h.costTxt(C_PISO) + '.'], b: [modeB, ['LISTO', function () { setTool(null); }]] };
-        if (!rB) return { t: 'PISO · RECTÁNGULO', l: ['Ahora toca la esquina contraria.'], b: [modeB, ['CANCELAR', function () { rA = rB = null; }]] };
+        var modeB = ['MODO: RECTÁNGULO', function () { rectOn = false; rA = rB = null; }], colB = ['COLOR: ' + (pisoDk ? 'OSCURO' : 'CLARO'), function () { pisoDk = !pisoDk; }];
+        if (!rA) return { t: 'PISO · RECTÁNGULO', l: ['Toca una esquina y después la esquina contraria. Ves el rectángulo y cuánto cuesta antes de confirmar.', 'Cada casilla: ' + h.costTxt(C_PISO) + '.'], b: [modeB, colB, ['LISTO', function () { setTool(null); }]] };
+        if (!rB) return { t: 'PISO · RECTÁNGULO', l: ['Ahora toca la esquina contraria.'], b: [modeB, colB, ['CANCELAR', function () { rA = rB = null; }]] };
         var RT = rectTiles(), bx = rectBox(), cst = {}; for (var ck in C_PISO) cst[ck] = C_PISO[ck] * RT.t.length;
-        return { t: 'PISO · ' + (bx.x1 - bx.x0 + 1) + ' x ' + (bx.y1 - bx.y0 + 1), l: [RT.t.length + ' casillas nuevas' + (RT.t.length ? ': ' + h.costTxt(cst) + '.' : '.') + (RT.skip ? ' Salto ' + RT.skip + ' donde no se puede (agua, construcciones o fuera de tu zona).' : '') + ' Las que ya tienen piso quedan igual.', 'El dron arma las casillas cuando está cerca.'], b: [['CONFIRMAR', rectGo, !RT.t.length], ['CANCELAR', function () { rA = rB = null; }]] };
+        return { t: 'PISO · ' + (bx.x1 - bx.x0 + 1) + ' x ' + (bx.y1 - bx.y0 + 1), l: [RT.t.length + ' casillas nuevas' + (RT.t.length ? ': ' + h.costTxt(cst) + '.' : '.') + (RT.skip ? ' Salto ' + RT.skip + ' donde no se puede (agua, construcciones o fuera de tu zona).' : '') + (RT.rc ? ' Cambio gratis el color de ' + RT.rc + ' casillas que ya tienen piso.' : ' Las que ya tienen piso quedan igual.'), 'Color: ' + (pisoDk ? 'oscuro, como el muelle.' : 'claro.') + ' El dron arma las casillas cuando está cerca.'], b: [['CONFIRMAR', rectGo, !RT.t.length && !RT.rc], colB, ['CANCELAR', function () { rA = rB = null; }]] };
       }
-      if (t === 'piso') return { t: erase ? 'PISO · BORRANDO' : 'PISO DE CEMENTO', l: ['Cada casilla: ' + h.costTxt(C_PISO) + '. Toca o mantén apretado y arrastra para pintar de cualquier forma.', 'El dron lo arma cuando está cerca. Sobre el piso van las pistas, las zonas de carga y los almacenes.'], b: [['MODO: PINTAR', function () { rectOn = true; erase = false; rA = rB = null; }], er('CASILLAS'), ['LISTO', function () { setTool(null); }]] };
+      if (t === 'piso') return { t: erase ? 'PISO · BORRANDO' : (pisoDk ? 'PISO OSCURO' : 'PISO DE CEMENTO'), l: ['Cada casilla: ' + h.costTxt(C_PISO) + '. Toca o mantén apretado y arrastra para pintar de cualquier forma.', 'El oscuro es el mismo cemento del muelle. Pintar encima del piso que ya pusiste le cambia el color, gratis.', 'El dron lo arma cuando está cerca. Sobre el piso van las pistas, las zonas de carga y los almacenes.'], b: [['MODO: PINTAR', function () { rectOn = true; erase = false; rA = rB = null; }], ['COLOR: ' + (pisoDk ? 'OSCURO' : 'CLARO'), function () { pisoDk = !pisoDk; erase = false; }], er('CASILLAS'), ['LISTO', function () { setTool(null); }]] };
       if (t === 'transito') return { t: erase ? 'PISTAS · BORRANDO' : 'PISTA DE TRÁNSITO', l: ['Pinta sobre el piso por dónde andan los camiones. Solo andan por aquí, y nunca se montan: cada uno espera al otro.'], b: [er('PISTA'), ['LISTO', function () { setTool(null); }]] };
       if (t === 'carga') return { t: erase ? 'ZONA DE CARGA · BORRANDO' : 'ZONA DE CARGA', l: ['Pinta sobre el piso la plataforma donde se junta lo que llega (hasta ' + CARGA_CAP + ' por casilla). Con los estacionamientos pegados forma una nave con muro, techo y portones.', 'Las cosas entran y salen solo por los CARGADORES.'], b: [er('ZONA'), ['LISTO', function () { setTool(null); }]] };
       if (t === 'ctEnv' || t === 'ctRec') { var env = t === 'ctEnv'; return { t: (env ? 'CONTAINERS · ENVÍO' : 'CONTAINERS · RECEPCIÓN') + (erase ? ' · BORRANDO' : ''), l: [env ? 'Pinta sobre el piso el patio donde se llenan los containers: cada casilla es un container de ' + CT_CAP + ' cosas (pueden ir mezcladas). Un cargador verde desde aquí los llena; lleno, la grúa pluma lo sube al barco.' : 'Pinta sobre el piso el patio donde la grúa pluma deja los containers que traen los barcos. Un cargador rojo desde aquí los vacía hacia cintas o almacenes.', 'Mantén apretado y arrastra para pintar varias casillas.'], b: [er('PATIO'), ['LISTO', function () { setTool(null); }]] }; }
@@ -604,12 +606,13 @@
 
     // ---- guardar ----
     function serialize() {
-      var lg = L(), f = Object.keys(lg.f).map(function (k) { return k + (lg.f[k] >= 1 ? '' : '~'); }).join(';'), z = Object.keys(lg.z).map(function (k) { return k + ':' + lg.z[k]; }).join(';');
-      return { f: f, z: z, cb: lg.cb, ct: lg.ct, pt: lg.pt.map(function (q) { var o2 = { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; if (q.f) o2.f = q.f; if (q.f && q.f2) o2.f2 = q.f2; if (q.it && q.it.length) o2.it = q.it.map(function (it) { return [it.k, +(+it.p || 0).toFixed(2)]; }); return o2; }), al: lg.al.map(function (a) { var oa = { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; if (a.ok && a.ok.length) oa.ok = a.ok; return oa; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load, col: t.col, fu: t.fu === undefined ? 1 : +(+t.fu).toFixed(2) }; }) };
+      var lg = L(), f = Object.keys(lg.f).map(function (k) { return k + (lg.f[k] >= 1 ? '' : '~'); }).join(';'), fd = Object.keys(lg.dk || {}).filter(function (k) { return lg.f[k] !== undefined; }).join(';'), z = Object.keys(lg.z).map(function (k) { return k + ':' + lg.z[k]; }).join(';');
+      return { f: f, fd: fd || undefined, z: z, cb: lg.cb, ct: lg.ct, pt: lg.pt.map(function (q) { var o2 = { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; if (q.f) o2.f = q.f; if (q.f && q.f2) o2.f2 = q.f2; if (q.it && q.it.length) o2.it = q.it.map(function (it) { return [it.k, +(+it.p || 0).toFixed(2)]; }); return o2; }), al: lg.al.map(function (a) { var oa = { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; if (a.ok && a.ok.length) oa.ok = a.ok; return oa; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load, col: t.col, fu: t.fu === undefined ? 1 : +(+t.fu).toFixed(2) }; }) };
     }
     function parse(o, names) {
-      var lg = { f: {}, z: {}, cb: {}, al: [], tr: [], pt: [] }; if (!o || typeof o !== 'object') return lg; zVer++;
+      var lg = { f: {}, z: {}, cb: {}, al: [], tr: [], pt: [], dk: {} }; if (!o || typeof o !== 'object') return lg; zVer++;
       String(o.f || '').split(';').slice(0, 6000).forEach(function (s) { var m = /^(-?\d+),(-?\d+)(~?)$/.exec(s); if (m) lg.f[m[1] + ',' + m[2]] = m[3] ? 0 : 1; });
+      String(o.fd || '').split(';').slice(0, 6000).forEach(function (s) { if (/^-?\d+,-?\d+$/.test(s) && lg.f[s] !== undefined) lg.dk[s] = 1; });
       String(o.z || '').split(';').slice(0, 6000).forEach(function (s) { var m = /^(-?\d+),(-?\d+):([tcekv])$/.exec(s); if (m && lg.f[m[1] + ',' + m[2]] !== undefined) lg.z[m[1] + ',' + m[2]] = m[3]; });
       lg.ct = {}; if (o.ct && typeof o.ct === 'object') for (var kc in o.ct) if ((lg.z[kc] === 'k' || lg.z[kc] === 'v') && o.ct[kc]) { var cn = { it: {}, c: Math.max(0, Math.min(5, o.ct[kc].c | 0)) }, tot = 0; for (var itc in (o.ct[kc].it || {})) if (names[itc] && tot < CT_CAP) { var vv = Math.max(0, Math.min(CT_CAP - tot, o.ct[kc].it[itc] | 0)); if (vv) { cn.it[itc] = vv; tot += vv; } } lg.ct[kc] = cn; }
       if (o.cb && typeof o.cb === 'object') for (var k in o.cb) if (lg.z[k] === 'c' && o.cb[k]) { var c = {}; for (var it in o.cb[k]) if (names[it]) c[it] = Math.max(0, Math.min(CARGA_CAP, o.cb[k][it] | 0)); lg.cb[k] = c; }
@@ -635,4 +638,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.27'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

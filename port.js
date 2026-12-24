@@ -30,7 +30,7 @@
     function bdAt(x, y) { return S().bd[K(x, y)] !== undefined ? 'd' : ''; }
     function at(x, y) { return grAt(x, y) || asAt(x, y) || (muAt(x, y) >= 0 ? { mu: 1 } : null) || (bdAt(x, y) ? { bd: 1 } : null) || pcAt(x, y) || (piAt(x, y) >= 0 && !deckBuilt(x, y) ? { pi: 1 } : null) || (dkAt(x, y) >= 0 && !deckBuilt(x, y) ? { dk: 1 } : null); }
     // agua libre para los barcos: agua sin bordes encima
-    function sea(x, y) { return wet(x, y) && !bdAt(x, y) && !(piAt(x, y) >= 0); }
+    function sea(x, y) { return wet(x, y) && !bdAt(x, y) && !(piAt(x, y) >= 0) && !(muAt(x, y) >= 0); }
     // agua poco profunda: hay tierra a 3 casillas o menos; y esa orilla tiene que ser de tu zona
     function shoreOf(x, y) { var best = null, bd = 99; for (var j = -SHALLOW; j <= SHALLOW; j++) for (var i = -SHALLOW; i <= SHALLOW; i++) { if (wet(x + i, y + j)) continue; var d = Math.max(Math.abs(i), Math.abs(j)); if (d < bd || (d === bd && best && !best.z && h.inZone(x + i, y + j))) { bd = d; best = { x: x + i, y: y + j, z: h.inZone(x + i, y + j) }; } } return best; }
     function zoneShore(x, y) { for (var j = -SHALLOW; j <= SHALLOW; j++) for (var i = -SHALLOW; i <= SHALLOW; i++) if (!wet(x + i, y + j) && h.inZone(x + i, y + j)) return true; return false; }
@@ -42,7 +42,7 @@
       if (g._dk && g._dk.t > time - 3) return g._dk.d; var c = cc(g), best = null, bd = 1e9, M = S().mu;
       for (var k in M) { if (M[k] < 1) continue; var p = P(k), dd = Math.hypot(p[0] + 0.5 - c.x, p[1] + 0.5 - c.y); if (dd > GR_R - 1.5) continue;
         for (var d = 0; d < 4; d++) { var wx = p[0] + DIRV[d][0], wy = p[1] + DIRV[d][1]; if (!wet(wx, wy)) continue;
-          if (bdAt(wx, wy)) continue; var sx = wx + 0.5 + DIRV[d][0] * 1.0, sy = wy + 0.5 + DIRV[d][1] * 1.0, ds = Math.hypot(sx - c.x, sy - c.y); if (ds > GR_R - 0.5) continue;
+          if (bdAt(wx, wy) || muAt(wx, wy) >= 0) continue; var sx = wx + 0.5 + DIRV[d][0] * 1.0, sy = wy + 0.5 + DIRV[d][1] * 1.0, ds = Math.hypot(sx - c.x, sy - c.y); if (ds > GR_R - 0.5) continue;
           if (dd < bd) { bd = dd; best = { x: sx, y: sy, a: (d % 2 ? 0 : Math.PI / 2), wx: wx, wy: wy, n: d }; } } }
       g._dk = { t: time, d: best }; return best;
     }
@@ -50,13 +50,13 @@
     function slotPos(sh, i) { var s = SLOT[i], ca = Math.cos(sh.a), sa = Math.sin(sh.a); return { x: sh.x + ca * s[0] - sa * s[1], y: sh.y + sa * s[0] + ca * s[1] }; }
 
     // ---- poner ----
-    function muWhy(x, y) { if (muAt(x, y) >= 0) return 'Ya hay muelle.'; if (wet(x, y)) return 'El muelle va en la orilla, en tierra.'; if (nearWater(x, y) < 0) return 'Tiene que tocar el agua.'; var w = h.landWhy(x, y); if (w) return w; if (h.lgFloor && h.lgFloor(x, y) >= 0) return 'Ahí hay piso de logística.'; if (at(x, y)) return 'Ahí ya hay algo.'; return ''; }
+    function muWhy(x, y) { if (muAt(x, y) >= 0) return 'Ya hay muelle.'; if (wet(x, y)) { var bw = bdWhy(x, y); return bw === 'Ya hay algo.' ? 'Ahí ya hay algo.' : bw; } /* V0.7.27.1: también sobre el agua baja, igual que el borde */ if (nearWater(x, y) < 0) return 'Tiene que tocar el agua.'; var w = h.landWhy(x, y); if (w) return w; if (h.lgFloor && h.lgFloor(x, y) >= 0) return 'Ahí hay piso de logística.'; if (at(x, y)) return 'Ahí ya hay algo.'; return ''; }
     function bdWhy(x, y) { if (at(x, y)) return 'Ya hay algo.'; if (!wet(x, y)) return 'El borde va en el agua, cerca de la orilla.'; if (!shoreOf(x, y)) return 'Solo en agua poco profunda: a ' + SHALLOW + ' casillas de la orilla o menos.'; if (!zoneShore(x, y)) return 'Fuera de tu zona: la orilla de al lado tiene que ser tuya.'; var w = h.waterWhy(x, y); if (w) return w; if (shipNear(x + 0.5, y + 0.5, 1.6)) return 'Hay un barco encima.'; return ''; }
     function paintT(x, y) {
       var o = S(), k = K(x, y), isMu = tool === 'muelle', M = isMu ? o.mu : o.bd, C = isMu ? C_MUELLE : C_BDD;
       if (erase) { if (M[k] === undefined) return; delete M[k]; h.refund(C); return; }
       var w = isMu ? muWhy(x, y) : bdWhy(x, y); if (w) { if (w !== 'Ya hay muelle.' && w !== 'Ya hay algo.') h.toast(w); return; } if (!h.payable(C)) { h.toast('Cada casilla cuesta ' + h.costTxt(C) + '.'); return; }
-      h.pay(C); M[k] = 0; if (isMu && h.clearTile) h.clearTile(x, y);
+      h.pay(C); M[k] = 0; if (isMu && !wet(x, y) && h.clearTile) h.clearTile(x, y);
     }
     function paint(pt, phase, t) {
       if (t) { tool = t; mtool = t; } var paintTile = (tool === 'pilarT' || tool === 'pisoT') ? mPaintTile : paintT;
@@ -199,9 +199,10 @@
     function draw(AM, ctx) {
       var o = S(), lo = h.low, hi = h.high, night = h.sun() < 0.35, lg = LG();
       // muelle: cemento con borde de franjas hacia el agua, bitas y defensas de goma
-      for (var k in o.mu) { var p = P(k), x = p[0] + 0.5, y = p[1] + 0.5; if (!inView(x, y, ctx, 1)) continue; var b = o.mu[k] >= 1;
+      for (var k in o.mu) { var p = P(k), x = p[0] + 0.5, y = p[1] + 0.5; if (!inView(x, y, ctx, 1)) continue; var b = o.mu[k] >= 1, onW = wet(p[0], p[1]);
+        if (b && onW) { quad(lo, x, y, 1.3, 1.3, 0, null, 0.9, 0.96, 1, 0.14 + 0.05 * Math.sin(time * 1.5 + p[0] * 0.7 + p[1]), 7); quad(lo, x + 0.08, y + 0.1, 1.02, 1.02, 0, AM.sombra, 0, 0, 0, 0.3, 0); }
         quad(lo, x, y, 1.02, 1.02, 0, AM.muelleP, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4);
-        if (!b) continue; for (var d = 0; d < 4; d++) { if (!wet(p[0] + DIRV[d][0], p[1] + DIRV[d][1])) continue; var ex = x + DIRV[d][0] * 0.42, ey = y + DIRV[d][1] * 0.42;
+        if (!b) continue; for (var d = 0; d < 4; d++) { var mx = p[0] + DIRV[d][0], my = p[1] + DIRV[d][1]; if (!wet(mx, my) || muAt(mx, my) >= 0 || bdAt(mx, my)) continue; var ex = x + DIRV[d][0] * 0.42, ey = y + DIRV[d][1] * 0.42;
           quad(lo, ex, ey, d % 2 ? 1.0 : 0.16, d % 2 ? 0.16 : 1.0, 0, AM.czRaya || null, 1, 1, 1, 1, 0); quad(lo, x + DIRV[d][0] * 0.52, y + DIRV[d][1] * 0.52, d % 2 ? 0.34 : 0.1, d % 2 ? 0.1 : 0.34, 0, null, 0.08, 0.08, 0.09, 1, 3);
           quad(lo, x + DIRV[d][0] * 0.22, y + DIRV[d][1] * 0.22, 0.2, 0.2, 0, AM.bita || null, 0.25, 0.27, 0.3, 1, AM.bita ? 0 : 7); } }
       drawBorders(AM, ctx, o);
@@ -223,7 +224,7 @@
         quad(lo, x, y, 1.02, 1.02, 0, AM.muelleP, b ? 1 : 0.35, b ? 1 : 0.75, 1, b ? 1 : 0.5, b ? 0 : 4);
         if (!b) continue;
         // canto del cemento hacia el agua: una línea clara arriba y una sombra abajo
-        for (var d = 0; d < 4; d++) { var nx = p[0] + DIRV[d][0], ny = p[1] + DIRV[d][1]; if (!wet(nx, ny) || M[K(nx, ny)] !== undefined) continue; var ex = x + DIRV[d][0] * 0.47, ey = y + DIRV[d][1] * 0.47;
+        for (var d = 0; d < 4; d++) { var nx = p[0] + DIRV[d][0], ny = p[1] + DIRV[d][1]; if (!wet(nx, ny) || M[K(nx, ny)] !== undefined || muAt(nx, ny) >= 0) continue; var ex = x + DIRV[d][0] * 0.47, ey = y + DIRV[d][1] * 0.47;
           var fo = 0.28 + 0.1 * Math.sin(time * 2 + p[0] * 1.3 + p[1] * 0.9 + d); quad(lo, x + DIRV[d][0] * 0.62, y + DIRV[d][1] * 0.62, d % 2 ? 1.15 : 0.4, d % 2 ? 0.4 : 1.15, 0, null, 0.92, 0.97, 1, fo, 7);
           quad(lo, ex, ey, d % 2 ? 1.02 : 0.07, d % 2 ? 0.07 : 1.02, 0, null, d === 3 || d === 2 ? 0.86 : 0.35, d === 3 || d === 2 ? 0.85 : 0.35, d === 3 || d === 2 ? 0.8 : 0.36, 0.9, 3); } }
     }
@@ -484,7 +485,7 @@
     function card(t) {
       var mc = mCard(t); if (mc) return mc;
       var o = S();
-      if (t === 'muelle') return { t: 'MUELLE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_MUELLE) + '. Va en la orilla, pegada al agua: ahí atracan los barcos.', 'La grúa pluma tiene que alcanzarlo. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER MUELLE' : 'BORRAR MUELLE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'muelle') return { t: 'MUELLE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_MUELLE) + '. Va en la orilla o sobre el agua baja (a ' + SHALLOW + ' casillas de tu orilla o menos), como el borde. Los barcos atracan en el lado que da al agua libre.', 'La grúa pluma tiene que alcanzarlo. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER MUELLE' : 'BORRAR MUELLE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
       if (t === 'borde') return { t: 'BORDE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_BDD) + '. El mismo cemento del muelle, pero va sobre el agua baja (a ' + SHALLOW + ' casillas de tu orilla o menos).', 'Es de adorno: ahí no atracan barcos, y los barcos no pasan por encima. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER BORDE' : 'BORRAR BORDE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
       if (t === 'pluma') return { t: 'GRÚA PLUMA · ' + o.gr.length + '/' + PLUMA_MAX, l: ['Cuesta ' + h.costTxt(C_PLUMA) + '. Es de 3 x 3 y su brazo alcanza ' + GR_R + ' casillas.', 'Ponla entre el muelle y los patios de containers: sube al barco los containers llenos del patio de envío y deja en el de recepción los que llegan.'], b: [['LISTO', function () { h.setTool(null); }]] };
       if (t === 'astillero') { if (pend && pend.t === 'as') return { t: 'ASTILLERO · ' + AW + ' x ' + AL, l: [pend.why || 'Lugar válido. Cuesta ' + h.costTxt(C_ASTI) + '.', 'La punta con la flecha es la compuerta: tiene que dar al agua.'], b: [['GIRAR', function () { pend.q = asRect(pend.q.x + Math.floor(pend.q.w / 2), pend.q.y + Math.floor(pend.q.h / 2), (pend.q.r + 1) % 4); pend.why = asWhy(pend.q); }], ['CONFIRMAR', asConfirm, !!pend.why], ['CANCELAR', function () { pend = null; }]] };
@@ -545,4 +546,4 @@
   }
   root.ExorPort = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.27'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
