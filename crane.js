@@ -276,8 +276,13 @@
       } else if (b.ph === 'soltar') {
         if (!moveZ(0.55)) return;
         if (!b.carry) { b.ph = 'subir'; return; }
-        if (!hopRoom(b, b.carry.it)) { b.ph2 = 'llena'; if (!b.fullN) { b.fullN = 1; h.toast('La tolva de tu ' + KD.n.toLowerCase() + ' está llena: pon una cinta en cada boca o vacíala con el dron.'); } return; }
-        b.fullN = 0;
+        if (!hopRoom(b, b.carry.it)) {
+          // la carga es más grande que lo que queda en la tolva (pasa con cuatro taladros y balde grande): vuelca lo que cabe y espera con el resto
+          var cap9 = KD.cap, moved = 0; assignPorts(b, b.carry.it, g);
+          for (var k8 in b.carry.it) { var put8 = Math.min(b.carry.it[k8], Math.max(0, cap9 - (b.hop[k8] || 0))); if (put8 > 0) { b.hop[k8] = (b.hop[k8] || 0) + put8; b.carry.it[k8] -= put8; moved += put8; if (!b.carry.it[k8]) delete b.carry.it[k8]; } }
+          if (moved) { b.claw = time; b.hj = time; b.ph2 = ''; if (!Object.keys(b.carry.it).length) { b.carry = null; b.ph = 'subir'; h.save(); } return; }
+          b.ph2 = 'llena'; if (!b.fullN && b.fullT === undefined) b.fullT = time; if (!b.fullN && time - b.fullT > 20) { b.fullN = 1; h.toast('La tolva de tu ' + KD.n.toLowerCase() + ' está llena: pon una cinta en cada boca o vacíala con el dron.'); } return; }
+        b.fullN = 0; b.fullT = undefined;
         var hp = g.W2(g.hu, g.hv); fx.push({ t: 0, x: hp.x, y: hp.y - 0.55 * 0.42, k: b.carry.vis, sz: b.carry.sz, b: b });
         assignPorts(b, b.carry.it, g); for (var k2 in b.carry.it) b.hop[k2] = (b.hop[k2] || 0) + b.carry.it[k2];
         b.carry = null; b.claw = time; b.hj = time; b.ph = 'subir'; h.save();
@@ -344,7 +349,7 @@
         if (k && hb) { var fl = b.pf && time - (b.pf[i] || -9) < 0.25 ? 1 : 0.55, ic = h.ITEMC[k] || [1, 1, 1]; h.itemQ(lo, AM, k, px + dv[0] * 0.05, py + dv[1] * 0.05, 0.3, 0); quad(hi, px - dv[0] * 0.18, py - dv[1] * 0.18, 0.3, 0.3, 0, AM.brillo, ic[0], ic[1], ic[2], 0.25 * fl + (night ? 0.2 : 0), 1); }
       });
       // en alto: el puente con sus patas, el carro y la cabeza colgando
-      var bridgeOK = !ghost && b.bp >= 1, u = ghost ? g.hu : b.u, v = ghost ? g.hv : b.v, z = ghost ? HB - 0.45 : b.z;
+      var VB = !ghost && b._vis ? b._vis : b, bridgeOK = !ghost && b.bp >= 1, u = ghost ? g.hu : VB.u, v = ghost ? g.hv : VB.v, z = ghost ? HB - 0.45 : VB.z;
       var sx = 0.28 * HB, sy = 0.38 * HB;
       if (bridgeOK) { var bs = g.W2(u, g.W / 2); quad(lo, bs.x + sx, bs.y + sy, g.W + 2 * g.th, 0.9 * g.th, aC, AM.gBlanco, 0, 0, 0, 0.2, 0); }
       // cabeza (antes que el puente: cuando está arriba queda tapada)
@@ -353,7 +358,7 @@
         var hpos = g.W2(u + (b.shake || 0), v), hs = scr(hpos, z), sc = zs(z), sh = zsh(z), tp = scr(g.W2(u, v), HB);
         if (z < HB - 0.5) seg(lo, tp.x, tp.y + 0.08, hs.x, hs.y, art === 'w' ? 0.07 : 0.06, null, art === 'w' ? 0.78 * sh : 0.2, art === 'w' ? 0.68 * sh : 0.21, art === 'w' ? 0.45 * sh : 0.23, 1, 3);
         if (z > 0.05) quad(lo, hpos.x + 0.12 * z, hpos.y + 0.18 * z, 0.8 * sc, 0.8 * sc, 0, AM.sombra, 0, 0, 0, 0.3, 0);
-        var drilling = b.ph === 'cavar', open = (b.ph === 'bajar' || b.ph === 'agarrar') && !b.carry || (b.ph === 'soltar' && Math.abs(b.z - 0.55) < 0.05) || time - (b.claw || -9) < 0.35;
+        var drilling = b.ph === 'cavar' && !b._vis, open = (b.ph === 'bajar' || b.ph === 'agarrar') && !b.carry || (b.ph === 'soltar' && Math.abs(b.z - 0.55) < 0.05) || time - (b.claw || -9) < 0.35;
         if (drilling) { if (grp > 1) [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(function (o9, i9) { quad(lo, hs.x + o9[0] * sc, hs.y + o9[1] * sc, 0.8 * sc, 0.8 * sc, (b.spin || 0) * (i9 % 2 ? -1 : 1), sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); }); else quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); quad(lo, hs.x, hs.y, 1.25 * grp * sc, 1.25 * grp * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / Math.max(0.3, KD.drill / Math.max(0.1, sat(b) * eff(b).dr))), 0); }
         if (b.carry) drawCarry(AM, b.carry, hs.x, hs.y + 0.04 * sc, sc * 0.95, sh);
         var bk2 = art === 'w' ? 0.8 * (1 + 0.06 * (up(b).c || 0)) : 0.9, grp = b.job && b.job.tl && b.job.tl.length > 1 ? 1.7 : 1;
@@ -534,6 +539,8 @@
         drawFx(AM);
       },
       // ponerse al día (lo que hicieron mientras no estabas): trabajar sin dibujar
+      // mientras se pone al día (al volver al juego) la grúa se dibuja quieta donde estaba, no corriendo a toda velocidad
+      freeze: function (on) { list().forEach(function (b) { b._vis = on ? { u: b.u, v: b.v, z: b.z } : null; }); },
       sim: function (dt) { time += dt; list().forEach(function (b) { var g = G(b); if (g && built(b)) { work(b, g, dt); hopperOut(b, g, dt); } }); },
       drawPreview: drawPreview,
       // grúas de otro jugador (su estado ya está puesto como st). Si está conectado, el carro se desliza suave entre un guardado y otro;
@@ -565,4 +572,4 @@
   root.ExorCrane = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

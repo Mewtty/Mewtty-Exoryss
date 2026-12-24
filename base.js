@@ -163,11 +163,11 @@
     }
     var tsT = 60, catchUp = null, CATCH_MAX = 3 * 3600, CATCH_DT = 0.5;
     function catchTick() {
-      var c = catchUp, t0 = Date.now(), Q0 = Q; Q = 0;
-      try { while (c.left > 0 && Date.now() - t0 < 10) { var d = Math.min(CATCH_DT, c.left); c.left -= d; if (CR && CR.sim) CR.sim(d); if (IND && IND.sim) IND.sim(d); if (LG && LG.sim) LG.sim(d); } }
+      var c = catchUp, t0 = Date.now(), Q0 = Q; Q = 0; if (!c.fz) { c.fz = 1; if (CR && CR.freeze) CR.freeze(true); }
+      try { while (c.left > 0 && Date.now() - t0 < 30) { var d = Math.min(CATCH_DT, c.left); c.left -= d; if (CR && CR.sim) CR.sim(d); if (IND && IND.sim) IND.sim(d); if (LG && LG.sim) LG.sim(d); } }
       finally { Q = Q0; }
       if (c.left > 0 && Date.now() - c.t0 < 60000) return;
-      catchUp = null; dust.length = 0; var got = [];
+      catchUp = null; dust.length = 0; if (CR && CR.freeze) CR.freeze(false); var got = [];
       for (var k in st.inv) { var dv = Math.floor((st.inv[k] || 0) - (c.inv0[k] || 0)); if (dv > 0) got.push(dv + ' ' + (NAMES[k] || k).toLowerCase()); }
       var hh = Math.floor(c.gone / 3600), mm = Math.floor((c.gone % 3600) / 60), tt = (hh ? hh + ' h ' : '') + mm + ' min';
       toast(got.length ? 'Mientras no estabas (' + tt + (c.gone > CATCH_MAX ? ', se cuentan 3 h' : '') + ') llegó al núcleo: ' + got.slice(0, 6).join(', ') + (got.length > 6 ? '…' : '') + '.' : 'Mientras no estabas (' + tt + ') tu base trabajó, pero no llegó nada nuevo al núcleo.');
@@ -3842,4 +3842,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

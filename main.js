@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.20'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.20.1'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -753,6 +753,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.20.1', t: Date.UTC(2026, 11, 24, 0, 50), m: 'V0.7.20.1: arreglos de la grúa. Con cuatro taladros y balde grande la carga podía ser más grande que la tolva entera, y la grúa se quedaba esperando con la tolva vacía diciendo que estaba llena: ahora vuelca lo que cabe y espera con el resto mientras la cinta saca. Al volver al juego, la grúa ya no se ve cavando a toda velocidad mientras se pone al día: se queda quieta y después sigue normal.' },
     { id: '0.7.20', t: Date.UTC(2026, 11, 24, 0, 18), m: 'V0.7.20: cemento automático. EMPACADORA (8 madera + 6 piedra, sin energía): 3 hojas → 1 paja. MEZCLADORA DE CEMENTO 2 x 2 (16 piedra + 10 madera + 4 hierro, sin energía): 2 de piedra o arena + 1 paja + 1 agua → 2 cemento, el agua por tubo o cinta. Las fábricas muestran sus recetas así: N1 - [1 Carbón + 2 Arena] = 1 Silicio. TITANIO: lo que se mina ahora es mena de titanio y se refina en la REFINERÍA DE TITANIO (45 metal, 25 hierro, 30 cemento, 4 componentes eléctricos, usa energía): 2 mena + 1 carbón → 1 titanio. El titanio que ya tenías queda como refinado. Los circuitos se llaman componentes eléctricos. GRÚA MEDIA: cuesta 40 hierro (en vez de cobre) + 20 piezas + 6 cemento + piedra, y tiene mejoras nuevas que se pueden tener todas y se ven en la grúa (hierro en nivel 1, metal en nivel 2): cuatro taladros (40 hierro + 10 piezas), riel reforzado 1 y 2, malacate 1 y 2, taladro endurecido, balde grande 1 y 2, contrapeso. Si ya tenías el camino rápido o cuatro taladros, se pasan al árbol nuevo. Arreglos: no salen flores ni arbustos sobre el cemento; el agua chica se llama Lago o Río (solo el mar grande es el Mar de Velun); el camión ya no se queda quieto en la entrada si el almacén está lleno (busca otro o vuelve a su estacionamiento).' },
     { id: '0.7.19', t: Date.UTC(2026, 11, 23, 23, 2), m: 'V0.7.19: arreglado: al volver a entrar se perdían los cargadores del almacén (y de los puntos de helicóptero) y todo lo que iba en las cintas, dentro de las máquinas y en los brazos de los cargadores. Ahora todo eso se guarda, y mientras no estás las cintas, máquinas y cargadores siguen trabajando (hasta 3 horas; los camiones esperan a que vuelvas). Las casillas del almacén guardan materiales mezclados, como la zona de carga.' },
     { id: '0.7.18', t: Date.UTC(2026, 11, 23, 22, 45), m: 'V0.7.18: al poner un cargador en el borde de un almacén ahora se ve la marca de la casilla elegida y hasta dónde llega (antes la tapaba el almacén). El piso de cemento ahora se puede poner debajo de muros y puertas. El descargador del almacén (y el de los puntos de helicópteros) deja elegir qué material saca, con la lupa, como el bloque de descarga.' },
