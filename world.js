@@ -574,7 +574,7 @@
     '  if(uShadowA.x > 0.5){ gl_FragColor = vec4(0.,0.,0., c.a*uShadowA.y); return; }',
     '  float cl = cloudAt(uDet, vCloud);',
     '  vec3 col = lightUp(c.rgb, c.rgb*uTint, vRel, cl);',
-    '  gl_FragColor = vec4(col, c.a); }'
+    '  float fa = uShadowA.x < -0.5 ? uShadowA.y : 1.0; gl_FragColor = vec4(col * fa, c.a * fa); }'
   ].join('\n');
 
   // ----- Base del jugador (núcleo, máquinas, gancho, rayos, zona de construcción) -----
@@ -1560,7 +1560,7 @@
         if (Math.abs(od.x - cam.x) > hw + 4 || Math.abs(od.y - cam.y) > hh + 4) continue;
         addDrone(od, 'drone_' + od.fi);
       }
-      if (drone) addDrone(drone, drone.key || 'drone');
+      var qOwn = q; if (drone) addDrone(drone, drone.key || 'drone'); // el tuyo va al final: al acercar la cámara al máximo se ve casi transparente
       if (q) {
         gl.bindBuffer(gl.ARRAY_BUFFER, droneBuf);
         gl.bufferData(gl.ARRAY_BUFFER, droneData.subarray(0, q * 24), gl.DYNAMIC_DRAW);
@@ -1574,7 +1574,9 @@
         gl.uniform3f(progSprite.u.uLight, Math.max(light[0], 0.75), Math.max(light[1], 0.75), Math.max(light[2], 0.75));
         gl.uniform3f(progSprite.u.uDroneL, 0, 0, 0);
         gl.uniform4f(progSprite.u.uEnv, 0, 0, tm, 0);
-        gl.drawElements(gl.TRIANGLES, q * 6, gl.UNSIGNED_SHORT, 0);
+        var dA = drone && drone.alpha !== undefined ? drone.alpha : 1;
+        if (dA >= 0.999 || qOwn >= q) gl.drawElements(gl.TRIANGLES, q * 6, gl.UNSIGNED_SHORT, 0);
+        else { if (qOwn) gl.drawElements(gl.TRIANGLES, qOwn * 6, gl.UNSIGNED_SHORT, 0); gl.uniform2f(progSprite.u.uShadowA, -1, dA); gl.drawElements(gl.TRIANGLES, (q - qOwn) * 6, gl.UNSIGNED_SHORT, qOwn * 12); gl.uniform2f(progSprite.u.uShadowA, 0, 0); }
       }
       gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.disableVertexAttribArray(3);
 
