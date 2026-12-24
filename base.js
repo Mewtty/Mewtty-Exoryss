@@ -81,7 +81,7 @@
     var Net = o.net && o.net.base ? o.net.base : null;
     var $ = function (id) { return document.getElementById(id); };
     var low = batch(), high = batch(), ovl = { low: low, high: high };
-    var st = null, loaded = false, dirty = false, saveT = 0, src = 'local', saveOff = false;
+    var st = null, loaded = false, dirty = false, saveT = 0, src = 'local', saveOff = false, lastSave = null, netWarned = false;
     var mode = 'vista', tool = null, sel = null, bp = null, awaitMove = false, awaitArm = false, awaitQ = false;
     var hook = { x: 0, y: 0, vx: 0, vy: 0, init: false }, drop = null;
     var marks = new Map(), cut = null, falls = [], probes = [], dust = [], zone = null, toastT = 0;
@@ -117,6 +117,43 @@
       el.classList.add('on');
     }
     var remoteParse = false;
+  // ---- compresión LZ (mismo método que lz-string, salida UTF-16 segura) para que la base quepa en el límite de 60.000 letras de Firebase ----
+    var LZ = (function () {
+      var f = String.fromCharCode, hp = Object.prototype.hasOwnProperty;
+      function comp(s, bpc, gc) {
+        if (s == null) return '';
+        var dict = {}, toC = {}, w = '', enl = 2, dsz = 3, nb = 2, data = [], val = 0, pos = 0;
+        function put(v, n) { for (var i = 0; i < n; i++) { val = (val << 1) | (v & 1); if (pos === bpc - 1) { pos = 0; data.push(gc(val)); val = 0; } else pos++; v >>= 1; } }
+        function emit() {
+          if (hp.call(toC, w)) { var cc = w.charCodeAt(0); if (cc < 256) { put(0, nb); put(cc, 8); } else { put(1, nb); put(cc, 16); } if (--enl === 0) { enl = Math.pow(2, nb); nb++; } delete toC[w]; }
+          else put(dict[w], nb);
+          if (--enl === 0) { enl = Math.pow(2, nb); nb++; }
+        }
+        for (var ii = 0; ii < s.length; ii++) { var c = s.charAt(ii); if (!hp.call(dict, c)) { dict[c] = dsz++; toC[c] = true; } var wc = w + c; if (hp.call(dict, wc)) w = wc; else { emit(); dict[wc] = dsz++; w = String(c); } }
+        if (w !== '') emit();
+        put(2, nb);
+        while (true) { val = val << 1; if (pos === bpc - 1) { data.push(gc(val)); break; } else pos++; }
+        return data.join('');
+      }
+      function decomp(length, reset, next) {
+        var dic = [0, 1, 2], enl = 4, dsz = 4, nb = 3, entry = '', res = [], w, c, dv = next(0), dp = reset, di = 1;
+        function rd(n) { var bits = 0, mx = Math.pow(2, n), p = 1; while (p !== mx) { var rb = dv & dp; dp >>= 1; if (dp === 0) { dp = reset; dv = next(di++); } bits |= (rb > 0 ? 1 : 0) * p; p <<= 1; } return bits; }
+        var nx = rd(2); if (nx === 0) c = f(rd(8)); else if (nx === 1) c = f(rd(16)); else return '';
+        dic[3] = c; w = c; res.push(c);
+        while (true) {
+          if (di > length) return '';
+          var cc = rd(nb);
+          if (cc === 0) { dic[dsz++] = f(rd(8)); cc = dsz - 1; enl--; } else if (cc === 1) { dic[dsz++] = f(rd(16)); cc = dsz - 1; enl--; } else if (cc === 2) return res.join('');
+          if (enl === 0) { enl = Math.pow(2, nb); nb++; }
+          if (dic[cc]) entry = dic[cc]; else if (cc === dsz) entry = w + w.charAt(0); else return null;
+          res.push(entry); dic[dsz++] = w + entry.charAt(0); enl--; w = entry;
+          if (enl === 0) { enl = Math.pow(2, nb); nb++; }
+        }
+      }
+      return { c: function (s) { return comp(s, 15, function (a) { return f(a + 32); }) + ' '; }, d: function (s) { if (!s) return null; return decomp(s.length, 16384, function (i) { return s.charCodeAt(i) - 32; }); } };
+    })();
+    function packNet(txt) { return '~Z' + LZ.c(txt); }
+    function unpackNet(txt) { if (typeof txt === 'string' && txt.charCodeAt(0) === 126 && txt.charAt(1) === 'Z') { var r = LZ.d(txt.slice(2)); return typeof r === 'string' ? r : ''; } return txt; }
     function parse(txt) {
       try {
         var s = JSON.parse(txt); if (!s || s.v !== 1 || (s.sn | 0) !== season) return null;
@@ -173,23 +210,32 @@
       setTimeout(function () { if (!done) { done = true; st = parse(local) || fresh(); src = 'local'; ready(); } }, 6000);
       Net.load(function (txt, how) {
         if (done) return; done = true;
-        if (how === 'net') { st = (txt && parse(txt)) || fresh(); src = 'net'; }
+        if (how === 'net') { txt = unpackNet(txt); var sn0 = txt ? parse(txt) : null, sl0 = local ? parse(local) : null, me0 = Net.uid();
+          // V0.7.28.2: si la copia de este teléfono es de esta cuenta y más nueva que la de internet (por ejemplo, internet rechazó el último guardado), se usa la del teléfono
+          if (sl0 && sl0.u === me0 && (+sl0.ts || 0) > (sn0 ? (+sn0.ts || 0) : 0) + 2000) { st = sl0; src = 'local'; dirty = true; } else { st = sn0 || fresh(); src = 'net'; } }
         else { st = parse(local) || fresh(); src = 'local'; }
         ready();
       });
     }
-    var tsT = 60, catchUp = null, CATCH_MAX = 3 * 3600, CATCH_DT = 0.5;
+    var tsT = 60, catchUp = null, CATCH_MAX = 3 * 3600, CATCH_DT = 0.5, loadingNow = false;
+    // V0.7.28.2: ponerse al día se hace casi todo bajo la pantalla de carga (80 ms por cuadro); ya en el juego, si falta algo, solo 6 ms por cuadro (antes eran 30 ms en pleno juego: daban los tirones al entrar)
     function catchTick() {
       var c = catchUp, t0 = Date.now(), Q0 = Q; Q = 0; if (!c.fz) { c.fz = 1; if (CR && CR.freeze) CR.freeze(true); }
-      try { while (c.left > 0 && Date.now() - t0 < 30) { var d = Math.min(CATCH_DT, c.left); c.left -= d; if (CR && CR.sim) CR.sim(d); if (IND && IND.sim) IND.sim(d); if (LG && LG.sim) LG.sim(d); } }
+      var bud = loadingNow ? 80 : 6; try { while (c.left > 0 && Date.now() - t0 < bud) { var d = Math.min(CATCH_DT, c.left); c.left -= d; if (CR && CR.sim) CR.sim(d); if (IND && IND.sim) IND.sim(d); if (LG && LG.sim) LG.sim(d); } }
       finally { Q = Q0; }
-      if (c.left > 0 && Date.now() - c.t0 < 60000) return;
+      if (c.left > 0 && Date.now() - c.t0 < 90000) return;
       catchUp = null; dust.length = 0; if (CR && CR.freeze) CR.freeze(false); var got = [];
       for (var k in st.inv) { var dv = Math.floor((st.inv[k] || 0) - (c.inv0[k] || 0)); if (dv > 0) got.push(dv + ' ' + (NAMES[k] || k).toLowerCase()); }
       var hh = Math.floor(c.gone / 3600), mm = Math.floor((c.gone % 3600) / 60), tt = (hh ? hh + ' h ' : '') + mm + ' min';
       toast(got.length ? 'Mientras no estabas (' + tt + (c.gone > CATCH_MAX ? ', se cuentan 3 h' : '') + ') llegó al núcleo: ' + got.slice(0, 6).join(', ') + (got.length > 6 ? '…' : '') + '.' : 'Mientras no estabas (' + tt + ') tu base trabajó, pero no llegó nada nuevo al núcleo.');
       save(); refreshUI(true);
     }
+    // V0.7.28.2: al salir de la app, cambiar de pestaña o cerrar, se guarda en el momento (antes podía quedar sin guardar lo de los últimos segundos)
+    var disposed = false;
+    function flushNow() { try { if (!disposed && st && loaded && !saveOff) { dirty = true; flush(); } } catch (e) {} }
+    function onVis() { if (document.visibilityState === 'hidden') flushNow(); }
+    if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', onVis);
+    if (typeof root.addEventListener === 'function') { root.addEventListener('pagehide', flushNow); root.addEventListener('beforeunload', flushNow); }
     var giftOff = null, giftSeen = {};
     function ready() {
       loaded = true; ccInit(); ZR = ZB + 4 * ((st.lv || 1) - 1); if (IND) CK.guard('arranque: fábricas', function () { IND.markDirty(); });
@@ -230,9 +276,14 @@
         cr: CR ? CR.serialize() : [], fm: FM ? FM.serialize() : [], lg: LG ? LG.serialize() : null, fl: FL ? FL.serialize() : null, po: PO ? PO.serialize() : null, air: AI ? AI.serialize() : null,
         q: st.q.map(function (q) { var cc = ''; var dz = '', deep = false; for (var k = 0; k < q.dd.length; k++) { cc += B32.charAt((q.dd[k] & 3) | (q.rs[k] << 2) | (q.sp[k] << 4)); dz += B32.charAt(q.dd[k]); if (q.dd[k] > 3) deep = true; } var omk = q.om && Object.keys(q.om).length ? q.om : undefined; return { cr: q.cr || undefined, id: q.id, ok: q.ok || 1, dz: deep ? dz : undefined, om: omk, x0: q.x0, y0: q.y0, w: q.w, h: q.h, c: cc, heap: q.heap || 0, lc: q.lc || null, par: q.par || undefined, mr: q.mr.map(function (m) { return { i: m.i, j: m.j, p: +m.p.toFixed(3) }; }) }; }),
         sc: (st.sc || []).map(function (b) { return { x: b.x, y: b.y, lv: b.lv || 1, p: +b.p.toFixed(3), pd: b.pd ? 1 : 0 }; }), doors: (st.doors || []).map(function (d) { return { x: d.x, y: d.y, w: d.w, h: d.h, p: +d.p.toFixed(3) }; }), lv: P0.lv || 1, cw: P0.cw || null, dlv: st.dlv || 1, cc: CC ? CC.slice(1).map(function (r) { return { x: r.core.x, y: r.core.y, nm: r.core.nm || undefined, lv: r.lv || 1, cw: r.cw || null, inv: r.inv, p: +(+r.p).toFixed(3), pd: r.pd ? 1 : 0 }; }) : [], wv: 2, ind: IND ? IND.serialize() : [], ii: IND && IND.itemsSer ? IND.itemsSer() : null, j: st.j || [], walls: st.walls.map(function (w) { var o3 = { x: w.x, y: w.y, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), wr: (st.wr || []).map(function (w) { var o3 = { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, p: +w.p.toFixed(3) }; if (w.lv > 1) o3.lv = w.lv; if (w.dmg) o3.dmg = w.dmg; return o3; }), cam: st.cam || [], br: st.br.map(function (b) { return { x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, p: +b.p.toFixed(3), w: b.w || 2, m: b.m || 'cemento' }; }) };
+      if (Net && Net.uid()) copy.u = Net.uid();
       var txt = JSON.stringify(copy);
       try { localStorage.setItem('exoryss_base1', txt); } catch (e) {}
-      if (Net && Net.uid()) Net.save(txt);
+      lastSave = { t: Date.now(), local: true, net: null };
+      if (Net && Net.uid()) { var pk = packNet(txt), ls = lastSave; ls.len = pk.length;
+        if (pk.length > 59000) { ls.net = false; ls.why = 'grande'; if (!netWarned) { netWarned = true; toast('Tu base es tan grande que no cabe en el guardado en línea: queda guardada solo en este teléfono.'); } }
+        else Net.save(pk, function (ok) { ls.net = !!ok; if (!ok && !netWarned) { netWarned = true; toast('No se pudo guardar en línea (sin conexión o rechazado): queda guardado en este teléfono y se reintenta solo.'); dirty = true; } if (ok) netWarned = false; if (ls.cb) { var f2 = ls.cb; ls.cb = null; f2(ls); } }); }
+      return lastSave;
     }
 
     // ---------- avisos ----------
@@ -565,8 +616,8 @@
       save(); refreshUI(true);
     }
     function canLift() { return st && st.core && !st.bld.length && !(CC && CC.length > 1) && Math.hypot(pos.x - st.core.x, pos.y - st.core.y) < 4; }
-    function liftCore() {
-      if (!canLift()) return;
+    function liftCore(force) {
+      if (!force && !canLift()) return;
       var gl = G0(); hook.x = gl.x0 + gl.w / 2; hook.y = gl.by; hook.vx = hook.vy = 0;
       st.core = null; zone = null; zoneParts = []; st.j = []; R.setZone(new Uint8Array(1), 0, 0, 1);
       if (Net) Net.setCore(null, fi);
@@ -583,11 +634,11 @@
     function rDist(x, y, x0, y0, w, hh) { var dx = Math.max(x0 - x, 0, x - (x0 + w)), dy = Math.max(y0 - y, 0, y - (y0 + hh)); return Math.hypot(dx, dy); }
     function hookTarget() {
       if (!st || !st.core || carry || drop || (PO && PO.carrying && PO.carrying())) return null; var best = null, bd = 2.01, M2 = 2;
-      function consider(t, d, cd) { if (d < bd || (d === bd && best && cd < best.cd)) { bd = d; t.cd = cd; best = t; } }
-      if (CC && CC.length > 1) CC.forEach(function (r, k) { if (!r.core || !(r.p >= 1)) return; var g = cgeo(k === act ? st.lv : r.lv, r.core); consider({ k: 'cc', i: k }, Math.min(M2, rDist(pos.x, pos.y, g.x0, g.y0, g.w, g.h)), Math.hypot(r.core.x - pos.x, r.core.y - pos.y)); });
-      else { var g0 = cgeo(st.lv || 1, st.core); consider({ k: 'one' }, Math.min(M2, rDist(pos.x, pos.y, g0.x0, g0.y0, g0.w, g0.h)), Math.hypot(st.core.x - pos.x, st.core.y - pos.y)); }
-      (st.sc || []).forEach(function (b) { if (b.p < 1) return; var S = satS(b); consider({ k: 'sat', s: b }, Math.min(M2, rDist(pos.x, pos.y, b.x, b.y, S, S)), Math.hypot(b.x + S / 2 - pos.x, b.y + S / 2 - pos.y)); });
-      var pc = PO && PO.pcNear ? PO.pcNear(pos.x, pos.y, 3.6) : null; if (pc) consider({ k: 'pc', c: pc.c }, Math.min(M2, Math.max(0, pc.d - 1.5)), pc.d);
+      function consider(t, d, cd) { if (!(d <= M2)) return; if (d < bd || (d === bd && best && cd < best.cd)) { bd = d; t.cd = cd; best = t; } } // V0.7.28.2: antes la distancia se recortaba a 2 y se podía enganchar desde lejos
+      if (CC && CC.length > 1) CC.forEach(function (r, k) { if (!r.core || !(r.p >= 1)) return; var g = cgeo(k === act ? st.lv : r.lv, r.core); consider({ k: 'cc', i: k }, (rDist(pos.x, pos.y, g.x0, g.y0, g.w, g.h)), Math.hypot(r.core.x - pos.x, r.core.y - pos.y)); });
+      else { var g0 = cgeo(st.lv || 1, st.core); consider({ k: 'one' }, (rDist(pos.x, pos.y, g0.x0, g0.y0, g0.w, g0.h)), Math.hypot(st.core.x - pos.x, st.core.y - pos.y)); }
+      (st.sc || []).forEach(function (b) { if (b.p < 1) return; var S = satS(b); consider({ k: 'sat', s: b }, (rDist(pos.x, pos.y, b.x, b.y, S, S)), Math.hypot(b.x + S / 2 - pos.x, b.y + S / 2 - pos.y)); });
+      var pc = PO && PO.pcNear ? PO.pcNear(pos.x, pos.y, 3.6) : null; if (pc) consider({ k: 'pc', c: pc.c }, Math.max(0, pc.d - 1.5), pc.d);
       return bd <= M2 ? best : null;
     }
     function hookLabel() { if (!st) return ''; if (!st.core || carry || (PO && PO.carrying && PO.carrying())) return 'SOLTAR'; return hookTarget() ? 'ENGANCHAR' : ''; }
@@ -597,7 +648,7 @@
       if (carry) { hookDrop(); return; }
       if (PO && PO.carrying && PO.carrying()) { PO.dropCarried(); refreshUI(true); return; }
       var t = hookTarget(); if (!t) { toast('Acerca el dron a uno de tus núcleos para engancharlo.'); return; }
-      if (t.k === 'one') { if (st.bld.length) { toast('Primero guarda las máquinas mineras: el núcleo no se levanta con ellas afuera.'); return; } liftCore(); return; }
+      if (t.k === 'one') { if (st.bld.length) { toast('Primero guarda las máquinas mineras: el núcleo no se levanta con ellas afuera.'); return; } liftCore(true); return; }
       if (t.k === 'pc') { PO.liftPC(t.c); refreshUI(true); return; }
       if (t.k === 'cc') { var r = CC[t.i]; if ((t.i === act ? st.cw : r.cw)) { toast('Espera a que termine de subir de nivel.'); return; } carry = { k: 'cc', i: t.i }; toast('Llevas el núcleo central colgando: su zona se mueve cuando lo sueltes. Toca SOLTAR donde lo quieras.'); }
       else { carry = { k: 'sat', s: t.s }; toast('Llevas el núcleo extra colgando: suéltalo dentro de tu zona con SOLTAR.'); }
@@ -768,7 +819,7 @@
     }
     // ---------- cada cuadro ----------
     function update(dt, ctx) {
-      time += dt; pos.x = ctx.pos.x; pos.y = ctx.pos.y; view.zoom = ctx.zoom; view.zMin = ctx.zMin;
+      loadingNow = !!ctx.loading; time += dt; pos.x = ctx.pos.x; pos.y = ctx.pos.y; view.zoom = ctx.zoom; view.zMin = ctx.zMin;
       if (loaded && st && st.q && st.q.length > 1) checkMerges();
       low.n = 0; high.n = 0;
       if (!st) return ovl;
@@ -923,7 +974,7 @@
     var remote = {}, remoteT = 0, RFAR = 70, RDROP = 95, RMAX = 4;
     function remoteData(id, txt) {
       var r = remote[id]; if (!r) return;
-      remoteParse = true; var ns = txt ? parse(txt) : null; remoteParse = false; if (!ns) { r.st = null; return; }
+      txt = unpackNet(txt); remoteParse = true; var ns = txt ? parse(txt) : null; remoteParse = false; if (!ns) { r.st = null; return; }
       ns.bld.forEach(function (b, i) { var ob = r.st && r.st.bld[i]; b.rx = ob && ob.k === b.k ? ob.rx : b.x; b.ry = ob && ob.k === b.k ? ob.ry : b.y; b.ra = ob && ob.k === b.k ? ob.ra : b.a; b.st = 'quieta'; });
       var bs = new Set(), ws = new Map();
       ns.br.forEach(function (b) { if (b.p >= 1) brTiles(b).forEach(function (t) { bs.add(t[0] + ',' + t[1]); }); });
@@ -4117,7 +4168,7 @@
     }
     // tus núcleos (el central y los portátiles): con un toque viajas a uno, conectándote al dron que espera ahí
     function myCores() { var L = []; ccSync(); if (st.core) (CC || [{ core: st.core, lv: st.lv, p: 1 }]).forEach(function (r, k) { if (!r.core || !(r.p >= 1)) return; L.push({ n: r.core.nm || (k ? 'Núcleo central ' + (k + 1) : 'Núcleo central'), ty: 'Núcleo central · nivel ' + (r.lv || 1), x: r.core.x, y: r.core.y, c: 1, lv: r.lv || 1 }); }); if (PO && PO.cores && st.po) PO.cores().forEach(function (c) { L.push({ n: c.nm || 'Núcleo portátil ' + c.n, ty: 'Núcleo portátil' + (c.w ? ' · en el mar' : ' · en tierra'), x: c.x, y: c.y }); }); return L; }
-    function travelTo(c) { if (!o.teleport) return; if (PO && PO.carrying && PO.carrying()) { toast('Suelta el núcleo portátil antes de viajar.'); return; } sel = null; if (c.c && c.lv) { st.dlv = c.lv; save(); } o.teleport(c.x, c.y + 3, c.n.toLowerCase()); toast('Te conectaste al dron que espera en el ' + c.n.toLowerCase() + '.'); }
+    function travelTo(c) { if (!o.teleport) return; if (PO && PO.carrying && PO.carrying()) { toast('Suelta el núcleo portátil antes de viajar.'); return; } sel = null; flushNow(); if (c.c && c.lv) { st.dlv = c.lv; save(); } o.teleport(c.x, c.y + 3, c.n.toLowerCase()); toast('Te conectaste al dron que espera en el ' + c.n.toLowerCase() + '.'); }
     function coresBlock(l, b) { var L = myCores(), ins = 0; if (L.length < 2) return; l.push({ h: 'TUS NÚCLEOS' }); L.forEach(function (c) { var d = Math.round(Math.hypot(c.x - pos.x, c.y - pos.y)), here = d < 14; l.push({ t: c.n, s: c.ty + ' · ' + (here ? 'estás aquí' : 'a ' + d + ' casillas') }); if (!here) b.splice(ins++, 0, ['IR: ' + c.n.toUpperCase().replace('NÚCLEO ', ''), function () { travelTo(c); }]); }); }
     function applyDroneLv() { var D = DRONE_LV[st.dlv || st.lv || 1] || DRONE_LV[1]; HOLD = D.hold; BUILD_RANGE = D.br; CUT_RANGE = 9 + D.cut; PULL_RANGE = 11 + D.cut; globalThis.__exBM = D.bm; }
     // lo que hay guardado (núcleo + almacenes), de más a menos, con el máximo del núcleo para la rayita
@@ -4203,10 +4254,12 @@
       speedMul: function () { var dl = st && (st.dlv || st.lv || 1); return (st && DRONE_LV[dl] ? DRONE_LV[dl].sp : 1) * (carryB ? 0.3 : st && PO && PO.carrying && PO.carrying() ? 0.45 : st && loaded && !st.core ? 0.5 : 1); }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
       core: function () { return st && st.core; }, zone: function () { return zone; }, memberZone: memberZone, memberZoneStep: memberZoneStep, toast: function (t) { toast(t); }, zoneCircles: function () { if (!st || !st.core) return []; return [{ x: st.core.x, y: st.core.y, r: ZR }].concat(faroCenters(), PO && PO.zoneSrc ? PO.zoneSrc() : []); }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _hp: function () { return HP; }, _R: R, _lg: function () { return LG; }, _dbg: { del: function (x, y) { return delAt(x, y); }, zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
+      toast: function (t) { toast(t); },
+      saveNow: function (cb) { if (!st || saveOff) { if (cb) cb(null); return; } dirty = true; ccSync(); var ls = flush(); if (!ls) { if (cb) cb(null); return; } if (ls.net !== null || !(Net && Net.uid())) { if (cb) cb(ls); } else { ls.cb = cb; setTimeout(function () { if (ls.cb) { ls.cb = null; if (cb) cb(ls); } }, 8000); } },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
       driving: function () { return drv; }, driveInput: driveInput, stopDrive: stopDrive,
       noSave: function () { dirty = false; saveOff = true; },
-      dispose: function (noSave) { stopDrive(); remoteOff(); if (!noSave && !saveOff) { dirty = true; flush(); } if (Net) Net.stop(); ['m-vista', 'm-construir', 'm-comando'].forEach(function (c) { document.body.classList.remove(c); }); var hn = $('gHint'); if (hn) hn.classList.remove('on'); }
+      dispose: function (noSave) { disposed = true; try { document.removeEventListener('visibilitychange', onVis); root.removeEventListener('pagehide', flushNow); root.removeEventListener('beforeunload', flushNow); } catch (e) {} stopDrive(); remoteOff(); if (!noSave && !saveOff) { dirty = true; flush(); } if (Net) Net.stop(); ['m-vista', 'm-construir', 'm-comando'].forEach(function (c) { document.body.classList.remove(c); }); var hn = $('gHint'); if (hn) hn.classList.remove('on'); }
     };
     Object.keys(API).forEach(function (k) { if (typeof API[k] === 'function' && k !== 'update') API[k] = safe(k, API[k], /^(tap|paint|drag|rect|hold)/.test(k)); });
     var upd0 = API.update; API.update = function (dt, ctx) { try { return upd0(dt, ctx); } catch (e) { CK.err('juego', e); errN++; if (time - errT > 3) { errT = time; recover('juego'); } return null; } };
@@ -4214,6 +4267,7 @@
     API._catchUp = function (sec) { catchUp = { left: sec, tot: sec, gone: sec, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; };
     API.myCores = function () { return st && st.core ? myCores() : []; };
     API._cc = function () { ccSync(); return CC; }; API._act = function () { return act; }; API._otherZone = function (x, y) { var c = otherZoneAt(x, y); return c ? c.id : null; }; API._inZone = function (x, y) { return inZone(x, y); }; API._remake = function () { otherZones = {}; makeZone(); };
+    API.catching = function () { return catchUp ? Math.max(0, Math.min(1, 1 - catchUp.left / (catchUp.tot || 1))) : -1; };
     API.bootStep = function (dt) { var AM = null; try { AM = R.amap(); } catch (e) {} return bootStep(dt, AM); };
     return API;
   }
@@ -4221,4 +4275,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.28.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.28.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

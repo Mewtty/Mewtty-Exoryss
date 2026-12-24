@@ -194,6 +194,11 @@
     on(tl, 'wheel', wheel, { passive: false });
     if ($('gVaciar')) on($('gVaciar'), 'click', function (e) { e.preventDefault(); if (base && base.dump) base.dump(); });
     if ($('gHook')) on($('gHook'), 'click', function (e) { e.preventDefault(); if (base && base.hook) base.hook(); });
+    // V0.7.28.2: guardar a mano (botón al lado del mapa de la facción)
+    if ($('gSave')) on($('gSave'), 'click', function (e) { e.preventDefault(); var b = $('gSave'); if (!base || !base.saveNow || b.classList.contains('busy')) return; b.classList.remove('ok', 'warn'); b.classList.add('busy'); o.audio && o.audio.blip && o.audio.blip('click');
+      base.saveNow(function (ls) { b.classList.remove('busy'); var t, good = false;
+        if (!ls) t = 'Todavía no hay nada que guardar.'; else if (ls.net === true) { t = 'Guardado en línea y en este teléfono.'; good = true; } else if (ls.why === 'grande') t = 'Guardado en este teléfono. Tu base es tan grande que no cabe en el guardado en línea.'; else if (ls.net === false) t = 'Guardado en este teléfono. En línea no se pudo: se reintenta solo.'; else if (ls.local && ls.net === null && ls.len === undefined) { t = 'Guardado en este teléfono.'; good = true; } else t = 'Guardado en este teléfono. En línea se termina de subir cuando haya conexión.';
+        b.classList.add(good ? 'ok' : 'warn'); if (base.toast) base.toast(t); setTimeout(function () { b.classList.remove('ok', 'warn'); }, 2500); }); });
     on(tb, 'pointerdown', turboOn); on(tb, 'pointerup', turboOff); on(tb, 'pointercancel', turboOff); on(tb, 'pointerleave', turboOff);
     on($('gZin'), 'click', function () { zoomBy(1.3); o.audio.blip('hover'); });
     on($('gZout'), 'click', function () { zoomBy(1 / 1.3); o.audio.blip('hover'); });
@@ -756,7 +761,9 @@
         if (prog >= 1 && warm >= 1 && !bootOk) $('gLoadT').textContent = 'Revisando que todo esté listo';
         if (prog >= 1 && warm >= 1 && bootOk && (st.visHi >= st.vis || landWait > 4)) {
           landT += dt;
-          if (landT > 1.1) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders y arma la base: V0.7.26)
+          // tu base se pone al día (lo que trabajó mientras no estabas) bajo esta pantalla, hasta 40 s, así no hay tirones al empezar
+          var cu = base && base.catching ? base.catching() : -1; if (cu >= 0 && landT > 1.1 && landWait < 40) $('gLoadT').textContent = 'Tu base se pone al día · ' + Math.round(cu * 100) + '%';
+          if (landT > 1.1 && !(cu >= 0 && landWait < 40)) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders y arma la base: V0.7.26)
             landed = true; R.setLoading(false); $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
             var info = world.tileInfo(pos.x, pos.y);
             curBiome = info.biome; curWK = waterKind(pos.x, pos.y, info); setBiome(curBiome); bnLast[curBiome * 10 + (curWK === 'lago' ? 1 : curWK === 'rio' ? 2 : 0) + ''] = gT; banner(curBiome);
@@ -767,7 +774,7 @@
       var bob = 1 + Math.sin(time * 2.1) * 0.04;
       dayT = worldDay();
       var oth = Net && landed ? Net.others(dt) : null;
-      var ovl = base && (landed || landT > 0) ? base.update(dt, { pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
+      var ovl = base && (landed || landT > 0) ? base.update(dt, { loading: !landed, pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
       R.draw(cam, zd, W, H, time, base && base.driving() ? null : { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 + 0.18 * ((base && base.droneLv ? base.droneLv() : 1) - 1), alpha: droneAlpha(Wc, Hc), key: 'drone' + (base && base.droneLv ? base.droneLv() : 1) },
         { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth, ovl: ovl });
       peersHud(oth, Wc, Hc);
@@ -831,4 +838,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.28.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.28.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

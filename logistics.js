@@ -112,7 +112,7 @@
       var lg = L(), k = K(x, y);
       if (tool === 'piso') {
         if (erase) { if (floor(x, y) < 0) return; if (almAt(x, y)) { h.toast('Primero quita el almacén.'); return; } if (truckAt(x, y)) { h.toast('Hay un camión encima.'); return; } ctBack(k); delete lg.f[k]; delete lg.dk[k]; delete lg.z[k]; delete lg.cb[k]; h.refund(C_PISO); return; }
-        if (floor(x, y) >= 0) { if (!!lg.dk[k] !== pisoDk) { if (pisoDk) lg.dk[k] = 1; else delete lg.dk[k]; } return; } // pintar encima con el otro color lo cambia, gratis var w = floorWhy(x, y, true); if (w) { h.toast(w); return; } if (!h.payable(C_PISO)) { h.toast('Cada casilla de piso cuesta ' + h.costTxt(C_PISO) + '.'); return; }
+        if (floor(x, y) >= 0) { if (!!lg.dk[k] !== pisoDk) { if (pisoDk) lg.dk[k] = 1; else delete lg.dk[k]; } return; } /* pintar encima con el otro color lo cambia, gratis */ var w = floorWhy(x, y, true); if (w) { h.toast(w); return; } if (!h.payable(C_PISO)) { h.toast('Cada casilla de piso cuesta ' + h.costTxt(C_PISO) + '.'); return; }
         h.pay(C_PISO); lg.f[k] = 0; if (pisoDk) lg.dk[k] = 1; else delete lg.dk[k]; if (h.clearTile) h.clearTile(x, y); return;
       }
       if (tool === 'transito' || tool === 'carga' || tool === 'estac' || tool === 'ctEnv' || tool === 'ctRec') {
@@ -657,4 +657,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.28.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.28.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

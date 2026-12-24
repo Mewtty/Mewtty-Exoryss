@@ -268,6 +268,7 @@
   /* botón del emblema de tu facción (al lado de las 3 rayitas) y mapa de la facción */
   .gfac { left: calc(64px + var(--sal)); top: calc(14px + var(--sat)); pointer-events: auto; }
   .gfac span { display: grid; width: 24px; height: 24px; } .gfac span svg { width: 24px; height: 24px; stroke: currentColor; }
+  .gsave { left: calc(114px + var(--sal)); top: calc(14px + var(--sat)); pointer-events: auto; } .gsave.busy svg { opacity: .45; } .gsave.ok { border-color: rgba(var(--accent-rgb), .9); } .gsave.ok svg { stroke: var(--accent); } .gsave.warn { border-color: #ffb347; } .gsave.warn svg { stroke: #ffb347; }
   .gauto { left: 50%; top: calc(64px + var(--sat)); transform: translateX(-50%); max-width: 92vw; padding: 8px 12px; border-radius: 10px; background: rgba(8,12,18,.85); border: 1px solid rgba(var(--accent-rgb), .6); color: var(--text); font: 600 10.5px/1.35 system-ui, sans-serif; letter-spacing: .08em; text-align: center; pointer-events: auto; display: none; }
   .gauto.on { display: block; }
   .gfacmap { position: fixed; inset: 0; z-index: 30; background: #05080e; display: none; touch-action: none; }
@@ -536,7 +537,7 @@
   .gbig canvas { border: 1px solid rgba(255,255,255,.2); image-rendering: pixelated; }
   .gbigh { font-size: 11px; letter-spacing: .3em; color: var(--dim); }
   @media (max-aspect-ratio: 1/1) {
-    .ghint { left: calc(68px + var(--sal)); right: calc(16px + var(--sar)); transform: translateY(-6px); max-width: none; text-align: left; top: calc(14px + var(--sat)); padding: 6px 12px 7px; }
+    .ghint { left: calc(162px + var(--sal)); right: calc(16px + var(--sar)); transform: translateY(-6px); max-width: none; text-align: left; top: calc(14px + var(--sat)); padding: 6px 12px 7px; }
     .ghint.on { transform: none; }
     .gmap { top: auto; bottom: calc(22px + var(--sab)); left: calc(16px + var(--sal)); right: auto; }
     .gmap canvas { width: 116px; height: 116px; }
@@ -630,7 +631,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.28.1</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.28.2</div>
     <div class="icons" id="tIcons">
       <button class="ibtn tog" id="bTog" aria-label="Ocultar botones" data-nav><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
@@ -759,6 +760,7 @@
       <div class="gvig"></div>
       <button class="ibtn gmenu" id="gMenu" aria-label="Menú"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
       <button class="ibtn gfac" id="gFac" aria-label="Mapa de tu facción"><span id="gFacEmb"></span></button>
+      <button class="ibtn gsave" id="gSave" aria-label="Guardar ahora" title="Guardar ahora"><svg viewBox="0 0 24 24"><path d="M5 4h11.5L20 7.5V20H5z"/><path d="M8.5 4v4.5h6.5V4"/><path d="M8 20v-6.5h8V20"/></svg></button>
       <div class="gauto" id="gAuto"></div>
       <div class="glayer" id="gLayer"></div>
       <div class="ghint" id="gHint"><div class="ghn" id="gHintT"></div><div class="ghd" id="gHintD"></div></div>
@@ -827,31 +829,31 @@
   <div id="toast"></div>
 </div>
 
-<script>window.__EXPECT = '0.7.28.1';</script>
-<script src="check.js?v=0.7.28.1"></script>
-<script src="shaders.js?v=0.7.28.1"></script>
-<script src="planet.js?v=0.7.28.1"></script>
-<script src="worldgen.js?v=0.7.28.1"></script>
-<script src="cranesprites.js?v=0.7.28.1"></script>
-<script src="sprites.js?v=0.7.28.1"></script>
-<script src="mesh.js?v=0.7.28.1"></script>
-<script src="world.js?v=0.7.28.1"></script>
-<script src="hq.js?v=0.7.28.1"></script>
-<script src="industry.js?v=0.7.28.1"></script>
-<script src="crane.js?v=0.7.28.1"></script>
-<script src="farm.js?v=0.7.28.1"></script>
-<script src="logistics.js?v=0.7.28.1"></script>
-<script src="fluids.js?v=0.7.28.1"></script>
-<script src="port.js?v=0.7.28.1"></script>
-<script src="air.js?v=0.7.28.1"></script>
-<script src="helpers.js?v=0.7.28.1"></script>
-<script src="facmap.js?v=0.7.28.1"></script>
-<script src="base.js?v=0.7.28.1"></script>
-<script src="market.js?v=0.7.28.1"></script>
-<script src="space.js?v=0.7.28.1"></script>
-<script src="game.js?v=0.7.28.1"></script>
-<script src="auth.js?v=0.7.28.1"></script>
-<script src="net.js?v=0.7.28.1"></script>
-<script src="main.js?v=0.7.28.1"></script>
+<script>window.__EXPECT = '0.7.28.2';</script>
+<script src="check.js?v=0.7.28.2"></script>
+<script src="shaders.js?v=0.7.28.2"></script>
+<script src="planet.js?v=0.7.28.2"></script>
+<script src="worldgen.js?v=0.7.28.2"></script>
+<script src="cranesprites.js?v=0.7.28.2"></script>
+<script src="sprites.js?v=0.7.28.2"></script>
+<script src="mesh.js?v=0.7.28.2"></script>
+<script src="world.js?v=0.7.28.2"></script>
+<script src="hq.js?v=0.7.28.2"></script>
+<script src="industry.js?v=0.7.28.2"></script>
+<script src="crane.js?v=0.7.28.2"></script>
+<script src="farm.js?v=0.7.28.2"></script>
+<script src="logistics.js?v=0.7.28.2"></script>
+<script src="fluids.js?v=0.7.28.2"></script>
+<script src="port.js?v=0.7.28.2"></script>
+<script src="air.js?v=0.7.28.2"></script>
+<script src="helpers.js?v=0.7.28.2"></script>
+<script src="facmap.js?v=0.7.28.2"></script>
+<script src="base.js?v=0.7.28.2"></script>
+<script src="market.js?v=0.7.28.2"></script>
+<script src="space.js?v=0.7.28.2"></script>
+<script src="game.js?v=0.7.28.2"></script>
+<script src="auth.js?v=0.7.28.2"></script>
+<script src="net.js?v=0.7.28.2"></script>
+<script src="main.js?v=0.7.28.2"></script>
 </body>
 </html>

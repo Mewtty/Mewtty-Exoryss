@@ -387,7 +387,7 @@
       var d = db(); if (!d || !me) { cb(null, 'local'); return; }
       d.D.get(bref('exo/base/' + me.id)).then(function (s) { var v = s.val(); cb(v && typeof v.s === 'string' ? v.s : '', 'net'); }, function () { cb(null, 'error'); });
     },
-    save: function (str) { var d = db(); if (!d || !me) return; d.D.set(bref('exo/base/' + me.id), { s: str, t: d.D.serverTimestamp() }).catch(function () {}); },
+    save: function (str, cb) { var d = db(); if (!d || !me) { if (cb) cb(false); return; } d.D.set(bref('exo/base/' + me.id), { s: str, t: d.D.serverTimestamp() }).then(function () { if (cb) cb(true); }, function () { if (cb) cb(false); }); },
     // la base de otro jugador, en vivo (solo para mirarla); devuelve cómo dejar de escucharla
     watchBase: function (uid, cb) {
       var d = db(); if (!d || !me || !/^[A-Za-z0-9]{6,64}$/.test(uid)) return null;
@@ -523,4 +523,4 @@
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
 
-;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.28.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.28.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -941,7 +941,7 @@
       ch.gcount = v.length / 32;
     }
     // objetos quitados por los jugadores (árboles talados): se guardan por chunk
-    var remBy = new Map();
+    var remBy = new Map(), objQ = [];
     function objsOf(ch) {
       var rs = remBy.get(ch.cx + ',' + ch.cy), all = ch.data.objects;
       if (!rs || !rs.size) return all;
@@ -955,7 +955,7 @@
       var tk = tx + ',' + ty; if (rs.has(tk)) return false;
       rs.add(tk);
       var ch = chunks.get(k);
-      if (ch && ch.data) { ch.mv = (ch.mv | 0) + 1; if (ch.built) { try { buildSprites(ch); } catch (e) { fail(ch, e); } } }
+      if (ch && ch.data) { ch.mv = (ch.mv | 0) + 1; if (ch.built && !ch.objQ) { ch.objQ = 1; objQ.push(ch); } } // V0.7.28.2: se rearma una vez por cuadro y por chunk, no una vez por cada cosa quitada
       return true;
     }
     function objectsNear(x, y, r, out) {
@@ -1361,6 +1361,7 @@
     // Dibuja el mundo. zoom = píxeles del lienzo por casilla. env = { fx, day (0-1), biome, dt }
     function draw(cam, zoom, Wpx, Hpx, time, drone, env) {
       if (gl.isContextLost()) return {};
+      for (var oq = 0; oq < 2 && objQ.length; oq++) { var och = objQ.shift(); och.objQ = 0; if (och.built && och.data) { try { buildSprites(och); } catch (e) { fail(och, e); } } }
       env = env || {};
       var fx = env.fx || {};
       var tm = time % 2400;
@@ -1745,4 +1746,4 @@
   root.ExorRender = { create: create, CS: CS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.28.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.28.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
