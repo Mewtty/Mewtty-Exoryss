@@ -183,6 +183,7 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
 - **V0.7.16:** bombas sin derrames, arreglo de charcos (sprite faltante), tubos por cualquier casilla en refinería/grúa, flujo del líquido desde la bomba, camiones buscan gasolina, zonas ajenas visibles (con faros, exo/core/<uid>/z; reglas v7) y bloqueadas aunque el dueño esté desconectado.
 - **V0.7.17:** helicópteros (torre, hangar con remolcador, helipuerto, estacionamiento con surtidor, puntos de carga/descarga con cajas, rutas con cálculo de gasolina), sin permiso para bajar capas, más material por casilla, sin ascensor, camiones cargan de zonas cercanas, descargador del almacén, refinería 6 piezas sin costo de piezas, arreglos de íconos duplicados, presa y plano eólico
 - **V0.7.18:** se ve la marca del cargador al ponerlo en el almacén; piso de cemento debajo de muros; filtro de material en el descargador del almacén
+- **V0.7.25.1:** drones ayudantes llevan 30 por viaje (antes 10).
 - **V0.7.25:** mapa de la facción (explorado + zonas + fotos) con viaje automático, flechita para ocultar botones de arriba, impresión de drones ayudantes. Reglas v8 (exo/exp).
 - **V0.7.24.1:** filtros de hasta 2 materiales (descargadores y clasificadores).
 - **V0.7.24:** refinería de caucho (2 L petróleo → 3 caucho cada 3 s, x2 con energía); la de petróleo no se traba con caucho lleno; borrar sobre el piso quita primero lo de encima; íconos del menú.

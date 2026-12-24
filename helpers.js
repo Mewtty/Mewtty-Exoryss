@@ -9,7 +9,7 @@
   var TASKS = ['talar', 'piedra', 'llevar', 'nada'];
   var TASK_N = { talar: 'cortar árboles', piedra: 'recoger piedras sueltas', llevar: 'llevar al núcleo lo que junta tu dron', nada: 'descansar' };
   var TASK_B = { talar: 'CORTAR ÁRBOLES', piedra: 'RECOGER PIEDRAS', llevar: 'LLEVAR LO DEL DRON', nada: 'DESCANSAR' };
-  var COST = { hierro: 15, cobre: 5, circuito: 2 }, BUILD_T = 60, MAXD = 4, CARRY = 10, SP = 6.5, SEARCH_R = 30;
+  var COST = { hierro: 15, cobre: 5, circuito: 2 }, BUILD_T = 60, MAXD = 4, CARRY = 30, SP = 6.5, SEARCH_R = 30;
   var FLY_DRAIN = 1 / 110, WORK_DRAIN = 1 / 80, CHARGE = 1 / 18; // batería: ~2 minutos de vuelo, ~18 s para cargarse con toda la energía
   var PADS = [[1, 1], [3, 1], [1, 3], [3, 3]]; // plataformas (centro, en casillas desde la esquina de la estación)
 
@@ -83,7 +83,7 @@
         case 'cortar': // rayo de corte; al terminar se lleva lo que sacó (hasta 10 por viaje)
           D.w += dt; if (!h.alive(D.ob)) { taken.delete(D.tg); D.tg = null; D.ob = null; D.ph = carryN(D) ? 'llevar' : 'base'; break; }
           if (D.w >= D.dur) { var o = D.ob; taken.delete(D.tg); D.tg = null; D.ob = null; addCarry(D, h.take(o)); anims.push({ o: o, D: D, t: 0 });
-            if (carryN(D) >= CARRY - 2 || D.bat < 0.25) { D.ph = 'llevar'; break; }
+            if (carryN(D) >= CARRY - 3 || D.bat < 0.25) { D.ph = 'llevar'; break; }
             var ob2 = findTarget(b, D, L); if (ob2) { D.tg = okey(ob2); D.ob = ob2; taken.set(D.tg, D); D.ph = 'ir'; } else D.ph = 'llevar'; }
           break;
         case 'buscarDron': // tarea llevar: va hasta tu dron y le saca hasta 10 de la bodega
@@ -166,4 +166,4 @@
   function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; }
   root.ExorHelpers = { create: create, ser: ser, load: load, COST: COST, MAXD: MAXD };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.25'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.25.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

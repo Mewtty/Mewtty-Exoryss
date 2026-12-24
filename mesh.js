@@ -94,4 +94,4 @@
   root.ExorMesh = { sprites: sprites, grass: grass, SWAY: SWAY, HGT: HGT, GRASS: GRASS, QUADK: QUADK };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['mesh.js'] = '0.7.25'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['mesh.js'] = '0.7.25.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
