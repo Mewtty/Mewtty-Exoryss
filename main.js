@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.26'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.26.1'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -757,6 +757,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.26.1', t: Date.UTC(2026, 11, 24, 5, 35), m: 'V0.7.26.1: los drones ayudantes vuelven a tener un límite: trabajan hasta 90 casillas de su estación y solo en la parte de la zona donde está la estación, así ya no se van a tu otra base. Si un dron se aleja mucho más que eso, reaparece en su plataforma.' },
     { id: '0.7.26', t: Date.UTC(2026, 11, 24, 5, 20), m: 'V0.7.26: NÚCLEOS EXTRA en la pestaña NÚCLEO: los 2 primeros son gratis (cortesía del CC) y los demás cuestan 40 hierro, 30 cemento y 10 piezas (hasta 8). Comparten el inventario del núcleo central, así puedes sacar y meter materiales por más lados con descargadores y cintas. Cada uno sube de nivel aparte (sin pasar al central) y crece de 3 x 3 a 6 x 6. El núcleo portátil se puede mejorar una vez: guarda 3500 y su zona crece (tu dron solo cambia con el núcleo central). Los almacenes pueden elegir qué materiales guardan (de partida, todo). El mapa de tu facción muestra las zonas con la misma forma del minimapa y cuánto terreno tiene cada uno, se prepara con una pantalla de carga y se mueve sin bajones. Drones ayudantes: trabajan en toda la zona de construcción y, si el núcleo se llena, botan al piso lo que no cabe y siguen. Minerales: el titanio sale desde la capa de roca y es más común que el wolframio; donde no puede salir nada valioso sale más hierro y cobre; en Pyraxis y Lumivar ya no hay piedras con cobre, hierro, oro ni carbón. La torre de control se puede poner sobre el piso de logística y el titanio se llama titanio refinado. Arreglos: la zona de construcción sin límites al viajar a un núcleo lejano, y el Mar de Velun que en la costa decía Lago. Al viajar a otro núcleo la base se arma bajo la pantalla de carga.' },
     { id: '0.7.25.2', t: Date.UTC(2026, 11, 24, 4, 9), m: 'V0.7.25.2: el mapa de tu facción ahora se ve con el mismo detalle que el minimapa (terreno, ríos y biomas), con lo que exploraste tú y tu facción. Lo explorado queda guardado: al volver a jugar, el mapa grande y el mapa del minimapa (tecla M o tocándolo) muestran todo lo que ya recorriste. Al abrir el mapa de la facción se esconden los botones de arriba, así la X para cerrarlo ya no queda tapada.' },
     { id: '0.7.25.1', t: Date.UTC(2026, 11, 24, 3, 57), m: 'V0.7.25.1: los drones ayudantes llevan el triple: 30 por viaje, así cortan varios árboles antes de volver al núcleo.' },

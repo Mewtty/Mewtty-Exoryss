@@ -664,4 +664,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.26.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

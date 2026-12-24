@@ -9,7 +9,7 @@
   var TASKS = ['talar', 'piedra', 'llevar', 'nada'];
   var TASK_N = { talar: 'cortar árboles', piedra: 'recoger piedras sueltas', llevar: 'llevar al núcleo lo que junta tu dron', nada: 'descansar' };
   var TASK_B = { talar: 'CORTAR ÁRBOLES', piedra: 'RECOGER PIEDRAS', llevar: 'LLEVAR LO DEL DRON', nada: 'DESCANSAR' };
-  var COST = { hierro: 15, cobre: 5, circuito: 2 }, BUILD_T = 60, MAXD = 4, CARRY = 30, SP = 6.5, SEARCH_R = 30, WIDE_R = 220; // primero buscan cerca; si no hay nada, en toda la zona del núcleo unido
+  var COST = { hierro: 15, cobre: 5, circuito: 2 }, BUILD_T = 60, MAXD = 4, CARRY = 30, SP = 6.5, SEARCH_R = 30, WIDE_R = 90; // primero buscan cerca; si no hay nada, hasta 90 casillas de la estación, solo en la zona del núcleo unido (V0.7.26.1)
   var FLY_DRAIN = 1 / 110, WORK_DRAIN = 1 / 80, CHARGE = 1 / 18; // batería: ~2 minutos de vuelo, ~18 s para cargarse con toda la energía
   var PADS = [[1, 1], [3, 1], [1, 3], [3, 3]]; // plataformas (centro, en casillas desde la esquina de la estación)
 
@@ -24,10 +24,12 @@
       b._lkT = time; var st = h.st(), c = { x: b.x + 2, y: b.y + 2 }, best = null, bd = 1e9;
       if (st.core) { var g = h.coreBody(); var d0 = Math.hypot(g.x - c.x, g.y - c.y); if (h.inMain(c.x, c.y)) { best = { k: 'c', x: g.x, y: g.y, nm: st.core.nm ? 'a tu núcleo central «' + st.core.nm + '»' : 'a tu núcleo central' }; bd = d0; } }
       (h.pcs() || []).forEach(function (p) { var d = Math.hypot(p.x - c.x, p.y - c.y); if (d <= p.r + 3 && d < bd) { bd = d; best = { k: 'p', pc: p.pc, x: p.x, y: p.y, r: p.r, nm: p.pc.nm ? 'al núcleo portátil «' + p.pc.nm + '»' : 'al ' + p.nm.toLowerCase() }; } });
+      // V0.7.26.1: solo la parte de la zona donde está la estación (no la de otra base tuya lejos)
+      if (best && h.zonePart) best.part = h.zonePart(c.x, c.y);
       b._lk = best; return best;
     }
     // ¿esta casilla es de la zona de construcción del núcleo al que está unida la estación?
-    function inArea(L, x, y) { if (!L) return false; if (L.k === 'c') return h.inMain(x, y); return h.inZone(x, y) && Math.hypot(x - L.x, y - L.y) <= L.r + 0.5; }
+    function inArea(L, x, y) { if (!L) return false; if (L.part && h.partHas) { if (!h.partHas(L.part, x, y, L.k === 'c')) return false; if (L.k === 'c') return true; } else if (L.k === 'c') return h.inMain(x, y); return h.inZone(x, y) && Math.hypot(x - L.x, y - L.y) <= L.r + 0.5; }
     function want(task, ob) { return task === 'talar' ? !!(h.TREES[ob.type] || h.BUSH[ob.type]) : task === 'piedra' ? h.ROCK.test(ob.type) : false; }
     function okey(ob) { return Math.floor(ob.x) + ',' + Math.floor(ob.y); }
     function findTarget(b, D, L) {
@@ -39,7 +41,7 @@
         if (t === 2) b._wsT = time + 3;
         h.objectsNear(tries[t][0], tries[t][1], tries[t][2], near).forEach(function (ob) {
           if (!want(b.tk || 'talar', ob)) return; var k = okey(ob); if (taken.has(k) || h.mainBusy(k)) return;
-          if (!inArea(L, ob.x, ob.y) || h.occupied(Math.floor(ob.x), Math.floor(ob.y))) return;
+          if (Math.hypot(ob.x - c.x, ob.y - c.y) > WIDE_R || !inArea(L, ob.x, ob.y) || h.occupied(Math.floor(ob.x), Math.floor(ob.y))) return;
           var d = Math.hypot(ob.x - D.x, ob.y - D.y); if (d < bd) { bd = d; best = ob; }
         });
       }
@@ -78,13 +80,16 @@
     }
     function tick(b, D, L, dt, sat) {
       var pad = padPos(b, D.i), task = b.tk || 'talar';
+      // V0.7.26.1: un dron que se aleja mucho más que su límite (se fue a otra base) reaparece en su plataforma con lo que llevaba
+      var far = Math.hypot(D.x - pad.x, D.y - pad.y);
+      if (far > WIDE_R + 40) { if (D.tg) taken.delete(D.tg); D.tg = null; D.ob = null; D.x = pad.x; D.y = pad.y; D.z = 0; D.ph = 'base'; D.t = 1; }
       if (D.ph !== 'base') D.bat = Math.max(0, D.bat - dt * (D.ph === 'cortar' ? WORK_DRAIN : FLY_DRAIN));
       switch (D.ph) {
         case 'base': // en su plataforma: se carga y sale cuando hay algo que hacer
           D.z += (0 - D.z) * Math.min(1, dt * 3); if (D.bat < 1) { D.bat = Math.min(1, D.bat + dt * CHARGE * sat); D.chg = sat > 0; } else D.chg = false;
           if (carryN(D) && L && deliver(D, L) === false) dropRest(D);
           D.t -= dt; if (D.t > 0 || D.bat < 0.55 || !L || task === 'nada') break; D.t = 1.2 + Math.random();
-          if (task === 'llevar') { if (h.holdN() > 0 && inArea(L, h.pos().x, h.pos().y)) D.ph = 'buscarDron'; break; }
+          if (task === 'llevar') { var hp0 = h.pos(); if (h.holdN() > 0 && inArea(L, hp0.x, hp0.y) && Math.hypot(hp0.x - b.x - 2, hp0.y - b.y - 2) <= WIDE_R) D.ph = 'buscarDron'; break; }
           var ob = findTarget(b, D, L); if (ob) { D.tg = okey(ob); D.ob = ob; taken.set(D.tg, D); D.ph = 'ir'; }
           break;
         case 'ir': // vuela hasta el árbol o la roca
@@ -98,7 +103,7 @@
             var ob2 = findTarget(b, D, L); if (ob2) { D.tg = okey(ob2); D.ob = ob2; taken.set(D.tg, D); D.ph = 'ir'; } else D.ph = 'llevar'; }
           break;
         case 'buscarDron': // tarea llevar: va hasta tu dron y le saca hasta 10 de la bodega
-          var p = h.pos(); if (!h.holdN() || !inArea(L, p.x, p.y)) { D.ph = carryN(D) ? 'llevar' : 'volver'; break; }
+          var p = h.pos(); if (!h.holdN() || !inArea(L, p.x, p.y) || Math.hypot(p.x - b.x - 2, p.y - b.y - 2) > WIDE_R) { D.ph = carryN(D) ? 'llevar' : 'volver'; break; }
           if (goTo(D, p.x + Math.cos(D.i * 1.6) * 1.3, p.y + Math.sin(D.i * 1.6) * 1.3, dt, 1.2)) { var got = h.takeHold(CARRY - carryN(D)); for (var k in got) D.c[k] = (D.c[k] || 0) + got[k]; D.ph = 'llevar'; }
           break;
         case 'llevar': // al núcleo unido
@@ -147,7 +152,7 @@
     function card(b, l, btns) {
       if (b.p < 1) return;
       var L = link(b), n = b.hd | 0, Ls = crew.get(key(b)) || [], work = Ls.filter(function (D) { return D.ph !== 'base'; }).length, chg = Ls.filter(function (D) { return D.ph === 'base' && D.chg; }).length;
-      l.push(L ? 'Unida ' + L.nm + '. Trabajan en toda su zona de construcción (primero lo más cercano). Si el núcleo se llena, botan al piso lo que no cabe y siguen.' : 'Sin núcleo cerca: ponla dentro de la zona de un núcleo para que trabaje.');
+      l.push(L ? 'Unida ' + L.nm + '. Trabajan en su zona de construcción, hasta ' + WIDE_R + ' casillas de la estación (primero lo más cercano). Si el núcleo se llena, botan al piso lo que no cabe y siguen.' : 'Sin núcleo cerca: ponla dentro de la zona de un núcleo para que trabaje.');
       l.push('Drones: ' + n + ' de ' + MAXD + (n ? ' · trabajando ' + work + ' · cargándose ' + chg : '') + '. Llevan ' + CARRY + ' por viaje.');
       l.push('Tarea: ' + TASK_N[b.tk || 'talar'] + '.');
       if (b.ht > 0) l.push('Fabricando un dron: ' + Math.round((1 - b.ht / BUILD_T) * 100) + '% · faltan ' + Math.ceil(b.ht) + ' s (cada dron tarda 1 minuto).');
@@ -179,4 +184,4 @@
   function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; }
   root.ExorHelpers = { create: create, ser: ser, load: load, COST: COST, MAXD: MAXD };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.26.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

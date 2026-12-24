@@ -1079,7 +1079,7 @@
         if (ROCK.test(ob.type)) { clods(ob.x, ob.y, 2, 6); return rockYield(ob); }
         if (BUSH[ob.type]) { leafFx(ob.x, ob.y, ob.type, 8); return { hojas: Math.max(1, Math.round(BUSH[ob.type] * (ob.s || 1))) }; }
         var y = TREES[ob.type] || [1, 0.5], o3 = { madera: Math.max(1, Math.round(y[0] * (ob.s || 1))) }, lf = Math.round(y[1] * (ob.s || 1)); if (lf > 0) o3.hojas = lf; var sk = seedOf(ob.type); if (sk) o3[sk] = 1; return o3; },
-      inMain: function (x, y) { return inMain(x, y); }, inZone: function (x, y) { return inZone(x, y); }, coreBody: function () { var g = G0(); return { x: g.bx, y: g.by }; },
+      inMain: function (x, y) { return inMain(x, y); }, inZone: function (x, y) { return inZone(x, y); }, coreBody: function () { var g = G0(); return { x: g.bx, y: g.by }; }, zonePart: function (x, y) { for (var k = 0; k < zoneParts.length; k++) { var q = partAt(zoneParts[k], x, y); if (q >= 0 && zoneParts[k].mask[q]) return zoneParts[k]; } return null; }, partHas: function (P, x, y, main) { var q = P ? partAt(P, x, y) : -1; return q >= 0 && (main ? P.main : P.mask)[q] > 0; },
       pcs: function () { return PO && PO.pcs ? PO.pcs() : []; }, putPC: function (c, k, n) { return PO ? PO.putPC(c, k, n) : 0; },
       coreRoom: function (k) { return coreRoom(k); }, inv: function () { return st.inv; }, toStore: function (k) { return !!(LG && LG.put && LG.put(k)); },
       pickup: function (parts) { pickup(parts, 'nucleo'); }, save: save, toast: toast, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt,
@@ -4047,4 +4047,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.26.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
