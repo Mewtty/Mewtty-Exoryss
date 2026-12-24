@@ -501,13 +501,24 @@
       mapSync(Math.ceil(n / 32) + 1);
       drawMap(c.getContext('2d'), n, n);
     }
+    // el agua se nombra por su tamaño: solo un mar grande es el océano (Mar de Velun); un charco bajo el nivel del mar es un lago, y sobre tierra el agua es lago o río
+    var WATER_LBL = { lago: { name: 'Lago', desc: 'Agua tranquila tierra adentro.', map: '#2f7fb8' }, rio: { name: 'Río', desc: 'Agua que corre hacia el mar.', map: '#3a8fc8' } }, wkC = { k: '', v: '' };
+    function waterKind(x, y, ti) {
+      var b = BIOMES[ti.biome], f = ti.f || {};
+      if (b && b.id === 'velun') { var ck = Math.round(x / 12) + ',' + Math.round(y / 12); if (wkC.k === ck) return wkC.v; var n = 0, wet = 0;
+        [45, 100].forEach(function (R) { for (var i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2, t2 = world.tileInfo(x + Math.cos(a) * R, y + Math.sin(a) * R); n++; if (t2.f && t2.f.h < 0) wet++; } });
+        wkC.k = ck; wkC.v = wet / n < 0.55 ? 'lago' : ''; return wkC.v; }
+      if (ti.water) return f.river > 0.5 ? 'rio' : f.lake > 0.5 ? 'lago' : '';
+      return '';
+    }
+    var curWK = '';
     function setBiome(b) {
-      var B = BIOMES[b];
+      var B = WATER_LBL[curWK] || BIOMES[b];
       $('gBiomeName').textContent = B.name.toUpperCase();
       $('gBio').style.setProperty('--bc', B.map); $('gBio').title = B.desc;
     }
     function banner(b) {
-      var B = BIOMES[b];
+      var B = WATER_LBL[curWK] || BIOMES[b];
       $('gBannerT').textContent = B.name.toUpperCase();
       $('gBannerD').textContent = B.desc;
       var el = $('gBanner'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -714,7 +725,7 @@
           if (landT > 0.6) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders)
             landed = true; R.setLoading(false); $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
             var info = world.tileInfo(pos.x, pos.y);
-            curBiome = info.biome; setBiome(curBiome); banner(curBiome);
+            curBiome = info.biome; curWK = waterKind(pos.x, pos.y, info); setBiome(curBiome); banner(curBiome);
             setTimeout(function () { $('gHelp').classList.add('gone'); }, 9000);
           }
         }
@@ -736,10 +747,11 @@
         var cTxt = 'X ' + Math.floor(pos.x) + '  ·  Y ' + Math.floor(-pos.y);
         if (cTxt !== coordTxt) { coordTxt = cTxt; $('gCoord').textContent = cTxt; }
         hudClima(curBiome);
-        if (ti.biome !== curBiome) {
-          if (ti.biome !== pendBiome) { pendBiome = ti.biome; pendT = 0; }
+        var wk = waterKind(pos.x, pos.y, ti), bk = ti.biome * 10 + (wk === 'lago' ? 1 : wk === 'rio' ? 2 : 0);
+        if (bk !== curBiome * 10 + (curWK === 'lago' ? 1 : curWK === 'rio' ? 2 : 0)) {
+          if (bk !== pendBiome) { pendBiome = bk; pendT = 0; }
           pendT += 0.2;
-          if (pendT >= 0.8) { curBiome = ti.biome; setBiome(curBiome); banner(curBiome); }
+          if (pendT >= 0.8) { var nb = ti.biome !== curBiome; curBiome = ti.biome; curWK = wk; setBiome(curBiome); if (nb || wk) banner(curBiome); }
         } else pendBiome = -1;
       }
       if (landed && mapT <= 0 && devMap) { mapT = 0.25; mapSync(7); drawMap(mctx, mini.width, mini.height); if (bigOn) drawBig(); }
@@ -784,4 +796,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

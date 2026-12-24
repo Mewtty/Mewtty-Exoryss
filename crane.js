@@ -16,7 +16,13 @@
   // árbol de mejoras. Básica: tres ramas de 2 niveles que se pueden tener todas (moverse, capacidad, taladro).
   // Media: dos caminos que se excluyen: 'a' cuatro taladros (cava 2x2 a la vez, se mueve más lento) o 'b' rápida (2 niveles).
   var UPB = { v: [{ cobre: 10 }, { cobre: 20 }], c: [{ cobre: 10 }, { cobre: 20 }], t: [{ cobre: 10 }, { cobre: 20 }] };
-  var UPM = { a: [{ cobre: 40, piezas: 10 }], b: [{ cobre: 30, piezas: 6 }, { cobre: 60, piezas: 12 }] };
+  var UPM = { a: [{ cobre: 40, piezas: 10 }], b: [{ cobre: 30, piezas: 6 }, { cobre: 60, piezas: 12 }] }; // árbol viejo: solo para migrar partidas
+  // Media (V0.7.20): ramas que se pueden tener todas, con placas de metal. g = cuatro taladros 2x2, r = riel, z = malacate, d = taladro endurecido, c = balde grande, w = contrapeso
+  var UPG = { g: [{ hierro: 40, piezas: 10 }], r: [{ metal: 15, hierro: 10 }, { metal: 30, piezas: 10 }], z: [{ metal: 15, piezas: 5 }, { metal: 30, piezas: 10 }], d: [{ metal: 20, piezas: 8 }], c: [{ metal: 20, hierro: 10 }, { metal: 40, piezas: 15 }], w: [{ metal: 30, mortero: 20 }] };
+  var UPGN = { g: 'CUATRO TALADROS', r: 'RIEL REFORZADO', z: 'MALACATE', d: 'TALADRO ENDURECIDO', c: 'BALDE GRANDE', w: 'CONTRAPESO' };
+  var UPGD = { g: 'cava 4 casillas a la vez (2 x 2), pero se mueve un 25% más lento', r: 'se mueve de lado a lado un 40% más rápido (nivel 2: 80%)', z: 'baja y sube el taladro un 40% más rápido (nivel 2: 80%), también el de 2 x 2', d: 'cava un 50% más rápido la roca dura y las menas', c: 'saca el doble por viaje (nivel 2: el triple)', w: 'el taladro de 2 x 2 se mueve igual de rápido que el chico' };
+  function upMig(u0) { var u = { g: 0, r: 0, z: 0, d: 0, c: 0, w: 0 }; if (!u0) return u; if ('g' in u0 || 'r' in u0) { u.g = Math.min(1, u0.g | 0); u.r = Math.min(2, u0.r | 0); u.z = Math.min(2, u0.z | 0); u.d = Math.min(1, u0.d | 0); u.c = Math.min(2, u0.c | 0); u.w = Math.min(1, u0.w | 0); }
+    else if (u0.p === 'a' && u0.n >= 1) u.g = 1; else if (u0.p === 'b') { var n = Math.min(2, Math.max(0, u0.n | 0)); u.r = n; u.z = n; u.c = n; } return u; }
   // dureza de cada capa: cuánto más demora el taladro (la tierra 1, el basalto más de 3 veces)
   var HARD = [1, 1, 1, 1.25, 1.5, 1.85, 2.2, 2.7, 3.2, 3.8, 4.4, 5, 6];
   var UPN = { v: 'MOVERSE', c: 'CAPACIDAD', t: 'TALADRO' };
@@ -25,9 +31,9 @@
     var n = 2 * (L + 2);
     if (k === 'b') return { madera: Math.ceil(n / 2) + W + 2 + 8, piedra: Math.ceil(n / 2) + 10 };
     if (k === 'a') return { titanio: Math.ceil(n / 2) + W + 20, metal: W + 20, oro: 6, estano: 10, piezas: 12, mortero: 20 + Math.ceil(n / 2) };
-    return { cobre: Math.ceil(n / 2) + W + 2 + 10, piezas: 6, mortero: 6, piedra: Math.ceil(n / 2) + 6 };
+    return { hierro: Math.ceil(n / 2) + W + 2 + 26, piezas: 20, mortero: 6, piedra: Math.ceil(n / 2) + 6 }; // el jugador pidió hierro en vez de cobre: 40 en la más chica, más si es más grande
   }
-  function rowCost(k, rows) { return k === 'b' ? { madera: rows, piedra: rows } : k === 'a' ? { titanio: rows, mortero: rows } : { cobre: rows, piedra: rows }; }
+  function rowCost(k, rows) { return k === 'b' ? { madera: rows, piedra: rows } : k === 'a' ? { titanio: rows, mortero: rows } : { hierro: rows, piedra: rows }; }
   function add(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = (o[k] || 0) + b[k]; return o; }
   function approach(cur, vel, tgt, vmax, acc, dt) {
     var d = tgt - cur, s = d > 0 ? 1 : -1, want = s * Math.min(vmax, Math.sqrt(2 * acc * Math.abs(d)) * 0.95);
@@ -172,16 +178,16 @@
 
     // ---- trabajo ----
     function sat(b) { return b.k === 'm' || b.k === 'a' ? h.sat(b) : 1; }
-    function up(b) { if (!b.up) b.up = b.k !== 'b' ? { p: '', n: 0 } : { v: 0, c: 0, t: 0 }; return b.up; }
+    function up(b) { if (!b.up) b.up = b.k === 'm' ? upMig(null) : b.k !== 'b' ? { p: '', n: 0 } : { v: 0, c: 0, t: 0 }; else if (b.k === 'm' && !('g' in b.up)) b.up = upMig(b.up); return b.up; }
     // lo que dan las mejoras: mv velocidad al moverse, dr rapidez del taladro, cap casillas por viaje, g2 cava 2x2
     function eff(b) {
       var u = up(b);
       if (b.k === 'a') return { mv: 1, dr: 1, cap: 4, g2: true };
-      if (b.k === 'm') { if (u.p === 'a' && u.n >= 1) return { mv: 0.75, dr: 1, cap: 4, g2: true }; if (u.p === 'b' && u.n >= 1) return { mv: u.n >= 2 ? 2 : 1.5, dr: u.n >= 2 ? 2 : 1.5, cap: u.n >= 2 ? 3 : 2 }; return { mv: 1, dr: 1, cap: 1 }; }
+      if (b.k === 'm') { var slow = u.g && !u.w ? 0.75 : 1; return { mv: (1 + 0.4 * u.r) * slow, zf: (1 + 0.4 * u.z) * slow, dr: 1, hd: u.d ? 1.5 : 1, cap: (u.g ? 4 : 1) * (1 + u.c), g2: !!u.g }; }
       return { mv: 1 + 0.15 * u.v, dr: 1 + 0.25 * u.t, cap: 1 + u.c };
     }
     function loadN(b) { return eff(b).cap; }
-    function upCostAll(b) { var u = up(b), o = {}; function addc(c) { for (var k in c) o[k] = (o[k] || 0) + c[k]; } if (b.k === 'm') { for (var i = 0; i < u.n; i++) if (UPM[u.p] && UPM[u.p][i]) addc(UPM[u.p][i]); } else ['v', 'c', 't'].forEach(function (r) { for (var i = 0; i < u[r]; i++) addc(UPB[r][i]); }); return o; }
+    function upCostAll(b) { var u = up(b), o = {}; function addc(c) { for (var k in c) o[k] = (o[k] || 0) + c[k]; } if (b.k === 'm') { for (var r9 in UPG) for (var i = 0; i < (u[r9] || 0); i++) addc(UPG[r9][i]); } else ['v', 'c', 't'].forEach(function (r) { for (var i = 0; i < u[r]; i++) addc(UPB[r][i]); }); return o; }
     function maxL(b, q) { return K(b).layers; }
     function reach(b, g, a) { var r = g.row(a); return r >= 0 && r < b.rn; }
     function objsOf(b, g) {
@@ -216,10 +222,10 @@
     function work(b, g, dt) {
       var KD = K(b), s = sat(b), q = g.q, HB = KD.HB, zT = HB - 0.45;
       b.on = s > 0; if (!b.on) { b.ph2 = 'energia'; return; }
-      var E = eff(b), sDr = s * E.dr; s *= E.mv; var wb = h.waterBoost ? h.waterBoost(b) : 1; s *= wb;
+      var E = eff(b), sDr = s * E.dr; s *= E.mv; var wb = h.waterBoost ? h.waterBoost(b) : 1; s *= wb; var zk = E.zf ? E.zf / E.mv : 1;
       var aU = 2.2 * s, aV = 3 * s, aZ = 2.4 * s, sp;
       function moveUV(tu, tv) { sp = approach(b.u, b.vu || 0, tu, KD.sU * s, aU, dt); b.u = sp[0]; b.vu = sp[1]; sp = approach(b.v, b.vv || 0, tv, KD.sV * s, aV, dt); b.v = sp[0]; b.vv = sp[1]; return Math.abs(b.u - tu) < 0.01 && Math.abs(b.v - tv) < 0.01 && !b.vu && !b.vv; }
-      function moveZ(tz) { sp = approach(b.z, b.vz || 0, tz, KD.sZ * s, aZ, dt); b.z = sp[0]; b.vz = sp[1]; b.drum = (b.drum || 0) + Math.abs(b.vz) * dt * 6; return Math.abs(b.z - tz) < 0.01 && !b.vz; }
+      function moveZ(tz) { sp = approach(b.z, b.vz || 0, tz, KD.sZ * s * zk, aZ * zk, dt); b.z = sp[0]; b.vz = sp[1]; b.drum = (b.drum || 0) + Math.abs(b.vz) * dt * 6; return Math.abs(b.z - tz) < 0.01 && !b.vz; }
       b.ph2 = '';
       if (b.ph === 'idle') {
         if (b.carry) { b.ph = 'tolva'; return; }
@@ -243,7 +249,7 @@
         else if (!h.objAlive(jb.o)) { b.ph = 'subir'; b.job = null; return; }
         if (moveZ(jb.t === 'dig' ? -jb.d : 0.15)) { b.ph = jb.t === 'dig' ? 'cavar' : 'agarrar'; b.tm = 0; }
       } else if (b.ph === 'cavar') {
-        var T = KD.drill * (HARD[jb.d + 1] || 6) * (jb.tl && jb.tl.length > 1 ? 1.4 : 1) / sDr; b.tm += dt; b.z = -jb.d - 0.55 * Math.min(1, b.tm / T); b.spin = (b.spin || 0) + dt * (b.k !== 'b' ? 14 : 6);
+        var T = KD.drill * (HARD[jb.d + 1] || 6) * (jb.tl && jb.tl.length > 1 ? 1.4 : 1) / sDr / ((HARD[jb.d + 1] || 6) > 1.4 ? (E.hd || 1) : 1); b.tm += dt; b.z = -jb.d - 0.55 * Math.min(1, b.tm / T); b.spin = (b.spin || 0) + dt * (b.k !== 'b' ? 14 : 6);
         var p = g.W2(jb.a, jb.c), dk = jb.d === 0 ? 1 : 0;
         if (Math.random() < dt * 22 * h.Q()) h.dust(p.x + (Math.random() - 0.5) * 0.9, p.y + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 1.8, 0.8 + Math.random() * 0.5, 0.45 + Math.random() * 0.4, dk);
         if (Math.random() < dt * 3 * h.Q()) h.clods(p.x + (Math.random() - 0.5) * 0.6, p.y + (Math.random() - 0.5) * 0.6, jb.d === 0 ? 0 : 1, 2);
@@ -308,6 +314,7 @@
     }
     function sprite(AM, b, n) { return (copperPart(b, n) && AM['c' + n]) || AM[(K(b).art) + n]; }
     function drawCrane(b, AM, ctx, ghost) {
+      var UM = b.k === 'm' && !ghost ? up(b) : { g: 0, r: 0, z: 0, d: 0, c: 0, w: 0 }, PL = function (n) { return n >= 2 ? AM.upPlM : AM.upPlH; };
       var g = G(b); if (!g) return; var q = g.q, lo = h.low, hi = h.high, KD = K(b), HB = KD.HB, art = KD.art;
       var mid = g.W2(g.L / 2, g.W / 2); if (!inView(mid.x, mid.y, ctx, Math.max(g.L, g.W) / 2 + 4)) return;
       var GC = ghost ? (ghost.bad ? [1, 0.35, 0.3] : [0.35, 0.75, 1]) : null, aA = g.angA, aC = aA + Math.PI / 2, night = h.sun() < 0.35;
@@ -347,12 +354,15 @@
         if (z < HB - 0.5) seg(lo, tp.x, tp.y + 0.08, hs.x, hs.y, art === 'w' ? 0.07 : 0.06, null, art === 'w' ? 0.78 * sh : 0.2, art === 'w' ? 0.68 * sh : 0.21, art === 'w' ? 0.45 * sh : 0.23, 1, 3);
         if (z > 0.05) quad(lo, hpos.x + 0.12 * z, hpos.y + 0.18 * z, 0.8 * sc, 0.8 * sc, 0, AM.sombra, 0, 0, 0, 0.3, 0);
         var drilling = b.ph === 'cavar', open = (b.ph === 'bajar' || b.ph === 'agarrar') && !b.carry || (b.ph === 'soltar' && Math.abs(b.z - 0.55) < 0.05) || time - (b.claw || -9) < 0.35;
-        if (drilling) { if (grp > 1) [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(function (o9, i9) { quad(lo, hs.x + o9[0] * sc, hs.y + o9[1] * sc, 0.8 * sc, 0.8 * sc, (b.spin || 0) * (i9 % 2 ? -1 : 1), sprite(AM, b, 'Corte'), sh, sh, sh, 1, 0); }); else quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh, sh, sh, 1, 0); quad(lo, hs.x, hs.y, 1.25 * grp * sc, 1.25 * grp * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / Math.max(0.3, KD.drill / Math.max(0.1, sat(b) * eff(b).dr))), 0); }
+        if (drilling) { if (grp > 1) [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(function (o9, i9) { quad(lo, hs.x + o9[0] * sc, hs.y + o9[1] * sc, 0.8 * sc, 0.8 * sc, (b.spin || 0) * (i9 % 2 ? -1 : 1), sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); }); else quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); quad(lo, hs.x, hs.y, 1.25 * grp * sc, 1.25 * grp * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / Math.max(0.3, KD.drill / Math.max(0.1, sat(b) * eff(b).dr))), 0); }
         if (b.carry) drawCarry(AM, b.carry, hs.x, hs.y + 0.04 * sc, sc * 0.95, sh);
         var bk2 = art === 'w' ? 0.8 * (1 + 0.06 * (up(b).c || 0)) : 0.9, grp = b.job && b.job.tl && b.job.tl.length > 1 ? 1.7 : 1;
+        if (UM.c) bk2 *= 1 + 0.15 * UM.c;
         if (!drilling) quad(lo, hs.x, hs.y, bk2 * sc, bk2 * sc, art === 'w' ? aC : 0.4, sprite(AM, b, 'Garra' + (open ? 1 : 0)), sh, sh, sh, 1, 0);
         if (b.carry && art === 'w') drawCarry(AM, b.carry, hs.x, hs.y, sc * 0.6, sh);
-        quad(lo, hs.x, hs.y, (art === 'w' ? 0.72 : 0.6) * sc * (up(b).p === 'a' ? 1.35 : 1), (art === 'w' ? 0.72 : 0.6) * sc * (up(b).p === 'a' ? 1.35 : 1), art === 'w' ? aC : 0, sprite(AM, b, 'Cabeza'), sh, sh, sh, 1, 0);
+        quad(lo, hs.x, hs.y, (art === 'w' ? 0.72 : 0.6) * sc * (UM.g ? 1.35 : 1), (art === 'w' ? 0.72 : 0.6) * sc * (UM.g ? 1.35 : 1), art === 'w' ? aC : 0, sprite(AM, b, 'Cabeza'), sh, sh, sh, 1, 0);
+        if (UM.d && AM.upPlM) quad(lo, hs.x, hs.y, 0.34 * sc, 0.34 * sc, 0.785, AM.upPlM, sh * 0.85, sh * 0.92, sh * 1.05, 1, 0); // taladro endurecido: tapa de metal azulado
+        if (UM.c && AM.upAro) { var ac = UM.c >= 2 ? 1 : 0.68; quad(lo, hs.x, hs.y, (1.0 + 0.12 * UM.c) * sc * (UM.g ? 1.3 : 1), (1.0 + 0.12 * UM.c) * sc * (UM.g ? 1.3 : 1), 0.4, AM.upAro, ac * sh, (ac + 0.01) * sh, (ac + 0.04) * sh, 1, 0); } // balde grande: aro de placas
         if (b.carry && art !== 'w' && b.carry.vis === 'tronco') drawCarry(AM, b.carry, hs.x, hs.y, sc, sh);
         if (drilling && (b.k !== 'b' || night)) quad(hi, hs.x, hs.y, 1.6 * sc, 1.6 * sc, 0, AM.brillo, 1, 0.8, 0.5, 0.18, 1);
       } else if (ghost || b.bp >= 1) { var hh0 = scr(g.W2(u, v), z); Q(lo, hh0, 0.55, 0.55, 0, sprite(AM, b, 'Cabeza'), 1, 1, 1, 1, 0, false); }
@@ -365,13 +375,16 @@
           if (art === 'w') seg(lo, g.W2(u - 0.32, c + 0.5).x, g.W2(u - 0.32, c + 0.5).y - 0.12, g.W2(u + 0.32, c + 0.5).x, g.W2(u + 0.32, c + 0.5).y - 0.12, 0.05, null, 0.78, 0.68, 0.45, 1, 3);
         }
         Q(lo, base, 0.95 * g.th, 0.95 * g.th, aA + Math.PI / 2, sprite(AM, b, 'Cabezal'), 1, 1, 1, 1, 0, bridgeOK);
+        if (UM.r && bridgeOK && PL(UM.r)) Q(lo, base, 0.6 * g.th, 0.5 * g.th, aA + Math.PI / 2, PL(UM.r), 1, 1, 1, 1, 0, true);
       });
       // el puente: un tramo por casilla de rueda a rueda
       var nseg = g.W + 2 * g.th, built2 = ghost ? 0 : Math.floor(nseg * Math.min(1, b.bp)), mv = !ghost && (Math.abs(b.vu || 0) > 0.05);
-      for (var s = 0; s < nseg; s++) { var p2 = scr(g.W2(u, s - g.th + 0.5), HB); Q(lo, p2, 1.02 * zs(HB), g.th > 1 ? 1.5 : 1.0, aC, sprite(AM, b, 'Viga'), 1, 1, 1, 1, 0, s < built2); }
+      for (var s = 0; s < nseg; s++) { var p2 = scr(g.W2(u, s - g.th + 0.5), HB); Q(lo, p2, 1.02 * zs(HB), g.th > 1 ? 1.5 : 1.0, aC, sprite(AM, b, 'Viga'), 1, 1, 1, 1, 0, s < built2); if (UM.r && s < built2 && PL(UM.r)) Q(lo, p2, 0.9 * zs(HB), (g.th > 1 ? 1.5 : 1.0) * 0.62, aC, PL(UM.r), 1, 1, 1, 1, 0, true); } // riel reforzado: placas sobre el puente
       // carro con su tambor que gira cuando sube o baja la cabeza
       var cp = scr(g.W2(u, v), HB), fr = ((b.drum || 0) | 0) % 3;
       Q(lo, cp, 1.05 * zs(HB) * (g.th > 1 ? 1.6 : 1), 1.05 * zs(HB) * (g.th > 1 ? 1.6 : 1), aC, sprite(AM, b, 'Carro' + fr), 1, 1, 1, 1, 0, headOK);
+      if (UM.z && headOK && AM.upTam) { var zc = UM.z >= 2 ? 1 : 0.62, zsz = 0.92 * zs(HB) * (g.th > 1 ? 1.6 : 1); Q(lo, cp, zsz, zsz, aC, AM.upTam, zc, zc + 0.01, zc + 0.04, 1, 0, true); } // malacate: tambor con carcasa de placas
+      if (UM.w && headOK && AM.upPeso) { var wp = scr(g.W2(u, v + (v < g.W / 2 ? 1.1 : -1.1)), HB); Q(lo, wp, 0.8 * zs(HB), 0.8 * zs(HB), aC, AM.upPeso, 1, 1, 1, 1, 0, true); } // contrapeso: bloque al lado del carro
       // balizas que giran mientras el puente se mueve; luz de trabajo de noche
       if (bridgeOK && (mv || night)) g.sides.forEach(function (c) { var bp = g.W2(u, c + 0.5), bl = 0.5 + 0.5 * Math.sin(time * 9); quad(hi, bp.x, bp.y + 0.2, 0.7, 0.7, 0, AM.brillo, 1, 0.65, 0.2, (mv ? 0.5 * bl : 0.15), 1); });
       if (headOK && night) quad(hi, cp.x, cp.y, 2.2, 2.2, 0, AM.brillo, 1, 0.92, 0.75, 0.16, 1);
@@ -430,8 +443,7 @@
     function upTxt(b) {
       var u = up(b), E = eff(b);
       if (b.k === 'b') return 'Mejoras: moverse ' + u.v + '/2 · capacidad ' + u.c + '/2 · taladro ' + u.t + '/2 (lleva ' + E.cap + (E.cap === 1 ? ' casilla' : ' casillas') + ' por viaje).';
-      if (u.p === 'a') return 'Mejora: cuatro taladros (cava 4 casillas a la vez, se mueve más lento).';
-      if (u.p === 'b') return 'Mejora: rápida ' + u.n + '/2 (' + Math.round((E.mv - 1) * 100) + '% más rápida y lleva ' + E.cap + ' casillas por viaje).';
+      if (b.k === 'm') { var on = []; for (var r9 in UPG) if (u[r9]) on.push(UPGN[r9].toLowerCase() + (UPG[r9].length > 1 ? ' ' + u[r9] + '/' + UPG[r9].length : '')); return on.length ? 'Mejoras: ' + on.join(' · ') + '.' : 'Sin mejoras.'; }
       return 'Sin mejoras.';
     }
     // tarjeta de mejoras: el árbol de cada grúa
@@ -442,14 +454,13 @@
       else if (b.k === 'b') {
         l.push('Puedes tener las tres ramas. Cada nivel: moverse +15%, capacidad +1 casilla por viaje, taladro rompe un 25% más rápido.');
         ['v', 'c', 't'].forEach(function (r) { if (u[r] >= 2) return; var cst = UPB[r][u[r]]; B.push([UPN[r] + ' ' + (u[r] + 1) + ' (' + h.costTxt(cst).toUpperCase() + ')', buy(cst, function () { u[r]++; }, UPN[r].toLowerCase() + ' ' + (u[r] + 1)), !h.payable(cst)]); });
-      } else if (!u.p) {
-        l.push('Elige un camino (no se puede cambiar después):');
-        l.push('CUATRO TALADROS: cava 4 casillas a la vez (2 x 2), pero se mueve un 25% más lento. Cuesta ' + h.costTxt(UPM.a[0]) + '.');
-        l.push('RÁPIDA: sigue de a una casilla, pero se mueve y rompe un 50% más rápido y lleva 2 por viaje (nivel 2: el doble de rápida y 3 por viaje). Cuesta ' + h.costTxt(UPM.b[0]) + ' (nivel 2: ' + h.costTxt(UPM.b[1]) + ').');
-        B.push(['CUATRO TALADROS', buy(UPM.a[0], function () { u.p = 'a'; u.n = 1; }, 'cuatro taladros'), !h.payable(UPM.a[0])]);
-        B.push(['RÁPIDA', buy(UPM.b[0], function () { u.p = 'b'; u.n = 1; }, 'rápida 1'), !h.payable(UPM.b[0])]);
-      } else if (u.p === 'b' && u.n < 2) { var c2 = UPM.b[1]; B.push(['RÁPIDA 2 (' + h.costTxt(c2).toUpperCase() + ')', buy(c2, function () { u.n = 2; }, 'rápida 2'), !h.payable(c2), 'prim']); }
-      else l.push('Ya tiene todas las mejoras de su camino.');
+      } else if (b.k === 'm') {
+        l.push('Puedes tener todas. Cada una lleva placas de metal y se ve en la grúa: nivel 1 de hierro, nivel 2 de metal.');
+        ['g', 'r', 'z', 'd', 'c', 'w'].forEach(function (r) { var nmax = UPG[r].length, nv = u[r] || 0; if (r === 'w' && !u.g) return;
+          l.push({ t: UPGN[r] + (nmax > 1 ? ' ' + nv + '/' + nmax : nv ? ' ✓' : ''), s: UPGD[r] + '.' });
+          if (nv >= nmax) return; var cst = UPG[r][nv]; B.push([UPGN[r] + (nmax > 1 ? ' ' + (nv + 1) : '') + ' (' + h.costTxt(cst).toUpperCase() + ')', buy(cst, function () { u[r] = nv + 1; }, UPGN[r].toLowerCase() + (nmax > 1 ? ' ' + (nv + 1) : '')), !h.payable(cst)]); });
+        if (!u.g) l.push('CONTRAPESO aparece cuando tenga cuatro taladros.');
+      }
       B.push(['VOLVER', function () { upM = null; }]);
       return { t: 'MEJORAS · ' + K(b).n.toUpperCase(), l: l, b: B };
     }
@@ -496,7 +507,7 @@
         var u0 = o.up && typeof o.up === 'object' ? o.up : null, olv = Math.min(3, Math.max(1, o.lv | 0 || 1));
         // mejoras: las de antes (nivel 2 y 3) pasan al árbol nuevo sin perder lo pagado
         if (b.k === 'a') b.up = { p: '', n: 0 };
-        else if (b.k === 'm') b.up = u0 && (u0.p === 'a' || u0.p === 'b') ? { p: u0.p, n: Math.min(u0.p === 'a' ? 1 : 2, Math.max(0, u0.n | 0)) } : { p: '', n: 0 };
+        else if (b.k === 'm') b.up = upMig(u0);
         else b.up = u0 ? { v: Math.min(2, Math.max(0, u0.v | 0)), c: Math.min(2, Math.max(0, u0.c | 0)), t: Math.min(2, Math.max(0, u0.t | 0)) } : { v: olv - 1, c: olv - 1, t: 0 };
         if (o.ca && typeof o.ca === 'object') { var it = {}; for (var k2 in o.ca) if (h.NAMES[k2]) it[k2] = o.ca[k2] | 0; b.carry = { it: it, vis: domOf(it), sz: 0.7, n: o.cn | 0 || 1, dig: !!o.cn }; }
         return b;
@@ -554,4 +565,4 @@
   root.ExorCrane = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

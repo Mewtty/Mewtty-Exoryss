@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   // cuánto vale cada material (en Exos); lo que no está vale 1
-  var VAL = { piedra: 1, madera: 1, hojas: 1, paja: 1, agua: 1, tierra: 1, arena: 1, oscura: 2, carbon: 2, mortero: 2, pizarra: 2, granito: 2, basalto: 2, obsidiana: 5, vidrio: 3, hierro: 2, cobre: 2, piezas: 5, metal: 6, silicio: 8, estano: 8, caucho: 10, litio: 12, cable: 8, circuito: 20, procesador: 60, fertilizante: 3, azufre: 4, cobalto: 15, plata: 18, oro: 30, bauxita: 6, wolframio: 20, niquel: 10, titanio: 25, cromo: 22, uranio: 40, platino: 60, molibdeno: 30, iridio: 80, osmio: 90 };
+  var VAL = { piedra: 1, madera: 1, hojas: 1, paja: 1, agua: 1, tierra: 1, arena: 1, oscura: 2, carbon: 2, mortero: 2, pizarra: 2, granito: 2, basalto: 2, obsidiana: 5, vidrio: 3, hierro: 2, cobre: 2, piezas: 5, metal: 6, silicio: 8, estano: 8, caucho: 10, litio: 12, cable: 8, circuito: 20, procesador: 60, fertilizante: 3, azufre: 4, cobalto: 15, plata: 18, oro: 30, bauxita: 6, wolframio: 20, niquel: 10, menaTi: 12, titanio: 25, cromo: 22, uranio: 40, platino: 60, molibdeno: 30, iridio: 80, osmio: 90 };
   var BASIC = ['piedra', 'madera', 'arena', 'mortero', 'hierro', 'cobre', 'vidrio', 'carbon'];
   var ROT = 30 * 60 * 1000, FEE = 0.05, MAX_OFFERS = 5, OFFER_LIFE = 3 * 24 * 3600 * 1000, MAX_Q = 1000, MAX_P = 100000;
   function H() { return root.ExorHQ; }
@@ -94,4 +94,4 @@
     agentBuy: agentBuy, agentSell: agentSell, watch: watch, unwatch: unwatch, list: list, mine: mine, publish: publish, cancel: cancel, buy: buy, online: function () { return !!me(); }, on: function (f) { listeners.push(f); }, now: now };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['market.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['market.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

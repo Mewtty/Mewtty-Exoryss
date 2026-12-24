@@ -480,6 +480,9 @@
       i = L.indexOf(d.r); if (i < 0) return ''; if (d.r.box) for (var k in d.r.box.it) h.inv()[k] = (h.inv()[k] || 0) + d.r.box.it[k];
       L.splice(i, 1); o.he.forEach(function (e) { if (e.park === d.r.id) e.park = ''; if (e.org === d.r.id) e.org = ''; if (e.dst === d.r.id) e.dst = ''; }); h.refund(C); if (sel === d.r) sel = null;
       return { tw: 'la torre de control', hg: 'el hangar', hp: 'el helipuerto', es: 'el estacionamiento', pk: 'el punto de carga', dp: 'el punto de descarga' }[d.t]; }
+    function covered() { var o = S(), out = [], R2 = function (r) { for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) out.push([r.x + i, r.y + j]); };
+      o.tw.forEach(function (t) { R2(r3(t)); }); o.hp.forEach(function (t) { R2(r3(t)); }); o.es.forEach(function (t) { R2(esR(t)); }); o.hg.forEach(function (g) { R2(hgR(g)); R2(apronR(g)); });
+      [o.pk, o.dp].forEach(function (L) { L.forEach(function (a) { for (var k in a.t) out.push(TP(k)); }); }); return out; }
     function clear() { pend = null; tool = null; pick = null; list = null; erase = false; lastP = null; curA = null; }
 
     // ---- guardar (todo lo que se ve: así los demás jugadores lo ven igual) ----
@@ -524,8 +527,8 @@
     // el aeropuerto de otro jugador (su estado ya está puesto como st): se dibuja, y sus helicópteros siguen hacia donde iban
     function drawOnly(AM, ctx, dt) { var s0 = sel, p0 = pend, k0 = pick; sel = null; pend = null; pick = null; try { var o = S(); o.hg.forEach(function (g) { if (g.vph) { g.ph = g.vph; g.vph = null; g.gt = g.vgt || 0; } }); if (dt) animRemote(dt); draw(AM, ctx); } finally { sel = s0; pend = p0; pick = k0; } }
     return { tap: tap, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pick = null; list = null; }, update: update, draw: draw, drawOnly: drawOnly, at: at, delAt: delAt, delDone: delDone, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pick; },
-      accept: accept, paint: paint, wantsPaint: wantsPaint, kindAt: kindAt, sameArea: sameArea, take: take, put: put, gasAt: gasAt, gasWant: gasWant, gasPut: gasPut, COSTS: { torreA: C_TORRE, hangar: C_HANGAR, helipad: C_HPAD, heliEst: C_EST, heliPk: C_PK, heliDp: C_DP, heli: C_HELI } };
+      covered: covered, accept: accept, paint: paint, wantsPaint: wantsPaint, kindAt: kindAt, sameArea: sameArea, take: take, put: put, gasAt: gasAt, gasWant: gasWant, gasPut: gasPut, COSTS: { torreA: C_TORRE, hangar: C_HANGAR, helipad: C_HPAD, heliEst: C_EST, heliPk: C_PK, heliDp: C_DP, heli: C_HELI } };
   }
   root.ExorAir = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

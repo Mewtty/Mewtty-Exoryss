@@ -188,9 +188,9 @@
       if (upSel === f) {
         var U = fup(f), B = [];
         ['c', 'h', 'k'].forEach(function (r) { var lv = U[r], c = UPF[r][lv]; B.push([UPFN[r] + (c ? ' ' + (lv + 1) + ' · ' + h.costTxt(c) : ' (al máximo)'), function () { if (!c) return; if (!h.payable(c)) { h.toast('Cuesta ' + h.costTxt(c) + '.'); return; } h.pay(c); U[r]++; h.save(); h.toast('Mejora lista: ' + UPFN[r].toLowerCase() + ' ' + U[r] + '. La pieza ahora es de cobre.'); }, !c || !h.payable(c)]); });
-        B.push([U.s ? 'SEMBRADORA (lista)' : 'SEMBRADORA · ' + h.costTxt(C_SEMB), function () { if (U.s) return; if (!h.payable(C_SEMB)) { h.toast('Cuesta ' + h.costTxt(C_SEMB) + '. Los circuitos salen de la ensambladora.'); return; } h.pay(C_SEMB); U.s = 1; f.rt = f.rt.map(function (r, qi) { return f.pl[qi] ? newRate(f, qi) : r; }); h.save(); h.toast('Sembradora lista: ahora siembra y corta por filas, y junta la fila entera antes de ir a la tolva.'); }, !!U.s]);
+        B.push([U.s ? 'SEMBRADORA (lista)' : 'SEMBRADORA · ' + h.costTxt(C_SEMB), function () { if (U.s) return; if (!h.payable(C_SEMB)) { h.toast('Cuesta ' + h.costTxt(C_SEMB) + '. Los componentes eléctricos salen de la ensambladora.'); return; } h.pay(C_SEMB); U.s = 1; f.rt = f.rt.map(function (r, qi) { return f.pl[qi] ? newRate(f, qi) : r; }); h.save(); h.toast('Sembradora lista: ahora siembra y corta por filas, y junta la fila entera antes de ir a la tolva.'); }, !!U.s]);
         B.push(['VOLVER', function () { upSel = null; }]);
-        return { t: 'MEJORAS · ' + K(f).n.toUpperCase(), l: ['Carro ' + U.c + '/2 · Hoja ' + U.h + '/2 · Cosecha ' + U.k + '/2', 'Cada nivel: el carro se mueve un 20% más rápido, la hoja corta un 25% más rápido, y la cosecha da 1 hoja más y más probabilidad de semilla.', 'Lo que mejoras se ve de cobre.', 'Sembradora (' + (U.s ? 'lista' : 'con circuitos') + '): siembra y corta por filas en orden, cada fila crece pareja y la sierra junta la fila entera antes de ir a la tolva.'], b: B };
+        return { t: 'MEJORAS · ' + K(f).n.toUpperCase(), l: ['Carro ' + U.c + '/2 · Hoja ' + U.h + '/2 · Cosecha ' + U.k + '/2', 'Cada nivel: el carro se mueve un 20% más rápido, la hoja corta un 25% más rápido, y la cosecha da 1 hoja más y más probabilidad de semilla.', 'Lo que mejoras se ve de cobre.', 'Sembradora (' + (U.s ? 'lista' : 'con componentes eléctricos') + '): siembra y corta por filas en orden, cada fila crece pareja y la sierra junta la fila entera antes de ir a la tolva.'], b: B };
       }
       plantsOk(f); var ready = 0, n = f.g.length; f.g.forEach(function (g) { if (g >= 1) ready++; });
       var hp = hopper(f), near = Math.hypot(hp.x - h.pos().x, hp.y - h.pos().y) <= h.BUILD_RANGE, inv = st().inv;
@@ -234,4 +234,4 @@
   root.ExorFarm = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['farm.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['farm.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

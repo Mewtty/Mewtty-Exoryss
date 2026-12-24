@@ -261,7 +261,11 @@
       if (t.ph === 'ir') { if (drive(t, dt)) { t.ph = 'descargar'; t.lt = 0; } return; }
       if (t.ph === 'descargar') {
         var A = lg.al.filter(function (x) { return x.id === t.al; })[0]; t.lt = (t.lt || 0) + dt;
-        if (A && t.lt > 0.12) { t.lt = 0; var k3 = mainItem(t); if (k3 && almPut(A, k3)) { t.load[k3]--; if (!t.load[k3]) delete t.load[k3]; return; } else if (k3) { var a2 = bestAlm(k3); if (a2 && a2 !== A) { t.al = a2.id; t.goal = almGoal(a2); t.ph = 'ir'; goTo(t, t.goal, 'No hay pista hasta otro almacén.'); return; } } }
+        if (A && t.lt > 0.12) { t.lt = 0; var k3 = mainItem(t); if (k3 && almPut(A, k3)) { t.load[k3]--; if (!t.load[k3]) delete t.load[k3]; return; }
+          // no cabe lo principal: prueba con lo demás que lleva; si nada cabe, busca otro almacén y si no hay, vuelve a su estacionamiento (antes se quedaba quieto en la entrada para siempre)
+          for (var k5 in t.load) if (t.load[k5] > 0 && almPut(A, k5)) { t.load[k5]--; if (!t.load[k5]) delete t.load[k5]; return; }
+          if (k3) { var a2 = bestAlm(k3); if (a2 && a2 !== A) { t.al = a2.id; t.goal = almGoal(a2); t.ph = 'ir'; goTo(t, t.goal, 'No hay pista hasta otro almacén.'); return; }
+            t.why = 'El almacén está lleno: volvió con ' + sum(t.load) + ' y sale cuando haya lugar.'; t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; goTo(t, t.goal, 'No hay pista de vuelta a la zona de carga.'); return; } }
         if (!sum(t.load) || !A) { t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; goTo(t, t.goal, 'No hay pista de vuelta a la zona de carga.'); }
         return;
       }
@@ -334,6 +338,8 @@
     }
 
     // ---- cada cuadro ----
+    // casillas con piso o almacén: ahí no crecen arbustos, flores ni árboles (se limpian al cargar la partida)
+    function covered() { var lg = L(), o = Object.keys(lg.f).map(P); lg.al.forEach(function (a) { for (var y = a.y0; y < a.y0 + a.h; y++) for (var x = a.x0; x < a.x0 + a.w; x++) o.push([x, y]); }); return o; }
     // mientras no estabas: los cargadores siguen moviendo cosas (los camiones esperan a que vuelvas)
     function sim(dt) { time += dt; L().pt.forEach(function (q) { if (q.p >= 1) updPort(q, dt); }); }
     function update(dt, AM, ctx) {
@@ -593,7 +599,7 @@
       sel = null; aPend = null; pPend = null; tool = null; bc = { lg: null, v: -1, t: -9 }; zc = { v: -1 }; zVer = zv0 + 1000003; roofA = lg._roofA || (lg._roofA = {});
       try { draw(AM, ctx); } finally { sel = s0; aPend = a0; pPend = p0; bc = bc0; zc = zc0; zVer = zv0; roofA = ra0; tool = t0; }
     }
-    return { _resv: function () { return resv; }, sim: sim, lane: function (x, y) { return zone(x, y) === 't' && floor(x, y) >= 1; },
+    return { _resv: function () { return resv; }, sim: sim, covered: covered, lane: function (x, y) { return zone(x, y) === 't' && floor(x, y) >= 1; },
       tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: selected, update: update, accept: accept, at: at, floor: floor, stock: stock, put: put, delAt: delAt, delDone: delDone, floorAt: floor, busy: function (x, y) { return floor(x, y) >= 0 || !!almAt(x, y); }, portApi: function () { return portApi; }, covered: function () { return Object.keys(L().f).map(P); }, take: take,
       clear: clear, serialize: serialize, parse: parse, drawOnly: drawOnly, setToolFn: function (f) { setTool = f; }, resetResv: function () { resv = {}; }
     };
@@ -601,4 +607,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.19'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.20'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
