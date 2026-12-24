@@ -227,7 +227,7 @@
       if (d2 <= s) { var old = t.cur || K(Math.floor(t.x - (cx - t.x) * 2), Math.floor(t.y - (cy - t.y) * 2)); t.x = cx; t.y = cy; if (old !== nk && resv[old] === t.id) delete resv[old]; t.cur = nk; t.path.shift(); if (t.side === nk) { t.side = null; t.hold = 2.2; return false; } return !t.path.length; }
       t.x += dx / d2 * s; t.y += dy / d2 * s; return false;
     }
-    function bestAlm(k) { var A = L().al, best = null, bd = 1e9; for (var i = 0; i < A.length; i++) { var a = A[i]; if (almRoom(a, k) < 1) continue; var d = Math.hypot(a.x0 - st().core.x, a.y0 - st().core.y); if (d < bd) { bd = d; best = a; } } return best; }
+    function bestAlm(k) { var A = L().al, best = null, bd = 1e9; for (var i = 0; i < A.length; i++) { var a = A[i]; if (almRoom(a, k) < 1) continue; var co = st().core || { x: a.x0, y: a.y0 }, d = Math.hypot(a.x0 - co.x, a.y0 - co.y); if (d < bd) { bd = d; best = a; } } return best; }
     function mainItem(t) { var b = null, bn = 0; for (var k in t.load) if (t.load[k] > bn) { bn = t.load[k]; b = k; } return b; }
     function updTruck(t, dt) {
       var lg = L(), c = tTile(t), ck = K(c[0], c[1]); if (!t.cur) t.cur = ck; if (!resv[ck]) resv[ck] = t.id;
@@ -607,4 +607,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.21.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

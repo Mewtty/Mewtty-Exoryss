@@ -646,20 +646,20 @@
       // canteras, rampas, muros y puentes; el proyector y la bomba de agua
       drawRemote(AM, ctx, dt); drawStage2(AM, ctx); drawPad(AM); updRocket(dt, AM); updDel(dt); updJobs(dt); coreWork(dt);
       if (PO && PO.drawFloor) PO.drawFloor(AM, ctx);
-      if (LG) LG.update(dt, AM, ctx);
-      if (IND) { st.q.forEach(function (q) { IND.drawOres(q, AM, ctx); }); IND.update(dt, AM, ctx, pos); }
+      if (LG) CK.guard('logística', function () { LG.update(dt, AM, ctx); }); // un error en una parte ya no deja de dibujar el resto de la base
+      if (IND) CK.guard('fábricas', function () { st.q.forEach(function (q) { IND.drawOres(q, AM, ctx); }); IND.update(dt, AM, ctx, pos); });
       var dR = delRect || pendR; if (dR) { var rb0 = rectBox(dR.a, dR.b), rx0 = rb0.x0, ry0 = rb0.y0, rw = rb0.x1 - rx0 + 1, rh = rb0.y1 - ry0 + 1, gr = dR.k === 'mina', rcl = gr ? [0.35, 1, 0.45] : [1, 0.3, 0.25], pa = pendR && !delRect ? 0.75 + 0.25 * Math.sin(time * 5) : 1; quad(high, rx0 + rw / 2, ry0 + rh / 2, rw, rh, 0, null, rcl[0], rcl[1], rcl[2], 0.16 * pa, 3); outlineRect({ x0: rx0, y0: ry0, w: rw, h: rh }, rcl, pa, 0.12); } updPump(dt); joinTick();
       // máquinas
       st.bld.forEach(function (b) { updMachine(b, dt, AM); });
       drawDigFaces(AM);
       edgesOverMachines(AM);
-      if (FL) FL.update(dt, AM, ctx);
-      if (PO) { PO.update(dt, AM, ctx); PO.draw(AM, ctx); }
-      if (AI) { AI.update(dt); AI.draw(AM, ctx); }
+      if (FL) CK.guard('líquidos', function () { FL.update(dt, AM, ctx); });
+      if (PO) CK.guard('puerto', function () { PO.update(dt, AM, ctx); PO.draw(AM, ctx); });
+      if (AI) CK.guard('aéreo', function () { AI.update(dt); AI.draw(AM, ctx); });
       if (catchUp) CK.guard('ponerse al día', catchTick);
-      if (CR) { CR.update(dt, AM, ctx); if (mode === 'construir') CR.drawPreview(AM, ctx); }
+      if (CR) CK.guard('grúas', function () { CR.update(dt, AM, ctx); if (mode === 'construir') CR.drawPreview(AM, ctx); });
       if (FL) FL.drawTop(AM, ctx);
-      if (FM) FM.update(dt, AM, ctx);
+      if (FM) CK.guard('granjas', function () { FM.update(dt, AM, ctx); });
       layerT -= dt; if (layerT <= 0) { layerT = 0.4; layerNotice(); }
       // planos sin confirmar: muros, puerta y lanzadera en azul
       if (mode === 'construir') {
@@ -3918,4 +3918,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.21.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
