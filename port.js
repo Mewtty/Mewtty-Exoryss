@@ -172,8 +172,8 @@
     // ---- astillero ----
     function updYard(a, dt) {
       var r = asTiles(a), pos = h.pos(), cx = r.x0 + r.w / 2, cy = r.y0 + r.h / 2, near = Math.hypot(cx - pos.x, cy - pos.y) < h.BUILD_RANGE + 5;
-      if (a.ph === 'obra') { if (near) { a.p = Math.min(1, a.p + dt / 20); if (Math.random() < 0.25 && h.beam) h.beam(r.x0 + Math.random() * r.w, r.y0 + Math.random() * r.h); if (a.p >= 1) { a.ph = 'listo'; h.toast('Astillero listo: toca CONSTRUIR BARCO.'); h.save(); } } return; }
-      if (a.ph === 'barco') { if (near) { a.sp = Math.min(1, a.sp + dt / SHIP_BUILD); if (Math.random() < 0.3 && h.beam) h.beam(cx + (Math.random() - 0.5) * 2, cy + (Math.random() - 0.5) * 6); if (a.sp >= 1) { a.ph = 'inundar'; h.toast('Barco armado: el dique se llena de agua.'); } } return; }
+      if (a.ph === 'obra') { if (near) { a.p = Math.min(1, a.p + dt * (globalThis.__exBM || 1) / 20); if (Math.random() < 0.25 && h.beam) h.beam(r.x0 + Math.random() * r.w, r.y0 + Math.random() * r.h); if (a.p >= 1) { a.ph = 'listo'; h.toast('Astillero listo: toca CONSTRUIR BARCO.'); h.save(); } } return; }
+      if (a.ph === 'barco') { if (near) { a.sp = Math.min(1, a.sp + dt * (globalThis.__exBM || 1) / SHIP_BUILD); if (Math.random() < 0.3 && h.beam) h.beam(cx + (Math.random() - 0.5) * 2, cy + (Math.random() - 0.5) * 6); if (a.sp >= 1) { a.ph = 'inundar'; h.toast('Barco armado: el dique se llena de agua.'); } } return; }
       if (a.ph === 'inundar') { a.fl = Math.min(1, a.fl + dt / 5); if (a.fl >= 1) a.ph = 'abrir'; return; }
       if (a.ph === 'abrir') { a.gt = Math.min(1, a.gt + dt / 2.5); if (a.gt >= 1) { launch(a); a.ph = 'cerrar'; } return; }
       if (a.ph === 'cerrar') { a.gt = Math.max(0, a.gt - dt / 2.5); if (a.gt <= 0) a.ph = 'vaciar'; return; }
@@ -186,9 +186,11 @@
 
     // ---- cada cuadro ----
     function update(dt, AM, ctx) {
+      // núcleos portátiles armados con el precio viejo: se devuelve la diferencia una sola vez
+      var old = M().pc.filter(function (c) { return c.v !== 2; }); if (old.length) { old.forEach(function (c) { c.v = 2; h.refund(PC_DIFF); }); h.toast('El núcleo portátil ahora cuesta menos: te devolví la diferencia (' + h.costTxt(PC_DIFF) + (old.length > 1 ? ', por cada uno' : '') + ').'); h.save(); }
       time += dt; var o = S(), pos = h.pos(), R = h.BUILD_RANGE;
       bT += dt; if (bT > 0.1) { bT = 0; var n = 0; [o.mu, o.bd].forEach(function (M) { for (var k in M) { if (M[k] >= 1 || n >= 3) continue; var p = P(k); if (Math.hypot(p[0] + 0.5 - pos.x, p[1] + 0.5 - pos.y) > R) continue; M[k] = 1; n++; if (h.beam) h.beam(p[0] + 0.5, p[1] + 0.5); } }); }
-      o.gr.forEach(function (g) { if (g.p < 1) { if (Math.hypot(g.x + 1.5 - pos.x, g.y + 1.5 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt / 14); if (Math.random() < 0.2 && h.beam) h.beam(g.x + Math.random() * 3, g.y + Math.random() * 3); if (g.p >= 1) { h.toast('Grúa pluma lista.'); h.save(); } } return; } updCrane(g, dt); });
+      o.gr.forEach(function (g) { if (g.p < 1) { if (Math.hypot(g.x + 1.5 - pos.x, g.y + 1.5 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt * (globalThis.__exBM || 1) / 14); if (Math.random() < 0.2 && h.beam) h.beam(g.x + Math.random() * 3, g.y + Math.random() * 3); if (g.p >= 1) { h.toast('Grúa pluma lista.'); h.save(); } } return; } updCrane(g, dt); });
       o.as.forEach(function (a) { updYard(a, dt); });
       o.sh.forEach(function (s) { updShip(s, dt); });
       updMarine(dt);
@@ -283,7 +285,8 @@
     var C_SUB = { metal: 40, hierro: 30, vidrio: 10, caucho: 6, circuito: 4, procesador: 1, cobre: 10 }, SUB_UP = { 2: { hierro: 20, circuito: 2 }, 3: { metal: 20, titanio: 10, procesador: 1 } };
     var SUB_MAX = 4, SUB_SP = [0, 2.0, 2.8, 3.6], SUB_BLD = [0, 1, 1.4, 1.8], SUB_R = [0, 40, 60, 90], SUB_COL = [[1, 0.78, 0.16], [0.16, 0.24, 0.47], [0.7, 0.73, 0.77]], SUB_COLN = ['AMARILLO', 'AZUL MARINO', 'METAL'];
     var SUB_TRIM = [null, [0.86, 0.52, 0.32], [0.52, 0.54, 0.58], [0.8, 0.84, 0.88]], SUB_TRIMN = [null, 'cobre', 'hierro', 'planchas de metal'];
-    var C_PC = { metal: 200, hierro: 150, mortero: 300, circuito: 20, procesador: 4 }, PC_MAX = 2, PC_CAP = 2000, PC_R = 12, PC_RW = 14, PC_BUILD = 30;
+    var C_PC = { metal: 75, hierro: 50, mortero: 100, circuito: 10, procesador: 2, piezas: 80 }, PC_DIFF = { metal: 125, hierro: 100, mortero: 200, circuito: 10, procesador: 2 }, // V0.7.22: más barato; a los armados con el precio viejo se les devuelve la diferencia una vez
+        PC_MAX = 2, PC_CAP = 2000, PC_R = 12, PC_RW = 14, PC_BUILD = 30;
     var C_PIL = { titanio: 24 }, C_DECK = { titanio: 4 }, PIL_T = 14, DECK_T = 2.5, DECK_REACH = 2;
     var mtool = null, lastPick = 'hierro';
     function M() { var o = S(); o.sb = o.sb || []; o.pc = o.pc || []; o.pi = o.pi || {}; o.dk = o.dk || {}; return o; }
@@ -321,7 +324,7 @@
       mtool = t;
       if (t === 'pilarT' || t === 'pisoT') { mPaintTile(x, y); h.save(); return true; }
       if (t === 'nucleoP') { var w = pcWhy(x - 1, y - 1); if (w) { h.toast(w); return true; } if (!h.payable(C_PC)) { h.toast('El núcleo portátil cuesta ' + h.costTxt(C_PC) + '.'); return true; }
-        h.pay(C_PC); var c = { id: nid('c'), x: x + 0.5, y: y + 0.5, p: 0, st: 'obra', it: {}, fl: 0 }; M().pc.push(c); for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) if (h.clearTile) h.clearTile(x + i, y + j); sel = c; h.save();
+        h.pay(C_PC); var c = { id: nid('c'), x: x + 0.5, y: y + 0.5, p: 0, st: 'obra', it: {}, fl: 0, v: 2 }; M().pc.push(c); for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) if (h.clearTile) h.clearTile(x + i, y + j); sel = c; h.save();
         h.toast('Núcleo portátil en obra: acerca el dron para que lo arme.'); return true; }
       return false;
     }
@@ -379,7 +382,7 @@
       var o = M(), pos = h.pos();
       o.sb.forEach(function (s) { updSub(s, dt); });
       o.pc.forEach(function (c) {
-        if (c.st === 'obra') { if (Math.hypot(c.x - pos.x, c.y - pos.y) < h.BUILD_RANGE + 2) { c.p = Math.min(1, c.p + dt / PC_BUILD); if (Math.random() < 0.2 && h.beam) h.beam(c.x + (Math.random() - 0.5) * 3, c.y + (Math.random() - 0.5) * 3); if (c.p >= 1) { c.st = 'suelo'; h.rezone(); h.toast('Núcleo portátil listo: llénalo de materiales y llévalo con el dron.'); h.save(); } } return; }
+        if (c.st === 'obra') { if (Math.hypot(c.x - pos.x, c.y - pos.y) < h.BUILD_RANGE + 2) { c.p = Math.min(1, c.p + dt * (globalThis.__exBM || 1) / PC_BUILD); if (Math.random() < 0.2 && h.beam) h.beam(c.x + (Math.random() - 0.5) * 3, c.y + (Math.random() - 0.5) * 3); if (c.p >= 1) { c.st = 'suelo'; h.rezone(); h.toast('Núcleo portátil listo: llénalo de materiales y llévalo con el dron.'); h.save(); } } return; }
         if (c.st === 'colgado') { var hp = h.hookPos(); c.x += (hp.x - c.x) * Math.min(1, dt * 6); c.y += (hp.y + 0.3 - c.y) * Math.min(1, dt * 6); return; }
         if (c.st === 'agua') c.fl = Math.min(1, (c.fl || 0) + dt / 1.6);
       });
@@ -458,6 +461,7 @@
         else if (c.p >= 1) { b.push(['LLEVAR CON EL DRON', function () { lift(c); }, false, 'prim']); if (home) { b.push(['METER MATERIAL', function () { h.pickRes('METER AL NÚCLEO PORTÁTIL', lastPick, function (k) { lastPick = k; putIn(c, k, 100); }); }]); b.push(['SACAR TODO', function () { takeAll(c); }, !tot]); } }
         b.push(['QUITAR', function () { if (c.st === 'colgado') { h.toast('Suéltalo primero.'); return; } var i = o.pc.indexOf(c); if (i < 0) return; for (var k in c.it) h.inv()[k] = (h.inv()[k] || 0) + Math.floor(c.it[k] || 0); o.pc.splice(i, 1); h.refund(C_PC); sel = null; h.rezone(); h.save(); }, false, 'danger']);
         if (c.st !== 'colgado') b.push(['CERRAR', function () { sel = null; }]);
+        if (c.st !== 'colgado' && h.coresBlock) { var l2 = []; h.coresBlock(l2, b); l = l2.concat(l); }
         return { t: 'NÚCLEO PORTÁTIL', l: l, b: b }; }
       if (sel && o.sb.indexOf(sel) >= 0) { var s = sel, lv = s.lv || 1, up = SUB_UP[lv + 1], np = 0, nd = 0; for (var k1 in o.pi) if (o.pi[k1] < 1) np++; for (var k2 in o.dk) if (o.dk[k2] < 1) nd++;
         var ph = s.ph === 'ir' ? 'Va a trabajar (sumergido).' : s.ph === 'obra' ? 'Soldando bajo el agua: ' + Math.round(100 * ((s.job.t === 'pi' ? o.pi : o.dk)[s.job.k] || 0)) + '%.' : (np || nd) ? 'Esperando: lo que falta está muy lejos o sin pilar listo.' : 'En la superficie: no hay nada que armar bajo el agua.';
@@ -510,7 +514,7 @@
     function tilesSer(M) { return Object.keys(M).map(function (k) { return k + (M[k] >= 1 ? '' : '~'); }).join(';'); }
     function serialize() { var o = S(), m = M(); return { mu: tilesSer(o.mu), bd: tilesSer(o.bd), pi: tilesSer(m.pi), dk: tilesSer(m.dk),
       sb: m.sb.map(function (u) { return { id: u.id, x: +u.x.toFixed(2), y: +u.y.toFixed(2), a: +u.a.toFixed(2), c: u.c | 0, lv: u.lv | 0 }; }),
-      pc: m.pc.map(function (c) { var it = {}; for (var k in c.it) if (c.it[k] >= 1) it[k] = Math.floor(c.it[k]); return { id: c.id, x: +c.x.toFixed(2), y: +c.y.toFixed(2), p: +(+c.p).toFixed(2), st: c.st === 'colgado' ? 'suelo' : c.st, it: it }; }), gr: o.gr.map(function (g) { var hold = g.hold || (g.job && g.job.ct && g.job.ph === 'llevar' ? g.job.ct : null); return { id: g.id, x: g.x, y: g.y, p: +(+g.p).toFixed(2), ang: +(+g.ang).toFixed(2), hold: ctSer(hold) }; }),
+      pc: m.pc.map(function (c) { var it = {}; for (var k in c.it) if (c.it[k] >= 1) it[k] = Math.floor(c.it[k]); return { id: c.id, x: +c.x.toFixed(2), y: +c.y.toFixed(2), p: +(+c.p).toFixed(2), st: c.st === 'colgado' ? 'suelo' : c.st, it: it, v: c.v === 2 ? 2 : 1 }; }), gr: o.gr.map(function (g) { var hold = g.hold || (g.job && g.job.ct && g.job.ph === 'llevar' ? g.job.ct : null); return { id: g.id, x: g.x, y: g.y, p: +(+g.p).toFixed(2), ang: +(+g.ang).toFixed(2), hold: ctSer(hold) }; }),
       as: o.as.map(function (a) { return { id: a.id, x: a.x, y: a.y, r: a.r, p: +(+a.p).toFixed(2), ph: a.ph === 'barco' ? 'barco' : a.p >= 1 ? 'listo' : 'obra', sp: +(+a.sp || 0).toFixed(2), kind: a.kind === 'sub' ? 'sub' : '' }; }),
       sh: o.sh.map(function (s) { return { id: s.id, x: +s.x.toFixed(2), y: +s.y.toFixed(2), a: +s.a.toFixed(2), sl: s.sl.map(ctSer), A: s.A || '', B: s.B || '', to: s.to, fu: +(+s.fu || 0).toFixed(1) }; }) }; }
     function parse(o, names) {
@@ -521,14 +525,14 @@
       (Array.isArray(o.as) ? o.as : []).slice(0, ASTI_MAX).forEach(function (a) { if (a && typeof a.x === 'number') r.as.push({ id: String(a.id || nid('a')).slice(0, 12), x: a.x | 0, y: a.y | 0, r: (a.r | 0) & 3, p: Math.min(1, Math.max(0, +a.p || 0)), ph: a.ph === 'barco' ? 'barco' : (+a.p >= 1 ? 'listo' : 'obra'), sp: Math.min(1, Math.max(0, +a.sp || 0)), fl: 0, gt: 0, kind: a.kind === 'sub' ? 'sub' : null }); });
       (Array.isArray(o.sh) ? o.sh : []).slice(0, SHIP_MAX).forEach(function (s) { if (!s || typeof s.x !== 'number') return; var sl = (Array.isArray(s.sl) ? s.sl : []).slice(0, 4).map(ctP); while (sl.length < 4) sl.push(null); r.sh.push({ id: String(s.id || nid('s')).slice(0, 12), x: +s.x, y: +s.y, a: +s.a || 0, sl: sl, A: s.A || null, B: s.B || null, to: s.to === 'B' ? 'B' : 'A', fu: Math.max(0, Math.min(SHIP_FUEL, +s.fu || 0)), ph: 'espera', tw: 0 }); });
       (Array.isArray(o.sb) ? o.sb : []).slice(0, SUB_MAX).forEach(function (u) { if (!u || typeof u.x !== 'number') return; r.sb.push({ id: String(u.id || nid('u')).slice(0, 12), x: +u.x, y: +u.y, a: +u.a || 0, c: Math.max(0, Math.min(2, u.c | 0)), lv: Math.max(1, Math.min(3, u.lv | 0 || 1)), d: 0, ph: 'quieto', job: null, path: null, wk: 0, bad: {} }); });
-      (Array.isArray(o.pc) ? o.pc : []).slice(0, PC_MAX).forEach(function (c) { if (!c || typeof c.x !== 'number') return; var it = {}, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < PC_CAP) { var v = Math.max(0, Math.min(PC_CAP - tot, c.it[k] | 0)); if (v) { it[k] = v; tot += v; } } var p = Math.min(1, Math.max(0, +c.p || 0)); r.pc.push({ id: String(c.id || nid('c')).slice(0, 12), x: Math.floor(+c.x) + 0.5, y: Math.floor(+c.y) + 0.5, p: p, st: p < 1 ? 'obra' : c.st === 'agua' ? 'agua' : 'suelo', it: it, fl: 1 }); });
+      (Array.isArray(o.pc) ? o.pc : []).slice(0, PC_MAX).forEach(function (c) { if (!c || typeof c.x !== 'number') return; var it = {}, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < PC_CAP) { var v = Math.max(0, Math.min(PC_CAP - tot, c.it[k] | 0)); if (v) { it[k] = v; tot += v; } } var p = Math.min(1, Math.max(0, +c.p || 0)); r.pc.push({ id: String(c.id || nid('c')).slice(0, 12), x: Math.floor(+c.x) + 0.5, y: Math.floor(+c.y) + 0.5, p: p, st: p < 1 ? 'obra' : c.st === 'agua' ? 'agua' : 'suelo', it: it, fl: 1, v: c.v === 2 ? 2 : 1 }); });
       return r;
     }
     // el puerto y la base marina de otro jugador (su estado ya está puesto como st): solo se dibujan
     function drawOnly(AM, ctx, part) { var s0 = sel, p0 = pend, t0 = tool, m0 = mtool; sel = null; pend = null; tool = null; mtool = null; try { if (part !== 'top') drawFloor(AM, ctx); if (part !== 'floor') draw(AM, ctx); } finally { sel = s0; pend = p0; tool = t0; mtool = m0; } }
-    var api = { drawOnly: drawOnly, tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; }, drawFloor: drawFloor, deckAt: function (x, y) { return deckBuilt(x, y); }, zoneSrc: zoneSrc, activePC: activePC, carrying: function () { return !!carried(); }, putPC: function (c, k, n) { var room = PC_CAP - pcTot(c), m = Math.min(n, room); if (m > 0) c.it[k] = (c.it[k] || 0) + m; return Math.max(0, m); } };
+    var api = { cores: function () { return M().pc.filter(function (c) { return c.p >= 1 && (c.st === 'suelo' || c.st === 'agua'); }).map(function (c, i) { return { x: c.x, y: c.y, w: c.st === 'agua', n: i + 1 }; }); }, carrying: function () { return !!carried(); }, drawOnly: drawOnly, tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; }, drawFloor: drawFloor, deckAt: function (x, y) { return deckBuilt(x, y); }, zoneSrc: zoneSrc, activePC: activePC, carrying: function () { return !!carried(); }, putPC: function (c, k, n) { var room = PC_CAP - pcTot(c), m = Math.min(n, room); if (m > 0) c.it[k] = (c.it[k] || 0) + m; return Math.max(0, m); } };
     return api;
   }
   root.ExorPort = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

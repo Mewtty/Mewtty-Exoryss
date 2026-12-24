@@ -52,7 +52,7 @@
     var world = R.world, BIOMES = root.ExorWorld.BIOMES, CS = root.ExorWorld.CS;
     // tu base: núcleo, zona de construcción, talar, sonda y máquinas (base.js)
     var facI = Math.max(0, (root.ExorFactions || []).findIndex(function (f) { return f.id === o.faction.id; }));
-    var base = root.ExorBase ? root.ExorBase.create({ R: R, world: world, color: o.faction.color, fi: facI, net: Net, audio: o.audio, q: o.quality, season: SEASON }) : null;
+    var base = root.ExorBase ? root.ExorBase.create({ teleport: function (x, y, l) { teleport(x, y, l); }, R: R, world: world, color: o.faction.color, fi: facI, net: Net, audio: o.audio, q: o.quality, season: SEASON }) : null;
 
     var pos = null;
     var saved = (o.load('pos', '') || '').split(',');
@@ -734,7 +734,7 @@
       dayT = worldDay();
       var oth = Net && landed ? Net.others(dt) : null;
       var ovl = base && landed ? base.update(dt, { pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
-      R.draw(cam, zd, W, H, time, base && base.driving() ? null : { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 },
+      R.draw(cam, zd, W, H, time, base && base.driving() ? null : { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 + 0.12 * ((base && base.droneLv ? base.droneLv() : 1) - 1), key: 'drone' + (base && base.droneLv ? base.droneLv() : 1) },
         { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth, ovl: ovl });
       peersHud(oth, Wc, Hc);
 
@@ -796,4 +796,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -226,9 +226,9 @@
       time += dt; var f = F(), pos = h.pos(), R = h.BUILD_RANGE, n = 0, dirty = false;
       bT += dt;
       if (bT > 0.1) { bT = 0; for (var k in f.p) { if (f.p[k] >= 1) continue; var p = P(k); if (Math.hypot(p[0] + 0.5 - pos.x, p[1] + 0.5 - pos.y) > R) continue; f.p[k] = 1; dirty = true; if (h.beam) h.beam(p[0] + 0.5, p[1] + 0.5); if (++n >= 3) break; } }
-      f.pu.forEach(function (u) { if (u.p >= 1) return; if (Math.hypot(u.x + 1 - pos.x, u.y + 1 - pos.y) > R + 1) return; u.p = Math.min(1, u.p + dt / 4); if (Math.random() < 0.3 && h.beam) h.beam(u.x + Math.random() * 2, u.y + Math.random() * 2); if (u.p >= 1) { dirty = true; h.toast(u.f === 'petroleo' ? 'Bomba de petróleo lista: lleva el petróleo con tubos hasta cualquier lado de una refinería, menos el frente.' : 'Bomba de agua lista: une tubos de vidrio desde su lado de tierra hasta la toma de agua de una grúa.'); h.save(); } });
-      f.rf.forEach(function (r) { if (r.p < 1) { if (Math.hypot(r.x + 1.5 - pos.x, r.y + 1.5 - pos.y) < R + 1.5) { r.p = Math.min(1, r.p + dt / 8); if (Math.random() < 0.3 && h.beam) h.beam(r.x + Math.random() * 3, r.y + Math.random() * 3); if (r.p >= 1) { dirty = true; h.toast('Refinería lista.'); h.save(); } } } else updRef(r, dt); });
-      f.gs.forEach(function (g) { if (g.p < 1 && Math.hypot(g.x + g.w / 2 - pos.x, g.y + g.h / 2 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt / (4 + g.w * g.h * 0.4)); if (Math.random() < 0.3 && h.beam) h.beam(g.x + Math.random() * g.w, g.y + Math.random() * g.h); if (g.p >= 1) { dirty = true; h.toast('Estación de gasolina lista: los camiones vienen solos a cargar.'); h.save(); } } });
+      f.pu.forEach(function (u) { if (u.p >= 1) return; if (Math.hypot(u.x + 1 - pos.x, u.y + 1 - pos.y) > R + 1) return; u.p = Math.min(1, u.p + dt * (globalThis.__exBM || 1) / 4); if (Math.random() < 0.3 && h.beam) h.beam(u.x + Math.random() * 2, u.y + Math.random() * 2); if (u.p >= 1) { dirty = true; h.toast(u.f === 'petroleo' ? 'Bomba de petróleo lista: lleva el petróleo con tubos hasta cualquier lado de una refinería, menos el frente.' : 'Bomba de agua lista: une tubos de vidrio desde su lado de tierra hasta la toma de agua de una grúa.'); h.save(); } });
+      f.rf.forEach(function (r) { if (r.p < 1) { if (Math.hypot(r.x + 1.5 - pos.x, r.y + 1.5 - pos.y) < R + 1.5) { r.p = Math.min(1, r.p + dt * (globalThis.__exBM || 1) / 8); if (Math.random() < 0.3 && h.beam) h.beam(r.x + Math.random() * 3, r.y + Math.random() * 3); if (r.p >= 1) { dirty = true; h.toast('Refinería lista.'); h.save(); } } } else updRef(r, dt); });
+      f.gs.forEach(function (g) { if (g.p < 1 && Math.hypot(g.x + g.w / 2 - pos.x, g.y + g.h / 2 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt * (globalThis.__exBM || 1) / (4 + g.w * g.h * 0.4)); if (Math.random() < 0.3 && h.beam) h.beam(g.x + Math.random() * g.w, g.y + Math.random() * g.h); if (g.p >= 1) { dirty = true; h.toast('Estación de gasolina lista: los camiones vienen solos a cargar.'); h.save(); } } });
       nT -= dt; if (dirty || nT <= 0) { nT = 0.5; rebuild(); }
       solve(dt);
       updSpills(dt);
@@ -390,4 +390,4 @@
   root.ExorFluid = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['fluids.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

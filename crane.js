@@ -170,7 +170,7 @@
     function buildTick(b, g, dt) {
       var nb = nextBuild(b, g); if (!nb) return false;
       var pos = h.pos(); if (Math.hypot(nb.x - pos.x, nb.y - pos.y) > h.BUILD_RANGE) return true;
-      h.beam(nb.x, nb.y);
+      h.beam(nb.x, nb.y); dt *= globalThis.__exBM || 1;
       if (nb.k === 'r') { b.rt = (b.rt || 0) + dt; if (b.rt >= RAIL_T) { b.rt = 0; b.rn++; if (b.rn >= g.nr && b.bp >= 1) h.toast('Rieles listos.'); h.save(); } }
       else { b[nb.k] = Math.min(1, (b[nb.k] || 0) + dt / nb.t); if (b[nb.k] >= 1) { h.save(); if (built(b)) { h.markPw(); h.toast(K(b).n + ' lista. ' + (b.k !== 'b' ? 'Conéctala con un nodo de energía cerca de la tolva.' : 'Empieza a trabajar: primero quita árboles y rocas.')); } } }
       return true;
@@ -572,4 +572,4 @@
   root.ExorCrane = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['crane.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -335,7 +335,7 @@
           continue;
         }
         var c = centerOf(b); if (Math.hypot(c.x - pos.x, c.y - pos.y) > h.BUILD_RANGE) continue;
-        b.p = Math.min(1, b.p + dt / (T[b.t].s === 2 ? 4 : 1.2));
+        b.p = Math.min(1, b.p + dt * (globalThis.__exBM || 1) / (T[b.t].s === 2 ? 4 : 1.2));
         seg(h.high, pos.x, pos.y, c.x, c.y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2);
         if (b.p >= 1) { dirty = true; h.save(); if (b.t === 'faro' && h.zoneChanged) { h.zoneChanged(); h.toast('Faro de zona listo: tu zona de construcción creció.'); } }
         break; // de a uno
@@ -650,4 +650,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

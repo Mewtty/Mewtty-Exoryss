@@ -224,11 +224,11 @@
     function updHangar(g, dt) {
       var r = hgR(g), c = cen(r), pos = h.pos(), near = Math.hypot(c.x - pos.x, c.y - pos.y) < h.BUILD_RANGE + 6;
       if (!g.tug) { var th = tugHome(g); g.tug = { x: th.x, y: th.y, a: (g.r + 2) * Math.PI / 2, ph: 'casa' }; }
-      if (g.ph === 'obra') { if (near) { g.p = Math.min(1, g.p + dt / 30); if (Math.random() < 0.3 && h.beam) h.beam(r.x + Math.random() * r.w, r.y + Math.random() * r.h); if (g.p >= 1) { g.ph = 'listo'; h.toast('Hangar listo: toca CONSTRUIR HELICÓPTERO.'); h.save(); } } return; }
+      if (g.ph === 'obra') { if (near) { g.p = Math.min(1, g.p + dt * (globalThis.__exBM || 1) / 30); if (Math.random() < 0.3 && h.beam) h.beam(r.x + Math.random() * r.w, r.y + Math.random() * r.h); if (g.p >= 1) { g.ph = 'listo'; h.toast('Hangar listo: toca CONSTRUIR HELICÓPTERO.'); h.save(); } } return; }
       // la gasolina que llega al hangar pasa al helicóptero que se está armando (o al que espera adentro)
       var e0 = heliOf(g), room = e0 ? TANK - (e0.fu || 0) : g.ph === 'heli' ? TANK - (g.hf || 0) : 0;
       if (room > 0 && (g.fuel || 0) > 0) { var f = Math.min(FILL * dt, room, g.fuel); g.fuel -= f; if (e0) e0.fu += f; else g.hf = (g.hf || 0) + f; }
-      if (g.ph === 'heli') { if (near) { g.sp = Math.min(1, g.sp + dt / HELI_BUILD); if (Math.random() < 0.35 && h.beam) h.beam(c.x + (Math.random() - 0.5) * 3, c.y + (Math.random() - 0.5) * 3); if (g.sp >= 1) {
+      if (g.ph === 'heli') { if (near) { g.sp = Math.min(1, g.sp + dt * (globalThis.__exBM || 1) / HELI_BUILD); if (Math.random() < 0.35 && h.beam) h.beam(c.x + (Math.random() - 0.5) * 3, c.y + (Math.random() - 0.5) * 3); if (g.sp >= 1) {
           var e = { id: nid('e'), k: 'ligero', nm: '', x: c.x, y: c.y, a: g.r * Math.PI / 2, alt: 0, rs: 0, ra: 0, ph: 'suelo', fu: g.hf || 0, auto: false, wh: 1, park: '', org: '', dst: '' }; S().he.push(e); g.he = e.id; g.hf = 0; g.ph = 'combustible'; sel = e; h.save();
           h.toast('¡Helicóptero armado! Sale cuando tenga la mitad del tanque o más (la gasolina llega por el tubo del hangar).'); } } return; }
       if (g.ph === 'combustible') { var e1 = heliOf(g); if (!e1) { g.ph = 'listo'; return; } if (e1.fu >= TANK * 0.5 && apronFree(g)) { g.ph = 'abrir'; h.toast(heliName(e1) + ' tiene gasolina: se abre el portón y el remolcador lo saca.'); h.save(); } return; }
@@ -248,7 +248,7 @@
     var aT = 0;
     function update(dt) {
       time += dt; var o = S(), pos = h.pos(), R = h.BUILD_RANGE;
-      Object.keys(SMALL).forEach(function (t) { var d = SMALL[t]; o[d.L].forEach(function (b) { if (b.p >= 1) return; var r = { x: b.x, y: b.y, w: d.w || d.n, h: d.n }, c = cen(r); if (Math.hypot(c.x - pos.x, c.y - pos.y) > R + 3) return; b.p = Math.min(1, b.p + dt / (d.L === 'tw' ? 20 : 8)); if (Math.random() < 0.25 && h.beam) h.beam(r.x + Math.random() * r.w, r.y + Math.random() * r.h); if (b.p >= 1) { h.toast(d.nm + ' está listo.'); h.save(); } }); });
+      Object.keys(SMALL).forEach(function (t) { var d = SMALL[t]; o[d.L].forEach(function (b) { if (b.p >= 1) return; var r = { x: b.x, y: b.y, w: d.w || d.n, h: d.n }, c = cen(r); if (Math.hypot(c.x - pos.x, c.y - pos.y) > R + 3) return; b.p = Math.min(1, b.p + dt * (globalThis.__exBM || 1) / (d.L === 'tw' ? 20 : 8)); if (Math.random() < 0.25 && h.beam) h.beam(r.x + Math.random() * r.w, r.y + Math.random() * r.h); if (b.p >= 1) { h.toast(d.nm + ' está listo.'); h.save(); } }); });
       o.hg.forEach(function (g) { updHangar(g, dt); });
       o.pk.forEach(function (p) { for (var sk in p.bx) if (p.bx[sk]) p.bx[sk].idle = (p.bx[sk].idle || 0) + dt; });
       // el dron arma las casillas pintadas que tiene cerca (como el piso de logística)
@@ -531,4 +531,4 @@
   }
   root.ExorAir = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

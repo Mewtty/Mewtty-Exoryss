@@ -347,9 +347,9 @@
       // el dron arma el piso y los almacenes que tiene cerca
       bT += dt;
       if (bT > 0.08) { bT = 0; for (var k in lg.f) { if (lg.f[k] >= 1) continue; var p = P(k); if (Math.hypot(p[0] + 0.5 - pos.x, p[1] + 0.5 - pos.y) > R) continue; lg.f[k] = 1; zVer++; if (h.beam) h.beam(p[0] + 0.5, p[1] + 0.5); if (++n >= 2) break; } }
-      lg.al.forEach(function (a) { if (a.ph !== 'obra') return; var cx = a.x0 + a.w / 2, cy = a.y0 + a.h / 2; if (Math.hypot(cx - pos.x, cy - pos.y) > R + a.w / 2) return; a.p = Math.min(1, a.p + dt / (6 + a.w * a.h * 0.15)); if (Math.random() < 0.15 && h.beam) h.beam(a.x0 + Math.random() * a.w, a.y0 + Math.random() * a.h); if (a.p >= 1) { a.ph = 'listo'; h.toast('Almacén listo: ' + bays(a).length + ' casilleros de ' + BAY + '.'); h.save(); } });
+      lg.al.forEach(function (a) { if (a.ph !== 'obra') return; var cx = a.x0 + a.w / 2, cy = a.y0 + a.h / 2; if (Math.hypot(cx - pos.x, cy - pos.y) > R + a.w / 2) return; a.p = Math.min(1, a.p + dt * (globalThis.__exBM || 1) / (6 + a.w * a.h * 0.15)); if (Math.random() < 0.15 && h.beam) h.beam(a.x0 + Math.random() * a.w, a.y0 + Math.random() * a.h); if (a.p >= 1) { a.ph = 'listo'; h.toast('Almacén listo: ' + bays(a).length + ' casilleros de ' + BAY + '.'); h.save(); } });
       lg.tr.forEach(function (t) { updTruck(t, dt); });
-      lg.pt.forEach(function (q) { if (q.p < 1) { if (Math.hypot(q.x + 0.5 - pos.x, q.y + 0.5 - pos.y) < R + q.n) { q.p = Math.min(1, q.p + dt / (2 + q.n * 0.5)); if (Math.random() < 0.2 && h.beam) { var e = portEnd(q, 1 + Math.floor(Math.random() * q.n)); h.beam(e[0] + 0.5, e[1] + 0.5); } if (q.p >= 1) { h.toast('Cargador listo.'); h.save(); } } } else updPort(q, dt); });
+      lg.pt.forEach(function (q) { if (q.p < 1) { if (Math.hypot(q.x + 0.5 - pos.x, q.y + 0.5 - pos.y) < R + q.n) { q.p = Math.min(1, q.p + dt * (globalThis.__exBM || 1) / (2 + q.n * 0.5)); if (Math.random() < 0.2 && h.beam) { var e = portEnd(q, 1 + Math.floor(Math.random() * q.n)); h.beam(e[0] + 0.5, e[1] + 0.5); } if (q.p >= 1) { h.toast('Cargador listo.'); h.save(); } } } else updPort(q, dt); });
       draw(AM, ctx);
     }
     // un container visto desde arriba (sprite gris teñido del color del container) con el símbolo de lo que más lleva y una barra de cuánto tiene
@@ -607,4 +607,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

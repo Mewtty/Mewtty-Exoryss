@@ -409,6 +409,29 @@
     c.beginPath(); c.arc(cx, cy - 6, 6, 0, 7); c.fill(); c.shadowBlur = 0;
     c.fillStyle = color; c.fillRect(cx - 10, cy + 6, 20, 3);
   }
+  // dron militar por nivel (V0.7.22): casco angular blindado, brazos con cubierta, cámara de sensores (sin armas), patines y franja de la facción.
+  // El material cambia con el nivel: 1 cobre, 2 hierro, 3 placas de metal, 4 titanio. Los rotores van aparte, en las puntas de los brazos (±34).
+  var DRONE_MAT = { 1: ['#e39a62', '#b65428', '#6a2e14'], 2: ['#a8a29a', '#77726c', '#3e3b38'], 3: ['#d6dce3', '#9aa3ae', '#4c545e'], 4: ['#eef4fc', '#b9c6d8', '#5e6c82'] };
+  function droneMil(c, color, lv) {
+    var M = DRONE_MAT[lv] || DRONE_MAT[1], cx = 64, cy = 64; color = color || '#8dff9e';
+    // brazos con cubierta de placas y motor en la punta
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) { c.save(); c.translate(cx, cy); c.rotate(Math.atan2(d[1], d[0])); c.fillStyle = '#16181c'; c.fillRect(8, -6, 34, 12); c.fillStyle = M[2]; c.fillRect(10, -4, 30, 8); c.fillStyle = M[1]; c.fillRect(10, -4, 30, 3);
+      c.fillStyle = '#16181c'; c.fillRect(39, -8, 10, 16); c.fillStyle = '#3a3f45'; c.fillRect(41, -6, 6, 12); c.restore(); });
+    // patines de aterrizaje
+    c.fillStyle = '#16181c'; c.fillRect(cx - 26, cy - 22, 5, 44); c.fillRect(cx + 21, cy - 22, 5, 44); c.fillStyle = '#4a4f56'; c.fillRect(cx - 25, cy - 21, 3, 42); c.fillRect(cx + 22, cy - 21, 3, 42);
+    // casco angular (octágono alargado) con placas
+    function hull(r, sx) { c.beginPath(); var pts = [[-0.45, -1], [0.45, -1], [1, -0.4], [1, 0.55], [0.6, 1], [-0.6, 1], [-1, 0.55], [-1, -0.4]]; pts.forEach(function (p, i) { var x = cx + p[0] * r * sx, y = cy + p[1] * r; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); }
+    hull(24, 0.82); c.fillStyle = '#16181c'; c.fill(); hull(21.5, 0.82); var g = c.createLinearGradient(cx - 18, cy - 20, cx + 18, cy + 20); g.addColorStop(0, M[0]); g.addColorStop(0.55, M[1]); g.addColorStop(1, M[2]); c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 17, cy - 4); c.lineTo(cx + 17, cy - 4); c.moveTo(cx - 17, cy + 9); c.lineTo(cx + 17, cy + 9); c.moveTo(cx, cy - 4); c.lineTo(cx, cy + 20); c.stroke();
+    c.fillStyle = 'rgba(0,0,0,0.45)'; [[cx - 13, cy - 1], [cx + 13, cy - 1], [cx - 13, cy + 13], [cx + 13, cy + 13], [cx - 7, cy - 16], [cx + 7, cy - 16]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 1.6, 0, 7); c.fill(); });
+    if (lv >= 3) { c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(cx - 15, cy + 1, 13, 6); c.fillRect(cx + 2, cy + 1, 13, 6); } // placas extra
+    // franja de la facción y número de nivel en barras
+    c.fillStyle = color; c.fillRect(cx - 17, cy + 15, 34, 3); for (var i = 0; i < lv; i++) { c.fillStyle = '#16181c'; c.fillRect(cx - 9 + i * 5, cy + 4, 4, 7); c.fillStyle = '#e2b52e'; c.fillRect(cx - 8.5 + i * 5, cy + 4.5, 3, 6); }
+    // cámara de sensores al frente (no es un arma): domo oscuro con lente
+    c.fillStyle = '#16181c'; c.beginPath(); c.arc(cx, cy - 13, 7, 0, 7); c.fill(); c.fillStyle = '#2a3a4e'; c.beginPath(); c.arc(cx, cy - 13, 5.5, 0, 7); c.fill(); c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 8; c.beginPath(); c.arc(cx, cy - 14, 2.2, 0, 7); c.fill(); c.shadowBlur = 0;
+    // antena atrás y luces de posición
+    c.strokeStyle = '#16181c'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 9, cy + 18); c.lineTo(cx + 15, cy + 26); c.stroke(); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(cx - 19, cy - 6, 2, 0, 7); c.fill(); c.fillStyle = '#5aff7a'; c.beginPath(); c.arc(cx + 19, cy - 6, 2, 0, 7); c.fill();
+  }
   function rotor(c) {
     var cx = 64, cy = 64;
     var g = c.createRadialGradient(cx, cy, 4, cx, cy, 60);
@@ -1902,7 +1925,8 @@
       for (var v = 0; v < 3; v++) place(n + v, function (cc) { DEFS[n](cc, rng(k * 911 + v * 137 + 3), v); });
     });
     place('drone', function (cc) { drone(cc, factionColor || '#8dff9e'); });
-    FC.forEach(function (col, i) { place('drone_' + i, function (cc) { drone(cc, col); }); });
+    FC.forEach(function (col, i) { place('drone_' + i, function (cc) { droneMil(cc, col, 1); }); });
+    [1, 2, 3, 4].forEach(function (lv) { place('drone' + lv, function (cc) { droneMil(cc, factionColor || '#8dff9e', lv); }); });
     place('rotor', rotor);
     place('nucleo', function (cc) { core(cc, factionColor || '#8dff9e'); });
     FC.forEach(function (col, i) { place('nucleo_' + i, function (cc) { core(cc, col); }); });
@@ -2613,4 +2637,4 @@
   root.ExorSprites = { build: build, CELL: CELL, icon: icon, has: function (k) { return !!ICONS[k]; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

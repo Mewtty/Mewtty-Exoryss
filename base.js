@@ -16,7 +16,9 @@
   var COST = { minera: { hierro: 40, litio: 4 } };
   var KIT = {}; // se empieza sin recursos: solo el núcleo y el dron
   var ZB = 23, ZR = ZB, HOLD = 40, CUT_RANGE = 9, PULL_RANGE = 11, PROBE_RANGE = 14, BUILD_RANGE = 13;
-  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Roca', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas mecánicas', mortero: 'Cemento', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio', fertilizante: 'Fertilizante', s_roble: 'Semilla de roble', s_pino: 'Semilla de pino', s_acacia: 'Semilla de acacia', s_palmera: 'Coco de palmera', s_ceiba: 'Semilla de ceiba', s_arbolPantano: 'Semilla de árbol de pantano', s_arbusto: 'Semilla de arbusto', cobre: 'Cobre', azufre: 'Azufre', cobalto: 'Cobalto', plata: 'Plata', oro: 'Oro', bauxita: 'Bauxita', wolframio: 'Wolframio', estano: 'Estaño', niquel: 'Níquel', menaTi: 'Mena de titanio', titanio: 'Titanio', cromo: 'Cromo', uranio: 'Uranio', platino: 'Platino', molibdeno: 'Molibdeno', iridio: 'Iridio', osmio: 'Osmio', pizarra: 'Pizarra', granito: 'Granito', basalto: 'Basalto', obsidiana: 'Obsidiana', vidrio: 'Vidrio', caucho: 'Caucho', cable: 'Cable', circuito: 'Componentes eléctricos', procesador: 'Procesador' };
+  // el dron sube de nivel con el núcleo central (V0.7.22): carga, alcance para construir, velocidad, rapidez al construir y alcance para cortar
+  var DRONE_LV = [null, { hold: 40, br: 13, sp: 1, bm: 1, cut: 0, m: 'cobre' }, { hold: 60, br: 15, sp: 1.15, bm: 1.25, cut: 0, m: 'hierro' }, { hold: 90, br: 17, sp: 1.3, bm: 1.5, cut: 0, m: 'placas de metal' }, { hold: 130, br: 19, sp: 1.45, bm: 2, cut: 3, m: 'titanio' }];
+  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Roca', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas mecánicas', mortero: 'Cemento', carbon: 'Carbón', arena: 'Arena', metal: 'Metal', silicio: 'Silicio', fertilizante: 'Fertilizante', s_roble: 'Semilla de roble', s_pino: 'Semilla de pino', s_acacia: 'Semilla de acacia', s_palmera: 'Coco de palmera', s_ceiba: 'Semilla de ceiba', s_arbolPantano: 'Semilla de árbol de pantano', s_arbusto: 'Semilla de arbusto', cobre: 'Cobre', azufre: 'Azufre', cobalto: 'Cobalto', plata: 'Plata', oro: 'Oro', bauxita: 'Bauxita', wolframio: 'Wolframio', estano: 'Estaño', niquel: 'Níquel', menaTi: 'Mena de titanio', titanio: 'Titanio', cromo: 'Cromo', uranio: 'Uranio', platino: 'Platino', molibdeno: 'Molibdeno', iridio: 'Iridio', osmio: 'Osmio', pizarra: 'Pizarra', granito: 'Granito', basalto: 'Basalto', obsidiana: 'Obsidiana', vidrio: 'Vidrio', caucho: 'Caucho', cable: 'Cable', circuito: 'Componentes eléctricos', procesador: 'Procesadores' };
   var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'menaTi', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana', 'vidrio', 'caucho', 'cable', 'circuito', 'procesador'];
   // etapa 2: costos y tiempos
   var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { mortero: 100, hierro: 50, cobre: 20, piezas: 10 }, lanzaderaVieja: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { cobre: 3 }, muroLv3: { hierro: 3 }, muroLv4: { metal: 3 } };
@@ -644,6 +646,7 @@
         if (f >= 1) landCore();
       }
       // canteras, rampas, muros y puentes; el proyector y la bomba de agua
+      applyDroneLv();
       drawRemote(AM, ctx, dt); drawStage2(AM, ctx); drawPad(AM); updRocket(dt, AM); updDel(dt); updJobs(dt); coreWork(dt);
       if (PO && PO.drawFloor) PO.drawFloor(AM, ctx);
       if (LG) LG.update(dt, AM, ctx);
@@ -935,7 +938,7 @@
     }
     function closePick(k) { var P = $('gPick'); if (P) P.classList.remove('on'); var q = $('gPickQ'); if (q) q.blur(); var cb = pickCb; pickCb = null; if (cb && k) { cb(k); refreshUI(true); } }
     var IND = root.ExorIndustry ? root.ExorIndustry.create({
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, world: world, FC: FC, BUILD_RANGE: BUILD_RANGE, NAMES: NAMES, RES: RES, pick: pickRes,
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, world: world, FC: FC, get BUILD_RANGE() { return BUILD_RANGE; }, NAMES: NAMES, RES: RES, pick: pickRes,
       sun: function () { return sun; }, farmAccept: function (x, y, k) { return FM ? FM.accept(x, y, k) : false; }, logiAccept: function (x, y, k) { return LG ? LG.accept(x, y, k) : false; }, padAccept: function (x, y, k) { return padAccept(x, y, k); }, airAccept: function (x, y, k) { return AI ? AI.accept(x, y, k) : false; }, lineTiles: lineTiles, quarryMaxLayer: function (q) { return quarryMaxLayer(q); }, depthAt: depthAt, qAt: qAt, inZone: inZoneB, bandTiles: bandTiles, bandCenter: bandCenter, lineN: bridgeN, pos: function () { return pos; }, sun: function () { return sun; }, wet: wet, slopeAt: slopeAt, laneNd: laneNd,
       blockedTile: indBlocked, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt, refund: refund,
       coreTile: coreTile, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
@@ -945,7 +948,7 @@
     }) : null, cat = 'mineria';
     // grúas de cantera (crane.js): todo lo que necesitan de la base
     var CR = root.ExorCrane ? root.ExorCrane.create({ capa: function (n) { return capa(n); }, LN: function (n) { return LN(n); },
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, BUILD_RANGE: BUILD_RANGE, waterBoost: function (b) { return FL ? FL.boost(b.id) : 1; }, waterBoostId: function (id) { return FL ? FL.boost(id) : 1; }, pickup: function (l, d) { pickup(l, d); },
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, get BUILD_RANGE() { return BUILD_RANGE; }, waterBoost: function (b) { return FL ? FL.boost(b.id) : 1; }, waterBoostId: function (id) { return FL ? FL.boost(id) : 1; }, pickup: function (l, d) { pickup(l, d); },
       pos: function () { return pos; }, sun: function () { return sun; }, lv: function () { return st.lv || 1; }, coreRoom: function (k) { return coreRoom(k); }, Q: function () { return Q; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, markPw: function () { if (IND) IND.markDirty(); },
       pitWhy: function (tx, ty) { return craneTileWhy(tx, ty, true); }, padWhy: function (tx, ty) { return craneTileWhy(tx, ty, false); },
@@ -973,7 +976,7 @@
     }) : null;
     var FM = root.ExorFarm ? root.ExorFarm.create({
       pickup: function (l, d) { pickup(l, d); },
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, Q: function () { return Q; }, coreRoom: function (k) { return coreRoom(k); },
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, get BUILD_RANGE() { return BUILD_RANGE; }, pos: function () { return pos; }, Q: function () { return Q; }, coreRoom: function (k) { return coreRoom(k); },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, tool: function () { return tool; },
       tileWhy: function (tx, ty) { if (CR && CR.at(tx, ty)) return 'Choca con una grúa.'; if (qAt(tx, ty)) return 'Choca con una cantera.'; return craneTileWhy(tx, ty, false); },
       clearTile: function (x, y) { clearTile(x, y); }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; },
@@ -984,7 +987,7 @@
     var LG = root.ExorLogi ? root.ExorLogi.create({
       airKind: function (x, y) { return AI ? AI.kindAt(x, y) : ''; }, airSame: function (a, b, c, d) { return AI ? AI.sameArea(a, b, c, d) : false; }, airTake: function (x, y, f) { return AI ? AI.take(x, y, f) : null; }, pickRes: function (t, c, cb) { pickRes(t, c, cb); }, airPut: function (x, y, k) { return AI ? AI.put(x, y, k) : false; },
       clearTile: function (x, y) { clearTile(x, y); },
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; }, lv: function () { return st.lv || 1; },
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, NAMES: NAMES, ITEMC: IND ? IND.ITEMC : {}, get BUILD_RANGE() { return BUILD_RANGE; }, pos: function () { return pos; }, sun: function () { return sun; }, lv: function () { return st.lv || 1; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save,
       itemQ: function (lay, AM, k, x, y, sz, rot) { if (IND) IND.itemQ(lay, AM, k, x, y, sz, rot); }, outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); },
       beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
@@ -993,7 +996,7 @@
     }) : null;
     if (LG) LG.setToolFn(function (t) { setTool(t); });
     var FL = root.ExorFluid ? root.ExorFluid.create({
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; }, Q: function () { return Q; },
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, get BUILD_RANGE() { return BUILD_RANGE; }, pos: function () { return pos; }, sun: function () { return sun; }, Q: function () { return Q; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, setTool: function (t) { setTool(t); },
       outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); }, beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); },
       wet: function (x, y) { return waterT(x, y); }, oil: function (x, y) { return oilT(x, y); }, lane: function (x, y) { return !!(LG && LG.lane && LG.lane(x, y)); }, give: function (k, n) { st.inv[k] = (st.inv[k] || 0) + n; pickup && pickup(['+' + n + ' ' + (NAMES[k] || k).toLowerCase()]); refreshUI(true); }, gasSinkAt: function (x, y) { return padGasAt(x, y) || (AI ? AI.gasAt(x, y) : null); }, gasWant: function (o) { return o === st.pad ? padGasWant() : AI ? AI.gasWant(o) : 0; }, gasPut: function (o, L) { if (o === st.pad) { var RK = RKS(); if (RK && o.rk) o.fu = Math.min(RK[o.rk.k].fuel, (o.fu || 0) + L); return; } if (AI) AI.gasPut(o, L); }, intakes: function () { var o = CR && CR.intakes ? CR.intakes() : []; return IND && IND.intakes ? o.concat(IND.intakes()) : o; }, accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; },
@@ -1001,7 +1004,7 @@
       landWhy: function (x, y) { return !inZoneB(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : (CR && CR.at(x, y)) || (FM && FM.at(x, y)) ? 'Ahí hay una grúa o una granja.' : qAt(x, y) ? 'Ahí hay una cantera.' : nearCoreOrPanel(x, y, 0.05) ? 'Ahí está el núcleo.' : nearMachine(x, y, 1.3) ? 'Hay una máquina.' : wallSet.has(x + ',' + y) ? 'Hay un muro.' : doorAt(x, y) ? 'Hay una puerta.' : (IND && IND.occupied(x, y)) ? 'Ahí hay una cinta o una construcción.' : (LG && LG.at(x, y)) ? 'Ahí hay una pista o un almacén.' : (st.pad && x >= st.pad.x && x < st.pad.x + 2 && y >= st.pad.y && y < st.pad.y + 2) ? 'Ahí está la lanzadera.' : solidObj(x, y); }
     }) : null;
     var PO = root.ExorPort ? root.ExorPort.create({
-      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; },
+      coresBlock: function (l, b) { coresBlock(l, b); }, st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, get BUILD_RANGE() { return BUILD_RANGE; }, pos: function () { return pos; }, sun: function () { return sun; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, setTool: function (t) { setTool(t); },
       outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); }, beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); }, clearTile: function (x, y) { clearTile(x, y); },
       wet: function (x, y) { return waterT(x, y); }, lg: function () { return LG && LG.portApi ? LG.portApi() : null; }, lgFloor: function (x, y) { return LG && LG.floorAt ? LG.floorAt(x, y) : -1; }, lgBusy: function (x, y) { return !!(LG && LG.busy && LG.busy(x, y)); },
@@ -1012,7 +1015,7 @@
       landWhy: function (x, y, nz) { return !nz && !inZoneB(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : (CR && CR.at(x, y)) || (FM && FM.at(x, y)) ? 'Ahí hay una grúa o una granja.' : qAt(x, y) ? 'Ahí hay una cantera.' : nearCoreOrPanel(x, y, 0.05) ? 'Ahí está el núcleo.' : nearMachine(x, y, 1.3) ? 'Hay una máquina.' : wallSet.has(x + ',' + y) ? 'Hay un muro.' : doorAt(x, y) ? 'Hay una puerta.' : (IND && IND.occupied(x, y)) ? 'Ahí hay una cinta o una construcción.' : (FL && FL.at(x, y)) ? 'Ahí hay un tubo o una bomba.' : (st.pad && x >= st.pad.x && x < st.pad.x + 2 && y >= st.pad.y && y < st.pad.y + 2) ? 'Ahí está la lanzadera.' : solidObj(x, y); }
     }) : null;
     var AI = root.ExorAir ? root.ExorAir.create({
-      st: function () { return st; }, quad: quad, low: low, high: high, BUILD_RANGE: BUILD_RANGE, pos: function () { return pos; }, sun: function () { return sun; },
+      st: function () { return st; }, quad: quad, low: low, high: high, get BUILD_RANGE() { return BUILD_RANGE; }, pos: function () { return pos; }, sun: function () { return sun; },
       payable: payable, pay: function (c) { pay(c); }, refund: function (c) { refund(c); }, costTxt: costTxt, toast: toast, save: save, setTool: function (t) { setTool(t); },
       outline: function (r, c) { outlineRect(r, c || FCD, 1, 0.12); }, beam: function (x, y) { seg(high, pos.x, pos.y, x, y, 0.1, null, FC[0], FC[1], FC[2], 0.8, 2); }, clearTile: function (x, y) { clearTile(x, y); },
       wet: function (x, y) { return waterT(x, y); }, inZone: function (x, y) { return inZoneB(x + 0.5, y + 0.5); }, inv: function () { return st.inv; }, names: function () { return NAMES; },
@@ -1494,7 +1497,7 @@
       if (st.pad && st.pad.p < 1) { var dp = Math.hypot(st.pad.x + 2.5 - pos.x, st.pad.y + 2.5 - pos.y); if (dp < bd) { bd = dp; best = st.pad; kind = 'lanzadera'; } }
       if (!best) return;
       var T = kind === 'lanzadera' ? 14 : kind === 'rampa' ? 4 : kind === 'muro' ? 1.5 : kind === 'tramo' ? 1 + wallUnits(best) * 0.6 : kind === 'puerta' ? 2 + best.w * best.h * 0.4 : Math.max(3, bridgeN(best.x0, best.y0, best.x1, best.y1) * 0.8);
-      best.p = Math.min(1, best.p + dt / T);
+      best.p = Math.min(1, best.p + dt * (globalThis.__exBM || 1) / T);
       var tx, ty;
       if (kind === 'puente') { var f = best.p; tx = best.x0 + 0.5 + (best.x1 - best.x0) * f; ty = best.y0 + 0.5 + (best.y1 - best.y0) * f; } else if (kind === 'rampa') { tx = best.q.x0 + best.i + 0.5; ty = best.q.y0 + best.j + 0.5; } else if (kind === 'tramo') { tx = best.x0 + 0.5 + (best.x1 - best.x0) * best.p; ty = best.y0 + 0.5 + (best.y1 - best.y0) * best.p; } else if (kind === 'puerta') { tx = best.x + best.w / 2; ty = best.y + best.h / 2; } else if (kind === 'lanzadera') { tx = best.x + 1; ty = best.y + 1; } else { tx = best.x + 0.5; ty = best.y + 0.5; }
       seg(high, pos.x, pos.y, tx, ty, 0.12, null, FC[0], FC[1], FC[2], 0.85, 2);
@@ -3465,7 +3468,7 @@
       if (b.p < 1) {
         var d = Math.hypot(b.x - pos.x, b.y - pos.y);
         if (d < BUILD_RANGE && st.core) {
-          b.p = Math.min(1, b.p + dt / 7);
+          b.p = Math.min(1, b.p + dt * (globalThis.__exBM || 1) / 7);
           // proyector: un haz ancho y dos finos que recorren la máquina
           seg(high, pos.x, pos.y, b.x, b.y, 1.6, null, FC[0], FC[1], FC[2], 0.22, 2);
           for (var s = 0; s < 2; s++) {
@@ -3833,13 +3836,18 @@
         for (var i = 0; i < keys.length; i++) { var k = keys[i]; if (have(k) >= 1) { if ((st.inv[k] || 0) >= 1) st.inv[k]--; else if (LG) LG.take(k, 1); c.got[k] = (c.got[k] || 0) + 1; cwBeam = time; if (!Object.keys(cwNeed()).length) { toast('Llegó todo a la obra: el núcleo se está armando.'); save(); refreshUI(true); } return; } }
         return;
       }
-      c.p = Math.min(1, c.p + dt / CW_BUILD);
+      c.p = Math.min(1, c.p + dt * (globalThis.__exBM || 1) / CW_BUILD);
       if (c.p >= 1) { st.lv = c.to; st.cw = null; crushCore(); ZR = ZB + 4 * (st.lv - 1); makeZone(); save(); toast('El núcleo subió a nivel ' + st.lv + ': guarda hasta ' + coreCap() + ' de cada material (' + coreCap('piedra') + ' de lo más común) y tu zona tiene radio ' + ZR + '.'); refreshUI(true); }
     }
     function coreUp() {
       var lv = st.lv || 1, up = CORE_UP[lv]; if (!up) return; if ((st.inv.silicio || 0) < up) { toast('Necesitas ' + up + ' de silicio.'); return; }
       st.inv.silicio -= up; st.lv = lv + 1; ZR = ZB + 4 * (st.lv - 1); makeZone(); save(); toast('El núcleo subió a nivel ' + st.lv + ': tu zona ahora tiene radio ' + ZR + '.'); refreshUI(true);
     }
+    // tus núcleos (el central y los portátiles): con un toque viajas a uno, conectándote al dron que espera ahí
+    function myCores() { var L = []; if (st.core) L.push({ n: 'Núcleo central', x: st.core.x, y: st.core.y, c: 1 }); if (PO && PO.cores && st.po) PO.cores().forEach(function (c) { L.push({ n: 'Núcleo portátil ' + c.n + (c.w ? ' (en el mar)' : ''), x: c.x, y: c.y }); }); return L; }
+    function travelTo(c) { if (!o.teleport) return; if (PO && PO.carrying && PO.carrying()) { toast('Suelta el núcleo portátil antes de viajar.'); return; } sel = null; o.teleport(c.x, c.y + 3, c.n.toLowerCase()); toast('Te conectaste al dron que espera en el ' + c.n.toLowerCase() + '.'); }
+    function coresBlock(l, b) { var L = myCores(), ins = 0; if (L.length < 2) return; l.push({ h: 'TUS NÚCLEOS' }); L.forEach(function (c) { var d = Math.round(Math.hypot(c.x - pos.x, c.y - pos.y)), here = d < 14; l.push({ t: c.n, s: here ? 'Estás aquí.' : 'A ' + d + ' casillas. Toca IR para conectarte al dron que espera ahí.' }); if (!here) b.splice(ins++, 0, ['IR: ' + c.n.toUpperCase().replace('NÚCLEO ', ''), function () { travelTo(c); }]); }); }
+    function applyDroneLv() { var D = DRONE_LV[st.lv || 1] || DRONE_LV[1]; HOLD = D.hold; BUILD_RANGE = D.br; CUT_RANGE = 9 + D.cut; PULL_RANGE = 11 + D.cut; globalThis.__exBM = D.bm; }
     function coreCard() {
       var haveT = RES.filter(function (k) { return have(k) >= 1; }).map(function (k) { return NAMES[k] + ' ' + Math.floor(have(k)); }).join(' · ');
       var b = [['PAJA', makePaja, st.inv.hojas < 3], ['CEMENTO', makeMortero, mortBase() < 2 || st.inv.paja < 1 || st.inv.agua < 1]];
@@ -3847,7 +3855,9 @@
       if (cw) { var nd = cwNeed(), nk = Object.keys(nd); extra.push('EN OBRA → nivel ' + cw.to + ': ' + (nk.length ? 'faltan ' + nk.map(function (k) { return nd[k] + ' ' + NAMES[k].toLowerCase() + ((st.inv[k] || 0) < nd[k] ? ' (no alcanza)' : ''); }).join(', ') + '. El dron los lleva cuando está cerca.' : 'armándose ' + Math.round(cw.p * 100) + '%.')); b.push(['CANCELAR OBRA', cancelCoreWork]); }
       else if (nx) { extra.push('Nivel ' + (lv + 1) + ': crece a ' + cgeo(lv + 1).w + ' x ' + cgeo(lv + 1).h + ' (hacia la derecha y hacia abajo). Cuesta ' + costTxt(nx) + '. ' + (lv + 1 === 2 ? 'Desbloquea la grúa media.' : lv + 1 === 3 ? 'Desbloquea la grúa alta de titanio.' : 'Lo más alto por ahora.')); b.push(['PONER EN OBRA · NIVEL ' + (lv + 1), startCoreWork, false, 'prim']); }
       if (canLift()) b.push(['LEVANTAR', liftCore]); b.push(['CERRAR', function () { sel = null; }]);
-      return { t: 'NÚCLEO · NIVEL ' + lv, l: ['Panel solar: ' + Math.round(sun * 100) + '% (' + solarTxt + ')', 'Zona: radio ' + ZR + (zone ? ' · ' + zone.tiles + ' casillas libres' : ''), 'Guarda hasta ' + coreCap() + ' de cada material (' + coreCap('piedra') + ' de piedra, madera, hojas y semillas).'].concat(extra, [haveT ? 'Con los almacenes: ' + haveT : 'Sin materiales']), b: b,
+      var D = DRONE_LV[lv] || DRONE_LV[1], DN = DRONE_LV[lv + 1]; extra.push('Dron nivel ' + lv + ' (' + D.m + '): carga ' + D.hold + ', construye a ' + D.br + ' casillas' + (D.sp > 1 ? ', ' + Math.round((D.sp - 1) * 100) + '% más rápido' : '') + (D.bm > 1 ? ', construye ' + (D.bm === 2 ? 'el doble de rápido' : Math.round((D.bm - 1) * 100) + '% más rápido') : '') + '.' + (DN ? ' Con el núcleo en nivel ' + (lv + 1) + ' sube a ' + DN.m + ' y carga ' + DN.hold + '.' : ''));
+      var cl = []; coresBlock(cl, b);
+      return { t: 'NÚCLEO · NIVEL ' + lv, l: cl.concat(['Panel solar: ' + Math.round(sun * 100) + '% (' + solarTxt + ')', 'Zona: radio ' + ZR + (zone ? ' · ' + zone.tiles + ' casillas libres' : ''), 'Guarda hasta ' + coreCap() + ' de cada material (' + coreCap('piedra') + ' de piedra, madera, hojas y semillas).']).concat(extra, [haveT ? 'Con los almacenes: ' + haveT : 'Sin materiales']), b: b,
         h: 'Paja: 3 hojas → 1. Cemento: 2 de piedra (cualquiera), arena o tierra + 1 paja + 1 agua → 2.' };
     }
     function markNear() {
@@ -3898,7 +3908,8 @@
       update: update, tap: tap, wantsDrag: wantsDrag, drag: dragWall, wantsRect: function () { return (mode === 'construir' && tool === 'borrar') || (mode === 'vista' && !probeOn && !drv); }, wantsPaint: function () { return mode === 'construir' && !!tool && ((FLT[tool] && tool === 'tubo' && !!FL) || (POT[tool] && !!PO && PO.wantsPaint(tool)) || (LOGI[tool] && !!LG && LG.wantsPaint(tool)) || (AIT[tool] && !!AI && AI.wantsPaint(tool)) || (tool.slice(0, 2) === 'i:' && !!IND && !!IND.paintOk && IND.paintOk(tool.slice(2)))); }, paint: function (pt, phase) { payAt = pt; try { API.__p(pt, phase); } finally { payAt = null; } }, __p: function (pt, phase) { if (tool === 'tubo' && FL) { FL.paint(pt, phase); refreshUI(true); return; } if ((tool === 'muelle' || tool === 'borde' || tool === 'pilarT' || tool === 'pisoT') && PO) { PO.paint(pt, phase, tool); refreshUI(true); return; } if (LOGI[tool] && LG) { LG.paint(pt, phase, tool); refreshUI(true); return; } if (AIT[tool] && AI && AI.wantsPaint(tool)) { AI.paint(pt, phase, tool); refreshUI(true); return; } if (!IND || !tool || tool.slice(0, 2) !== 'i:') return; IND.paint(tool.slice(2), Math.floor(pt.x), Math.floor(pt.y), phase); refreshUI(true); }, rect: function (a, bb, done) { var kd = mode === 'vista' ? 'mina' : 'borrar'; if (!a) { delRect = null; return; } delRect = done ? null : { a: a, b: bb, k: kd }; if (done) { pendR = { a: a, b: bb, k: kd, n: kd === 'mina' ? objsInRect(a, bb).length + sandCount(a, bb) : countDelRect(a, bb) }; refreshUI(true); } }, autoSteer: autoSteer, autoStop: function () { if (auto) { auto = false; toast('Tomaste el control: lo marcado sigue marcado.'); } }, setMode: setMode, mode: function () { return mode; },
       // lo que el dron lleva colgando, para que los demás lo vean: 1 núcleo, 2 núcleo portátil, 3 máquina minera
       tow: function () { return st && loaded && !st.core ? 1 : st && PO && PO.carrying && PO.carrying() ? 2 : carryB ? 3 : 0; },
-      speedMul: function () { return carryB ? 0.3 : st && PO && PO.carrying && PO.carrying() ? 0.45 : st && loaded && !st.core ? 0.5 : 1; }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
+      droneLv: function () { return Math.max(1, Math.min(4, (st && st.lv) || 1)); },
+      speedMul: function () { return (st && DRONE_LV[st.lv || 1] ? DRONE_LV[st.lv || 1].sp : 1) * (carryB ? 0.3 : st && PO && PO.carrying && PO.carrying() ? 0.45 : st && loaded && !st.core ? 0.5 : 1); }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
       core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _lg: function () { return LG; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
@@ -3918,4 +3929,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

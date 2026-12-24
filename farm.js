@@ -78,7 +78,7 @@
     }
     function step(f, dt) {
       plantsOk(f);
-      if (f.p < 1) { var hp = hopper(f), dpos = h.pos(); if (Math.hypot(hp.x - dpos.x, hp.y - dpos.y) <= h.BUILD_RANGE) { f.p = Math.min(1, f.p + dt / 6); if (f.p >= 1) h.save(); } return; }
+      if (f.p < 1) { var hp = hopper(f), dpos = h.pos(); if (Math.hypot(hp.x - dpos.x, hp.y - dpos.y) <= h.BUILD_RANGE) { f.p = Math.min(1, f.p + dt * (globalThis.__exBM || 1) / 6); if (f.p >= 1) h.save(); } return; }
       // crecer (con fertilizante, 50% más rápido; cada unidad dura FERT_T segundos)
       var boost = f.fert > 0 ? 1.5 : 1; if (f.fert > 0) { f.ft += dt; if (f.ft >= FERT_T) { f.ft = 0; f.fert--; } }
       var SL = slots(f); for (var i = 0; i < f.g.length; i++) if (f.g[i] < 1 && f.pl[i] && hasSoil(f, SL[i][0], SL[i][1])) f.g[i] = Math.min(1, f.g[i] + f.rt[i] * dt * boost);
@@ -234,4 +234,4 @@
   root.ExorFarm = { create: create, KIND: KIND };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['farm.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['farm.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

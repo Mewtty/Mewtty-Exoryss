@@ -1558,7 +1558,7 @@
         if (Math.abs(od.x - cam.x) > hw + 4 || Math.abs(od.y - cam.y) > hh + 4) continue;
         addDrone(od, 'drone_' + od.fi);
       }
-      if (drone) addDrone(drone, 'drone');
+      if (drone) addDrone(drone, drone.key || 'drone');
       if (q) {
         gl.bindBuffer(gl.ARRAY_BUFFER, droneBuf);
         gl.bufferData(gl.ARRAY_BUFFER, droneData.subarray(0, q * 24), gl.DYNAMIC_DRAW);
@@ -1739,4 +1739,4 @@
   root.ExorRender = { create: create, CS: CS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
