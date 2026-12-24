@@ -124,7 +124,7 @@
       var availW = portrait ? w * 0.94 : w * 0.58, availH = portrait ? hh * 0.52 : hh * 0.86;
       var Lk = 2.3 + 0.35 * h.estacion, S = Math.min(availW / (2 * Lk + 0.6), availH / 7.4);
       var top0 = portrait ? hh * 0.04 : hh * 0.07, cxs = portrait ? w * 0.5 : w * 0.05 + availW / 2, cys = top0 + 2.35 * S + Math.max(0, availH - 7.3 * S) / 2, L = Lk;
-      var yA = cys + 0.42 * S, lenA = (0.95 + 0.18 * h.almacen) * S, yN2 = yA + lenA + 0.36 * S, yDock = yN2 + 0.34 * S + 0.45 * S;
+      var yA = cys + 0.42 * S, lenA = (1.13 + 0.3 * (h.al || 0)) * S, yN2 = yA + lenA + 0.36 * S, yDock = yN2 + 0.34 * S + 0.45 * S;
       return { h: h, S: S, L: L * S, cx: cxs, cy: cys, yA: yA, lenA: lenA, yN2: yN2, yDock: yDock, yTop: cys - 1.9 * S };
     }
     function drawHQStatic(Ly) {
@@ -136,7 +136,7 @@
       cyl(g, x, y - 1.15 * S, 1.2 * S, 0.62 * S, true, 'MANDO', fca(0.85), true);
       nodeBox(g, x, y - 1.95 * S, 0.5 * S);
       nodeBox(g, x, y, 0.72 * S);
-      cyl(g, x, Ly.yA + Ly.lenA / 2, Ly.lenA, 0.7 * S, true, 'ALMACÉN ' + h.almacen, fca(0.85), true);
+      cyl(g, x, Ly.yA + Ly.lenA / 2, Ly.lenA, 0.7 * S, true, 'ALMACÉN' + (h.al ? ' ×' + [1, 1.5, 2.25][h.al] : ''), fca(0.85), true);
       nodeBox(g, x, Ly.yN2, 0.62 * S);
       cyl(g, x, Ly.yDock, 0.9 * S, 0.58 * S, true, 'MUELLE', null, true);
       // puerto de acople al final del muelle
@@ -152,7 +152,7 @@
     }
     function drawHQ(g) {
       var Ly = hqLayout(), h = Ly.h, S = Ly.S, x = Ly.cx, y = Ly.cy;
-      var key = [cv.width, cv.height, h.estacion, h.almacen, h.exportacion, h.recepcion, h.cc].join(',');
+      var key = [cv.width, cv.height, h.estacion, h.al, h.exportacion, h.recepcion, h.cc].join(',');
       if (key !== hqKey || !hqCache) { hqKey = key; hqCache = drawHQStatic(Ly); }
       // alas solares: más pares mientras más grande la estación, giran despacio hacia el sol
       var tilt = t * 0.06;
@@ -181,7 +181,7 @@
         if (!keys.length) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.font = '600 ' + Math.round(Math.max(7, 0.085 * S)) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VACÍA', px, py + ph / 2); }
       });
       // cohetes acoplados o llegando
-      if (h.down.length || arrive > 0) drawRocket(g, x, Ly.yDock + 0.85 * S + (arrive > 0 ? arrive * Hh * dpr * 0.5 : 0), 0.55 * S, arrive > 0);
+      if (h.dock || h.down.length || arrive > 0) drawRocket(g, x, Ly.yDock + 0.85 * S + (arrive > 0 ? arrive * Hh * dpr * 0.5 : 0), 0.55 * S, arrive > 0);
       // luces de navegación: roja a la izquierda, verde a la derecha, blanca arriba parpadeando
       var blink = (t % 1.6) < 0.18;
       [[x - Ly.L, y, '255,60,50'], [x + Ly.L, y, '60,255,110'], [x, Ly.yTop - 0.3 * S, '255,255,255']].forEach(function (l, i) { var on = i === 2 ? blink : (t * 0.9 + i * 0.5) % 2 < 1.4; var lg = g.createRadialGradient(l[0], l[1], 0, l[0], l[1], 0.22 * S); lg.addColorStop(0, 'rgba(' + l[2] + ',' + (on ? 0.95 : 0.15) + ')'); lg.addColorStop(1, 'rgba(' + l[2] + ',0)'); g.fillStyle = lg; g.beginPath(); g.arc(l[0], l[1], 0.22 * S, 0, 7); g.fill(); });
@@ -310,25 +310,27 @@
       if (!bg) bg = makeBg();
       cx.drawImage(bg, 0, 0);
       if (place === 'hq') drawHQ(cx); else drawCC(cx);
+      if (place === 'hq' && H.get().bld) { var fin = H.tick(); if (fin) { o.toast(fin + ': obra terminada.'); render(); } else { var bt = panel.querySelector('.bldT'); if (bt) bt.textContent = mmss(Math.max(0, H.get().bld.end - Date.now())); } }
       if (sel === 'agente') { var op = MK.isOpen(); if (op !== lastOpen) { lastOpen = op; render(); } var tl = panel.querySelector('.mwT'); if (tl) { var tx = op ? mmss(MK.rotLeft()) : MK.approx(MK.untilOpen()); if (tl.textContent !== tx) tl.textContent = tx; if (tx === '0:01') setTimeout(render, 1500); } }
     }
 
     // ---- panel de la derecha (o abajo en celular parado) ----
-    function costHtml(c) { var a = []; for (var k in c) { var have = (H.get().inv[k] || 0); a.push('<span class="' + (have >= c[k] ? 'ok' : 'no') + '">' + c[k] + ' ' + H.NAMES[k].toLowerCase() + '</span>'); } return a.join(' · '); }
-    function invHtml(inv) {
+    function costHtml(c) { if (c && c.ex !== undefined) { var hx = H.get().ex || 0; return '<span class="' + (hx >= c.ex ? 'ok' : 'no') + '">' + c.ex + ' Exos</span> · obra de ' + c.t + ' min'; } var a = []; for (var k in c) { var have = (H.get().inv[k] || 0); a.push('<span class="' + (have >= c[k] ? 'ok' : 'no') + '">' + c[k] + ' ' + H.NAMES[k].toLowerCase() + '</span>'); } return a.join(' · '); }
+    function invHtml(inv, lim) {
       var ks = H.VALUE.filter(function (k) { return inv[k] > 0; });
       if (!ks.length) return '<div class="sdim">Vacío. Manda materiales con un cohete desde la lanzadera de tu base.</div>';
-      return '<div class="sinv">' + ks.map(function (k) { return '<span><i class="ic-' + k + '"></i>' + H.NAMES[k] + ' <b>' + inv[k] + '</b></span>'; }).join('') + '</div>';
+      return '<div class="sinv">' + ks.map(function (k) { return '<span><i class="ic-' + k + '"></i>' + H.NAMES[k] + ' <b>' + inv[k] + '</b>' + (lim ? '/' + H.capK(k) : '') + '</span>'; }).join('') + '</div>';
     }
     function btn(txt, fn, dis, cls) { var b = el('button', 'sb' + (cls ? ' ' + cls : ''), txt); b.disabled = !!dis; b.addEventListener('click', function (e) { e.stopPropagation(); o.audio && o.audio.blip && o.audio.blip('click'); fn(); }); return b; }
     function upBlock(k) {
       var r = H.upInfo(k), d = el('div', 'sup');
       d.appendChild(el('div', 'supt', esc(r.name) + (r.max > 1 ? ' <span>nivel ' + r.lv + ' de ' + r.max + '</span>' : r.lv ? ' <span>listo</span>' : '')));
       d.appendChild(el('div', 'sdim', esc(r.desc)));
+      if (r.bld !== undefined) { d.appendChild(el('div', 'supt', 'En obra: nivel ' + r.bldLv + ' · <span class="bldT">' + mmss(r.bld) + '</span>')); return d; }
       if (r.done) return d;
       d.appendChild(el('div', 'scost', costHtml(r.cost)));
       if (r.locked) { d.appendChild(btn('PRÓXIMAMENTE', function () {}, true)); d.appendChild(el('div', 'sdim', 'Esta mejora ya está en tu HQ, pero todavía no se puede usar.')); return d; }
-      d.appendChild(btn(r.lv ? 'MEJORAR' : 'CONSTRUIR', function () { var w = H.upgrade(k); if (w) o.toast(w); else o.toast(r.name + ' listo.'); render(); }, !!r.why, 'prim'));
+      d.appendChild(btn(r.lv ? 'MEJORAR' : 'CONSTRUIR', function () { var w = H.upgrade(k); if (w) o.toast(w); else o.toast(r.name + ': obra empezada (' + r.cost.t + ' min).'); render(); }, !!r.why, 'prim'));
       if (r.why) d.appendChild(el('div', 'sdim', esc(r.why)));
       return d;
     }
@@ -422,21 +424,30 @@
       if (place === 'hq') {
         if (!sel || sel === 'mando') {
           body.appendChild(el('div', 'sdim', 'Lo que guardes aquí no se pierde aunque pierdas tu base. Toca un módulo de la estación para verlo.')); body.appendChild(exoLine());
-          body.appendChild(el('div', 'slab', 'ALMACÉN · ' + H.total(h.inv) + ' / ' + H.cap())); body.appendChild(el('div', '', invHtml(h.inv)));
+          body.appendChild(el('div', 'slab', 'ALMACÉN · hasta ' + H.capK('hierro') + ' de cada material (' + H.capK('piedra') + ' de los básicos)')); body.appendChild(el('div', '', invHtml(h.inv)));
           body.appendChild(upBlock('estacion'));
         } else if (sel === 'almacen') {
-          body.appendChild(el('div', 'slab', 'ALMACÉN · ' + H.total(h.inv) + ' / ' + H.cap())); body.appendChild(el('div', '', invHtml(h.inv))); body.appendChild(upBlock('almacen'));
+          body.appendChild(el('div', 'slab', 'ALMACÉN · hasta ' + H.capK('hierro') + ' de cada material (' + H.capK('piedra') + ' de los básicos: piedra, madera, hojas, tierra, arena y semillas)')); body.appendChild(el('div', '', invHtml(h.inv, true))); body.appendChild(upBlock('al'));
         } else if (sel === 'muelle') {
           body.appendChild(el('div', 'slab', 'MUELLE DE COHETES'));
-          body.appendChild(el('div', 'sdim', h.pad ? 'Toca un material para cargarlo de a 10 y manda el cohete a tu lanzadera del planeta (hasta ' + H.ROCKET + ').' : 'Para mandar cohetes al planeta, primero construye una LANZADERA en tu base (modo CONSTRUIR).'));
-          var n = 0; for (var k in man) n += man[k];
-          var list = el('div', 'sman');
-          H.VALUE.forEach(function (k) { var have = (h.inv[k] || 0) - (man[k] || 0); if (!(h.inv[k] > 0)) return; list.appendChild(btn(H.NAMES[k] + ' <b>' + (man[k] || 0) + '</b><span>/' + h.inv[k] + '</span>', function () { var add = Math.min(10, have, H.ROCKET - n); if (add > 0) man[k] = (man[k] || 0) + add; render(); }, !h.pad || have <= 0 || n >= H.ROCKET)); });
-          body.appendChild(list);
-          var row = el('div', 'srow');
-          row.appendChild(btn('ENVIAR AL PLANETA · ' + n + '/' + H.ROCKET, function () { var w = H.sendDown(man); if (w) { o.toast(w); return; } man = {}; arrive = 1; o.toast('Cohete en camino: aterriza en tu lanzadera cuando entres al planeta.'); render(); }, !h.pad || !n, 'prim'));
-          row.appendChild(btn('VACIAR', function () { man = {}; render(); }, !n)); body.appendChild(row);
-          if (h.down.length) body.appendChild(el('div', 'sdim', h.down.length + (h.down.length > 1 ? ' cohetes en camino' : ' cohete en camino') + ' al planeta.'));
+          var dk = h.dock, RK = dk ? H.ROCKETS[dk.k] : null;
+          if (!dk) body.appendChild(el('div', 'sdim', h.pad ? 'No hay cohete en el muelle. Mándalo desde la plataforma de lanzamiento de tu base: llega aquí con su carga.' : 'Para traer cohetes, primero arma una PLATAFORMA DE LANZAMIENTO en tu base (modo CONSTRUIR, pestaña NÚCLEO).'));
+          else if (dk.go) body.appendChild(el('div', 'sdim', RK.n + ' bajando al planeta.'));
+          else {
+            var dn = H.total(dk.m); body.appendChild(el('div', 'sdim', RK.n + ' en el muelle · lleva ' + dn + ' / ' + RK.cap + '. Toca lo que quieras bajar al HQ: lo que no cabe se queda en el cohete. La vuelta al planeta es gratis, cortesía del CC.'));
+            body.appendChild(el('div', 'slab', 'EN EL COHETE'));
+            var l1 = el('div', 'sman'), k1 = H.VALUE.filter(function (k) { return dk.m[k] > 0; });
+            if (!k1.length) l1.appendChild(el('div', 'sdim', 'Vacío.'));
+            k1.forEach(function (k) { l1.appendChild(btn(H.NAMES[k] + ' <b>' + dk.m[k] + '</b><span>BAJAR</span>', function () { var g2 = H.dockUnload(k, 10); if (!g2) o.toast(H.free(k) ? 'Nada que bajar.' : 'El HQ no tiene lugar para más ' + H.NAMES[k].toLowerCase() + '.'); render(); }, !H.free(k))); });
+            body.appendChild(l1);
+            var r1 = el('div', 'srow'); r1.appendChild(btn('BAJAR TODO', function () { var any = 0; k1.forEach(function (k) { any += H.dockUnload(k, 1e9); }); o.toast(any ? 'Bajaste ' + any + ' al HQ.' + (H.total(H.get().dock.m) ? ' Lo que no cupo sigue en el cohete.' : '') : 'No cabe nada más en el HQ.'); render(); }, !k1.length, 'prim')); body.appendChild(r1);
+            body.appendChild(el('div', 'slab', 'CARGAR DESDE EL HQ'));
+            var l2 = el('div', 'sman');
+            H.VALUE.forEach(function (k) { if (!(h.inv[k] > 0)) return; l2.appendChild(btn(H.NAMES[k] + ' <b>' + h.inv[k] + '</b><span>+10</span>', function () { H.dockLoad(k, 10); render(); }, dn >= RK.cap)); });
+            body.appendChild(l2);
+            var r2 = el('div', 'srow'); r2.appendChild(btn('ENVIAR AL PLANETA · ' + dn + '/' + RK.cap, function () { var w = H.dockSend(); if (w) { o.toast(w); return; } arrive = 1; o.toast('Cohete en camino: aterriza en tu plataforma cuando entres al planeta.'); render(); }, false, 'prim')); body.appendChild(r2);
+          }
+          if (h.down.length) body.appendChild(el('div', 'sdim', h.down.length + (h.down.length > 1 ? ' cohetes viejos en camino' : ' cohete viejo en camino') + ' al planeta.'));
         } else body.appendChild(upBlock(sel));
       } else {
         if (!sel) { body.appendChild(el('div', 'sdim', 'Aquí se juntan todos los jugadores. Toca una sala para verla, o la nave de Mewtty para comerciar.')); body.appendChild(exoLine()); }
@@ -469,4 +480,4 @@
   root.ExorSpace = { create: create };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

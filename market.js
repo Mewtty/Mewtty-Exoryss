@@ -40,7 +40,7 @@
     var h = H().get(); if (!h.recepcion) return 'Para comprar necesitas el Área de recepción en tu HQ.';
     var it = stock().filter(function (s) { return s.k === k; })[0]; if (!it) return 'Mewtty ya no vende eso en este turno.';
     var left = it.n - bought(k); n = Math.min(n, left); if (n <= 0) return 'Ya le compraste todo lo de este turno.';
-    if (n > H().free()) n = H().free(); if (n <= 0) return 'El almacén del HQ está lleno.';
+    if (n > H().free(k)) n = H().free(k); if (n <= 0) return 'El almacén del HQ no tiene lugar para más ' + (H().NAMES[k] || k).toLowerCase() + '.';
     var cost = n * it.p; if (exos() < cost) { n = Math.floor(exos() / it.p); if (n <= 0) return 'No te alcanzan los Exos (' + it.p + ' cada uno).'; cost = n * it.p; }
     h.ex = exos() - cost; h.inv[k] = (h.inv[k] || 0) + n; if (!h.mw || h.mw.r !== rotation()) h.mw = { r: rotation(), b: {} }; h.mw.b[k] = (h.mw.b[k] || 0) + n; H().save();
     return { n: n, cost: cost };
@@ -85,7 +85,7 @@
   function buy(o, cb) {
     var h = H().get(), n = N(); if (!me() || !n) return cb('Entra con tu cuenta para comprar.');
     if (!h.recepcion) return cb('Para comprar necesitas el Área de recepción en tu HQ.');
-    var tot = o.q * o.p; if (exos() < tot) return cb('No te alcanzan los Exos: cuesta ' + tot + '.'); if (o.q > H().free()) return cb('El almacén del HQ no tiene lugar para ' + o.q + '.');
+    var tot = o.q * o.p; if (exos() < tot) return cb('No te alcanzan los Exos: cuesta ' + tot + '.'); if (o.q > H().free(o.k)) return cb('El almacén del HQ no tiene lugar para ' + o.q + ' de eso.');
     var pay = Math.floor(tot * (1 - FEE));
     h.ex = exos() - tot; H().save();
     n.mktBuy(o, pay).then(function () { h.inv[o.k] = (h.inv[o.k] || 0) + o.q; H().save(); cb(''); }, function () { h.ex = exos() + tot; H().save(); cb('Alguien la compró antes que tú.'); });
@@ -94,4 +94,4 @@
     agentBuy: agentBuy, agentSell: agentSell, watch: watch, unwatch: unwatch, list: list, mine: mine, publish: publish, cancel: cancel, buy: buy, online: function () { return !!me(); }, on: function (f) { listeners.push(f); }, now: now };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['market.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['market.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

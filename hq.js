@@ -9,26 +9,35 @@
   // lo que más vale primero (así se ordenan las listas)
   var VALUE = ['iridio', 'osmio', 'platino', 'uranio', 'titanio', 'menaTi', 'cromo', 'molibdeno', 'oro', 'plata', 'wolframio', 'cobalto', 'niquel', 'estano', 'bauxita', 'silicio', 'litio', 'metal', 'hierro', 'piezas', 'carbon', 'arena', 'oscura', 'mortero', 'piedra', 'tierra', 'madera', 'paja', 'agua', 'hojas', 'fertilizante', 'cobre', 'azufre', 'obsidiana', 'basalto', 'granito', 'pizarra'];
   // capacidad del almacén por nivel
-  var CAP = [0, 200, 400, 800, 1600, 3200];
+  // límite por material (V0.7.21): 2500 de cada uno, 7500 de los básicos; cada mejora del almacén lo multiplica por 1,5
+  var CAP_K = 2500, CAP_B = 7500, BASICK = { piedra: 1, madera: 1, hojas: 1, tierra: 1, arena: 1 }, CAP_M = [1, 1.5, 2.25];
+  function isBasic(k) { return !!BASICK[k] || k.slice(0, 2) === 's_'; }
+  // cohetes: el pequeño de hierro y cobre, el mediano de placas de metal y el grande de titanio; la vuelta desde el HQ es gratis (cortesía del CC)
+  var ROCKETS = { s: { n: 'Cohete pequeño', cap: 60, fuel: 20, t: 15, cost: { hierro: 40, cobre: 30, mortero: 20 } }, m: { n: 'Cohete mediano', cap: 150, fuel: 40, t: 25, cost: { metal: 60, hierro: 30, caucho: 6, circuito: 4 } }, l: { n: 'Cohete grande', cap: 300, fuel: 70, t: 40, cost: { titanio: 60, metal: 40, caucho: 10, circuito: 8, procesador: 2 } } };
   // mejoras: cuánto cuestan (se pagan con lo que hay en el HQ) y qué piden antes
   var UP = {
+    // V0.7.21: se pagan solo con Exos y la obra demora (t en minutos)
     estacion: { name: 'Ampliar estación', max: 4, desc: 'La estación crece y abre lugar para módulos nuevos.',
-      cost: [null, null, { piedra: 60, mortero: 30, hierro: 10 }, { piedra: 150, mortero: 80, hierro: 30, litio: 4 }, { oscura: 200, mortero: 160, hierro: 80, litio: 10 }] },
-    almacen: { name: 'Almacén', max: 5, desc: 'Guarda más materiales en el espacio.',
-      cost: [null, null, { piedra: 40, mortero: 20 }, { piedra: 80, mortero: 40, hierro: 10 }, { oscura: 120, mortero: 80, hierro: 30 }, { oscura: 240, mortero: 160, hierro: 60, litio: 6 }] },
+      cost: [null, null, { ex: 300, t: 1 }, { ex: 850, t: 3 }, { ex: 1500, t: 5 }] },
+    al: { name: 'Almacén', max: 2, min: 0, desc: 'Cada nivel multiplica por 1,5 lo que cabe de cada material.',
+      cost: [null, { ex: 1900, t: 4 }, { ex: 4700, t: 5 }] },
     exportacion: { name: 'Área de exportación', max: 1, need: { estacion: 2 }, desc: 'Para vender: al agente Mewtty y en el mercado entre jugadores del Community Center.',
-      cost: [null, { piedra: 80, mortero: 40, hierro: 20 }] },
+      cost: [null, { ex: 420, t: 2 }] },
     recepcion: { name: 'Área de recepción', max: 1, need: { estacion: 2 }, desc: 'Donde llega lo que compres en los mercados del Community Center.',
-      cost: [null, { piedra: 80, mortero: 40, hierro: 20 }] },
+      cost: [null, { ex: 420, t: 2 }] },
     cc: { name: 'Community Center', max: 1, need: { estacion: 3 }, locked: true, desc: 'Taller para diseñar máquinas nuevas y proponerlas. Todavía no se puede usar.',
-      cost: [null, { oscura: 150, mortero: 100, hierro: 50, litio: 8 }] }
+      cost: [null, { ex: 1050, t: 4 }] }
   };
-  function fresh() { return { v: 1, estacion: 1, almacen: 1, exportacion: 0, recepcion: 0, cc: 0, inv: {}, down: [], pad: 0, t: 0, ex: 0, mw: null }; }
+  function fresh() { return { v: 1, estacion: 1, almacen: 1, al: 0, exportacion: 0, recepcion: 0, cc: 0, inv: {}, down: [], pad: 0, t: 0, ex: 0, mw: null, bld: null, dock: null }; }
   var hq = fresh(), listeners = [], loadedNet = false;
   function fix(o) {
     var h = fresh(); if (!o || typeof o !== 'object') return h;
-    ['estacion', 'almacen', 'exportacion', 'recepcion', 'cc', 'pad', 't', 'ex'].forEach(function (k) { if (typeof o[k] === 'number' && isFinite(o[k])) h[k] = Math.max(0, Math.floor(o[k])); });
-    h.estacion = Math.max(1, Math.min(UP.estacion.max, h.estacion)); h.almacen = Math.max(1, Math.min(UP.almacen.max, h.almacen));
+    ['estacion', 'almacen', 'al', 'exportacion', 'recepcion', 'cc', 'pad', 't', 'ex'].forEach(function (k) { if (typeof o[k] === 'number' && isFinite(o[k])) h[k] = Math.max(0, Math.floor(o[k])); });
+    h.estacion = Math.max(1, Math.min(UP.estacion.max, h.estacion)); h.almacen = Math.max(1, Math.min(5, h.almacen));
+    // el almacén viejo (5 niveles por total) pasa al nuevo (2 mejoras por material) sin perder lo pagado
+    if (typeof o.al !== 'number') h.al = h.almacen >= 5 ? 2 : h.almacen >= 3 ? 1 : 0; h.al = Math.max(0, Math.min(2, h.al));
+    if (o.bld && typeof o.bld === 'object' && UP[o.bld.k] && typeof o.bld.end === 'number') h.bld = { k: o.bld.k, lv: Math.max(1, Math.min(UP[o.bld.k].max, o.bld.lv | 0)), end: o.bld.end };
+    if (o.dock && typeof o.dock === 'object' && ROCKETS[o.dock.k]) { var dm = {}; RES.forEach(function (k) { var v = o.dock.m && o.dock.m[k]; if (typeof v === 'number' && v > 0) dm[k] = Math.floor(v); }); h.dock = { k: o.dock.k, m: dm, go: o.dock.go ? 1 : 0 }; }
     h.exportacion = Math.min(1, h.exportacion); h.recepcion = Math.min(1, h.recepcion); h.cc = Math.min(1, h.cc);
     if (o.inv && typeof o.inv === 'object') RES.forEach(function (k) { var v = o.inv[k]; if (typeof v === 'number' && v > 0) h.inv[k] = Math.floor(v); });
     if (Array.isArray(o.down)) h.down = o.down.slice(0, 6).filter(function (s) { return s && typeof s === 'object'; }).map(function (s) { var m = {}; RES.forEach(function (k) { if (typeof s[k] === 'number' && s[k] > 0) m[k] = Math.floor(s[k]); }); return m; });
@@ -58,30 +67,43 @@
     });
   }
   function total(inv) { var n = 0; for (var k in inv) n += inv[k] || 0; return n; }
-  function cap() { return CAP[hq.almacen] || 200; }
-  function free() { return Math.max(0, cap() - total(hq.inv)); }
+  function capK(k, al) { return Math.round((isBasic(k) ? CAP_B : CAP_K) * CAP_M[al === undefined ? hq.al || 0 : al]); }
+  function cap() { return capK('hierro'); }
+  // lugar que queda para un material (sin material: lo mínimo que queda entre todos, para textos)
+  function free(k) { if (k) return Math.max(0, capK(k) - (hq.inv[k] || 0)); return capK('hierro'); }
+  function fits(m) { for (var k in m) if (m[k] > free(k)) return k; return ''; }
+  // la obra de una mejora termina sola cuando pasa su tiempo
+  function tick() { if (hq.bld && Date.now() >= hq.bld.end) { hq[hq.bld.k] = hq.bld.lv; var nm = UP[hq.bld.k].name; hq.bld = null; save(); return nm; } return ''; }
   function has(c) { for (var k in c) if ((hq.inv[k] || 0) < c[k]) return false; return true; }
   function upInfo(k) {
-    var u = UP[k], lv = hq[k] || 0, next = lv + 1;
+    tick(); var u = UP[k], lv = hq[k] || 0, next = lv + 1;
     var r = { k: k, name: u.name, desc: u.desc, lv: lv, max: u.max, locked: !!u.locked, done: lv >= u.max };
+    if (hq.bld && hq.bld.k === k) { r.bld = Math.max(0, hq.bld.end - Date.now()); r.bldLv = hq.bld.lv; }
     if (!r.done) {
       r.cost = u.cost[next]; r.why = '';
       if (u.need) for (var n in u.need) if ((hq[n] || 0) < u.need[n]) r.why = 'Necesita ' + UP[n].name.toLowerCase() + ' nivel ' + u.need[n] + '.';
-      if (!r.why && !has(r.cost)) r.why = 'Faltan materiales en el HQ (llegan con los cohetes).';
+      if (!r.why && hq.bld) r.why = hq.bld.k === k ? 'En obra.' : 'Ya hay una obra en curso: ' + UP[hq.bld.k].name.toLowerCase() + '.';
+      if (!r.why && (hq.ex || 0) < r.cost.ex) r.why = 'Te faltan ' + (r.cost.ex - (hq.ex || 0)) + ' Exos (se ganan vendiendo en el Community Center).';
     }
     return r;
   }
   function upgrade(k) {
     var r = upInfo(k); if (r.done || r.why) return r.why || 'Ya está al máximo.';
-    for (var c in r.cost) hq.inv[c] -= r.cost[c];
-    hq[k] = r.lv + 1; save(); return '';
+    hq.ex = (hq.ex || 0) - r.cost.ex; hq.bld = { k: k, lv: r.lv + 1, end: Date.now() + r.cost.t * 60000 }; save(); return '';
   }
   // llega un cohete desde el planeta
   function receive(m) {
-    var n = total(m); if (n > free()) return 'El almacén del HQ no tiene lugar (quedan ' + free() + ').';
+    var f = fits(m); if (f) return 'El almacén del HQ no tiene lugar para tanto ' + NAMES[f].toLowerCase() + ' (quedan ' + free(f) + ').';
     for (var k in m) if (m[k] > 0) hq.inv[k] = (hq.inv[k] || 0) + m[k];
     save(); return '';
   }
+  // el cohete acoplado al HQ: su carga se baja a mano (lo que no cabe se queda arriba) y se carga con lo del HQ para mandarlo de vuelta
+  function dockArrive(k, m) { hq.dock = { k: k, m: m || {}, go: 0 }; save(); }
+  function dockCap() { return hq.dock ? ROCKETS[hq.dock.k].cap : 0; }
+  function dockUnload(k, n) { var d = hq.dock; if (!d || d.go) return 0; n = Math.min(n, d.m[k] || 0, free(k)); if (n <= 0) return 0; d.m[k] -= n; if (!d.m[k]) delete d.m[k]; hq.inv[k] = (hq.inv[k] || 0) + n; save(); return n; }
+  function dockLoad(k, n) { var d = hq.dock; if (!d || d.go) return 0; n = Math.min(n, hq.inv[k] || 0, dockCap() - total(d.m)); if (n <= 0) return 0; hq.inv[k] -= n; if (hq.inv[k] <= 0) delete hq.inv[k]; d.m[k] = (d.m[k] || 0) + n; save(); return n; }
+  function dockSend() { if (!hq.dock) return 'No hay cohete en el muelle.'; hq.dock.go = 1; save(); return ''; }
+  function dockTake() { var d = hq.dock; if (!d || !d.go) return null; hq.dock = null; save(); return d; }
   // mandar un cohete al planeta: queda en camino hasta que tu base lo reciba en la lanzadera
   function sendDown(m) {
     if (!hq.pad) return 'Primero construye una lanzadera en tu base del planeta.';
@@ -95,9 +117,10 @@
   function setPad(v) { if ((hq.pad ? 1 : 0) !== (v ? 1 : 0)) { hq.pad = v ? 1 : 0; save(); } }
   root.ExorHQ = {
     get: function () { return hq; }, sync: sync, save: save, on: function (f) { listeners.push(f); },
-    RES: RES, NAMES: NAMES, VALUE: VALUE, ROCKET: ROCKET, UP: UP, cap: cap, free: free, total: total,
-    upInfo: upInfo, upgrade: upgrade, receive: receive, sendDown: sendDown, takeDown: takeDown, setPad: setPad
+    RES: RES, NAMES: NAMES, VALUE: VALUE, ROCKET: ROCKET, ROCKETS: ROCKETS, UP: UP, cap: cap, capK: capK, isBasic: isBasic, free: free, fits: fits, total: total, tick: tick,
+    upInfo: upInfo, upgrade: upgrade, receive: receive, sendDown: sendDown, takeDown: takeDown, setPad: setPad,
+    dockArrive: dockArrive, dockCap: dockCap, dockUnload: dockUnload, dockLoad: dockLoad, dockSend: dockSend, dockTake: dockTake
   };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -1879,7 +1879,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil((bigNames.length * 3 + 6) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 500, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil((bigNames.length * 3 + 12) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 500, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -1922,7 +1922,7 @@
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('charco0', function (cc) { spillPuddle(cc, 911); }); place('charco1', function (cc) { spillPuddle(cc, 377); }); place('cuesta', slopeNat);
     place('tronco', logSprite);
-    place('lanzadera', function (cc) { launchPad(cc, factionColor || '#8dff9e'); }); place('cohete', function (cc) { rocketTop(cc, factionColor || '#8dff9e'); });
+    place('lanzadera', function (cc) { launchPad(cc, factionColor || '#8dff9e'); }); place('cohete', function (cc) { rocketTop(cc, factionColor || '#8dff9e'); }); placeBig('lzLosa', padSlab); placeBig('cohS', function (cc) { rocketS(cc, factionColor || '#8dff9e'); }); placeBig('cohM', function (cc) { rocketM(cc, factionColor || '#8dff9e'); }); placeBig('cohL', function (cc) { rocketL(cc, factionColor || '#8dff9e'); }); place('lzBrazo', padArm);
     place('gancho', hook);
     place('brillo', glow);
     place('sombra', function (cc) { softShadow(cc, 64, 64, 58, 58, 0.55); });
@@ -2542,6 +2542,51 @@
     c.fillStyle = '#1b1c1f'; c.fillRect(70, 196, 116, 40); c.fillStyle = '#4a525c'; c.fillRect(74, 200, 108, 32);
     [[80, 204], [80, 216], [130, 204], [130, 216]].forEach(function (p2) { var g2 = c.createLinearGradient(0, p2[1], 0, p2[1] + 10); g2.addColorStop(0, '#eef4fc'); g2.addColorStop(1, '#7d8ba0'); c.fillStyle = g2; c.fillRect(p2[0], p2[1], 46, 10); c.fillStyle = 'rgba(150,200,255,0.5)'; c.fillRect(p2[0] + 3, p2[1] + 2, 40, 2); }); // barras
     bolts(c, 10, 10, 236, 236); c.restore(); }
+  // ---- V0.7.21: plataforma de lanzamiento 5 x 5 y cohetes (vista desde arriba, a 256 px) ----
+  // con la torre al este: entrada de objetos (flecha verde), salida de cajas (flecha naranja) y gasolina (marca amarilla), al pie de la torre
+  function padSlab(c) { var R = rng(7311), T = 51.2;
+    c.fillStyle = '#1b1c1f'; c.fillRect(0, 0, 256, 256); var g = c.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, '#c9c6bf'); g.addColorStop(1, '#a9a59d'); c.fillStyle = g; c.fillRect(3, 3, 250, 250);
+    for (var n = 0; n < 900; n++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.07)'; c.fillRect(3 + R() * 248, 3 + R() * 248, 2, 1); }
+    c.strokeStyle = 'rgba(0,0,0,0.18)'; c.lineWidth = 1.5; for (var i = 1; i < 5; i++) { c.beginPath(); c.moveTo(i * T, 3); c.lineTo(i * T, 253); c.stroke(); c.beginPath(); c.moveTo(3, i * T); c.lineTo(253, i * T); c.stroke(); }
+    // franjas de peligro en el borde
+    c.save(); c.beginPath(); c.rect(3, 3, 250, 250); c.rect(11, 11, 234, 234); c.clip('evenodd'); for (var k = -30; k < 60; k++) { c.fillStyle = k % 2 ? '#e2b52e' : '#1b1c1f'; c.beginPath(); c.moveTo(k * 9, 0); c.lineTo(k * 9 + 9, 0); c.lineTo(k * 9 - 247, 256); c.lineTo(k * 9 - 256, 256); c.fill(); } c.restore();
+    // foso de llamas con aro de acero y 4 sujetadores
+    var cx = 102.4, cy = 128; var bg = c.createRadialGradient(cx, cy, 10, cx, cy, 92); bg.addColorStop(0, '#2a2622'); bg.addColorStop(0.55, '#4a443c'); bg.addColorStop(1, 'rgba(90,84,76,0)'); c.fillStyle = bg; c.beginPath(); c.arc(cx, cy, 92, 0, 7); c.fill();
+    c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(cx, cy, 62, 0, 7); c.fill(); c.fillStyle = '#8f98a4'; c.beginPath(); c.arc(cx, cy, 58, 0, 7); c.fill(); c.fillStyle = '#23272d'; c.beginPath(); c.arc(cx, cy, 46, 0, 7); c.fill();
+    c.fillStyle = '#111214'; for (var j = 0; j < 6; j++) c.fillRect(cx - 40 + j * 14, cy - 34, 8, 68);
+    c.fillStyle = '#3a3f45'; for (var q = 0; q < 12; q++) { var a = q * Math.PI / 6; c.beginPath(); c.arc(cx + Math.cos(a) * 52, cy + Math.sin(a) * 52, 2.6, 0, 7); c.fill(); }
+    for (var m = 0; m < 4; m++) { c.save(); c.translate(cx, cy); c.rotate(m * Math.PI / 2 + Math.PI / 4); c.fillStyle = '#1b1c1f'; c.fillRect(54, -9, 22, 18); c.fillStyle = '#e2b52e'; c.fillRect(57, -6, 16, 12); c.fillStyle = '#1b1c1f'; c.fillRect(63, -6, 4, 12); c.restore(); }
+    // torre de servicio: estructura de placas de metal con el ascensor al medio
+    c.fillStyle = '#1b1c1f'; c.fillRect(203, 8, 47, 240); c.fillStyle = '#6d7680'; c.fillRect(206, 11, 41, 234);
+    c.strokeStyle = '#3d444c'; c.lineWidth = 3; for (var y = 11; y < 240; y += 26) { c.beginPath(); c.moveTo(206, y); c.lineTo(247, y + 26); c.moveTo(247, y); c.lineTo(206, y + 26); c.stroke(); }
+    c.fillStyle = '#9aa3ae'; c.fillRect(206, 11, 4, 234); c.fillRect(243, 11, 4, 234);
+    c.fillStyle = '#1b1c1f'; c.fillRect(209, 104, 35, 48); c.fillStyle = '#4a525c'; c.fillRect(212, 107, 29, 42); c.fillStyle = '#c9d0d8'; c.fillRect(214, 107, 3, 42); c.fillRect(236, 107, 3, 42); // hueco del ascensor
+    // marcas de entrada y salida (al borde de afuera)
+    function arrow(y, col, dir) { c.save(); c.translate(236, y); c.fillStyle = '#1b1c1f'; c.beginPath(); c.moveTo(dir * -14, -12); c.lineTo(dir * 8, 0); c.lineTo(dir * -14, 12); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(dir * -10, -8); c.lineTo(dir * 4, 0); c.lineTo(dir * -10, 8); c.fill(); c.restore(); }
+    arrow(76.8, '#5ed36a', -1); arrow(128, '#ff9a3c', 1);
+    c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(234, 179, 13, 0, 7); c.fill(); c.fillStyle = '#e2b52e'; c.beginPath(); c.arc(234, 179, 10, 0, 7); c.fill(); c.fillStyle = '#1b1c1f'; c.fillRect(229, 173, 10, 12); c.fillStyle = '#e2b52e'; c.fillRect(232, 176, 4, 6); // boca de gasolina
+  }
+  function rocketS(c, col) { // pequeño: de hierro con bandas de cobre, 3 aletas
+    c.save(); c.translate(128, 128); for (var i = 0; i < 3; i++) { c.save(); c.rotate(i * Math.PI * 2 / 3); c.fillStyle = '#1b1c1f'; c.fillRect(-9, 40, 18, 56); c.fillStyle = '#6d7279'; c.fillRect(-6, 42, 12, 52); c.fillStyle = '#c87a45'; c.fillRect(-6, 86, 12, 8); c.restore(); }
+    c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(0, 0, 54, 0, 7); c.fill(); var g = c.createRadialGradient(-16, -16, 6, 0, 0, 52); g.addColorStop(0, '#f4f6f8'); g.addColorStop(0.65, '#b9bec5'); g.addColorStop(1, '#6d7279'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 50, 0, 7); c.fill();
+    c.strokeStyle = '#c87a45'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, 40, 0, 7); c.stroke(); c.strokeStyle = col || '#8dff9e'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 30, 0, 7); c.stroke();
+    var n = c.createRadialGradient(-5, -5, 1, 0, 0, 18); n.addColorStop(0, '#ffd9b0'); n.addColorStop(1, '#a0562a'); c.fillStyle = n; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill(); c.restore(); }
+  function rocketM(c, col) { // mediano: placas de metal, dos etapas, 4 aletas
+    c.save(); c.translate(128, 128); for (var i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2 + Math.PI / 4); c.fillStyle = '#1b1c1f'; c.fillRect(-10, 50, 20, 66); c.fillStyle = '#9aa3ae'; c.fillRect(-7, 52, 14, 62); c.fillStyle = '#5c646e'; c.fillRect(-7, 52, 3, 62); c.restore(); }
+    c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(0, 0, 70, 0, 7); c.fill(); var g = c.createRadialGradient(-20, -20, 8, 0, 0, 68); g.addColorStop(0, '#eef2f6'); g.addColorStop(0.6, '#b4bcc6'); g.addColorStop(1, '#5e6670'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 66, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(40,46,54,0.6)'; c.lineWidth = 2; for (var j = 0; j < 8; j++) { var a = j * Math.PI / 4; c.beginPath(); c.moveTo(Math.cos(a) * 24, Math.sin(a) * 24); c.lineTo(Math.cos(a) * 66, Math.sin(a) * 66); c.stroke(); }
+    c.strokeStyle = '#2a2f37'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 48, 0, 7); c.stroke(); c.strokeStyle = col || '#8dff9e'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 57, 0, 7); c.stroke();
+    c.fillStyle = '#3a3f45'; for (var q = 0; q < 16; q++) { var b = q * Math.PI / 8; c.beginPath(); c.arc(Math.cos(b) * 40, Math.sin(b) * 40, 2.4, 0, 7); c.fill(); }
+    var n = c.createRadialGradient(-6, -6, 1, 0, 0, 24); n.addColorStop(0, '#ffffff'); n.addColorStop(1, '#8a929c'); c.fillStyle = n; c.beginPath(); c.arc(0, 0, 22, 0, 7); c.fill(); c.restore(); }
+  function rocketL(c, col) { // grande: titanio, etapa central con 2 propulsores a los lados y 4 aletas
+    c.save(); c.translate(128, 128); for (var i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2); c.fillStyle = '#1b1c1f'; c.fillRect(-9, 56, 18, 60); c.fillStyle = '#b9c6d8'; c.fillRect(-6, 58, 12, 56); c.restore(); }
+    [-1, 1].forEach(function (sd) { c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(sd * 78, 0, 32, 0, 7); c.fill(); var gb = c.createRadialGradient(sd * 78 - 10, -10, 3, sd * 78, 0, 30); gb.addColorStop(0, '#f4f8fc'); gb.addColorStop(1, '#7d8ba0'); c.fillStyle = gb; c.beginPath(); c.arc(sd * 78, 0, 28, 0, 7); c.fill(); c.fillStyle = '#4a566a'; c.beginPath(); c.arc(sd * 78, 0, 12, 0, 7); c.fill(); c.fillStyle = '#e8eef6'; c.beginPath(); c.arc(sd * 78 - 3, -3, 8, 0, 7); c.fill(); });
+    c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(0, 0, 62, 0, 7); c.fill(); var g = c.createRadialGradient(-18, -18, 6, 0, 0, 60); g.addColorStop(0, '#f6faff'); g.addColorStop(0.55, '#c3cfdf'); g.addColorStop(1, '#6e7c92'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 58, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(120,170,230,0.45)'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 50, -2.4, -0.6); c.stroke();
+    c.strokeStyle = '#2a2f37'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 42, 0, 7); c.stroke(); c.strokeStyle = col || '#8dff9e'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 32, 0, 7); c.stroke();
+    var n = c.createRadialGradient(-5, -5, 1, 0, 0, 20); n.addColorStop(0, '#ffffff'); n.addColorStop(1, '#9fb0c8'); c.fillStyle = n; c.beginPath(); c.arc(0, 0, 19, 0, 7); c.fill(); c.restore(); }
+  // brazo de servicio de la torre al cohete: viga de placas con pasarela
+  function padArm(c) { c.fillStyle = '#1b1c1f'; c.fillRect(0, 38, 128, 52); c.fillStyle = '#7d858f'; c.fillRect(0, 42, 128, 44); c.fillStyle = '#4a525c'; c.fillRect(0, 60, 128, 8); c.strokeStyle = '#3d444c'; c.lineWidth = 2; for (var x = 0; x < 128; x += 16) { c.beginPath(); c.moveTo(x, 42); c.lineTo(x + 16, 86); c.stroke(); } c.fillStyle = '#e2b52e'; c.fillRect(0, 42, 128, 3); c.fillRect(0, 83, 128, 3); }
   // un ícono suelto (para el menú de construcción)
   var ICONS = { ctEnv: function (c) { czFloor(c, 1, false); c.save(); c.translate(0, 0); containerTop(c); c.restore(); c.fillStyle = '#5a9eff'; c.fillRect(4, 20, 120, 5); c.fillRect(4, 103, 120, 5); }, ctRec: function (c) { czFloor(c, 1, false); containerTop(c); c.fillStyle = '#66e080'; c.fillRect(4, 20, 120, 5); c.fillRect(4, 103, 120, 5); },
     nucleoP: function (c, col) { c.save(); c.scale(0.5, 0.5); pcBody(c, col); c.restore(); }, pilarT: function (c) { c.fillStyle = '#2a5a7a'; c.fillRect(0, 0, 128, 128); c.save(); c.scale(0.5, 0.5); tiColumn(c); c.restore(); c.save(); c.translate(32, 32); c.scale(0.5, 0.5); tiPillar(c); c.restore(); }, pisoT: function (c) { c.fillStyle = '#2a5a7a'; c.fillRect(0, 0, 128, 128); c.save(); c.translate(12, 12); c.scale(0.81, 0.81); tiDeck(c); c.restore(); c.save(); c.translate(44, 44); c.scale(0.31, 0.31); tiPillar(c); c.restore(); },
@@ -2568,4 +2613,4 @@
   root.ExorSprites = { build: build, CELL: CELL, icon: icon, has: function (k) { return !!ICONS[k]; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

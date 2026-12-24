@@ -84,11 +84,11 @@
 
     // ---- depósitos al fondo de cada capa y arena en la superficie ----
     // menas: casillas de mineral dentro de cada capa (cada una da de 40 a 80). Van en grupos de un solo tipo.
-    // N1 (cobre, hierro, carbón, azufre): pocas en la tierra, muchas en la piedra, menos en la piedra profunda y algo en la roca.
+    // N1 (hierro, cobre, carbón, azufre): pocas en la tierra, muchas en la piedra, menos en la piedra profunda y algo en la roca.
     // N2 (litio, cobalto, plata, oro, bauxita, wolframio, estaño, níquel): roca, roca profunda y pizarra; menos en el granito.
     // N3 (titanio, cromo, uranio, platino, molibdeno, iridio, osmio): un poco en el granito, más en el basalto y más abajo.
     var ORE_N = {
-      1: [['cobre', 0.4], ['hierro', 0.26], ['carbon', 0.22], ['azufre', 0.12]],
+      1: [['hierro', 0.42], ['cobre', 0.26], ['carbon', 0.2], ['azufre', 0.12]], // el hierro es la mena más común (V0.7.21)
       2: [['bauxita', 0.17], ['niquel', 0.15], ['estano', 0.15], ['cobalto', 0.14], ['litio', 0.11], ['wolframio', 0.1], ['plata', 0.11], ['oro', 0.07]],
       3: [['menaTi', 0.3], ['cromo', 0.2], ['molibdeno', 0.15], ['uranio', 0.12], ['platino', 0.1], ['iridio', 0.07], ['osmio', 0.06]]
     };
@@ -246,6 +246,7 @@
       if (h.farmAccept && h.farmAccept(tx, ty, k)) return true;
       if (h.logiAccept && h.logiAccept(tx, ty, k)) return true;
       if (h.airAccept && h.airAccept(tx, ty, k)) return true;
+      if (h.padAccept && h.padAccept(tx, ty, k)) return true;
       var b = at(tx, ty); if (!b || b.p < 1) return false;
       var sx = tx - DIRV[md][0], sy = ty - DIRV[md][1]; if (!canPass(src, b, sx, sy, tx, ty)) return false;
       var t = b.t;
@@ -649,4 +650,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

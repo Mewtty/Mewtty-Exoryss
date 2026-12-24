@@ -318,10 +318,10 @@
         // piedras con hierro en la superficie: avisan que abajo hay una veta
         if (biome[q] !== B.velun) {
           var ir = ironAt(wx + 0.5, wy + 0.5, S);
-          if (ir > 0.35 && hash(wx, wy, S + 521) / 4294967296 < 0.035 * ir) { list.push(obj('rocaHierro', wx, wy, S)); continue; }
-          // piedras con cobre (lo más común) y con azufre (más escaso, más en lo volcánico y seco)
+          if (ir > 0.2 && hash(wx, wy, S + 521) / 4294967296 < 0.06 * Math.min(1, ir + 0.3)) { list.push(obj('rocaHierro', wx, wy, S)); continue; }
+          // piedras con cobre (menos que el hierro desde la V0.7.21) y con azufre (más escaso, más en lo volcánico y seco)
           var cu = noise(wx / 70, wy / 70, S + 340) + 0.35 * noise(wx / 20, wy / 20, S + 341);
-          if (cu > 0.1 && hash(wx, wy, S + 523) / 4294967296 < 0.05 * Math.min(1, (cu - 0.1) / 0.25)) { list.push(obj('rocaCobre', wx, wy, S)); continue; }
+          if (cu > 0.1 && hash(wx, wy, S + 523) / 4294967296 < 0.032 * Math.min(1, (cu - 0.1) / 0.25)) { list.push(obj('rocaCobre', wx, wy, S)); continue; }
           // piedras con oro: escasas en casi todo el mundo, mucho más comunes en los biomas de arena
           var sandy = biome[q] === B.askaran || biome[q] === B.ocreth;
           if (hash(wx, wy, S + 531) / 4294967296 < (sandy ? 0.012 : 0.0012) && noise(wx / 30, wy / 30, S + 360) > (sandy ? -0.2 : 0.15)) { list.push(obj('rocaOro', wx, wy, S)); continue; }
@@ -417,4 +417,4 @@
   root.ExorWorld = { World: World, BIOMES: BIOMES, B: B, CS: CS, DN: DN, BORDER: BORDER, biomeOf: biomeOf, isWater: isWater, hash: hash, noise: noise };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['worldgen.js'] = '0.7.20.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['worldgen.js'] = '0.7.21'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
