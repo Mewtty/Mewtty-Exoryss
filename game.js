@@ -201,7 +201,7 @@
     var autoT = null;
     function autoTravel(x, y, name) { autoT = { x: x, y: y, n: name }; o.audio && o.audio.blip && o.audio.blip('click'); }
     function autoStop(msg) { autoT = null; var el = $('gAuto'); if (el) el.classList.remove('on'); }
-    var FMAP = root.ExorFacMap && $('gFacMap') ? root.ExorFacMap.create({ world: world, BIOMES: BIOMES, color: o.faction.color, fi: facI, season: SEASON, net: Net && Net.base ? Net.base : null, showProfile: function (id) { if (Net && Net.showProfile) Net.showProfile(id); },
+    var FMAP = root.ExorFacMap && $('gFacMap') ? root.ExorFacMap.create({ world: world, BIOMES: BIOMES, R: R, CS: CS, color: o.faction.color, fi: facI, season: SEASON, net: Net && Net.base ? Net.base : null, showProfile: function (id) { if (Net && Net.showProfile) Net.showProfile(id); },
       base: base, pos: function () { return pos; }, ang: function () { return ang; }, zoneSrcs: function () { return base && base.zoneCircles ? base.zoneCircles() : []; }, myPhoto: function () { return Net && Net.base && Net.base.myPhoto ? Net.base.myPhoto() : ''; }, autoTravel: autoTravel, audio: o.audio }) : null;
     if ($('gFac')) { on($('gFac'), 'click', function () { if (FMAP) { FMAP.toggle(); o.audio && o.audio.blip && o.audio.blip('click'); } }); var emb = $('gFacEmb'), EM = root.ExorEmblems || {}; if (emb) { emb.innerHTML = EM[o.faction.emblem] || ''; emb.style.color = o.faction.color; } }
     if ($('gAuto')) on($('gAuto'), 'click', function () { autoStop(); });
@@ -403,12 +403,15 @@
         }
         mapFill = nf; mapA.x = bx; mapA.y = by;
       }
-      var put = 0;
+      var put = 0, msT0 = performance.now();
       for (var r = 0; r <= rad && put < 160; r++) for (var yy = -r; yy <= r; yy++) for (var xx = -r; xx <= r; xx++) {
         if (Math.max(Math.abs(xx), Math.abs(yy)) !== r) continue;
         var ci = bx + xx - mapA.x + H, cj = by + yy - mapA.y + H;
         if (ci < 0 || cj < 0 || ci >= MAPN || cj >= MAPN || mapFill[cj * MAPN + ci]) continue;
-        var px = R.thumbs.get((bx + xx) + ',' + (by + yy)); if (!px) continue;
+        var tkk = (bx + xx) + ',' + (by + yy), px = R.thumbs.get(tkk);
+        // lo que ya exploraste (tú o tu facción) se vuelve a dibujar aunque esté lejos: se genera igual que el minimapa
+        if (!px && FMAP && FMAP.explored(tkk) && R.makeThumb && performance.now() - msT0 < 5) { try { px = R.makeThumb(bx + xx, by + yy); } catch (e) { px = null; } }
+        if (!px) continue;
         mapCtx.putImageData(new ImageData(px, 16, 16), ci * 16, cj * 16);
         mapFill[cj * MAPN + ci] = 1; put++;
       }
@@ -812,4 +815,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.25.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

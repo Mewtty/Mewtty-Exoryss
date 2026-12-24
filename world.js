@@ -1713,6 +1713,8 @@
 
     return {
       bakeBench: bakeBench, pickNoise: pickNoise, noiseInfo: function () { return nzInfo; },
+      // miniatura de un chunk cualquiera (para el mapa de la facción y lo explorado guardado): misma imagen que el minimapa
+      makeThumb: function (cx, cy) { var k = cx + ',' + cy; if (thumbs.has(k)) return thumbs.get(k); var tf = world.thumbFields(cx, cy), px = thumbFrom(tf.biome, tf.water, tf.height, 1, 16); putThumb(k, px); return px; },
       world: world, update: update, draw: draw, dispose: dispose, thumbs: thumbs, tile: TILE, sub: SUB, dbg: dbg,
       usesWorker: function () { return !!worker; }, findBiome: findBiome,
       work: function () { var w = workBuf[workI = (workI + 1) % 3]; w.apply = work.apply; w.lod = work.lod; w.hi = work.hi; w.build = work.build; w.alloc = work.alloc; w.thumb = work.thumb; w.ms = work.ms; w.js = 0; work.thumb = 0; return w; },
@@ -1743,4 +1745,4 @@
   root.ExorRender = { create: create, CS: CS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.25.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

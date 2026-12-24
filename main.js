@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.25.1'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.25.2'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -757,6 +757,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.25.2', t: Date.UTC(2026, 11, 24, 4, 9), m: 'V0.7.25.2: el mapa de tu facción ahora se ve con el mismo detalle que el minimapa (terreno, ríos y biomas), con lo que exploraste tú y tu facción. Lo explorado queda guardado: al volver a jugar, el mapa grande y el mapa del minimapa (tecla M o tocándolo) muestran todo lo que ya recorriste. Al abrir el mapa de la facción se esconden los botones de arriba, así la X para cerrarlo ya no queda tapada.' },
     { id: '0.7.25.1', t: Date.UTC(2026, 11, 24, 3, 57), m: 'V0.7.25.1: los drones ayudantes llevan el triple: 30 por viaje, así cortan varios árboles antes de volver al núcleo.' },
     { id: '0.7.25', t: Date.UTC(2026, 11, 24, 3, 47), m: 'V0.7.25: Mapa de tu facción: el botón con tu emblema, al lado de las 3 rayitas, muestra todo lo que exploró tu facción y las zonas de construcción de sus jugadores, con la foto de cada uno. Toca una foto para hacer un VIAJE AUTOMÁTICO: tu dron vuela solo hasta esa base (si mueves el control, para). Una flechita arriba oculta la campanita, el sonido y la pantalla completa. Los drones ayudantes ahora se imprimen por capas en su plataforma, con una raya de carga (cada uno tarda 1 minuto). Con la cámara al máximo de cerca, tu dron se ve casi transparente. Arreglo: la estación de drones ya no se queda diciendo que imprime mientras tu base se pone al día con el tiempo que estuviste fuera. Necesita las reglas de Firebase v8 para compartir lo explorado.' },
     { id: '0.7.24.1', t: Date.UTC(2026, 11, 24, 3, 23), m: 'V0.7.24.1: los filtros aceptan 2 materiales. El descargador del núcleo, el descargador de almacenes y de cajas, y los clasificadores tienen un botón 2º para sumar un segundo material; los descargadores sacan uno y otro por turnos.' },
