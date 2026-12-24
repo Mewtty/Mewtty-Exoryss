@@ -409,7 +409,7 @@
       d.D.get(bref('exo/world')).then(function (s) {
         var v = s.val() || {}, sn = (v.sn | 0) + 1, seed = 1 + Math.floor(Math.random() * 2000000000);
         var up = {}; up['exo/world'] = { sn: sn, seed: seed, t: d.D.serverTimestamp() };
-        ['base', 'core', 'cut', 'req', 'ans'].forEach(function (k) { up['exo/' + k] = null; });
+        ['base', 'core', 'cut', 'req', 'ans', 'exp'].forEach(function (k) { up['exo/' + k] = null; });
         return d.D.update(d.D.ref(d.db), up).then(function () {
           d.D.push(bref('exo/news'), { m: '¡Mundo nuevo! Empezó la temporada ' + (sn + 1) + ': todos aparecen en un planeta nuevo. Tu HQ y lo que guardaste ahí siguen intactos.', t: d.D.serverTimestamp() }).catch(function () {});
           cb && cb(null, sn);
@@ -436,6 +436,11 @@
         out.push({ id: k, x: c.x, y: c.y, f: c.f | 0, j: typeof c.j === 'string' ? c.j.split(',') : [], z: zs, zk: typeof c.z === 'string' ? c.z : '' }); });
       coresOut = out; coresMe = me.id; return out;
     },
+    // exploración de la facción (V0.7.25): exo/exp/<facción>/<i_j> = true por cada casilla de 64 x 64 que alguien de la facción vio
+    explore: function (fi, k) { var d = db(); if (!d || !me || !/^-?\d{1,5}_-?\d{1,5}$/.test(k)) return; d.D.set(bref('exo/exp/' + (fi | 0) + '/' + k), true).catch(function () {}); },
+    explored: function (fi, cb) { var d = db(); if (!d || !me) return null; return d.D.onValue(bref('exo/exp/' + (fi | 0)), function (s) { cb(Object.keys(s.val() || {})); }, function () {}); },
+    profileOf: function (id, cb) { if (profiles[id]) { cb(profiles[id]); return; } var d = db(); if (!d || !me) { cb(null); return; } d.D.get(d.D.ref(d.db, 'exo/prof/' + id)).then(function (s) { var v = s.val(); if (v) profiles[id] = v; cb(v || null); }).catch(function () { cb(null); }); },
+    myPhoto: function () { return me ? me.photo || '' : ''; },
     cut: function (tx, ty) {
       var d = db(); if (!d || !me) return;
       var ck = Math.floor(tx / 32) + '_' + Math.floor(ty / 32);
@@ -518,4 +523,4 @@
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
 
-;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.24.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.25'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

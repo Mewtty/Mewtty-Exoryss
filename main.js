@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.24.1'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.25'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -31,6 +31,7 @@
       '<path d="M50 16 L57 43 L84 50 L57 57 L50 84 L43 57 L16 50 L43 43 Z" stroke-width="4"/>' +
       '<circle cx="50" cy="50" r="5" fill="currentColor" stroke="none"/></svg>'
   };
+  window.ExorEmblems = EMBLEMS;
   var CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   // ---------- Ajustes guardados ----------
@@ -615,6 +616,9 @@
   $('bBack').addEventListener('click', back);
   $('bConfirm').addEventListener('click', confirmFaction);
   Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (b) { b.addEventListener('click', back); });
+  // la flechita oculta o muestra la campanita, el sonido y la pantalla completa (se recuerda)
+  (function () { var ic = $('tIcons'), tg = $('bTog'); if (!ic || !tg) return; var min = false; try { min = localStorage.getItem('exoryss_topmin') === '1'; } catch (e) {} ic.classList.toggle('min', min);
+    tg.addEventListener('click', function () { min = !min; ic.classList.toggle('min', min); tg.setAttribute('aria-label', min ? 'Mostrar botones' : 'Ocultar botones'); try { localStorage.setItem('exoryss_topmin', min ? '1' : '0'); } catch (e) {} audio.blip('click'); }); })();
   $('bSound').addEventListener('click', function () { setSetting('sound', settings.sound === 'on' ? 'off' : 'on'); audio.blip('click'); });
   var fsOk = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
   if (!fsOk) $('bFull').style.display = 'none';
@@ -753,6 +757,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.25', t: Date.UTC(2026, 11, 24, 3, 47), m: 'V0.7.25: Mapa de tu facción: el botón con tu emblema, al lado de las 3 rayitas, muestra todo lo que exploró tu facción y las zonas de construcción de sus jugadores, con la foto de cada uno. Toca una foto para hacer un VIAJE AUTOMÁTICO: tu dron vuela solo hasta esa base (si mueves el control, para). Una flechita arriba oculta la campanita, el sonido y la pantalla completa. Los drones ayudantes ahora se imprimen por capas en su plataforma, con una raya de carga (cada uno tarda 1 minuto). Necesita las reglas de Firebase v8 para compartir lo explorado.' },
     { id: '0.7.24.1', t: Date.UTC(2026, 11, 24, 3, 23), m: 'V0.7.24.1: los filtros aceptan 2 materiales. El descargador del núcleo, el descargador de almacenes y de cajas, y los clasificadores tienen un botón 2º para sumar un segundo material; los descargadores sacan uno y otro por turnos.' },
     { id: '0.7.24', t: Date.UTC(2026, 11, 24, 2, 59), m: 'V0.7.24: Refinería de caucho (LÍQUIDOS, 3 x 3): 20 hierro, 10 cobre, 30 cemento y 10 metal. Con 2 L de petróleo hace 3 de caucho cada 3 s, sin energía; conectada a la energía va el doble de rápido. El caucho sale a cintas por el frente y los costados. La refinería de petróleo ya no se traba: sigue sacando gasolina aunque esté llena de caucho (el que sobra se pierde). Al borrar sobre el piso, primero se borra lo que está encima. La estación de drones y la refinería de caucho tienen su dibujo en el menú, y la plataforma de lanzamiento muestra la nueva.' },
     { id: '0.7.23', t: Date.UTC(2026, 11, 24, 2, 22), m: 'V0.7.23: Estación de drones (pestaña NÚCLEO, 4 x 4): 40 metal, 30 hierro, 40 cemento, 4 componentes eléctricos y 2 procesadores. Se une sola al núcleo más cercano (el central o uno portátil) y fabrica hasta 4 drones ayudantes de cobre, sin armas (15 hierro, 5 cobre y 2 componentes eléctricos, 1 minuto cada uno). Eliges su tarea: cortar árboles, recoger piedras sueltas o llevar al núcleo lo que junta tu dron. Trabajan solo en la zona de construcción de ese núcleo, llevan 10 por viaje y se recargan en sus plataformas con energía.' },

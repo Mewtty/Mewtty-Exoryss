@@ -3933,7 +3933,7 @@
       tow: function () { return st && loaded && !st.core ? 1 : st && PO && PO.carrying && PO.carrying() ? 2 : carryB ? 3 : 0; },
       droneLv: function () { return Math.max(1, Math.min(4, (st && st.lv) || 1)); },
       speedMul: function () { return (st && DRONE_LV[st.lv || 1] ? DRONE_LV[st.lv || 1].sp : 1) * (carryB ? 0.3 : st && PO && PO.carrying && PO.carrying() ? 0.45 : st && loaded && !st.core ? 0.5 : 1); }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
-      core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _hp: function () { return HP; }, _R: R, _lg: function () { return LG; }, _dbg: { del: function (x, y) { return delAt(x, y); }, zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
+      core: function () { return st && st.core; }, zone: function () { return zone; }, toast: function (t) { toast(t); }, zoneCircles: function () { if (!st || !st.core) return []; return [{ x: st.core.x, y: st.core.y, r: ZR }].concat(faroCenters(), PO && PO.zoneSrc ? PO.zoneSrc() : []); }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _hp: function () { return HP; }, _R: R, _lg: function () { return LG; }, _dbg: { del: function (x, y) { return delAt(x, y); }, zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
       driving: function () { return drv; }, driveInput: driveInput, stopDrive: stopDrive,
@@ -3952,4 +3952,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.24.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.25'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

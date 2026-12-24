@@ -195,6 +195,15 @@
     on($('gZin'), 'click', function () { zoomBy(1.3); o.audio.blip('hover'); });
     on($('gZout'), 'click', function () { zoomBy(1 / 1.3); o.audio.blip('hover'); });
     on($('gMenu'), 'click', function () { togglePause(); });
+    // mapa de la facción (botón del emblema) y viaje automático hasta una base de tu facción (V0.7.25)
+    var autoT = null;
+    function autoTravel(x, y, name) { autoT = { x: x, y: y, n: name }; o.audio && o.audio.blip && o.audio.blip('click'); }
+    function autoStop(msg) { autoT = null; var el = $('gAuto'); if (el) el.classList.remove('on'); }
+    var FMAP = root.ExorFacMap && $('gFacMap') ? root.ExorFacMap.create({ world: world, BIOMES: BIOMES, color: o.faction.color, fi: facI, season: SEASON, net: Net && Net.base ? Net.base : null, showProfile: function (id) { if (Net && Net.showProfile) Net.showProfile(id); },
+      base: base, pos: function () { return pos; }, ang: function () { return ang; }, zoneSrcs: function () { return base && base.zoneCircles ? base.zoneCircles() : []; }, myPhoto: function () { return Net && Net.base && Net.base.myPhoto ? Net.base.myPhoto() : ''; }, autoTravel: autoTravel, audio: o.audio }) : null;
+    if ($('gFac')) { on($('gFac'), 'click', function () { if (FMAP) { FMAP.toggle(); o.audio && o.audio.blip && o.audio.blip('click'); } }); var emb = $('gFacEmb'), EM = root.ExorEmblems || {}; if (emb) { emb.innerHTML = EM[o.faction.emblem] || ''; emb.style.color = o.faction.color; } }
+    if ($('gAuto')) on($('gAuto'), 'click', function () { autoStop(); });
+    root.__exFacMap = FMAP; root.__exAuto = autoTravel; // para las pruebas
     on($('gResume'), 'click', function () { togglePause(); });
     on($('gExit'), 'click', function () { exit(); });
     on($('gMapBox'), 'click', function () { toggleBig(); });
@@ -661,7 +670,7 @@
 
       // movimiento
       var mx = 0, my = 0;
-      if (!paused && landed && !bigOn) {
+      if (!paused && landed && !bigOn && !(FMAP && FMAP.isOpen())) {
         if (keys.w || keys.ArrowUp) my -= 1; if (keys.s || keys.ArrowDown) my += 1;
         if (keys.a || keys.ArrowLeft) mx -= 1; if (keys.d || keys.ArrowRight) mx += 1;
         mx += joy.x + padMove.x; my += joy.y + padMove.y;
@@ -673,8 +682,13 @@
       }
       // piloto automático del modo vista (cuadro verde): si no tocas el control, el dron va solo a lo marcado
       if (base && landed && !paused && base.autoSteer) { if (Math.hypot(mx, my) > 0.3) base.autoStop(); else { var au = base.autoSteer(); if (au) { mx = au.x; my = au.y; } } }
+      var autoOn = false;
+      if (autoT && landed && !paused) { // viaje automático: si tocas el control, se cancela
+        if (Math.hypot(mx, my) > 0.3) autoStop(); else { var adx = autoT.x - pos.x, ady = autoT.y - pos.y, ad = Math.hypot(adx, ady);
+          if (ad < 3) { var anm = autoT.n; autoStop(); if (base && base.toast) base.toast('Llegaste a ' + anm + '.'); } else { var sl = Math.min(1, ad / 6); mx = adx / ad * sl; my = ady / ad * sl; autoOn = true; var ael = $('gAuto'); if (ael) { ael.classList.add('on'); var tx2 = 'VIAJE AUTOMÁTICO A ' + autoT.n.toUpperCase() + ' · ' + Math.round(ad) + ' CASILLAS · TOCA AQUÍ O MUEVE EL CONTROL PARA PARAR'; if (ael.textContent !== tx2) ael.textContent = tx2; } } } }
+      if (FMAP) FMAP.frame(dt);
       var L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; L = 1; }
-      var turbo = keys.Shift || padTurbo || touchTurbo || !!test;
+      var turbo = keys.Shift || padTurbo || touchTurbo || !!test || autoOn;
       var smul = base ? base.speedMul() : 1; if (!(smul > 0) || !isFinite(smul)) smul = 1;
       var sp = (turbo ? TURBO : SPEED) * smul;
       var k = 1 - Math.pow(0.004, dt);
@@ -796,4 +810,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.24.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.25'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

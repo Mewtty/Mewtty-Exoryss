@@ -55,7 +55,7 @@
     function sync(b) {
       var k = key(b), L = crew.get(k); if (!L) { L = []; crew.set(k, L); }
       var n = b.p >= 1 ? Math.max(0, Math.min(MAXD, b.hd | 0)) : 0;
-      while (L.length < n) { var i = L.length, p = padPos(b, i); L.push({ i: i, x: p.x, y: p.y, z: 0, ang: -Math.PI / 2, ph: 'base', bat: 1, c: {}, t: Math.random() * 1.5, rot: Math.random() * 6 }); }
+      while (L.length < n) { var i = L.length, p = padPos(b, i); L.push({ i: i, x: p.x, y: p.y, z: 0, ang: 0, ph: 'base', bat: 1, c: {}, t: Math.random() * 1.5, rot: Math.random() * 6 }); }
       while (L.length > n) { var D = L.pop(); if (D.tg) taken.delete(D.tg); }
       return L;
     }
@@ -115,6 +115,21 @@
       for (var i = anims.length - 1; i >= 0; i--) { var A = anims[i], o = A.o, u = Math.min(1, (A.t += dt) / 0.7), uu = u * u, D = A.D; if (u >= 1) { anims.splice(i, 1); continue; }
         var bx = o.x + (D.x - o.x) * uu, by = o.y + (D.y - o.y) * uu, s = (o.s || 1) * (h.TREES[o.type] ? 1.38 : 1.25) * (1 - uu * 0.9), uv = AM[o.type + o.v] || AM[o.type + '0']; if (uv) h.quad(h.high, bx, by, s, s, A.t * 4, uv, 1, 1, 1, 1 - uu * 0.4, 0); }
     }
+    // ---- fabricación: el dron se imprime por capas en su plataforma, con un cabezal que va subiendo, y una raya de carga ----
+    function drawPrint(b, AM) {
+      var i = Math.min(MAXD - 1, b.hd | 0), p = padPos(b, i), f = 1 - Math.max(0, Math.min(1, b.ht / BUILD_T)), sz = 1.15, q = h.quad, hi = h.high, FC = h.FC, uv = AM.drone1;
+      if (!uv) return;
+      var top = p.y - sz / 2, cut = top + sz * (1 - f), ph = sz * f;
+      // plano del dron en líneas del color de la facción (lo que falta imprimir)
+      var ga = 0.55 + 0.2 * Math.sin(time * 4), A = sz * 0.36, hx = sz * 0.15, hy = sz * 0.19;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) { h.seg(hi, p.x + d[0] * 0.08, p.y + d[1] * 0.08, p.x + d[0] * A, p.y + d[1] * A, 0.035, null, FC[0], FC[1], FC[2], ga, 3); q(hi, p.x + d[0] * A, p.y + d[1] * A, 0.2, 0.2, 0, null, FC[0], FC[1], FC[2], ga * 0.5, 3); });
+      [[-hx, -hy, hx, -hy], [hx, -hy, hx, hy], [hx, hy, -hx, hy], [-hx, hy, -hx, -hy]].forEach(function (e) { h.seg(hi, p.x + e[0], p.y + e[1], p.x + e[2], p.y + e[3], 0.035, null, FC[0], FC[1], FC[2], ga, 3); });
+      if (ph > 0.01) q(hi, p.x, cut + ph / 2, sz, ph, 0, [uv[0], uv[3] - (uv[3] - uv[1]) * f, uv[2], uv[3]], 1, 1, 1, 1, 0); // lo ya impreso, de abajo hacia arriba
+      var sweep = Math.sin(time * 7) * 0.45; q(hi, p.x, cut, sz * 1.1, 0.16, 0, AM.brillo, FC[0], FC[1], FC[2], 0.6, 1); q(hi, p.x, cut, sz * 1.05, 0.05, 0, null, 0.25, 0.27, 0.3, 0.95, 3); // brazo del cabezal y la boquilla que va y viene
+      q(hi, p.x + sweep, cut, 0.12, 0.12, 0, null, 0.95, 0.75, 0.3, 1, 3); q(hi, p.x + sweep, cut, 0.5, 0.5, 0, AM.brillo, 1, 0.75, 0.3, 0.55, 1);
+      q(hi, p.x - sz * 0.62, p.y, 0.06, sz * 1.1, 0, null, 0.55, 0.58, 0.62, 0.95, 3); q(hi, p.x + sz * 0.62, p.y, 0.06, sz * 1.1, 0, null, 0.55, 0.58, 0.62, 0.95, 3); // rieles a los lados
+      var bw = 1.1, by2 = p.y + 0.6; q(hi, p.x, by2, bw + 0.08, 0.17, 0, null, 0.06, 0.07, 0.08, 0.95, 3); q(hi, p.x - bw / 2 + bw * f / 2, by2, bw * f, 0.11, 0, null, FC[0], FC[1], FC[2], 1, 3); // raya de carga
+    }
     // ---- tarjeta de la estación (la llama industry.js) ----
     function card(b, l, btns) {
       if (b.p < 1) return;
@@ -122,7 +137,7 @@
       l.push(L ? 'Unida ' + L.nm + '. Trabajan solo en su zona de construcción, hasta ' + SEARCH_R + ' casillas de la estación.' : 'Sin núcleo cerca: ponla dentro de la zona de un núcleo para que trabaje.');
       l.push('Drones: ' + n + ' de ' + MAXD + (n ? ' · trabajando ' + work + ' · cargándose ' + chg : '') + '. Llevan ' + CARRY + ' por viaje.');
       l.push('Tarea: ' + TASK_N[b.tk || 'talar'] + '.');
-      if (b.ht > 0) l.push('Fabricando un dron: faltan ' + Math.ceil(b.ht) + ' s.');
+      if (b.ht > 0) l.push('Fabricando un dron: ' + Math.round((1 - b.ht / BUILD_T) * 100) + '% · faltan ' + Math.ceil(b.ht) + ' s (cada dron tarda 1 minuto).');
       if (n && b.net && b.net.sat <= 0) l.push('Sin energía: los drones no se recargan.');
       btns.push(['TAREA: ' + TASK_B[b.tk || 'talar'], function () { var i = TASKS.indexOf(b.tk || 'talar'); b.tk = TASKS[(i + 1) % TASKS.length]; h.save(); }]);
       var can = n < MAXD && !(b.ht > 0), pay = h.payable(COST);
@@ -133,6 +148,7 @@
       S.forEach(function (b) {
         var k = key(b); seen[k] = 1; if (b.p < 1) return;
         if (b.ht > 0) { b.ht -= dt; if (b.ht <= 0) { b.ht = 0; b.hd = Math.min(MAXD, (b.hd | 0) + 1); h.save(); h.toast('Dron ayudante listo en la estación de drones.'); } }
+        if (b.ht > 0) drawPrint(b, AM);
         var L = link(b), Ls = sync(b), sat = b.net ? b.net.sat : 0, nChg = 0;
         Ls.forEach(function (D) { tick(b, D, L, dt, sat); if (D.ph === 'base' && D.bat < 1) nChg++; });
         b.pwd = 0.1 + 0.45 * nChg; b.on = nChg > 0; // gasta energía mientras carga drones
@@ -150,4 +166,4 @@
   function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; }
   root.ExorHelpers = { create: create, ser: ser, load: load, COST: COST, MAXD: MAXD };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.24.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.25'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
