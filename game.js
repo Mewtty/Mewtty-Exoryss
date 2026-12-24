@@ -734,7 +734,7 @@
       dayT = worldDay();
       var oth = Net && landed ? Net.others(dt) : null;
       var ovl = base && landed ? base.update(dt, { pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
-      R.draw(cam, zd, W, H, time, base && base.driving() ? null : { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 + 0.12 * ((base && base.droneLv ? base.droneLv() : 1) - 1), key: 'drone' + (base && base.droneLv ? base.droneLv() : 1) },
+      R.draw(cam, zd, W, H, time, base && base.driving() ? null : { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 + 0.18 * ((base && base.droneLv ? base.droneLv() : 1) - 1), key: 'drone' + (base && base.droneLv ? base.droneLv() : 1) },
         { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth, ovl: ovl });
       peersHud(oth, Wc, Hc);
 

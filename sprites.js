@@ -414,23 +414,29 @@
   var DRONE_MAT = { 1: ['#e39a62', '#b65428', '#6a2e14'], 2: ['#a8a29a', '#77726c', '#3e3b38'], 3: ['#d6dce3', '#9aa3ae', '#4c545e'], 4: ['#eef4fc', '#b9c6d8', '#5e6c82'] };
   function droneMil(c, color, lv) {
     var M = DRONE_MAT[lv] || DRONE_MAT[1], cx = 64, cy = 64; color = color || '#8dff9e';
+    // cada nivel es más largo y un poco más ancho
+    var ry = 20 + 5 * (lv - 1), rx = 17 + 1.8 * (lv - 1);
     // brazos con cubierta de placas y motor en la punta
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) { c.save(); c.translate(cx, cy); c.rotate(Math.atan2(d[1], d[0])); c.fillStyle = '#16181c'; c.fillRect(8, -6, 34, 12); c.fillStyle = M[2]; c.fillRect(10, -4, 30, 8); c.fillStyle = M[1]; c.fillRect(10, -4, 30, 3);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) { c.save(); c.translate(cx, cy); c.rotate(Math.atan2(d[1], d[0])); c.fillStyle = '#16181c'; c.fillRect(8, -6, 34, 12); c.fillStyle = M[2]; c.fillRect(10, -4, 30, 8); c.fillStyle = M[1]; c.fillRect(10, -4, 30, 3); if (lv >= 3) { c.fillStyle = color; c.fillRect(30, -4, 3, 8); }
       c.fillStyle = '#16181c'; c.fillRect(39, -8, 10, 16); c.fillStyle = '#3a3f45'; c.fillRect(41, -6, 6, 12); c.restore(); });
-    // patines de aterrizaje
-    c.fillStyle = '#16181c'; c.fillRect(cx - 26, cy - 22, 5, 44); c.fillRect(cx + 21, cy - 22, 5, 44); c.fillStyle = '#4a4f56'; c.fillRect(cx - 25, cy - 21, 3, 42); c.fillRect(cx + 22, cy - 21, 3, 42);
-    // casco angular (octágono alargado) con placas
-    function hull(r, sx) { c.beginPath(); var pts = [[-0.45, -1], [0.45, -1], [1, -0.4], [1, 0.55], [0.6, 1], [-0.6, 1], [-1, 0.55], [-1, -0.4]]; pts.forEach(function (p, i) { var x = cx + p[0] * r * sx, y = cy + p[1] * r; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); }
-    hull(24, 0.82); c.fillStyle = '#16181c'; c.fill(); hull(21.5, 0.82); var g = c.createLinearGradient(cx - 18, cy - 20, cx + 18, cy + 20); g.addColorStop(0, M[0]); g.addColorStop(0.55, M[1]); g.addColorStop(1, M[2]); c.fillStyle = g; c.fill();
-    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - 17, cy - 4); c.lineTo(cx + 17, cy - 4); c.moveTo(cx - 17, cy + 9); c.lineTo(cx + 17, cy + 9); c.moveTo(cx, cy - 4); c.lineTo(cx, cy + 20); c.stroke();
-    c.fillStyle = 'rgba(0,0,0,0.45)'; [[cx - 13, cy - 1], [cx + 13, cy - 1], [cx - 13, cy + 13], [cx + 13, cy + 13], [cx - 7, cy - 16], [cx + 7, cy - 16]].forEach(function (p) { c.beginPath(); c.arc(p[0], p[1], 1.6, 0, 7); c.fill(); });
-    if (lv >= 3) { c.fillStyle = 'rgba(255,255,255,0.25)'; c.fillRect(cx - 15, cy + 1, 13, 6); c.fillRect(cx + 2, cy + 1, 13, 6); } // placas extra
-    // franja de la facción y número de nivel en barras
-    c.fillStyle = color; c.fillRect(cx - 17, cy + 15, 34, 3); for (var i = 0; i < lv; i++) { c.fillStyle = '#16181c'; c.fillRect(cx - 9 + i * 5, cy + 4, 4, 7); c.fillStyle = '#e2b52e'; c.fillRect(cx - 8.5 + i * 5, cy + 4.5, 3, 6); }
+    // patines de aterrizaje, tan largos como el casco
+    var sk = ry - 2, sx = rx + 4; c.fillStyle = '#16181c'; c.fillRect(cx - sx - 4, cy - sk, 5, sk * 2); c.fillRect(cx + sx - 1, cy - sk, 5, sk * 2); c.fillStyle = '#4a4f56'; c.fillRect(cx - sx - 3, cy - sk + 1, 3, sk * 2 - 2); c.fillRect(cx + sx, cy - sk + 1, 3, sk * 2 - 2);
+    // casco angular alargado con placas
+    function hull(a, b) { c.beginPath(); var pts = [[-0.45, -1], [0.45, -1], [1, -0.45], [1, 0.6], [0.6, 1], [-0.6, 1], [-1, 0.6], [-1, -0.45]]; pts.forEach(function (p, i) { var x = cx + p[0] * a, y = cy + p[1] * b; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); }
+    hull(rx + 2.5, ry + 2.5); c.fillStyle = '#16181c'; c.fill(); hull(rx, ry); var g = c.createLinearGradient(cx - rx, cy - ry, cx + rx, cy + ry); g.addColorStop(0, M[0]); g.addColorStop(0.55, M[1]); g.addColorStop(1, M[2]); c.fillStyle = g; c.fill();
+    // juntas de las placas (más placas cuanto más largo)
+    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1.5; c.beginPath(); var rows = 1 + lv; for (var r = 1; r <= rows; r++) { var yy = cy - ry * 0.45 + (ry * 1.35) * r / (rows + 1); c.moveTo(cx - rx * 0.85, yy); c.lineTo(cx + rx * 0.85, yy); } c.moveTo(cx, cy - ry * 0.3); c.lineTo(cx, cy + ry * 0.9); c.stroke();
+    c.fillStyle = 'rgba(0,0,0,0.45)'; for (var r2 = 0; r2 < rows + 1; r2++) { var y2 = cy - ry * 0.35 + (ry * 1.2) * r2 / rows; c.beginPath(); c.arc(cx - rx * 0.7, y2, 1.5, 0, 7); c.fill(); c.beginPath(); c.arc(cx + rx * 0.7, y2, 1.5, 0, 7); c.fill(); }
+    if (lv >= 3) { c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(cx - rx * 0.8, cy + ry * 0.05, rx * 0.7, ry * 0.25); c.fillRect(cx + rx * 0.1, cy + ry * 0.05, rx * 0.7, ry * 0.25); }
+    // detalles con el color de la facción: franja de cola, rayas a los costados (desde el nivel 2) y luz del sensor
+    c.fillStyle = color; c.fillRect(cx - rx * 0.8, cy + ry * 0.72, rx * 1.6, 3);
+    if (lv >= 2) { c.fillRect(cx - rx + 1, cy - ry * 0.2, 2.5, ry * 0.7); c.fillRect(cx + rx - 3.5, cy - ry * 0.2, 2.5, ry * 0.7); }
+    // nivel en barras amarillas
+    for (var i = 0; i < lv; i++) { c.fillStyle = '#16181c'; c.fillRect(cx - lv * 2.5 + i * 5, cy + ry * 0.35, 4, 7); c.fillStyle = '#e2b52e'; c.fillRect(cx - lv * 2.5 + i * 5 + 0.5, cy + ry * 0.35 + 0.5, 3, 6); }
     // cámara de sensores al frente (no es un arma): domo oscuro con lente
-    c.fillStyle = '#16181c'; c.beginPath(); c.arc(cx, cy - 13, 7, 0, 7); c.fill(); c.fillStyle = '#2a3a4e'; c.beginPath(); c.arc(cx, cy - 13, 5.5, 0, 7); c.fill(); c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 8; c.beginPath(); c.arc(cx, cy - 14, 2.2, 0, 7); c.fill(); c.shadowBlur = 0;
+    var sy = cy - ry * 0.62; c.fillStyle = '#16181c'; c.beginPath(); c.arc(cx, sy, 7, 0, 7); c.fill(); c.fillStyle = '#2a3a4e'; c.beginPath(); c.arc(cx, sy, 5.5, 0, 7); c.fill(); c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 8; c.beginPath(); c.arc(cx, sy - 1, 2.2, 0, 7); c.fill(); c.shadowBlur = 0;
     // antena atrás y luces de posición
-    c.strokeStyle = '#16181c'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + 9, cy + 18); c.lineTo(cx + 15, cy + 26); c.stroke(); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(cx - 19, cy - 6, 2, 0, 7); c.fill(); c.fillStyle = '#5aff7a'; c.beginPath(); c.arc(cx + 19, cy - 6, 2, 0, 7); c.fill();
+    c.strokeStyle = '#16181c'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx + rx * 0.45, cy + ry * 0.85); c.lineTo(cx + rx * 0.8, cy + ry + 6); c.stroke(); c.fillStyle = '#ff5a4a'; c.beginPath(); c.arc(cx - rx - 1, cy - ry * 0.3, 2, 0, 7); c.fill(); c.fillStyle = '#5aff7a'; c.beginPath(); c.arc(cx + rx + 1, cy - ry * 0.3, 2, 0, 7); c.fill();
   }
   function rotor(c) {
     var cx = 64, cy = 64;
