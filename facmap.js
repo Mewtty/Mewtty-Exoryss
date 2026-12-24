@@ -129,6 +129,32 @@
       for (var id in avEls) if (!seen[id]) { avEls[id].el.remove(); delete avEls[id]; }
       need = more;
     }
+    // lista de bases abajo a la izquierda (V0.7.26.3): las tuyas (núcleos) y las de tu facción; al tocar una, el mapa la muestra
+    var listOpen = true, listKey = '';
+    function bases() {
+      var out = [], mine = o.base && o.base.myCores ? o.base.myCores() : [];
+      mine.forEach(function (c, i) { out.push({ id: 'yo:' + i, me: true, n: c.n, s: c.ty, x: c.x, y: c.y }); });
+      if (!mine.length) { var b0 = o.base && o.base.core && o.base.core(); if (b0) out.push({ id: 'yo:0', me: true, n: 'Tu base', s: 'Núcleo central', x: b0.x, y: b0.y }); }
+      members().forEach(function (p) { if (p.me) return; var pr = prof(p.id, false); out.push({ id: p.id, n: pr.n || 'Jugador', s: 'Base de tu facción', x: p.x, y: p.y }); });
+      return out;
+    }
+    function list() {
+      var el = $('gFacList'); if (!el) return; var B = bases(), key = listOpen + '|' + B.map(function (b) { return b.id + b.n + Math.round(b.x) + Math.round(b.y); }).join(';'); if (key === listKey) return; listKey = key;
+      el.innerHTML = ''; var hd = document.createElement('button'); hd.className = 'flh'; hd.textContent = 'BASES (' + B.length + ') ' + (listOpen ? '▾' : '▸'); hd.addEventListener('click', function (e) { e.stopPropagation(); listOpen = !listOpen; listKey = ''; list(); }); el.appendChild(hd);
+      if (!listOpen) return; var ul = document.createElement('div'); ul.className = 'fll'; el.appendChild(ul);
+      B.forEach(function (b) { var it = document.createElement('button'); it.className = 'fli' + (b.me ? ' me' : ''); var t1 = document.createElement('b'); t1.textContent = b.n; var t2 = document.createElement('small'); t2.textContent = b.s; it.appendChild(t1); it.appendChild(t2);
+        it.addEventListener('click', function (e) { e.stopPropagation(); cx = b.x; cy = b.y; scale = Math.max(scale, 40); need = true; if (b.me) pickMine(b); else pick(b.id); }); ul.appendChild(it); });
+    }
+    function pickMine(b) {
+      sel = { id: b.id, me: true }; var ps = o.pos(), d = Math.round(Math.hypot(b.x - ps.x, b.y - ps.y));
+      card.innerHTML = ''; var t = document.createElement('div'); t.className = 'fct'; t.textContent = (b.n || 'TU BASE').toUpperCase(); card.appendChild(t);
+      var l = document.createElement('div'); l.className = 'fcl'; l.textContent = b.s + '. ' + (d < 8 ? 'Estás aquí.' : 'A ' + d + ' casillas de tu dron.'); card.appendChild(l);
+      var row = document.createElement('div'); row.className = 'fca';
+      function B2(lab, fn, prim) { var bt = document.createElement('button'); bt.textContent = lab; if (prim) bt.className = 'prim'; bt.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); }); row.appendChild(bt); }
+      if (d >= 8) B2('VIAJE AUTOMÁTICO', function () { o.autoTravel(b.x, b.y + 4, b.n.toLowerCase()); hide(); }, true);
+      B2('CERRAR', function () { sel = null; card.classList.remove('on'); need = true; });
+      card.appendChild(row); card.classList.add('on'); need = true;
+    }
     function pick(id) {
       var p = members().filter(function (q) { return q.id === id; })[0]; if (!p) return; sel = p; var pr = prof(p.id, p.me), ps = o.pos(), d = Math.round(Math.hypot(p.x - ps.x, p.y - ps.y));
       card.innerHTML = ''; var t = document.createElement('div'); t.className = 'fct'; t.textContent = p.me ? 'TU BASE' : 'BASE DE ' + (pr.n || 'JUGADOR').toUpperCase(); card.appendChild(t);
@@ -145,7 +171,7 @@
       // pantalla de carga: arma las zonas de tu facción con su forma real antes de mostrar el mapa (sin bajones)
       var mem = members(), pend = 0; mem.forEach(function (q) { if (!q.me && o.base && o.base.memberZone && !o.base.memberZone(q.id, q.z)) pend++; });
       draw(); // arma los bloques que se ven y pone en la cola los chunks que faltan
-      loadT = pend || queue.length ? 8 : 0; loadN0 = pend + queue.length; var le = $('gFacLoad'); if (le) le.classList.toggle('on', loadT > 0); summary();
+      loadT = pend || queue.length ? 8 : 0; loadN0 = pend + queue.length; var le = $('gFacLoad'); if (le) le.classList.toggle('on', loadT > 0); summary(); listKey = ''; list();
       if (o.net && o.net.explored && !unsub) unsub = o.net.explored(o.fi, function (keys) { shared = new Set(keys); blocks.clear(); need = true; }); }
     function hide() { open = false; if (box) box.classList.remove('on'); document.body.classList.remove('facmap'); if (unsub) { try { unsub(); } catch (e) {} unsub = null; } }
     function zoomBy(f) { scale = Math.max(3, Math.min(160, scale * f)); need = true; }
@@ -172,7 +198,8 @@
         if (!left || loadT <= 0) { loadT = 0; if (le) le.classList.remove('on'); need = true; summary(); } else return; }
       else if (o.base && o.base.memberZoneStep) { var lf = o.base.memberZoneStep(4); if (lf !== pendDraw) { pendDraw = lf; need = true; } }
       if (need) draw();
-      if ((sumT -= dt) < 0) { sumT = 3; summary(); }
+      if ((sumT -= dt) < 0) { sumT = 3; summary(); list(); }
+      var fle = $('gFacList'); if (fle && card) { var hideL = card.classList.contains('on'); if (fle._h !== hideL) { fle._h = hideL; fle.style.display = hideL ? 'none' : ''; } }
     }
     return { show: show, hide: hide, isOpen: function () { return open; }, frame: frame, toggle: function () { if (open) hide(); else show(); }, explored: explored, _cells: function () { return seen; }, _pick: pick, _dbg: function () { var o2 = []; blocks.forEach(function (B, k) { o2.push(k + ':' + B.dirty + (B.any ? 'a' : '')); }); return 'q' + queue.length + ' ' + o2.join(' '); } };
   }

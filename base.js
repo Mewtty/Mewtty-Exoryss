@@ -4048,6 +4048,7 @@
     var upd0 = API.update; API.update = function (dt, ctx) { try { return upd0(dt, ctx); } catch (e) { CK.err('juego', e); errN++; if (time - errT > 3) { errT = time; recover('juego'); } return null; } };
     API._remoteTest = function (id, txt) { if (!remote[id]) remote[id] = { st: null, keep: true }; remoteData(id, txt); var r = remote[id]; return r.st ? { ind: r.st.ind.length, fl: r.st.fl ? Object.keys(r.st.fl.p).length : -1, lg: r.st.lg ? Object.keys(r.st.lg.f).length : -1 } : null; };
     API._catchUp = function (sec) { catchUp = { left: sec, tot: sec, gone: sec, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; };
+    API.myCores = function () { return st && st.core ? myCores() : []; };
     API._otherZone = function (x, y) { var c = otherZoneAt(x, y); return c ? c.id : null; }; API._inZone = function (x, y) { return inZone(x, y); }; API._remake = function () { otherZones = {}; makeZone(); };
     API.bootStep = function (dt) { var AM = null; try { AM = R.amap(); } catch (e) {} return bootStep(dt, AM); };
     return API;
