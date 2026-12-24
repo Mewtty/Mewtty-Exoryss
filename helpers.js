@@ -22,7 +22,9 @@
     function link(b) {
       if (b._lkT !== undefined && time - b._lkT < 2) return b._lk;
       b._lkT = time; var st = h.st(), c = { x: b.x + 2, y: b.y + 2 }, best = null, bd = 1e9;
-      if (st.core) { var g = h.coreBody(); var d0 = Math.hypot(g.x - c.x, g.y - c.y); if (h.inMain(c.x, c.y)) { best = { k: 'c', x: g.x, y: g.y, nm: st.core.nm ? 'a tu núcleo central «' + st.core.nm + '»' : 'a tu núcleo central' }; bd = d0; } }
+      // V0.7.27: el núcleo central de la zona donde está la estación (cada central tiene su zona e inventario)
+      if (st.core) { var sp = h.zonePart ? h.zonePart(c.x, c.y) : null, CL = h.centrals ? h.centrals() : [{ x: h.coreBody().x, y: h.coreBody().y, nm: st.core.nm }];
+        CL.forEach(function (q) { if (sp && h.partHas && !h.partHas(sp, q.x, q.y, true)) return; if (!sp && !h.inMain(c.x, c.y)) return; var d0 = Math.hypot(q.x - c.x, q.y - c.y); if (d0 < bd) { bd = d0; best = { k: 'c', x: q.x, y: q.y, nm: q.nm ? 'a tu núcleo central «' + q.nm + '»' : 'a tu núcleo central' }; } }); }
       (h.pcs() || []).forEach(function (p) { var d = Math.hypot(p.x - c.x, p.y - c.y); if (d <= p.r + 3 && d < bd) { bd = d; best = { k: 'p', pc: p.pc, x: p.x, y: p.y, r: p.r, nm: p.pc.nm ? 'al núcleo portátil «' + p.pc.nm + '»' : 'al ' + p.nm.toLowerCase() }; } });
       // V0.7.26.1: solo la parte de la zona donde está la estación (no la de otra base tuya lejos)
       if (best && h.zonePart) best.part = h.zonePart(c.x, c.y);
@@ -66,7 +68,7 @@
     function deliver(D, L) {
       var parts = [];
       for (var k in D.c) { var n = D.c[k]; if (n <= 0) continue; var m = 0;
-        if (L.k === 'c') { m = Math.min(n, h.coreRoom(k)); if (m > 0) h.inv()[k] = (h.inv()[k] || 0) + m; while (m < n && h.toStore(k)) m++; }
+        if (L.k === 'c') { var iv = h.invAt ? h.invAt(L.x, L.y) : h.inv(); m = Math.min(n, h.coreRoomAt ? h.coreRoomAt(L.x, L.y, k) : h.coreRoom(k)); if (m > 0) iv[k] = (iv[k] || 0) + m; while (m < n && h.toStore(k)) m++; }
         else m = h.putPC(L.pc, k, n) || 0;
         if (m > 0) { D.c[k] -= m; parts.push([k, m]); } if (D.c[k] <= 0) delete D.c[k]; }
       if (parts.length) { h.pickup(parts); h.save(); }
@@ -192,4 +194,4 @@
   function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; }
   root.ExorHelpers = { create: create, ser: ser, load: load, COST: COST, MAXD: MAXD };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.26.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.27'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

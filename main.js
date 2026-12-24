@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.26.3'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.27'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -757,6 +757,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.27', t: Date.UTC(2026, 11, 24, 6, 45), m: 'V0.7.27: NÚCLEOS CENTRALES NUEVOS en la pestaña NÚCLEO: el primero es de regalo (cortesía del CC) y los demás cuestan 150 metal, 150 cemento, 120 hierro, 60 piezas, 20 componentes eléctricos y 4 procesadores, hasta 4 en total. Cada núcleo central tiene su propia zona, nivel e inventario: lo que construyes en una zona se paga con lo que guarda esa zona (y si sales unas casillas, por ejemplo para un puente, sigue valiendo). Las zonas de dos núcleos centrales nunca se tocan. Los núcleos extra, almacenes, descargadores, cintas, cohetes y drones ayudantes usan el inventario de su zona. Tu dron toma el nivel del último núcleo central al que viajaste. El doble de camiones por nivel (4, 8, 12 y 16). Piso de logística en rectángulo: toca dos esquinas, mira cuánto cuesta y confirma; el dron lo arma solo.' },
     { id: '0.7.26.3', t: Date.UTC(2026, 11, 24, 5, 55), m: 'V0.7.26.3: el núcleo central y los núcleos extra muestran sus materiales en una grilla ordenada, como el buscador del filtro: color, nombre y cantidad, de más a menos, con una rayita que muestra cuánto falta para llenarse. En el mapa de tu facción, abajo a la izquierda, hay una lista de bases (las tuyas y las de tu facción): al tocar una, el mapa te la muestra.' },
     { id: '0.7.26.2', t: Date.UTC(2026, 11, 24, 5, 45), m: 'V0.7.26.2: los drones ayudantes dejan lo que llevan en el núcleo más cercano de su base, el central o un núcleo extra (comparten el inventario). Antes iban siempre hasta el central, aunque quedara lejos.' },
     { id: '0.7.26.1', t: Date.UTC(2026, 11, 24, 5, 35), m: 'V0.7.26.1: los drones ayudantes vuelven a tener un límite: trabajan hasta 90 casillas de su estación y solo en la parte de la zona donde está la estación, así ya no se van a tu otra base. Si un dron se aleja mucho más que eso, reaparece en su plataforma. Más minerales bajo tierra: hay menas en casi la mitad de las casillas de cada capa y vetas grandes de titanio desde la piedra profunda (más seguidas mientras más abajo). Vale también para las capas que todavía no cavas en tus canteras.' },

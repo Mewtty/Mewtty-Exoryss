@@ -251,7 +251,7 @@
     function canPass(fromB, toB, fx, fy, tx, ty) { if (fromB && fromB.t === 'ascensor') return true; if (toB && toB.t === 'ascensor') return true; return depthOf(fx, fy) === depthOf(tx, ty); }
     // ¿recibe el edificio de (tx,ty) el recurso k que llega moviéndose en la dirección md desde src?
     function accept(tx, ty, k, md, src, depthGuard) {
-      var c = h.coreTile(tx, ty); if (c) { if (src && src.t === 'descarga') return false; if (h.coreRoom && h.coreRoom(k) < 1) return false; var s = st(); s.inv[k] = (s.inv[k] || 0) + 1; h.coreGot(k); return true; }
+      var c = h.coreTile(tx, ty); if (c) { if (src && src.t === 'descarga') return false; if (h.coreRoomAt ? h.coreRoomAt(tx, ty, k) < 1 : h.coreRoom && h.coreRoom(k) < 1) return false; var iv = h.invAt ? h.invAt(tx, ty) : st().inv; iv[k] = (iv[k] || 0) + 1; h.coreGot(k); return true; } // V0.7.27: al inventario del núcleo central de esa zona
       if (h.farmAccept && h.farmAccept(tx, ty, k)) return true;
       if (h.logiAccept && h.logiAccept(tx, ty, k)) return true;
       if (h.airAccept && h.airAccept(tx, ty, k)) return true;
@@ -303,8 +303,9 @@
           else if (accept(b.x + DIRV[b.r][0], b.y + DIRV[b.r][1], b.buf[0].k, b.r, b)) b.buf.shift();
         } else if (t === 'descarga') {
           // con 2 materiales elegidos saca uno y otro por turnos (si de uno no hay, saca del otro)
-          var dk = b.f; if (b.f2) { var k1 = b.ft ? b.f2 : b.f, k2 = b.ft ? b.f : b.f2; dk = (s.inv[k1] || 0) >= 1 ? k1 : k2; }
-          if ((b.tm = (b.tm || 0) + dt) > 0.25 && (s.inv[dk] || 0) >= 1) { b.tm = 0; for (var e2 = 0; e2 < 4; e2++) { var px = b.x + DIRV[e2][0], py = b.y + DIRV[e2][1]; if (h.coreTile(px, py)) continue; if (accept(px, py, dk, e2, b)) { s.inv[dk] -= 1; if (b.f2) b.ft = dk === b.f; break; } } }
+          var di = h.invAt ? h.invAt(b.x, b.y) : s.inv; // V0.7.27: saca del núcleo central de su zona
+          var dk = b.f; if (b.f2) { var k1 = b.ft ? b.f2 : b.f, k2 = b.ft ? b.f : b.f2; dk = (di[k1] || 0) >= 1 ? k1 : k2; }
+          if ((b.tm = (b.tm || 0) + dt) > 0.25 && (di[dk] || 0) >= 1) { b.tm = 0; for (var e2 = 0; e2 < 4; e2++) { var px = b.x + DIRV[e2][0], py = b.y + DIRV[e2][1]; if (h.coreTile(px, py)) continue; if (accept(px, py, dk, e2, b)) { di[dk] -= 1; if (b.f2) b.ft = dk === b.f; break; } } }
         } else if (t === 'taladro') {
           if (b.out) { if (pushOut(b, b.out)) b.out = null; continue; }
           var n = 0, r = null; for (var jj = 0; jj < 2; jj++) for (var ii = 0; ii < 2; ii++) { var rr2 = drillRes(b.x + ii, b.y + jj); if (rr2) { n++; r = r || rr2; } }
@@ -667,4 +668,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.26.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.27'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

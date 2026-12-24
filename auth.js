@@ -76,4 +76,4 @@
   root.ExorAuth = { init: init, isAdmin: isAdmin, db: function () { return F && F.db ? { D: F.D, db: F.db } : null; }, signIn: signIn, signOut: signOut, onChange: onChange, onError: onError, get user() { return user; }, get failed() { return failed; } };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['auth.js'] = '0.7.26.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['auth.js'] = '0.7.27'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

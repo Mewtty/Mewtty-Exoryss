@@ -424,7 +424,7 @@
     // faros y núcleos portátiles de tu zona ("x,y,r[,1]" separados por ;): así todos ven tu zona entera aunque no estés conectado
     // (va aparte del núcleo: si las reglas todavía no lo permiten, solo falla esto y el núcleo se guarda igual)
     setZoneSrc: function (z) {
-      z = String(z || '').slice(0, 200); if (z === myZ) return; myZ = z;
+      z = String(z || ''); if (z.length > 200) { z = z.slice(0, 201); z = z.slice(0, Math.max(0, z.lastIndexOf(';'))); } if (z === myZ) return; myZ = z; // V0.7.27: se corta entre fuentes, nunca a la mitad de una
       var d = db(); if (!d || !me) return;
       if (z) d.D.set(bref('exo/core/' + me.id + '/z'), z).catch(function () {}); else d.D.remove(bref('exo/core/' + me.id + '/z')).catch(function () {});
     },
@@ -523,4 +523,4 @@
 })(window);
 (function () { function go() { try { window.ExorNet && window.ExorNet._init && window.ExorNet._init(); } catch (e) {} } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
 
-;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.26.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['net.js'] = '0.7.27'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
