@@ -423,6 +423,8 @@
   .gct { font-size: 10px; letter-spacing: .24em; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
   .gcinv { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px; max-height: 236px; overflow-y: auto; margin: 2px 0 4px; }
   .gcinv0 { font-size: 11px; opacity: .7; }
+  .ginvp .ginvl { max-height: none; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 5px; }
+  .ginvp .gcit { height: 34px; font-size: 12px; }
   .gcit { position: relative; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 7px; border: 1px solid var(--line); background: rgba(5,9,18,.62); font-size: 11px; color: var(--text); overflow: hidden; }
   .gcit > i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
   .gcit span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -747,6 +749,7 @@
 
   <!-- Juego: exploración del mundo -->
   <section class="screen" id="game">
+    <div class="gpick ginvp" id="gInvP"><div class="pp"><div class="pt"><span id="gInvPT">MATERIALES</span><button id="gInvPX" aria-label="Cerrar">✕</button></div><div class="gcinv ginvl" id="gInvPL"></div><div class="pn" id="gInvPS"></div></div></div>
     <div class="gpick" id="gPick"><div class="pp"><div class="pt"><span id="gPickT">ELEGIR MATERIAL</span><button id="gPickX" aria-label="Cerrar">✕</button></div><div class="ps"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="gPickQ" type="search" placeholder="Buscar material…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div><div class="pl" id="gPickL"></div></div></div>
     <div id="gtouch"></div>
     <div id="ghud">
