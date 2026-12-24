@@ -579,13 +579,16 @@
     var carry = null;
     function ccOff(lv) { var gh = cgeo(lv || 1, { x: 0, y: 0 }); return { x: gh.x0 + gh.w / 2, y: gh.by }; }
     function carryPos() { if (!carry) return null; if (carry.k === 'cc') { var r = CC[carry.i], of = ccOff(carry.i === act ? st.lv : r.lv); return { x: hook.x - of.x, y: hook.y - of.y }; } var S = satS(carry.s); return { x: hook.x - S / 2, y: hook.y + 0.2 }; }
+    // se engancha el núcleo que el dron tiene encima (su núcleo con el panel, o su cuadro), con 2 casillas de margen; si hay varios, el más cercano
+    function rDist(x, y, x0, y0, w, hh) { var dx = Math.max(x0 - x, 0, x - (x0 + w)), dy = Math.max(y0 - y, 0, y - (y0 + hh)); return Math.hypot(dx, dy); }
     function hookTarget() {
-      if (!st || !st.core || carry || drop || (PO && PO.carrying && PO.carrying())) return null; var best = null, bd = 4.5;
-      if (CC && CC.length > 1) CC.forEach(function (r, k) { if (!r.core || !(r.p >= 1)) return; var d = Math.hypot(r.core.x - pos.x, r.core.y - pos.y); if (d < bd) { bd = d; best = { k: 'cc', i: k }; } });
-      else { var d0 = Math.hypot(st.core.x - pos.x, st.core.y - pos.y); if (d0 < bd) { bd = d0; best = { k: 'one' }; } }
-      (st.sc || []).forEach(function (b) { if (b.p < 1) return; var S = satS(b), d = Math.hypot(b.x + S / 2 - pos.x, b.y + S / 2 - pos.y); if (d < bd) { bd = d; best = { k: 'sat', s: b }; } });
-      var pc = PO && PO.pcNear ? PO.pcNear(pos.x, pos.y, 7) : null; if (pc && (!best || pc.d < bd)) best = { k: 'pc', c: pc.c };
-      return best;
+      if (!st || !st.core || carry || drop || (PO && PO.carrying && PO.carrying())) return null; var best = null, bd = 2.01, M2 = 2;
+      function consider(t, d, cd) { if (d < bd || (d === bd && best && cd < best.cd)) { bd = d; t.cd = cd; best = t; } }
+      if (CC && CC.length > 1) CC.forEach(function (r, k) { if (!r.core || !(r.p >= 1)) return; var g = cgeo(k === act ? st.lv : r.lv, r.core); consider({ k: 'cc', i: k }, Math.min(M2, rDist(pos.x, pos.y, g.x0, g.y0, g.w, g.h)), Math.hypot(r.core.x - pos.x, r.core.y - pos.y)); });
+      else { var g0 = cgeo(st.lv || 1, st.core); consider({ k: 'one' }, Math.min(M2, rDist(pos.x, pos.y, g0.x0, g0.y0, g0.w, g0.h)), Math.hypot(st.core.x - pos.x, st.core.y - pos.y)); }
+      (st.sc || []).forEach(function (b) { if (b.p < 1) return; var S = satS(b); consider({ k: 'sat', s: b }, Math.min(M2, rDist(pos.x, pos.y, b.x, b.y, S, S)), Math.hypot(b.x + S / 2 - pos.x, b.y + S / 2 - pos.y)); });
+      var pc = PO && PO.pcNear ? PO.pcNear(pos.x, pos.y, 3.6) : null; if (pc) consider({ k: 'pc', c: pc.c }, Math.min(M2, Math.max(0, pc.d - 1.5)), pc.d);
+      return bd <= M2 ? best : null;
     }
     function hookLabel() { if (!st) return ''; if (!st.core || carry || (PO && PO.carrying && PO.carrying())) return 'SOLTAR'; return hookTarget() ? 'ENGANCHAR' : ''; }
     function hookDo() {
@@ -3766,9 +3769,10 @@
     }
 
     // ---------- interfaz ----------
+    var cardNewT = 0, cardLastT = null;
     function btn(label, fn, cls, dis) {
       var b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; if (dis) b.disabled = true;
-      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); o.audio && o.audio.blip && o.audio.blip('click'); refreshUI(true); });
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (b.closest && b.closest('#gCard') && Date.now() - cardNewT < 450) return; /* V0.7.28.1: el mismo toque que abrió la tarjeta no aprieta un botón que quedó debajo del dedo (por ejemplo IR) */ fn(); o.audio && o.audio.blip && o.audio.blip('click'); refreshUI(true); });
       ['pointerdown', 'pointerup'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); }); });
       return b;
     }
@@ -3886,6 +3890,7 @@
       var card = cardData(), show = card && ((card.b && card.b.length) || (card.l && card.l.length));
       var ck = show ? JSON.stringify([card.t, card.l, (card.b || []).map(function (x) { return x[0] + (x[2] ? 1 : 0); })]) : '';
       if (force || ck !== cardKey) {
+        if (show && card.t !== cardLastT) cardNewT = Date.now(); cardLastT = show ? card.t : null;
         cardKey = ck; var el = $('gCard');
         el.classList.toggle('on', !!show); el.innerHTML = '';
         if (show) {
@@ -4216,4 +4221,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.28'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.28.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

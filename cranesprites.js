@@ -390,4 +390,4 @@
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['cranesprites.js'] = '0.7.28'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['cranesprites.js'] = '0.7.28.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

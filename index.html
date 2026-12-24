@@ -347,6 +347,7 @@
   .gbtns button { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line); background: rgba(5,9,18,.55); font-size: 24px; line-height: 1; }
   .gbtns #gTurbo { width: 92px; height: 92px; font-size: 12px; letter-spacing: .2em; font-weight: 600; border-color: rgba(var(--accent-rgb), .6); }
   .gbtns #gVaciar { width: 92px; height: 40px; font-size: 11px; letter-spacing: .15em; font-weight: 600; }
+  .gbtns #gHook { width: auto; min-width: 104px; height: 40px; padding: 0 14px; border-radius: 20px; font-size: 11px; letter-spacing: .15em; font-weight: 600; white-space: nowrap; border-color: rgba(var(--accent-rgb), .6); }
   .gbtns #gTurbo.on { background: rgba(var(--accent-rgb), .35); }
   .ghelp { left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%); font-size: 11px; letter-spacing: .18em; color: var(--dim);
     background: rgba(5,9,18,.55); padding: 8px 14px; border: 1px solid var(--line); pointer-events: none; transition: opacity 1.5s; white-space: nowrap; }
@@ -548,6 +549,8 @@
     .gmap { top: calc(60px + var(--sat)); }
     .gbtns #gTurbo { width: 76px; height: 76px; }
     .gbtns button { width: 44px; height: 44px; }
+    .gbtns { flex-direction: row; align-items: flex-end; } /* acostado: ENGANCHAR y VACIAR van al lado de TURBO, así el menú no sube encima del reloj */
+    .gbtns #gHook { width: auto; min-width: 96px; height: 36px; padding: 0 12px; } .gbtns #gVaciar { height: 36px; }
     .acct { min-height: 40px; } .gbtn { height: 40px; }
   }
 
@@ -627,7 +630,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.28</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.28.1</div>
     <div class="icons" id="tIcons">
       <button class="ibtn tog" id="bTog" aria-label="Ocultar botones" data-nav><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
@@ -824,31 +827,31 @@
   <div id="toast"></div>
 </div>
 
-<script>window.__EXPECT = '0.7.28';</script>
-<script src="check.js?v=0.7.28"></script>
-<script src="shaders.js?v=0.7.28"></script>
-<script src="planet.js?v=0.7.28"></script>
-<script src="worldgen.js?v=0.7.28"></script>
-<script src="cranesprites.js?v=0.7.28"></script>
-<script src="sprites.js?v=0.7.28"></script>
-<script src="mesh.js?v=0.7.28"></script>
-<script src="world.js?v=0.7.28"></script>
-<script src="hq.js?v=0.7.28"></script>
-<script src="industry.js?v=0.7.28"></script>
-<script src="crane.js?v=0.7.28"></script>
-<script src="farm.js?v=0.7.28"></script>
-<script src="logistics.js?v=0.7.28"></script>
-<script src="fluids.js?v=0.7.28"></script>
-<script src="port.js?v=0.7.28"></script>
-<script src="air.js?v=0.7.28"></script>
-<script src="helpers.js?v=0.7.28"></script>
-<script src="facmap.js?v=0.7.28"></script>
-<script src="base.js?v=0.7.28"></script>
-<script src="market.js?v=0.7.28"></script>
-<script src="space.js?v=0.7.28"></script>
-<script src="game.js?v=0.7.28"></script>
-<script src="auth.js?v=0.7.28"></script>
-<script src="net.js?v=0.7.28"></script>
-<script src="main.js?v=0.7.28"></script>
+<script>window.__EXPECT = '0.7.28.1';</script>
+<script src="check.js?v=0.7.28.1"></script>
+<script src="shaders.js?v=0.7.28.1"></script>
+<script src="planet.js?v=0.7.28.1"></script>
+<script src="worldgen.js?v=0.7.28.1"></script>
+<script src="cranesprites.js?v=0.7.28.1"></script>
+<script src="sprites.js?v=0.7.28.1"></script>
+<script src="mesh.js?v=0.7.28.1"></script>
+<script src="world.js?v=0.7.28.1"></script>
+<script src="hq.js?v=0.7.28.1"></script>
+<script src="industry.js?v=0.7.28.1"></script>
+<script src="crane.js?v=0.7.28.1"></script>
+<script src="farm.js?v=0.7.28.1"></script>
+<script src="logistics.js?v=0.7.28.1"></script>
+<script src="fluids.js?v=0.7.28.1"></script>
+<script src="port.js?v=0.7.28.1"></script>
+<script src="air.js?v=0.7.28.1"></script>
+<script src="helpers.js?v=0.7.28.1"></script>
+<script src="facmap.js?v=0.7.28.1"></script>
+<script src="base.js?v=0.7.28.1"></script>
+<script src="market.js?v=0.7.28.1"></script>
+<script src="space.js?v=0.7.28.1"></script>
+<script src="game.js?v=0.7.28.1"></script>
+<script src="auth.js?v=0.7.28.1"></script>
+<script src="net.js?v=0.7.28.1"></script>
+<script src="main.js?v=0.7.28.1"></script>
 </body>
 </html>
