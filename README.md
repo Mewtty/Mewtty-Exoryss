@@ -185,6 +185,7 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
 - **V0.7.18:** se ve la marca del cargador al ponerlo en el almacén; piso de cemento debajo de muros; filtro de material en el descargador del almacén
 - **V0.7.27:** varios núcleos centrales (1 de regalo, hasta 4) con zona, nivel e inventario propios; zonas que no se tocan; dron según el último núcleo central; el doble de camiones; piso de logística en rectángulo.
 - **V0.7.27.1:** piso oscuro (el cemento del muelle) con selector de color en el piso, y muelle sobre el agua baja como el borde.
+- **V0.7.28:** gasolinera de muelle, gasolina por distancia en barco y submarino, muelles con nombre y rutas de hasta 6 paradas, modo COMANDO para vehículos, botón NÚCLEO arma centrales y ENGANCHAR en VISTA.
 - **V0.7.26.3:** materiales del núcleo central y de los núcleos extra en una grilla ordenada; lista de bases en el mapa de la facción.
 - **V0.7.26.2:** los drones ayudantes dejan lo que llevan en el núcleo más cercano de su base (central o extra).
 - **V0.7.26.1:** drones ayudantes con límite de 90 casillas desde su estación y solo en la zona de su base; si se alejan mucho, reaparecen en su plataforma; más menas en todas las capas y vetas grandes de titanio desde la piedra profunda.

@@ -8,16 +8,16 @@
   function P(k) { var i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }
   var C_MUELLE = { mortero: 2, hierro: 1 }, C_BDD = { mortero: 2 }, SHALLOW = 3, C_PLUMA = { metal: 60, hierro: 40, mortero: 50, circuito: 6 }, C_ASTI = { mortero: 200, hierro: 60, metal: 40 };
   var C_BARCO = { metal: 80, hierro: 60, caucho: 10, circuito: 8, procesador: 2 };
-  var GR_R = 10, SHIP_MAX = 4, PLUMA_MAX = 6, ASTI_MAX = 2, SHIP_SP = 2.4, SHIP_FUEL = 20, FUEL_TRIP = 1.5, SHIP_BUILD = 25;
+  var GR_R = 10, SHIP_MAX = 4, PLUMA_MAX = 6, ASTI_MAX = 2, SHIP_SP = 2.4, SHIP_FUEL = 40, FUEL_TRIP = 1.5, SHIP_BURN = 0.04, SUB_TANK = 25, SUB_BURN = 0.04, GM_CAP = 60, GM_MAX = 8, GM_RATE = 2, RT_MAX = 6, C_GM = { hierro: 30, metal: 15, mortero: 20, caucho: 4 }, SHIP_BUILD = 25;
   var AW = 5, AL = 10; // el astillero mide 5 x 10
   // dónde van los 4 containers en la cubierta (u: a lo largo del barco, v: a lo ancho)
   var SLOT = [[-0.85, -0.56], [-0.85, 0.56], [1.25, -0.56], [1.25, 0.56]];
 
   function create(h) {
     var st = function () { return h.st(); }, quad = h.quad, seg = h.seg, time = 0;
-    var tool = null, erase = false, sel = null, pend = null, pickA = null, paintOn = false, lastPaint = null, bT = 0, msg = '';
+    var tool = null, erase = false, sel = null, pend = null, pickA = null, pickR = null, paintOn = false, lastPaint = null, bT = 0, msg = '';
     var NOPO = null;
-    function S() { var s = st(); if (!s) { NOPO = NOPO || {}; s = { po: NOPO }; NOPO.mu = {}; NOPO.bd = {}; NOPO.gr = []; NOPO.as = []; NOPO.sh = []; NOPO.sb = []; NOPO.pc = []; NOPO.pi = {}; NOPO.dk = {}; } if (!s.po) s.po = { mu: {}, gr: [], as: [], sh: [] }; var o = s.po; o.mu = o.mu || {}; o.bd = o.bd || {}; o.gr = o.gr || []; o.as = o.as || []; o.sh = o.sh || []; return o; }
+    function S() { var s = st(); if (!s) { NOPO = NOPO || {}; s = { po: NOPO }; NOPO.mu = {}; NOPO.bd = {}; NOPO.gr = []; NOPO.as = []; NOPO.sh = []; NOPO.sb = []; NOPO.pc = []; NOPO.pi = {}; NOPO.dk = {}; } if (!s.po) s.po = { mu: {}, gr: [], as: [], sh: [] }; var o = s.po; o.mu = o.mu || {}; o.bd = o.bd || {}; o.gr = o.gr || []; o.as = o.as || []; o.sh = o.sh || []; o.gm = o.gm || []; o.mn = o.mn || {}; return o; }
     function wet(x, y) { return h.wet(x, y); }
     function LG() { return h.lg(); }
     function nid(p) { return p + Date.now().toString(36).slice(-5) + Math.floor(Math.random() * 36).toString(36); }
@@ -28,7 +28,31 @@
     function asTiles(a) { var w = a.r % 2 ? AW : AL, hh = a.r % 2 ? AL : AW; return { x0: a.x, y0: a.y, w: w, h: hh }; }
     function asAt(x, y) { var A = S().as; for (var i = 0; i < A.length; i++) { var r = asTiles(A[i]); if (x >= r.x0 && y >= r.y0 && x < r.x0 + r.w && y < r.y0 + r.h) return A[i]; } return null; }
     function bdAt(x, y) { return S().bd[K(x, y)] !== undefined ? 'd' : ''; }
-    function at(x, y) { return grAt(x, y) || asAt(x, y) || (muAt(x, y) >= 0 ? { mu: 1 } : null) || (bdAt(x, y) ? { bd: 1 } : null) || pcAt(x, y) || (piAt(x, y) >= 0 && !deckBuilt(x, y) ? { pi: 1 } : null) || (dkAt(x, y) >= 0 && !deckBuilt(x, y) ? { dk: 1 } : null); }
+    // ---- V0.7.28: gasolinera de muelle y muelles con nombre (paradas de las rutas) ----
+    function gmAt(x, y) { var A = S().gm; for (var i = 0; i < A.length; i++) if (A[i].x === x && A[i].y === y) return A[i]; return null; }
+    function openSide(x, y) { for (var d = 0; d < 4; d++) { var nx = x + DIRV[d][0], ny = y + DIRV[d][1]; if (wet(nx, ny) && !(muAt(nx, ny) >= 0) && !bdAt(nx, ny)) return d; } return -1; }
+    var mgC = null, sdC = {}, cnT = 0, cnDone = {};
+    function mGroups() { var o = S(), n = Object.keys(o.mu).length; if (mgC && mgC.n === n && mgC.t > time - 1) return mgC; var of = {}, list = [], used = {};
+      for (var k in o.mu) { if (of[k] !== undefined) continue; var gi = list.length, q = [k], tiles = []; of[k] = gi; while (q.length) { var c = q.pop(); tiles.push(c); var p = P(c); for (var d = 0; d < 4; d++) { var nk = K(p[0] + DIRV[d][0], p[1] + DIRV[d][1]); if (o.mu[nk] !== undefined && of[nk] === undefined) { of[nk] = gi; q.push(nk); } } }
+        tiles.sort(); var nm = '', nk2 = ''; for (var i = 0; i < tiles.length; i++) if (o.mn[tiles[i]]) { nm = o.mn[tiles[i]]; nk2 = tiles[i]; break; } list.push({ i: gi, t: tiles, nm: nm, nk: nk2 }); if (nm) used[nm] = 1; }
+      // los muelles sin nombre reciben uno fijo ("Muelle 1", "Muelle 2"…) que se guarda
+      list.forEach(function (g) { if (g.nm) return; var j = 1; while (used['Muelle ' + j]) j++; g.nm = 'Muelle ' + j; used[g.nm] = 1; g.nk = g.t[0]; o.mn[g.nk] = g.nm; });
+      for (var mk in o.mn) if (o.mu[mk] === undefined) delete o.mn[mk];
+      mgC = { t: time, n: n, of: of, list: list }; return mgC; }
+    function grpOf(key) { var G = mGroups(), i = G.of[key]; return i === undefined ? null : G.list[i]; }
+    function grpAt(x, y) { return grpOf(K(x, y)); }
+    function stopName(key) { var g = grpOf(key); return g ? g.nm : '(muelle quitado)'; }
+    // dónde atraca un barco en esa parada: junto a una grúa pluma que alcance ese muelle, o si no hay, en cualquier lado del muelle que dé al agua libre
+    function stopDock(key) { var c0 = sdC[key]; if (c0 && c0.t > time - 2) return c0.d; var g = grpOf(key), best = null; if (g) { var set = {}; g.t.forEach(function (k) { set[k] = 1; }); var o = S();
+        for (var i = 0; i < o.gr.length && !best; i++) { var gr = o.gr[i]; if (gr.p < 1) continue; var dk = dockOf(gr); if (dk && set[K(dk.wx - DIRV[dk.n][0], dk.wy - DIRV[dk.n][1])]) best = { x: dk.x, y: dk.y, a: dk.a, g: gr.id }; }
+        if (!best) { var gms = o.gm.filter(function (q) { return set[K(q.x, q.y)]; }), cand = [];
+          g.t.forEach(function (k) { if (o.mu[k] < 1) return; var p = P(k); for (var d = 0; d < 4; d++) { var wx = p[0] + DIRV[d][0], wy = p[1] + DIRV[d][1]; if (!sea(wx, wy)) continue; var sx = wx + 0.5 + DIRV[d][0], sy = wy + 0.5 + DIRV[d][1]; if (!sea(Math.floor(sx), Math.floor(sy))) continue; var dg = gms.reduce(function (m, q) { return Math.min(m, Math.hypot(q.x + 0.5 - sx, q.y + 0.5 - sy)); }, 99); cand.push({ x: sx, y: sy, a: d % 2 ? 0 : Math.PI / 2, g: null, s: dg }); } });
+          cand.sort(function (a, b) { return a.s - b.s; }); best = cand[0] || null; } }
+      sdC[key] = { t: time, d: best }; return best; }
+    function gmNear(x, y, r) { return S().gm.filter(function (q) { return q.p >= 1 && Math.hypot(q.x + 0.5 - x, q.y + 0.5 - y) <= r; }); }
+    function pathLen(pth, x, y) { var L = 0, px = x, py = y; (pth || []).forEach(function (q) { L += Math.hypot(q[0] - px, q[1] - py); px = q[0]; py = q[1]; }); return L; }
+    function gmWhy(x, y) { if (S().gm.length >= GM_MAX) return 'Llegaste al máximo de gasolineras de muelle (' + GM_MAX + ').'; if (gmAt(x, y)) return 'Ya hay una.'; if (muAt(x, y) < 0) return 'Va sobre el muelle, en el borde pegado al agua.'; if (muAt(x, y) < 1) return 'Espera a que el dron arme ese muelle.'; if (openSide(x, y) < 0) return 'Ponla en el borde del muelle, pegada al agua libre.'; if (grAt(x, y)) return 'Ahí hay una grúa.'; return ''; }
+    function at(x, y) { return grAt(x, y) || asAt(x, y) || gmAt(x, y) || (muAt(x, y) >= 0 ? { mu: 1 } : null) || (bdAt(x, y) ? { bd: 1 } : null) || pcAt(x, y) || (piAt(x, y) >= 0 && !deckBuilt(x, y) ? { pi: 1 } : null) || (dkAt(x, y) >= 0 && !deckBuilt(x, y) ? { dk: 1 } : null); }
     // agua libre para los barcos: agua sin bordes encima
     function sea(x, y) { return wet(x, y) && !bdAt(x, y) && !(piAt(x, y) >= 0) && !(muAt(x, y) >= 0); }
     // agua poco profunda: hay tierra a 3 casillas o menos; y esa orilla tiene que ser de tu zona
@@ -54,9 +78,9 @@
     function bdWhy(x, y) { if (at(x, y)) return 'Ya hay algo.'; if (!wet(x, y)) return 'El borde va en el agua, cerca de la orilla.'; if (!shoreOf(x, y)) return 'Solo en agua poco profunda: a ' + SHALLOW + ' casillas de la orilla o menos.'; if (!zoneShore(x, y)) return 'Fuera de tu zona: la orilla de al lado tiene que ser tuya.'; var w = h.waterWhy(x, y); if (w) return w; if (shipNear(x + 0.5, y + 0.5, 1.6)) return 'Hay un barco encima.'; return ''; }
     function paintT(x, y) {
       var o = S(), k = K(x, y), isMu = tool === 'muelle', M = isMu ? o.mu : o.bd, C = isMu ? C_MUELLE : C_BDD;
-      if (erase) { if (M[k] === undefined) return; delete M[k]; h.refund(C); return; }
+      if (erase) { if (M[k] === undefined) return; if (isMu && gmAt(x, y)) { h.toast('Primero quita la gasolinera de muelle.'); return; } delete M[k]; h.refund(C); return; }
       var w = isMu ? muWhy(x, y) : bdWhy(x, y); if (w) { if (w !== 'Ya hay muelle.' && w !== 'Ya hay algo.') h.toast(w); return; } if (!h.payable(C)) { h.toast('Cada casilla cuesta ' + h.costTxt(C) + '.'); return; }
-      h.pay(C); M[k] = 0; if (isMu && !wet(x, y) && h.clearTile) h.clearTile(x, y);
+      h.pay(C); M[k] = 0; if (h.clearTile) h.clearTile(x, y); if (h.clearNear) h.clearNear(x, y);
     }
     function paint(pt, phase, t) {
       if (t) { tool = t; mtool = t; } var paintTile = (tool === 'pilarT' || tool === 'pisoT') ? mPaintTile : paintT;
@@ -87,6 +111,8 @@
       if (t === 'pluma') { var gx = x - 1, gy = y - 1, w = plumaWhy(gx, gy); if (w) { h.toast(w); return; } if (!h.payable(C_PLUMA)) { h.toast('La grúa pluma cuesta ' + h.costTxt(C_PLUMA) + '.'); return; }
         h.pay(C_PLUMA); var g = { id: nid('g'), x: gx, y: gy, p: 0, ang: -Math.PI / 2, tr: 4, hk: 0 }; S().gr.push(g); sel = g; for (var j = 0; j < 3; j++) for (var i = 0; i < 3; i++) if (h.clearTile) h.clearTile(gx + i, gy + j); h.save();
         h.toast('Grúa pluma puesta: acerca el dron para que la arme. Alcanza ' + GR_R + ' casillas: pon a su alcance el muelle y los patios de containers.'); return; }
+      if (t === 'gasMuelle') { var wg = gmWhy(x, y); if (wg) { h.toast(wg); return; } if (!h.payable(C_GM)) { h.toast('La gasolinera de muelle cuesta ' + h.costTxt(C_GM) + '.'); return; }
+        h.pay(C_GM); var q = { id: nid('f'), x: x, y: y, p: 0, L: 0, d: openSide(x, y) }; S().gm.push(q); sel = q; sdC = {}; h.save(); h.toast('Gasolinera de muelle en obra: acerca el dron. Llévale gasolina con un tubo desde tierra.'); return; }
       if (t === 'astillero') { var r = pend && pend.t === 'as' ? pend.q.r : 0; pend = { t: 'as', q: asRect(x, y, r) }; pend.why = asWhy(pend.q); return; }
     }
     function asConfirm() { if (!pend || pend.t !== 'as') return; var q = pend.q; q.why = asWhy(q); if (q.why) { h.toast(q.why); return; } if (!h.payable(C_ASTI)) { h.toast('El astillero cuesta ' + h.costTxt(C_ASTI) + '.'); return; }
@@ -114,28 +140,45 @@
     function steer(o, ta, rate, dt) { var d = angTo(o.a, ta); o.a += Math.max(-rate * dt, Math.min(rate * dt, d)); return Math.abs(d) < 0.05; }
     function updShip(sh, dt) {
       if (sh.fu === undefined) sh.fu = SHIP_FUEL;
+      // rutas viejas (dos grúas pluma, A y B) → paradas en sus muelles
+      if (!sh.rt && sh.A && sh.B) { var ga = grById(sh.A), gb = grById(sh.B), da = ga && dockOf(ga), db = gb && dockOf(gb); if (da && db) { sh.rt = [K(da.wx - DIRV[da.n][0], da.wy - DIRV[da.n][1]), K(db.wx - DIRV[db.n][0], db.wy - DIRV[db.n][1])]; sh.ri = sh.to === 'B' ? 1 : 0; sh.A = sh.B = null; } }
+      if (!sh.rt) sh.rt = []; sh.rt = sh.rt.filter(function (k) { return S().mu[k] !== undefined; }); if ((sh.ri | 0) >= sh.rt.length) sh.ri = 0;
       if (sh.ph === 'navegar') {
         if (!sh.path || !sh.path.length) { sh.ph = 'espera'; return; }
         var p = sh.path[0], dx = p[0] - sh.x, dy = p[1] - sh.y, d = Math.hypot(dx, dy), sp = SHIP_SP * (sh.fu > 0 ? 1 : 0.35) * dt;
         steer(sh, Math.atan2(dy, dx), 1.4, dt); var al = Math.max(0.25, Math.cos(angTo(sh.a, Math.atan2(dy, dx))));
-        if (d < 0.6) { sh.path.shift(); if (!sh.path.length) { sh.ph = 'atracar'; } return; }
-        sh.x += Math.cos(sh.a) * sp * al; sh.y += Math.sin(sh.a) * sp * al; sh.wk = (sh.wk || 0) + dt; return;
+        if (d < 0.6) { sh.path.shift(); if (!sh.path.length) { sh.ph = sh.dk ? 'atracar' : 'espera'; } return; }
+        sh.x += Math.cos(sh.a) * sp * al; sh.y += Math.sin(sh.a) * sp * al; sh.fu = Math.max(0, sh.fu - sp * al * SHIP_BURN); sh.wk = (sh.wk || 0) + dt;
+        if (sh.fu <= 0 && !sh.dry) { sh.dry = 1; sh.why = 'Se quedó sin gasolina: sigue muy lento hasta el muelle.'; } return;
       }
-      if (sh.ph === 'atracar') { var g = grById(sh.at), dk = g && dockOf(g); if (!dk) { sh.ph = 'espera'; return; }
+      if (sh.ph === 'atracar') { var dk = sh.dk; if (!dk) { sh.ph = 'espera'; return; }
         var ex = dk.x - sh.x, ey = dk.y - sh.y, de = Math.hypot(ex, ey); if (de > 0.05) { var s2 = Math.min(de, 1.2 * dt); sh.x += ex / de * s2; sh.y += ey / de * s2; }
-        var ta = Math.abs(angTo(sh.a, dk.a)) < Math.PI / 2 ? dk.a : dk.a + Math.PI; if (steer(sh, ta, 0.8, dt) && de < 0.1) { sh.ph = 'atracado'; sh.dock = g.id; sh.wt = 0; sh.done = false; } return; }
+        var ta = Math.abs(angTo(sh.a, dk.a)) < Math.PI / 2 ? dk.a : dk.a + Math.PI; if (steer(sh, ta, 0.8, dt) && de < 0.1) { sh.ph = 'atracado'; sh.dock = dk.g; sh.dg = sh.at; sh.wt = 0; sh.done = false; sh.dry = 0; sh.np = null; } return; }
       if (sh.ph === 'atracado') {
-        sh.wt += dt; var gg = grById(sh.dock); if (!gg) { sh.ph = 'espera'; return; }
-        // carga gasolina en el puerto si hay una gasolinera cerca con lo suyo
-        if (sh.fu < SHIP_FUEL && h.stations) { var gs = h.stations().filter(function (o) { return Math.hypot(o.x - (gg.x + 1), o.y - (gg.y + 1)) < 14; })[0]; if (gs) sh.fu += h.refuel(gs.g, Math.min(SHIP_FUEL - sh.fu, 2 * dt)); }
-        if (sh.done && sh.wt > 3) depart(sh); return;
+        sh.wt += dt; var gg = sh.dock ? grById(sh.dock) : null; if (sh.dock && !gg) sh.dock = null;
+        // gasolina: de una gasolinera de muelle al lado del barco (o, como antes, de una gasolinera en tierra cerca de la grúa)
+        sh.fill = null;
+        if (sh.fu < SHIP_FUEL - 0.01) { var gm = gmNear(sh.x, sh.y, 4.5).filter(function (q) { return q.L > 0.01; })[0]; if (gm) { var t = Math.min(SHIP_FUEL - sh.fu, GM_RATE * dt, gm.L); gm.L -= t; sh.fu += t; sh.fill = gm; }
+          else if (gg && h.stations) { var gs = h.stations().filter(function (o) { return Math.hypot(o.x - (gg.x + 1), o.y - (gg.y + 1)) < 14; })[0]; if (gs) sh.fu += h.refuel(gs.g, Math.min(SHIP_FUEL - sh.fu, 2 * dt)); } }
+        if (!gg) sh.done = true;
+        if (sh.done && sh.wt > 3) depart(sh, dt); return;
       }
-      if (sh.ph === 'espera') { if (sh.A && sh.B && grById(sh.A) && grById(sh.B)) { sh.tw = (sh.tw || 0) + dt; if (sh.tw > 2) { sh.tw = 0; goTo(sh, sh.to === 'B' ? sh.B : sh.A); } } }
+      if (sh.ph === 'espera') { sh.tw = (sh.tw || 0) + dt; if (sh.tw > 2 && sh.rt.length) { sh.tw = 0; goTo(sh, sh.rt[sh.ri | 0]); } }
     }
-    function goTo(sh, gid) { var g = grById(gid), dk = g && dockOf(g); if (!dk) { sh.why = 'El puerto no tiene un muelle armado al alcance de su grúa.'; sh.ph = 'espera'; return; }
-      var pth = waterPath(sh.x, sh.y, dk.x, dk.y); if (!pth) { sh.why = 'No hay camino por el agua hasta ese puerto.'; sh.ph = 'espera'; return; }
-      sh.why = ''; sh.path = pth; sh.at = gid; sh.ph = 'navegar'; sh.dock = null; sh.fu = Math.max(0, sh.fu - FUEL_TRIP); }
-    function depart(sh) { if (!(sh.A && sh.B)) { sh.ph = 'espera'; return; } var next = sh.dock === sh.A ? sh.B : sh.A; sh.to = next === sh.B ? 'B' : 'A'; goTo(sh, next); }
+    // ruta del barco: calcula el camino hasta la parada; sale solo con la gasolina del tramo más un 20% (si está en el mar, va igual)
+    function plan(sh, key) { var dk = stopDock(key); if (!dk) return { why: (grpOf(key) ? stopName(key) + ' no tiene un lado libre hacia el agua para atracar.' : 'La parada ya no existe.') };
+      var pth = waterPath(sh.x, sh.y, dk.x, dk.y); if (!pth) return { why: 'No hay camino por el agua hasta ' + stopName(key) + '.' };
+      return { dk: dk, pth: pth, need: pathLen(pth, sh.x, sh.y) * SHIP_BURN * 1.2, key: key }; }
+    function goTo(sh, key, pl) { pl = pl || plan(sh, key); if (!pl.pth) { sh.why = pl.why; sh.ph = 'espera'; return; }
+      sh.why = ''; sh.path = pl.pth; sh.dk = pl.dk; sh.at = key; sh.ph = 'navegar'; sh.dock = null; sh.dg = null; sh.np = null; }
+    function depart(sh, dt) { if (!sh.rt.length) { sh.why = sh.rt.length ? '' : 'Sin ruta: elige sus paradas en el modo COMANDO.'; return; }
+      var ni = sh.rt.length === 1 ? 0 : ((sh.ri | 0) + 1) % sh.rt.length, key = sh.rt[ni];
+      if (sh.rt.length === 1 && grpOf(key) && sh.dg && grpOf(sh.dg) === grpOf(key)) { sh.why = 'Tiene una sola parada: se queda en ' + stopName(key) + '.'; return; }
+      sh.pT = (sh.pT || 0) - dt; if (sh.np && sh.np.key === key && sh.pT > 0) { /* usa el cálculo guardado */ } else { sh.pT = 4; sh.np = plan(sh, key); }
+      var pl = sh.np; if (!pl.pth) { sh.why = pl.why; return; }
+      if (pl.need > SHIP_FUEL) { sh.why = 'El tramo a ' + stopName(key) + ' necesita ' + pl.need.toFixed(1) + ' L y el tanque es de ' + SHIP_FUEL + ' L: pon una parada en medio.'; return; }
+      if (sh.fu + 0.01 < pl.need) { sh.why = sh.fill ? 'Cargando gasolina para ir a ' + stopName(key) + ' (' + sh.fu.toFixed(1) + ' de ' + pl.need.toFixed(1) + ' L).' : 'Le falta gasolina para ir a ' + stopName(key) + ' (tiene ' + sh.fu.toFixed(1) + ' de ' + pl.need.toFixed(1) + ' L): pon una gasolinera de muelle con gasolina en este muelle.'; return; }
+      sh.ri = ni; goTo(sh, key, pl); }
 
     // ---- grúa pluma: un container por vez ----
     function updCrane(g, dt) {
@@ -181,8 +224,8 @@
     }
     function launch(a) { var r = asTiles(a), cx = r.x0 + r.w / 2, cy = r.y0 + r.h / 2, D = DIRV[a.r], ax = cx + D[0] * (a.r % 2 ? r.h / 2 + 4 : r.w / 2 + 4), ay = cy + D[1] * (a.r % 2 ? r.h / 2 + 4 : r.w / 2 + 4);
       if (a.kind === 'sub') { var su = launchSub(cx, cy, Math.atan2(D[1], D[0])); su.ph = 'ir'; su.path = [[ax, ay]]; su.job = null; a.kind = null; return; }
-      var sh = { id: nid('s'), x: cx, y: cy, a: Math.atan2(D[1], D[0]), sl: [null, null, null, null], ph: 'navegar', path: [[ax, ay]], fu: SHIP_FUEL, A: null, B: null, to: 'A', from: a.id };
-      S().sh.push(sh); sel = sh; h.toast('¡Barco al agua! Tócalo y elige sus dos puertos (las grúas pluma).'); h.save(); }
+      var sh = { id: nid('s'), x: cx, y: cy, a: Math.atan2(D[1], D[0]), sl: [null, null, null, null], ph: 'navegar', path: [[ax, ay]], fu: SHIP_FUEL, A: null, B: null, to: 'A', from: a.id, rt: [], ri: 0 };
+      S().sh.push(sh); sel = sh; h.toast('¡Barco al agua! En el modo COMANDO tócalo y elige sus paradas (los muelles).'); h.save(); }
 
     // ---- cada cuadro ----
     function update(dt, AM, ctx) {
@@ -191,6 +234,8 @@
       time += dt; var o = S(), pos = h.pos(), R = h.BUILD_RANGE;
       bT += dt; if (bT > 0.1) { bT = 0; var n = 0; [o.mu, o.bd].forEach(function (M) { for (var k in M) { if (M[k] >= 1 || n >= 3) continue; var p = P(k); if (Math.hypot(p[0] + 0.5 - pos.x, p[1] + 0.5 - pos.y) > R) continue; M[k] = 1; n++; if (h.beam) h.beam(p[0] + 0.5, p[1] + 0.5); } }); }
       o.gr.forEach(function (g) { if (g.p < 1) { if (Math.hypot(g.x + 1.5 - pos.x, g.y + 1.5 - pos.y) < R + 2) { g.p = Math.min(1, g.p + dt * (globalThis.__exBM || 1) / 14); if (Math.random() < 0.2 && h.beam) h.beam(g.x + Math.random() * 3, g.y + Math.random() * 3); if (g.p >= 1) { h.toast('Grúa pluma lista.'); h.save(); } } return; } updCrane(g, dt); });
+      cnT -= dt; if (cnT <= 0 && h.clearNear) { cnT = 2; var nD = 0; [o.mu, o.bd].forEach(function (Mm) { for (var ck in Mm) { if (cnDone[ck] || nD > 120) continue; var cp = P(ck); if (Math.abs(cp[0] - pos.x) > 60 || Math.abs(cp[1] - pos.y) > 60) continue; nD++; if (h.clearNear(cp[0], cp[1])) cnDone[ck] = 1; } }); }
+      o.gm.forEach(function (q) { if (q.p < 1 && Math.hypot(q.x + 0.5 - pos.x, q.y + 0.5 - pos.y) < R + 2) { q.p = Math.min(1, q.p + dt * (globalThis.__exBM || 1) / 8); if (Math.random() < 0.2 && h.beam) h.beam(q.x + 0.5, q.y + 0.5); if (q.p >= 1) { h.toast('Gasolinera de muelle lista: llévale gasolina con un tubo.'); h.save(); } } });
       o.as.forEach(function (a) { updYard(a, dt); });
       o.sh.forEach(function (s) { updShip(s, dt); });
       updMarine(dt);
@@ -206,6 +251,7 @@
           quad(lo, ex, ey, d % 2 ? 1.0 : 0.16, d % 2 ? 0.16 : 1.0, 0, AM.czRaya || null, 1, 1, 1, 1, 0); quad(lo, x + DIRV[d][0] * 0.52, y + DIRV[d][1] * 0.52, d % 2 ? 0.34 : 0.1, d % 2 ? 0.1 : 0.34, 0, null, 0.08, 0.08, 0.09, 1, 3);
           quad(lo, x + DIRV[d][0] * 0.22, y + DIRV[d][1] * 0.22, 0.2, 0.2, 0, AM.bita || null, 0.25, 0.27, 0.3, 1, AM.bita ? 0 : 7); } }
       drawBorders(AM, ctx, o);
+      o.gm.forEach(function (q) { if (inView(q.x + 0.5, q.y + 0.5, ctx, 2)) drawGm(AM, q); });
       // astilleros
       o.as.forEach(function (a) { var r = asTiles(a); if (!inView(r.x0 + r.w / 2, r.y0 + r.h / 2, ctx, 8)) return; drawYard(AM, a, r, a.p < 1 ? 4 : 0); });
       if (pend && pend.t === 'as') { var q = pend.q; drawYard(AM, { r: q.r, p: 0, fl: 0, gt: 0, ph: 'pend' }, { x0: q.x, y0: q.y, w: q.w, h: q.h }, 4); h.outline({ x0: q.x, y0: q.y, w: q.w, h: q.h }, pend.why ? [1, 0.35, 0.3] : [0.35, 0.75, 1]); }
@@ -227,6 +273,22 @@
         for (var d = 0; d < 4; d++) { var nx = p[0] + DIRV[d][0], ny = p[1] + DIRV[d][1]; if (!wet(nx, ny) || M[K(nx, ny)] !== undefined || muAt(nx, ny) >= 0) continue; var ex = x + DIRV[d][0] * 0.47, ey = y + DIRV[d][1] * 0.47;
           var fo = 0.28 + 0.1 * Math.sin(time * 2 + p[0] * 1.3 + p[1] * 0.9 + d); quad(lo, x + DIRV[d][0] * 0.62, y + DIRV[d][1] * 0.62, d % 2 ? 1.15 : 0.4, d % 2 ? 0.4 : 1.15, 0, null, 0.92, 0.97, 1, fo, 7);
           quad(lo, ex, ey, d % 2 ? 1.02 : 0.07, d % 2 ? 0.07 : 1.02, 0, null, d === 3 || d === 2 ? 0.86 : 0.35, d === 3 || d === 2 ? 0.85 : 0.35, d === 3 || d === 2 ? 0.8 : 0.36, 0.9, 3); } }
+    }
+    // gasolinera de muelle, vista desde arriba: losa de acero con borde amarillo, el surtidor rojo, la manguera enrollada y la barra de cuánta gasolina tiene
+    function drawGm(AM, q) {
+      var lo = h.low, hi = h.high, x = q.x + 0.5, y = q.y + 0.5, b = q.p >= 1, al = b ? 1 : 0.35 + 0.5 * q.p, k = b ? 3 : 4, tc = b ? 1 : 0.4, D = DIRV[q.d < 0 ? 1 : q.d];
+      quad(lo, x + 0.06, y + 0.08, 0.92, 0.92, 0, AM.sombra, 0, 0, 0, 0.3 * al, 0);
+      quad(lo, x, y, 0.9, 0.9, 0, null, 0.95 * tc, 0.78 * tc, 0.16, al, k); quad(lo, x, y, 0.8, 0.8, 0, null, 0.3, 0.32, 0.35, al, k);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (c) { quad(lo, x + c[0] * 0.33, y + c[1] * 0.33, 0.07, 0.07, 0, null, 0.55, 0.57, 0.6, al, 3); });
+      // surtidor (atrás, lejos del agua) y su manguera hacia el agua
+      var px = x - D[0] * 0.18, py = y - D[1] * 0.18; quad(lo, px, py, 0.4, 0.4, 0, null, 0.72 * tc, 0.14, 0.12, al, k); quad(lo, px, py, 0.26, 0.26, 0, null, 0.86 * tc, 0.2, 0.16, al, k); quad(lo, px + 0.06, py - 0.06, 0.1, 0.1, 0, null, 0.95, 0.95, 0.9, al, 3);
+      var hx = x + D[0] * 0.22, hy = y + D[1] * 0.22; quad(lo, hx, hy, 0.3, 0.3, 0, null, 0.08, 0.08, 0.09, al, 3); quad(lo, hx, hy, 0.16, 0.16, 0, null, 0.3, 0.32, 0.35, al, 3);
+      if (!b) { quad(hi, x, y - 0.7, 0.9, 0.1, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(hi, x - 0.45 + 0.45 * q.p, y - 0.7, 0.9 * q.p, 0.1, 0, null, 0.4, 1, 0.5, 0.95, 3); return; }
+      var f = Math.min(1, (q.L || 0) / GM_CAP); quad(lo, x, y + 0.52, 0.8, 0.09, 0, null, 0.1, 0.1, 0.12, 0.9, 3); if (f > 0) quad(lo, x - 0.4 + 0.4 * f, y + 0.52, 0.8 * f, 0.09, 0, null, 0.98, 0.78, 0.2, 1, 3);
+      // cargando un barco: la manguera estirada hasta el casco
+      S().sh.forEach(function (sh) { if (sh.fill !== q || sh.ph !== 'atracado') return; seg(hi, hx, hy, sh.x + (hx - sh.x) * 0.55, sh.y + (hy - sh.y) * 0.55, 0.08, null, 0.08, 0.08, 0.09, 0.95, 2); quad(hi, sh.x, sh.y, 0.5, 0.5, 0, AM.brillo, 1, 0.85, 0.3, 0.25 + 0.15 * Math.sin(time * 6), 1); });
+      M().sb.forEach(function (u) { if (u.fillG !== q) return; seg(hi, hx, hy, u.x, u.y, 0.08, null, 0.08, 0.08, 0.09, 0.95, 2); });
+      if (sel === q) h.outline({ x0: q.x, y0: q.y, w: 1, h: 1 });
     }
     function drawYard(AM, a, r, k) {
       var lo = h.low, gh = k === 4, al = gh ? 0.5 : 1, tc = gh ? [0.35, 0.75, 1] : [1, 1, 1], cx = r.x0 + r.w / 2, cy = r.y0 + r.h / 2, built = !gh && a.p >= 1;
@@ -364,8 +426,22 @@
       for (var k2 in o.dk) if (o.dk[k2] < 1) { var p2 = P(k2); if (supported(p2[0], p2[1])) tryK(k2, 'dk'); }
       return best;
     }
+    // V0.7.28: el submarino gasta gasolina al moverse; con poca, va a una gasolinera de muelle, sube a la superficie, carga y vuelve a bajar
+    function subSpot(q) { var D = DIRV[q.d < 0 ? 1 : q.d], x = q.x + D[0], y = q.y + D[1]; return subOK(x, y) ? [x + 0.5 + D[0] * 0.35, y + 0.5 + D[1] * 0.35] : null; }
+    function subGas(s) { var best = null, bd = 1e9; S().gm.forEach(function (q) { if (q.p < 1 || (q.L || 0) < 1 || s.bad['g' + q.id] && time - s.bad['g' + q.id] < 20) return; var sp = subSpot(q); if (!sp) return; var d = Math.hypot(sp[0] - s.x, sp[1] - s.y); if (d < bd) { bd = d; best = { q: q, sp: sp }; } }); return best; }
+    function subMove(s, dt, lv, stop) { var p = s.path && s.path[0]; if (!p) return true; var dx = p[0] - s.x, dy = p[1] - s.y, d = Math.hypot(dx, dy); if (d < (s.path.length === 1 ? stop : 0.4)) { s.path.shift(); return !s.path.length; }
+      steer(s, Math.atan2(dy, dx), 2.2, dt); var al = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(dy, dx)))), mv = SUB_SP[lv] * dt * al * (s.fu > 0 ? 1 : 0.3); s.x += Math.cos(s.a) * mv; s.y += Math.sin(s.a) * mv; s.fu = Math.max(0, s.fu - mv * SUB_BURN); s.wk += dt; return false; }
     function updSub(s, dt) {
-      var o = M(), lv = s.lv || 1, Mp;
+      var o = M(), lv = s.lv || 1, Mp; if (s.fu === undefined) s.fu = SUB_TANK;
+      if (s.ph === 'gasIr' || s.ph === 'emerger' || s.ph === 'cargar' || s.ph === 'hundir') {
+        var gq = s.gq && S().gm.indexOf(s.gq) >= 0 ? s.gq : null; if (!gq && s.ph !== 'hundir') { s.ph = 'hundir'; s.fillG = null; }
+        if (s.ph === 'gasIr') { s.d = Math.min(1, s.d + dt * 0.7); if (subMove(s, dt, lv, 0.5)) { s.ph = 'emerger'; } return; }
+        if (s.ph === 'emerger') { var sp0 = subSpot(gq); if (sp0) { s.x += (sp0[0] - s.x) * Math.min(1, dt * 2); s.y += (sp0[1] - s.y) * Math.min(1, dt * 2); } steer(s, Math.atan2(gq.y + 0.5 - s.y, gq.x + 0.5 - s.x) + Math.PI / 2, 1.2, dt); s.d = Math.max(0, s.d - dt * 0.45); if (s.d <= 0) { s.ph = 'cargar'; s.dryT = 0; } return; }
+        if (s.ph === 'cargar') { s.d = 0; var t = Math.min(SUB_TANK - s.fu, GM_RATE * dt, gq.L || 0); gq.L -= t; s.fu += t; s.fillG = t > 0 ? gq : null; if (t <= 0) s.dryT = (s.dryT || 0) + dt; else s.dryT = 0;
+          if (s.fu >= SUB_TANK - 0.05 || s.dryT > 6) { s.ph = 'hundir'; s.fillG = null; s.gq = null; if (s.fu < 3) s.bad['g' + gq.id] = time; h.save(); } return; }
+        if (s.ph === 'hundir') { s.d = Math.min(1, s.d + dt * 0.6); if (s.d >= 1) { s.ph = 'quieto'; s.lookT = 0; } return; }
+      }
+      if (!s.job && s.fu < 6 && time - (s.gasT || -9) > 4) { s.gasT = time; var g0 = subGas(s); s.nogas = !g0; if (g0) { var pg = subPath(s.x, s.y, g0.sp[0], g0.sp[1]); if (pg) { s.gq = g0.q; s.path = pg; s.ph = 'gasIr'; return; } s.bad['g' + g0.q.id] = time; } }
       if (s.job) { Mp = s.job.t === 'pi' ? o.pi : o.dk; if (Mp[s.job.k] === undefined || Mp[s.job.k] >= 1) { s.job = null; s.ph = 'quieto'; } }
       if (!s.job) { s.lookT = (s.lookT || 0) - dt; if (s.lookT <= 0) { s.lookT = 0.8; var j = pickJob(s); if (j) { var tx = j.cx, ty = j.cy, pth = subPath(s.x, s.y, tx, ty); if (pth) { s.job = j; s.path = pth; s.ph = 'ir'; } else s.bad[j.k] = time; } } }
       if (s.ph === 'quieto') { var tx0 = Math.floor(s.x), ty0 = Math.floor(s.y);
@@ -373,11 +449,11 @@
         if (time - (s.parkT || -9) > 2 && crowded(tx0, ty0)) { s.parkT = time; var sp = openSpot(tx0, ty0); if (sp) { var pp = subPath(s.x, s.y, sp[0] + 0.5, sp[1] + 0.5); if (pp) { s.path = pp; s.ph = 'salir'; return; } } }
         s.d = Math.max(0, s.d - dt * 0.6); return; }
       if (s.ph === 'salir') { s.d = Math.min(1, s.d + dt * 0.7); var q0 = s.path && s.path[0]; if (!q0) { s.ph = 'quieto'; return; } var ex = q0[0] - s.x, ey = q0[1] - s.y, ed = Math.hypot(ex, ey); if (ed < 0.4) { s.path.shift(); if (!s.path.length) s.ph = 'quieto'; return; }
-        steer(s, Math.atan2(ey, ex), 2.2, dt); var al2 = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(ey, ex)))); s.x += Math.cos(s.a) * SUB_SP[lv] * dt * al2; s.y += Math.sin(s.a) * SUB_SP[lv] * dt * al2; s.wk += dt; return; }
+        steer(s, Math.atan2(ey, ex), 2.2, dt); var al2 = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(ey, ex)))), mv2 = SUB_SP[lv] * dt * al2 * (s.fu > 0 ? 1 : 0.3); s.x += Math.cos(s.a) * mv2; s.y += Math.sin(s.a) * mv2; s.fu = Math.max(0, s.fu - mv2 * SUB_BURN); s.wk += dt; return; }
       s.d = Math.min(1, s.d + dt * 0.7);
       if (s.ph === 'ir') { var p = s.path && s.path[0]; if (!p) { s.ph = 'obra'; return; } var dx = p[0] - s.x, dy = p[1] - s.y, d = Math.hypot(dx, dy);
         var last = s.path.length === 1, stop = last ? (s.job && s.job.t === 'pi' ? 1.5 : 0.9) : 0.4; if (d < stop) { s.path.shift(); if (!s.path.length) s.ph = 'obra'; return; }
-        steer(s, Math.atan2(dy, dx), 2.2, dt); var al = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(dy, dx)))); s.x += Math.cos(s.a) * SUB_SP[lv] * dt * al; s.y += Math.sin(s.a) * SUB_SP[lv] * dt * al; s.wk += dt; return; }
+        steer(s, Math.atan2(dy, dx), 2.2, dt); var al = Math.max(0.2, Math.cos(angTo(s.a, Math.atan2(dy, dx)))), mv = SUB_SP[lv] * dt * al * (s.fu > 0 ? 1 : 0.3); s.x += Math.cos(s.a) * mv; s.y += Math.sin(s.a) * mv; s.fu = Math.max(0, s.fu - mv * SUB_BURN); s.wk += dt; return; }
       if (s.ph === 'obra') { var j2 = s.job; Mp = j2.t === 'pi' ? o.pi : o.dk; if (j2.t === 'dk' && !supported(j2.x, j2.y)) { s.job = null; s.ph = 'quieto'; return; }
         steer(s, Math.atan2(j2.cy - s.y, j2.cx - s.x), 1.5, dt);
         Mp[j2.k] = Math.min(1, (Mp[j2.k] || 0) + dt * SUB_BLD[lv] / (j2.t === 'pi' ? PIL_T : DECK_T)); s.wT = time;
@@ -400,7 +476,8 @@
       var dk = 1 - 0.5 * d, bl = 1 - 0.2 * d, aa = (al === undefined ? 1 : al) * (1 - 0.35 * d);
       function Q(u, v, w, hh, ang, sp, r, g, b, a, k) { quad(lo, s.x + ca * u - sa * v, s.y + sa * u + ca * v, w, hh, ang, sp, r, g, b, a, k); }
       // estela o burbujas
-      if (s.ph === 'ir') { for (var i = 0; i < 5; i++) { var t = (time * 1.6 + i / 5) % 1; Q(-1.6 - t * 1.6, (Math.sin(i * 7 + time) * 0.25), 0.12 + t * 0.12, 0.12 + t * 0.12, 0, null, 0.85, 0.95, 1, (d > 0.5 ? 0.5 : 0.3) * (1 - t), 7); } }
+      if (s.ph === 'emerger' || s.ph === 'hundir') { for (var bb = 0; bb < 10; bb++) { var tb2 = (time * 1.2 + bb / 10) % 1, ang2 = bb * 0.628 + time * 0.4, rr = 1.2 + tb2 * 1.4; quad(lo, s.x + Math.cos(ang2) * rr, s.y + Math.sin(ang2) * rr, 0.14 + 0.1 * tb2, 0.14 + 0.1 * tb2, 0, null, 0.88, 0.96, 1, 0.65 * (1 - tb2), 7); } quad(lo, s.x, s.y, 4.2, 4.2, 0, null, 0.9, 0.97, 1, 0.12 + 0.06 * Math.sin(time * 4), 7); }
+      if (s.ph === 'ir' || s.ph === 'gasIr') { for (var i = 0; i < 5; i++) { var t = (time * 1.6 + i / 5) % 1; Q(-1.6 - t * 1.6, (Math.sin(i * 7 + time) * 0.25), 0.12 + t * 0.12, 0.12 + t * 0.12, 0, null, 0.85, 0.95, 1, (d > 0.5 ? 0.5 : 0.3) * (1 - t), 7); } }
       if (d < 0.5) Q(0.1, 0.18, 3.2, 1.3, s.a, AM.sombra, 0, 0, 0, 0.3 * (1 - d * 2), 0);
       for (var j = 0; j < 2; j++) for (var i2 = 0; i2 < 2; i2++) { var ou = (i2 - 0.5) * S2 / 2, ov = (j - 0.5) * S2 / 2;
         Q(ou, ov, S2 / 2 * 1.006, S2 / 2 * 1.006, s.a, AM['subH' + i2 + j], col[0] * dk, col[1] * dk, col[2] * bl * dk + 0.12 * d, aa, 0);
@@ -475,18 +552,30 @@
         if (c.st !== 'colgado' && h.coresBlock) { var l2 = []; h.coresBlock(l2, b); l = l2.concat(l); }
         return { t: c.nm ? c.nm.toUpperCase() : 'NÚCLEO PORTÁTIL', l: c.nm ? ['Núcleo portátil'].concat(l) : l, b: b }; }
       if (sel && o.sb.indexOf(sel) >= 0) { var s = sel, lv = s.lv || 1, up = SUB_UP[lv + 1], np = 0, nd = 0; for (var k1 in o.pi) if (o.pi[k1] < 1) np++; for (var k2 in o.dk) if (o.dk[k2] < 1) nd++;
-        var ph = s.ph === 'ir' ? 'Va a trabajar (sumergido).' : s.ph === 'obra' ? 'Soldando bajo el agua: ' + Math.round(100 * ((s.job.t === 'pi' ? o.pi : o.dk)[s.job.k] || 0)) + '%.' : (np || nd) ? 'Esperando: lo que falta está muy lejos o sin pilar listo.' : 'En la superficie: no hay nada que armar bajo el agua.';
-        return { t: 'SUBMARINO · NIVEL ' + lv, l: [ph, 'Por armar: ' + np + ' pilar(es) y ' + nd + ' casilla(s) de piso. Alcanza ' + SUB_R[lv] + ' casillas.', 'Color: ' + SUB_COLN[s.c || 0].toLowerCase() + ' · franjas de ' + SUB_TRIMN[lv] + '.' + (up ? ' Mejorar cuesta ' + h.costTxt(up) + '.' : '')],
+        var ph = s.ph === 'gasIr' ? 'Va a cargar gasolina a una gasolinera de muelle.' : s.ph === 'emerger' ? 'Subiendo a la superficie para cargar gasolina.' : s.ph === 'cargar' ? 'En la superficie, cargando gasolina.' : s.ph === 'hundir' ? 'Volviendo a bajar.' : s.ph === 'ir' ? 'Va a trabajar (sumergido).' : s.ph === 'obra' ? 'Soldando bajo el agua: ' + Math.round(100 * ((s.job.t === 'pi' ? o.pi : o.dk)[s.job.k] || 0)) + '%.' : (np || nd) ? 'Esperando: lo que falta está muy lejos o sin pilar listo.' : 'En la superficie: no hay nada que armar bajo el agua.';
+        return { t: 'SUBMARINO · NIVEL ' + lv, l: [ph, 'Por armar: ' + np + ' pilar(es) y ' + nd + ' casilla(s) de piso. Alcanza ' + SUB_R[lv] + ' casillas.', 'Gasolina: ' + (s.fu === undefined ? SUB_TANK : s.fu).toFixed(1) + ' de ' + SUB_TANK + ' L' + ((s.fu || 0) <= 0 ? ' · sin gasolina: anda muy lento.' : s.nogas && s.fu < 6 ? ' · no encuentra una gasolinera de muelle con gasolina.' : ' · con menos de 6 L va solo a cargar.'), 'Color: ' + SUB_COLN[s.c || 0].toLowerCase() + ' · franjas de ' + SUB_TRIMN[lv] + '.' + (up ? ' Mejorar cuesta ' + h.costTxt(up) + '.' : '')],
           b: [['COLOR: ' + SUB_COLN[s.c || 0], function () { s.c = ((s.c || 0) + 1) % 3; h.save(); }], ['MEJORAR', function () { if (!up) return; if (!h.payable(up)) { h.toast('Mejorar cuesta ' + h.costTxt(up) + '.'); return; } h.pay(up); s.lv = lv + 1; s.upT = time; h.save(); h.toast('Submarino al nivel ' + s.lv + ': franjas de ' + SUB_TRIMN[s.lv] + ', más rápido y con más alcance.'); }, !up, 'prim'], ['QUITAR', function () { var i = o.sb.indexOf(s); if (i < 0) return; o.sb.splice(i, 1); h.refund(C_SUB); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       return null;
     }
 
+    function routeTxt(sh) { var r = sh.rt || []; return r.length ? r.map(function (k, i) { return (i === (sh.ri | 0) && sh.ph !== 'atracado' ? '▸' : '') + stopName(k); }).join(' → ') + (r.length > 1 ? ' → (vuelve a empezar)' : '') : '(sin paradas)'; }
+    function shipCard(s, o) {
+      var cmd = h.mode && h.mode() === 'comando', nc = s.sl.filter(Boolean).length, tgt = s.at ? stopName(s.at) : '', phn = { navegar: 'Navegando' + (tgt ? ' a ' + tgt : '') + '.', atracar: 'Atracando en ' + tgt + '.', atracado: 'En ' + (s.dg ? stopName(s.dg) : 'el muelle') + (s.dock ? ': la grúa sube y baja containers.' : '.'), espera: 'Esperando.' };
+      var l = [(phn[s.ph] || '') + (s.why ? ' ' + s.why : ''), 'Gasolina: ' + (s.fu || 0).toFixed(1) + ' de ' + SHIP_FUEL + ' L (1 L cada 25 casillas) · lleva ' + nc + ' de 4 containers.', 'Ruta: ' + routeTxt(s)];
+      if (pickR && pickR.s === s) { l.unshift('Toca los muelles en el orden de la ruta (hasta ' + RT_MAX + '). Tocar uno que ya está lo saca.'); return { t: 'RUTA DEL BARCO · ' + (s.rt || []).length + '/' + RT_MAX, l: l, b: [['LISTO', function () { pickR = null; s.ph = s.ph === 'atracado' ? s.ph : 'espera'; s.np = null; h.save(); }, false, 'prim'], ['VACIAR', function () { s.rt = []; s.ri = 0; h.save(); }]] }; }
+      var b = [];
+      if (cmd) { b.push(['EDITAR RUTA', function () { pickR = { s: s }; }, false, 'prim']); if ((s.rt || []).length) b.push(['QUITAR ÚLTIMA', function () { s.rt.pop(); if ((s.ri | 0) >= s.rt.length) s.ri = 0; s.np = null; h.save(); }]); }
+      else l.push('Su ruta se cambia en el modo COMANDO.');
+      b.push(['QUITAR', function () { var i = o.sh.indexOf(s); if (i < 0) return; s.sl.forEach(function (ct) { if (ct) for (var it in ct.it) st().inv[it] = (st().inv[it] || 0) + ct.it[it]; }); o.sh.splice(i, 1); h.refund(C_BARCO); sel = null; pickR = null; h.save(); }, false, 'danger']); b.push(['CERRAR', function () { sel = null; pickR = null; }]);
+      return { t: 'BARCO CARGUERO', l: l, b: b };
+    }
     // ---- tarjetas ----
     function card(t) {
       var mc = mCard(t); if (mc) return mc;
       var o = S();
       if (t === 'muelle') return { t: 'MUELLE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_MUELLE) + '. Va en la orilla o sobre el agua baja (a ' + SHALLOW + ' casillas de tu orilla o menos), como el borde. Los barcos atracan en el lado que da al agua libre.', 'La grúa pluma tiene que alcanzarlo. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER MUELLE' : 'BORRAR MUELLE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
       if (t === 'borde') return { t: 'BORDE' + (erase ? ' · BORRANDO' : ''), l: ['Cada casilla: ' + h.costTxt(C_BDD) + '. El mismo cemento del muelle, pero va sobre el agua baja (a ' + SHALLOW + ' casillas de tu orilla o menos).', 'Es de adorno: ahí no atracan barcos, y los barcos no pasan por encima. Mantén apretado y arrastra para pintar varias.'], b: [[erase ? 'PONER BORDE' : 'BORRAR BORDE', function () { erase = !erase; }], ['LISTO', function () { h.setTool(null); }]] };
+      if (t === 'gasMuelle') return { t: 'GASOLINERA DE MUELLE · ' + o.gm.length + '/' + GM_MAX, l: ['Cuesta ' + h.costTxt(C_GM) + '. Va sobre el muelle, en el borde pegado al agua libre, y guarda ' + GM_CAP + ' L.', 'Llévale gasolina con un tubo desde tierra (sale de la refinería de petróleo). Carga a los barcos que atracan en ese muelle y a los submarinos, que suben a la superficie para cargar.'], b: [['LISTO', function () { h.setTool(null); }]] };
       if (t === 'pluma') return { t: 'GRÚA PLUMA · ' + o.gr.length + '/' + PLUMA_MAX, l: ['Cuesta ' + h.costTxt(C_PLUMA) + '. Es de 3 x 3 y su brazo alcanza ' + GR_R + ' casillas.', 'Ponla entre el muelle y los patios de containers: sube al barco los containers llenos del patio de envío y deja en el de recepción los que llegan.'], b: [['LISTO', function () { h.setTool(null); }]] };
       if (t === 'astillero') { if (pend && pend.t === 'as') return { t: 'ASTILLERO · ' + AW + ' x ' + AL, l: [pend.why || 'Lugar válido. Cuesta ' + h.costTxt(C_ASTI) + '.', 'La punta con la flecha es la compuerta: tiene que dar al agua.'], b: [['GIRAR', function () { pend.q = asRect(pend.q.x + Math.floor(pend.q.w / 2), pend.q.y + Math.floor(pend.q.h / 2), (pend.q.r + 1) % 4); pend.why = asWhy(pend.q); }], ['CONFIRMAR', asConfirm, !!pend.why], ['CANCELAR', function () { pend = null; }]] };
         return { t: 'ASTILLERO · ' + o.as.length + '/' + ASTI_MAX, l: ['Cuesta ' + h.costTxt(C_ASTI) + '. Un dique de cemento de ' + AW + ' x ' + AL + ' en la orilla: adentro se arma el barco, después se llena de agua y se abre la compuerta.', 'Toca donde lo quieres; GIRAR cambia hacia dónde mira la compuerta.'], b: [['LISTO', function () { h.setTool(null); }]] }; }
@@ -496,7 +585,13 @@
         return { t: 'GRÚA PLUMA', l: l, b: [['QUITAR', function () { var i = o.gr.indexOf(g); if (i < 0) return; if (g.job && g.job.ct && g.job.fk) LG().ct()[g.job.fk] = g.job.ct; o.gr.splice(i, 1); h.refund(C_PLUMA); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       if (sel && o.as.indexOf(sel) >= 0) { var a = sel, lb = { obra: 'En obra ' + Math.round(a.p * 100) + '%: acerca el dron.', listo: 'Listo. CONSTRUIR BARCO cuesta ' + h.costTxt(C_BARCO) + '.', barco: 'Armando el barco: ' + Math.round(a.sp * 100) + '% (acerca el dron).', inundar: 'Llenando el dique de agua…', abrir: 'Abriendo la compuerta…', cerrar: 'Cerrando la compuerta…', vaciar: 'Vaciando el dique…' };
         return { t: 'ASTILLERO', l: [lb[a.ph] || '', 'Barcos: ' + o.sh.length + '/' + SHIP_MAX + ' · submarinos: ' + M().sb.length + '/' + SUB_MAX + ' (el submarino cuesta ' + h.costTxt(C_SUB) + ').'], b: [['CONSTRUIR BARCO', function () { if (a.ph !== 'listo') return; if (o.sh.length >= SHIP_MAX) { h.toast('Ya tienes ' + SHIP_MAX + ' barcos.'); return; } if (!h.payable(C_BARCO)) { h.toast('El barco cuesta ' + h.costTxt(C_BARCO) + '.'); return; } h.pay(C_BARCO); a.ph = 'barco'; a.kind = 'barco'; a.sp = 0; h.save(); }, a.ph !== 'listo', 'prim'], ['CONSTRUIR SUBMARINO', function () { if (a.ph !== 'listo') return; if (M().sb.length >= SUB_MAX) { h.toast('Ya tienes ' + SUB_MAX + ' submarinos.'); return; } if (!h.payable(C_SUB)) { h.toast('El submarino cuesta ' + h.costTxt(C_SUB) + '.'); return; } h.pay(C_SUB); a.ph = 'barco'; a.kind = 'sub'; a.sp = 0; h.save(); }, a.ph !== 'listo'], ['QUITAR', function () { var i = o.as.indexOf(a); if (i < 0) return; if (a.ph !== 'listo' && a.ph !== 'obra') { h.toast('Espera que termine.'); return; } o.as.splice(i, 1); h.refund(C_ASTI); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
-      if (sel && o.sh.indexOf(sel) >= 0) { var s = sel, ga = grById(s.A), gb = grById(s.B), nc = s.sl.filter(Boolean).length, phn = { navegar: 'Navegando.', atracar: 'Atracando.', atracado: 'En el puerto: la grúa sube y baja containers.', espera: 'Esperando.' };
+      if (sel && o.gm.indexOf(sel) >= 0) { var q = sel, gp = grpAt(q.x, q.y), filling = o.sh.filter(function (sh) { return sh.fill === q; }).length + M().sb.filter(function (u) { return u.fillG === q; }).length;
+        return { t: 'GASOLINERA DE MUELLE', l: [q.p < 1 ? 'En obra ' + Math.round(q.p * 100) + '%: acerca el dron.' : 'Tiene ' + (q.L || 0).toFixed(1) + ' de ' + GM_CAP + ' L de gasolina.' + (filling ? ' Cargando ahora.' : ''), 'Muelle: ' + (gp ? gp.nm : '?') + '. La gasolina llega con un tubo desde tierra; carga 2 L por segundo.'], b: [['QUITAR', function () { var i = o.gm.indexOf(q); if (i < 0) return; o.gm.splice(i, 1); h.refund(C_GM); sel = null; sdC = {}; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
+      if (sel && sel.mg) { var mg = grpOf(sel.mg); if (!mg) { sel = null; return null; } var set = {}; mg.t.forEach(function (k) { set[k] = 1; }); var ngm = o.gm.filter(function (q) { return set[K(q.x, q.y)]; }), sk = stopDock(sel.mg), uses = o.sh.filter(function (sh) { return (sh.rt || []).some(function (k) { return grpOf(k) === mg; }); }).length;
+        return { t: 'MUELLE · ' + mg.nm.toUpperCase(), l: [mg.t.length + ' casilla(s). ' + (sk ? (sk.g ? 'Con grúa pluma: el barco carga y descarga containers aquí.' : 'Sin grúa pluma: el barco solo para y carga gasolina.') : 'No tiene un lado libre hacia el agua para atracar.'), 'Gasolineras de muelle: ' + ngm.length + (ngm.length ? ' (' + ngm.reduce(function (a, q) { return a + (q.L || 0); }, 0).toFixed(0) + ' L)' : '') + ' · barcos con esta parada: ' + uses + '.'],
+          b: [['NOMBRE', function () { var v = null; try { v = root.prompt ? root.prompt('Nombre del muelle', mg.nm) : null; } catch (er) { v = null; } if (v === null || v === undefined) return; v = String(v).replace(/[<>]/g, '').trim().slice(0, 20); if (!v) return; if (mg.nk) delete o.mn[mg.nk]; o.mn[mg.t[0]] = v; mgC = null; h.save(); }, false, 'prim'], ['CERRAR', function () { sel = null; }]] }; }
+      if (sel && o.sh.indexOf(sel) >= 0) return shipCard(sel, o);
+      if (false) { var s = sel, ga = grById(s.A), gb = grById(s.B), nc = s.sl.filter(Boolean).length, phn = { navegar: 'Navegando.', atracar: 'Atracando.', atracado: 'En el puerto: la grúa sube y baja containers.', espera: 'Esperando.' };
         return { t: 'BARCO CARGUERO', l: [(phn[s.ph] || '') + (s.why ? ' ' + s.why : ''), 'Lleva ' + nc + ' de 4 containers. Gasolina: ' + Math.round(100 * (s.fu || 0) / SHIP_FUEL) + '% (carga en un puerto con gasolinera cerca).', ga && gb ? 'Va y viene entre sus dos puertos.' : 'Elige sus dos puertos: toca ELEGIR PUERTOS y después las dos grúas pluma.'],
           b: [['ELEGIR PUERTOS', function () { pickA = { s: s, n: 0 }; h.toast('Toca la grúa pluma del puerto A.'); }, false, 'prim'], ['QUITAR', function () { var i = o.sh.indexOf(s); if (i < 0) return; s.sl.forEach(function (ct) { if (ct) for (var it in ct.it) st().inv[it] = (st().inv[it] || 0) + ct.it[it]; }); o.sh.splice(i, 1); h.refund(C_BARCO); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       return null;
@@ -507,43 +602,66 @@
       if (pickA && g && g.p >= 1) { var s = pickA.s; if (pickA.n === 0) { s.A = g.id; pickA.n = 1; h.toast('Ahora toca la grúa del puerto B.'); sel = s; return true; } if (g.id === s.A) { h.toast('Elige otra grúa para el puerto B.'); return true; } s.B = g.id; pickA = null; sel = s; s.to = 'A'; s.ph = 'espera'; s.tw = 2; h.toast('Listo: el barco va al puerto A, carga y sigue al B.'); h.save(); return true; }
       var sh = shipNear(x, y, 2.2); if (sh) { sel = sh; return true; }
       if (g) { sel = g; return true; } var a = asAt(tx, ty); if (a) { sel = a; return true; }
+      var gq = gmAt(tx, ty); if (gq) { sel = gq; return true; } if (muAt(tx, ty) >= 0) { sel = { mg: K(tx, ty) }; return true; }
       sel = null; return false;
     }
-    function delAt(x, y) { var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; var pc1 = pcAt(x, y); if (pc1) return { k: 'po', key: 'c' + pc1.id, x: pc1.x, y: pc1.y, r: pc1, t: 'pc' }; if (dkAt(x, y) >= 0) return { k: 'po', key: 'd' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'dk' }; var pk2 = piKeyAt(x, y); if (pk2) { var pq = P(pk2); return { k: 'po', key: 'i' + pk2, x: pq[0] + 1, y: pq[1] + 1, tx: pq[0], ty: pq[1], t: 'pi' }; } if (bdAt(x, y)) return { k: 'po', key: 'b' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'bd' }; return null; }
+    // modo COMANDO: solo los vehículos del mar (barcos y submarinos); con EDITAR RUTA, tocar muelles arma la ruta
+    function cmdTap(x, y) { var tx = Math.floor(x), ty = Math.floor(y);
+      if (pickR) { var s = pickR.s; if (S().sh.indexOf(s) < 0) { pickR = null; return false; } if (muAt(tx, ty) < 0) { var sh0 = shipNear(x, y, 2.2); if (sh0 && sh0 !== s) { pickR = null; sel = sh0; return true; } h.toast('Toca un muelle para agregarlo a la ruta.'); return true; }
+        var gp = grpAt(tx, ty), idx = (s.rt || []).findIndex(function (k) { return grpOf(k) === gp; }); if (!s.rt) s.rt = [];
+        if (idx >= 0) { s.rt.splice(idx, 1); if ((s.ri | 0) >= s.rt.length) s.ri = 0; h.toast('Saqué ' + gp.nm + ' de la ruta.'); }
+        else if (s.rt.length >= RT_MAX) h.toast('La ruta tiene ' + RT_MAX + ' paradas como máximo.');
+        else { s.rt.push(gp.t[0]); h.toast('Parada ' + s.rt.length + ': ' + gp.nm + (stopDock(gp.t[0]) ? '.' : ' (no tiene un lado libre hacia el agua para atracar).')); }
+        s.np = null; sel = s; h.save(); return true; }
+      var ub = null, ud = 1.9; M().sb.forEach(function (u) { var dd = Math.hypot(u.x - x, u.y - y); if (dd < ud) { ud = dd; ub = u; } }); if (ub) { sel = ub; return true; }
+      var sh = shipNear(x, y, 2.4); if (sh) { sel = sh; return true; }
+      if (muAt(tx, ty) >= 0) { sel = { mg: K(tx, ty) }; return true; }
+      sel = null; return false; }
+    // la ruta del barco elegido, dibujada sobre el mapa (solo en COMANDO)
+    function drawRoute(AM) { var s = sel; if (!s || S().sh.indexOf(s) < 0) return; var hi = h.high, r = s.rt || [], pts = r.map(function (k) { return stopDock(k); });
+      if (s.ph === 'navegar' && s.path && s.path.length) { var px = s.x, py = s.y; s.path.forEach(function (q) { seg(hi, px, py, q[0], q[1], 0.09, null, 1, 0.85, 0.3, 0.8, 2); px = q[0]; py = q[1]; }); }
+      for (var i = 0; i < pts.length && pts.length > 1; i++) { var a = pts[i], b = pts[(i + 1) % pts.length]; if (!a || !b) continue; var L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.floor(L / 1.6)); for (var j = 0; j < n; j += 2) { var t0 = j / n, t1 = Math.min(1, (j + 1) / n); seg(hi, a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0, a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1, 0.07, null, 0.45, 0.85, 1, 0.6, 2); } }
+      pts.forEach(function (p, i) { if (!p) return; var cur = i === (s.ri | 0), pul = cur ? 0.15 * Math.sin(time * 5) : 0; quad(hi, p.x, p.y, 1.5 + pul, 1.5 + pul, 0, null, cur ? 1 : 0.45, cur ? 0.85 : 0.85, cur ? 0.3 : 1, 0.85, 5); quad(hi, p.x, p.y, 1.1, 1.1, 0, null, 0.08, 0.1, 0.12, 0.75, 7);
+        for (var d = 0; d <= i; d++) { var aa = -Math.PI / 2 + (d - i / 2) * 0.45; quad(hi, p.x + Math.cos(aa) * 0.3 * (i > 0 ? 1 : 0), p.y + Math.sin(aa) * 0.3 * (i > 0 ? 1 : 0), 0.18, 0.18, 0, null, 1, 1, 1, 0.95, 7); } }); }
+    function delAt(x, y) { var gq = gmAt(x, y); if (gq) return { k: 'po', key: 'f' + gq.id, x: x + 0.5, y: y + 0.5, r: gq, t: 'gm' }; var g = grAt(x, y); if (g) return { k: 'po', key: 'g' + g.id, x: g.x + 1.5, y: g.y + 1.5, r: g, t: 'gr' }; var a = asAt(x, y); if (a) { var r = asTiles(a); return { k: 'po', key: 'a' + a.id, x: r.x0 + r.w / 2, y: r.y0 + r.h / 2, r: a, t: 'as' }; } if (muAt(x, y) >= 0) return { k: 'po', key: 'm' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'mu' }; var pc1 = pcAt(x, y); if (pc1) return { k: 'po', key: 'c' + pc1.id, x: pc1.x, y: pc1.y, r: pc1, t: 'pc' }; if (dkAt(x, y) >= 0) return { k: 'po', key: 'd' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'dk' }; var pk2 = piKeyAt(x, y); if (pk2) { var pq = P(pk2); return { k: 'po', key: 'i' + pk2, x: pq[0] + 1, y: pq[1] + 1, tx: pq[0], ty: pq[1], t: 'pi' }; } if (bdAt(x, y)) return { k: 'po', key: 'b' + x + ',' + y, x: x + 0.5, y: y + 0.5, tx: x, ty: y, t: 'bd' }; return null; }
     function delDone(d) { var o = S(), i;
       if (d.t === 'gr') { i = o.gr.indexOf(d.r); if (i < 0) return ''; if (d.r.job && d.r.job.ct && d.r.job.fk) LG().ct()[d.r.job.fk] = d.r.job.ct; o.gr.splice(i, 1); h.refund(C_PLUMA); if (sel === d.r) sel = null; return 'la grúa pluma'; }
       if (d.t === 'as') { i = o.as.indexOf(d.r); if (i < 0 || (d.r.ph !== 'listo' && d.r.ph !== 'obra')) return ''; o.as.splice(i, 1); h.refund(C_ASTI); if (sel === d.r) sel = null; return 'el astillero'; }
-      if (d.t === 'mu') { var k = K(d.tx, d.ty); if (o.mu[k] === undefined) return ''; delete o.mu[k]; h.refund(C_MUELLE); return 'el muelle'; }
+      if (d.t === 'gm') { i = o.gm.indexOf(d.r); if (i < 0) return ''; o.gm.splice(i, 1); h.refund(C_GM); if (sel === d.r) sel = null; sdC = {}; return 'la gasolinera de muelle'; }
+      if (d.t === 'mu') { var k = K(d.tx, d.ty); if (o.mu[k] === undefined) return ''; if (gmAt(d.tx, d.ty)) { h.toast('Primero quita la gasolinera de muelle.'); return ''; } delete o.mu[k]; h.refund(C_MUELLE); return 'el muelle'; }
       if (d.t === 'pc') { i = M().pc.indexOf(d.r); if (i < 0) return ''; for (var ik in d.r.it) h.inv()[ik] = (h.inv()[ik] || 0) + Math.floor(d.r.it[ik] || 0); M().pc.splice(i, 1); h.refund(C_PC); if (sel === d.r) sel = null; h.rezone(); return 'el núcleo portátil'; }
       if (d.t === 'pi' || d.t === 'dk') { var Mq = d.t === 'pi' ? M().pi : M().dk, kq = K(d.tx, d.ty); if (Mq[kq] === undefined) return ''; delete Mq[kq]; h.refund(d.t === 'pi' ? C_PIL : C_DECK); return d.t === 'pi' ? 'el pilar' : 'el piso'; }
       if (d.t === 'bd') { var k3 = K(d.tx, d.ty); if (o.bd[k3] === undefined) return ''; delete o.bd[k3]; h.refund(C_BDD); return 'el borde'; } return ''; }
-    function covered() { var o = S(), out = Object.keys(o.mu).map(P); M().pc.forEach(function (c) { if (c.st === 'colgado' || c.st === 'agua') return; var r = pcTiles(c); for (var k = 0; k < 9; k++) out.push([r.x0 + k % 3, r.y0 + ((k / 3) | 0)]); }); o.gr.forEach(function (g) { for (var k = 0; k < 9; k++) out.push([g.x + k % 3, g.y + ((k / 3) | 0)]); }); o.as.forEach(function (a) { var r = asTiles(a); for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) out.push([r.x0 + i, r.y0 + j]); }); return out; }
+    function covered() { var o = S(), out = Object.keys(o.mu).concat(Object.keys(o.bd)).map(P); o.gm.forEach(function (q) { out.push([q.x, q.y]); }); M().pc.forEach(function (c) { if (c.st === 'colgado' || c.st === 'agua') return; var r = pcTiles(c); for (var k = 0; k < 9; k++) out.push([r.x0 + k % 3, r.y0 + ((k / 3) | 0)]); }); o.gr.forEach(function (g) { for (var k = 0; k < 9; k++) out.push([g.x + k % 3, g.y + ((k / 3) | 0)]); }); o.as.forEach(function (a) { var r = asTiles(a); for (var j = 0; j < r.h; j++) for (var i = 0; i < r.w; i++) out.push([r.x0 + i, r.y0 + j]); }); return out; }
     function clear() { pend = null; erase = false; tool = null; mtool = null; paintOn = false; lastPaint = null; }
 
     // ---- guardar ----
     function ctSer(ct) { return ct ? { it: ct.it, c: ct.c, from: ct.from || '' } : null; }
     function tilesSer(M) { return Object.keys(M).map(function (k) { return k + (M[k] >= 1 ? '' : '~'); }).join(';'); }
     function serialize() { var o = S(), m = M(); return { mu: tilesSer(o.mu), bd: tilesSer(o.bd), pi: tilesSer(m.pi), dk: tilesSer(m.dk),
-      sb: m.sb.map(function (u) { return { id: u.id, x: +u.x.toFixed(2), y: +u.y.toFixed(2), a: +u.a.toFixed(2), c: u.c | 0, lv: u.lv | 0 }; }),
+      sb: m.sb.map(function (u) { return { id: u.id, x: +u.x.toFixed(2), y: +u.y.toFixed(2), a: +u.a.toFixed(2), c: u.c | 0, lv: u.lv | 0, fu: +(+(u.fu === undefined ? SUB_TANK : u.fu)).toFixed(1) }; }),
       pc: m.pc.map(function (c) { var it = {}; for (var k in c.it) if (c.it[k] >= 1) it[k] = Math.floor(c.it[k]); return { id: c.id, x: +c.x.toFixed(2), y: +c.y.toFixed(2), p: +(+c.p).toFixed(2), st: c.st === 'colgado' ? 'suelo' : c.st, it: it, v: c.v === 2 ? 2 : 1, nm: c.nm || undefined, lv: c.lv === 2 ? 2 : undefined }; }), gr: o.gr.map(function (g) { var hold = g.hold || (g.job && g.job.ct && g.job.ph === 'llevar' ? g.job.ct : null); return { id: g.id, x: g.x, y: g.y, p: +(+g.p).toFixed(2), ang: +(+g.ang).toFixed(2), hold: ctSer(hold) }; }),
       as: o.as.map(function (a) { return { id: a.id, x: a.x, y: a.y, r: a.r, p: +(+a.p).toFixed(2), ph: a.ph === 'barco' ? 'barco' : a.p >= 1 ? 'listo' : 'obra', sp: +(+a.sp || 0).toFixed(2), kind: a.kind === 'sub' ? 'sub' : '' }; }),
-      sh: o.sh.map(function (s) { return { id: s.id, x: +s.x.toFixed(2), y: +s.y.toFixed(2), a: +s.a.toFixed(2), sl: s.sl.map(ctSer), A: s.A || '', B: s.B || '', to: s.to, fu: +(+s.fu || 0).toFixed(1) }; }) }; }
+      sh: o.sh.map(function (s) { return { id: s.id, x: +s.x.toFixed(2), y: +s.y.toFixed(2), a: +s.a.toFixed(2), sl: s.sl.map(ctSer), A: s.A || '', B: s.B || '', to: s.to, fu: +(+s.fu || 0).toFixed(1), rt: (s.rt || []).slice(0, RT_MAX), ri: s.ri | 0 }; }),
+      gm: o.gm.map(function (q) { return { id: q.id, x: q.x, y: q.y, p: +(+q.p).toFixed(2), L: +(+q.L || 0).toFixed(1), d: q.d }; }), mn: o.mn }; }
     function parse(o, names) {
-      var r = { mu: {}, bd: {}, pi: {}, dk: {}, sb: [], pc: [], gr: [], as: [], sh: [] }; if (!o || typeof o !== 'object') return r;
+      var r = { mu: {}, bd: {}, pi: {}, dk: {}, sb: [], pc: [], gr: [], as: [], sh: [], gm: [], mn: {} }; if (!o || typeof o !== 'object') return r;
       function ctP(c) { if (!c || typeof c !== 'object') return null; var n = { it: {}, c: Math.max(0, Math.min(5, c.c | 0)), from: String(c.from || '').slice(0, 12) }, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < 40) { var v = Math.max(0, Math.min(40 - tot, c.it[k] | 0)); if (v) { n.it[k] = v; tot += v; } } return tot ? n : null; }
       ['mu', 'bd', 'pi', 'dk'].forEach(function (f) { String(o[f] || '').split(';').slice(0, 2000).forEach(function (s) { var m = /^(-?\d+),(-?\d+)(~?)$/.exec(s); if (m) r[f][m[1] + ',' + m[2]] = m[3] ? 0 : 1; }); });
       (Array.isArray(o.gr) ? o.gr : []).slice(0, PLUMA_MAX).forEach(function (g) { if (g && typeof g.x === 'number') r.gr.push({ id: String(g.id || nid('g')).slice(0, 12), x: g.x | 0, y: g.y | 0, p: Math.min(1, Math.max(0, +g.p || 0)), ang: +g.ang || 0, tr: 4, hk: 0, hold: ctP(g.hold) }); });
       (Array.isArray(o.as) ? o.as : []).slice(0, ASTI_MAX).forEach(function (a) { if (a && typeof a.x === 'number') r.as.push({ id: String(a.id || nid('a')).slice(0, 12), x: a.x | 0, y: a.y | 0, r: (a.r | 0) & 3, p: Math.min(1, Math.max(0, +a.p || 0)), ph: a.ph === 'barco' ? 'barco' : (+a.p >= 1 ? 'listo' : 'obra'), sp: Math.min(1, Math.max(0, +a.sp || 0)), fl: 0, gt: 0, kind: a.kind === 'sub' ? 'sub' : null }); });
-      (Array.isArray(o.sh) ? o.sh : []).slice(0, SHIP_MAX).forEach(function (s) { if (!s || typeof s.x !== 'number') return; var sl = (Array.isArray(s.sl) ? s.sl : []).slice(0, 4).map(ctP); while (sl.length < 4) sl.push(null); r.sh.push({ id: String(s.id || nid('s')).slice(0, 12), x: +s.x, y: +s.y, a: +s.a || 0, sl: sl, A: s.A || null, B: s.B || null, to: s.to === 'B' ? 'B' : 'A', fu: Math.max(0, Math.min(SHIP_FUEL, +s.fu || 0)), ph: 'espera', tw: 0 }); });
-      (Array.isArray(o.sb) ? o.sb : []).slice(0, SUB_MAX).forEach(function (u) { if (!u || typeof u.x !== 'number') return; r.sb.push({ id: String(u.id || nid('u')).slice(0, 12), x: +u.x, y: +u.y, a: +u.a || 0, c: Math.max(0, Math.min(2, u.c | 0)), lv: Math.max(1, Math.min(3, u.lv | 0 || 1)), d: 0, ph: 'quieto', job: null, path: null, wk: 0, bad: {} }); });
+      (Array.isArray(o.sh) ? o.sh : []).slice(0, SHIP_MAX).forEach(function (s) { if (!s || typeof s.x !== 'number') return; var sl = (Array.isArray(s.sl) ? s.sl : []).slice(0, 4).map(ctP); while (sl.length < 4) sl.push(null); r.sh.push({ id: String(s.id || nid('s')).slice(0, 12), x: +s.x, y: +s.y, a: +s.a || 0, sl: sl, A: s.A || null, B: s.B || null, to: s.to === 'B' ? 'B' : 'A', fu: Math.max(0, Math.min(SHIP_FUEL, +s.fu || 0)), ph: 'espera', tw: 0, rt: Array.isArray(s.rt) ? s.rt.filter(function (k) { return typeof k === 'string' && /^-?\d+,-?\d+$/.test(k); }).slice(0, RT_MAX) : null, ri: Math.max(0, s.ri | 0) }); if (!r.sh[r.sh.length - 1].rt || (!r.sh[r.sh.length - 1].rt.length && s.A)) r.sh[r.sh.length - 1].rt = null; });
+      (Array.isArray(o.gm) ? o.gm : []).slice(0, GM_MAX).forEach(function (q) { if (!q || typeof q.x !== 'number') return; r.gm.push({ id: String(q.id || nid('f')).slice(0, 12), x: q.x | 0, y: q.y | 0, p: Math.min(1, Math.max(0, +q.p || 0)), L: Math.max(0, Math.min(GM_CAP, +q.L || 0)), d: Math.max(-1, Math.min(3, q.d | 0)) }); });
+      if (o.mn && typeof o.mn === 'object') for (var mk in o.mn) if (/^-?\d+,-?\d+$/.test(mk) && r.mu[mk] !== undefined && typeof o.mn[mk] === 'string') r.mn[mk] = o.mn[mk].replace(/[<>]/g, '').trim().slice(0, 20);
+      (Array.isArray(o.sb) ? o.sb : []).slice(0, SUB_MAX).forEach(function (u) { if (!u || typeof u.x !== 'number') return; r.sb.push({ id: String(u.id || nid('u')).slice(0, 12), x: +u.x, y: +u.y, a: +u.a || 0, c: Math.max(0, Math.min(2, u.c | 0)), lv: Math.max(1, Math.min(3, u.lv | 0 || 1)), d: 0, ph: 'quieto', job: null, path: null, wk: 0, bad: {}, fu: u.fu === undefined ? SUB_TANK : Math.max(0, Math.min(SUB_TANK, +u.fu || 0)) }); });
       (Array.isArray(o.pc) ? o.pc : []).slice(0, PC_MAX).forEach(function (c) { if (!c || typeof c.x !== 'number') return; var it = {}, tot = 0; for (var k in (c.it || {})) if (names[k] && tot < PC_CAP2) { var v = Math.max(0, Math.min(PC_CAP2 - tot, c.it[k] | 0)); if (v) { it[k] = v; tot += v; } } var p = Math.min(1, Math.max(0, +c.p || 0)); r.pc.push({ id: String(c.id || nid('c')).slice(0, 12), x: Math.floor(+c.x) + 0.5, y: Math.floor(+c.y) + 0.5, p: p, st: p < 1 ? 'obra' : c.st === 'agua' ? 'agua' : 'suelo', it: it, fl: 1, v: c.v === 2 ? 2 : 1, nm: typeof c.nm === 'string' ? c.nm.replace(/[<>]/g, '').slice(0, 20) : '', lv: c.lv === 2 ? 2 : 1 }); });
       return r;
     }
     // el puerto y la base marina de otro jugador (su estado ya está puesto como st): solo se dibujan
     function drawOnly(AM, ctx, part) { var s0 = sel, p0 = pend, t0 = tool, m0 = mtool; sel = null; pend = null; tool = null; mtool = null; try { if (part !== 'top') drawFloor(AM, ctx); if (part !== 'floor') draw(AM, ctx); } finally { sel = s0; pend = p0; tool = t0; mtool = m0; } }
-    var api = { pcs: function () { var n = 0; return M().pc.filter(function (c) { return c.p >= 1 && (c.st === 'suelo' || c.st === 'agua'); }).map(function (c) { n++; return { pc: c, x: c.x, y: c.y, r: pcR(c), nm: c.nm || 'Núcleo portátil ' + n }; }); }, cores: function () { return M().pc.filter(function (c) { return c.p >= 1 && (c.st === 'suelo' || c.st === 'agua'); }).map(function (c, i) { return { x: c.x, y: c.y, w: c.st === 'agua', n: i + 1, nm: c.nm || '' }; }); }, carrying: function () { return !!carried(); }, drawOnly: drawOnly, tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; }, drawFloor: drawFloor, deckAt: function (x, y) { return deckBuilt(x, y); }, zoneSrc: zoneSrc, activePC: activePC, carrying: function () { return !!carried(); }, putPC: function (c, k, n) { var room = pcCap(c) - pcTot(c), m = Math.min(n, room); if (m > 0) c.it[k] = (c.it[k] || 0) + m; return Math.max(0, m); } };
+    var api = { pcs: function () { var n = 0; return M().pc.filter(function (c) { return c.p >= 1 && (c.st === 'suelo' || c.st === 'agua'); }).map(function (c) { n++; return { pc: c, x: c.x, y: c.y, r: pcR(c), nm: c.nm || 'Núcleo portátil ' + n }; }); }, cores: function () { return M().pc.filter(function (c) { return c.p >= 1 && (c.st === 'suelo' || c.st === 'agua'); }).map(function (c, i) { return { x: c.x, y: c.y, w: c.st === 'agua', n: i + 1, nm: c.nm || '' }; }); }, carrying: function () { return !!carried(); }, drawOnly: drawOnly, tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, cmdTap: cmdTap, drawRoute: drawRoute, pcNear: function (x, y, r) { var b = null, bd = r; M().pc.forEach(function (c) { if (c.p < 1 || c.st === 'colgado') return; var d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; b = c; } }); return b ? { c: b, d: bd } : null; }, liftPC: function (c) { lift(c); }, dropCarried: function () { var c = carried(); if (c) drop(c); }, picking: function () { return !!pickR; }, endPick: function () { pickR = null; }, gasAt: function (x, y) { var q = gmAt(x, y); return q && q.p >= 1 ? q : null; }, isGas: function (q) { return S().gm.indexOf(q) >= 0; }, gasWant: function (q) { return Math.max(0, GM_CAP - (q.L || 0)); }, gasPut: function (q, L) { q.L = Math.min(GM_CAP, (q.L || 0) + L); }, selected: function () { return sel; }, clearSel: function () { sel = null; pickA = null; }, update: update, draw: draw, drawTop: drawTop, at: at, delAt: delAt, delDone: delDone, covered: covered, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pickA; }, drawFloor: drawFloor, deckAt: function (x, y) { return deckBuilt(x, y); }, zoneSrc: zoneSrc, activePC: activePC, carrying: function () { return !!carried(); }, putPC: function (c, k, n) { var room = pcCap(c) - pcTot(c), m = Math.min(n, room); if (m > 0) c.it[k] = (c.it[k] || 0) + m; return Math.max(0, m); } };
     return api;
   }
   root.ExorPort = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['port.js'] = '0.7.28'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

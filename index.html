@@ -332,12 +332,12 @@
   .gtime b { font: 600 15px monospace; letter-spacing: .12em; color: var(--accent); }
   .gtime b.noche { color: #9fb6ff; }
   .gtime span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
-  .gbanner { left: 50%; top: 24%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; width: 90vw; }
+  .gbanner { left: 50%; top: 24%; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; width: 90vw; will-change: opacity, transform; }
   .gbanner.on { animation: bann 4.2s ease forwards; }
-  @keyframes bann { 0% { opacity: 0; transform: translate(-50%, 10px); filter: blur(6px); } 12% { opacity: 1; transform: translate(-50%, 0); filter: none; }
+  @keyframes bann { 0% { opacity: 0; transform: translate(-50%, 10px); } 12% { opacity: 1; transform: translate(-50%, 0); }
     78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
   .gbanner .gk { font-size: 11px; letter-spacing: .5em; color: var(--accent); }
-  .gbanner .gt { font-size: clamp(30px, 6vw, 58px); font-weight: 200; letter-spacing: .22em; margin-top: 6px; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+  .gbanner .gt { font-size: clamp(30px, 6vw, 58px); font-weight: 200; letter-spacing: .22em; margin-top: 6px; text-shadow: 0 2px 6px rgba(0,0,0,.75); }
   .gbanner .gd { font-size: 13px; color: var(--text); opacity: .85; margin-top: 6px; text-shadow: 0 1px 6px #000; }
   .gjoy { left: 0; top: 0; width: 120px; height: 120px; border-radius: 50%; border: 0; background: none;
     pointer-events: none; opacity: 0; transition: opacity .15s; display: grid; place-items: center; }
@@ -627,7 +627,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.27.1</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.28</div>
     <div class="icons" id="tIcons">
       <button class="ibtn tog" id="bTog" aria-label="Ocultar botones" data-nav><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
@@ -773,10 +773,10 @@
       <div class="gjoy" id="gJoy"><i></i></div>
       <div class="gdock" id="gDock">
         <div class="gmrow"><button class="gprobe" id="gProbe" aria-label="Sonda" title="Sonda"><svg viewBox="0 0 24 24"><path d="M12 3v11M8 10l4 4 4-4M5 18c2-2 4-2 7 0s5 2 7 0M5 21c2-2 4-2 7 0s5 2 7 0"/></svg></button><button class="gdel" id="gDel" aria-label="Borrar" title="Borrar"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>BORRAR</span></button>
-        <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando" style="display:none">COMANDO</button></div></div>
+        <div class="gmode" id="gMode"><button data-m="vista" class="on">VISTA</button><button data-m="construir">CONSTRUIR</button><button data-m="comando">COMANDO</button></div></div>
         <div class="gcard" id="gCard"></div>
         <div class="gbuild" id="gBuild"></div>
-        <div class="gbtns" id="gBtns"><button id="gVaciar" style="display:none">VACIAR</button><button id="gTurbo">TURBO</button></div>
+        <div class="gbtns" id="gBtns"><button id="gHook" style="display:none">ENGANCHAR</button><button id="gVaciar" style="display:none">VACIAR</button><button id="gTurbo">TURBO</button></div>
       </div>
       <div class="ghelp" id="gHelp">WASD MOVER · SHIFT TURBO · Q/E ZOOM · V VACIAR DRON · 1/2/3 MODOS · M MAPA · ESC MENÚ</div>
     </div>
@@ -824,31 +824,31 @@
   <div id="toast"></div>
 </div>
 
-<script>window.__EXPECT = '0.7.27.1';</script>
-<script src="check.js?v=0.7.27.1"></script>
-<script src="shaders.js?v=0.7.27.1"></script>
-<script src="planet.js?v=0.7.27.1"></script>
-<script src="worldgen.js?v=0.7.27.1"></script>
-<script src="cranesprites.js?v=0.7.27.1"></script>
-<script src="sprites.js?v=0.7.27.1"></script>
-<script src="mesh.js?v=0.7.27.1"></script>
-<script src="world.js?v=0.7.27.1"></script>
-<script src="hq.js?v=0.7.27.1"></script>
-<script src="industry.js?v=0.7.27.1"></script>
-<script src="crane.js?v=0.7.27.1"></script>
-<script src="farm.js?v=0.7.27.1"></script>
-<script src="logistics.js?v=0.7.27.1"></script>
-<script src="fluids.js?v=0.7.27.1"></script>
-<script src="port.js?v=0.7.27.1"></script>
-<script src="air.js?v=0.7.27.1"></script>
-<script src="helpers.js?v=0.7.27.1"></script>
-<script src="facmap.js?v=0.7.27.1"></script>
-<script src="base.js?v=0.7.27.1"></script>
-<script src="market.js?v=0.7.27.1"></script>
-<script src="space.js?v=0.7.27.1"></script>
-<script src="game.js?v=0.7.27.1"></script>
-<script src="auth.js?v=0.7.27.1"></script>
-<script src="net.js?v=0.7.27.1"></script>
-<script src="main.js?v=0.7.27.1"></script>
+<script>window.__EXPECT = '0.7.28';</script>
+<script src="check.js?v=0.7.28"></script>
+<script src="shaders.js?v=0.7.28"></script>
+<script src="planet.js?v=0.7.28"></script>
+<script src="worldgen.js?v=0.7.28"></script>
+<script src="cranesprites.js?v=0.7.28"></script>
+<script src="sprites.js?v=0.7.28"></script>
+<script src="mesh.js?v=0.7.28"></script>
+<script src="world.js?v=0.7.28"></script>
+<script src="hq.js?v=0.7.28"></script>
+<script src="industry.js?v=0.7.28"></script>
+<script src="crane.js?v=0.7.28"></script>
+<script src="farm.js?v=0.7.28"></script>
+<script src="logistics.js?v=0.7.28"></script>
+<script src="fluids.js?v=0.7.28"></script>
+<script src="port.js?v=0.7.28"></script>
+<script src="air.js?v=0.7.28"></script>
+<script src="helpers.js?v=0.7.28"></script>
+<script src="facmap.js?v=0.7.28"></script>
+<script src="base.js?v=0.7.28"></script>
+<script src="market.js?v=0.7.28"></script>
+<script src="space.js?v=0.7.28"></script>
+<script src="game.js?v=0.7.28"></script>
+<script src="auth.js?v=0.7.28"></script>
+<script src="net.js?v=0.7.28"></script>
+<script src="main.js?v=0.7.28"></script>
 </body>
 </html>

@@ -395,6 +395,10 @@
       if (e.err) l.unshift('⚠ ' + e.err);
       if (pick && pick.e === e) l.unshift(pick.k === 'park' ? 'Toca uno de tus estacionamientos de helicóptero.' : 'Toca dónde quieres que aterrice: un helipuerto, su estacionamiento o un lugar libre de tu zona.');
       var busy = e.ph === 'rodar' || !!e.job || !!insideHangar(e);
+      if (!(h.mode && h.mode() === 'comando')) { l.push('Su ruta, su estacionamiento y VOLAR A… se cambian en el modo COMANDO.'); return { t: heliName(e).toUpperCase(), l: l, b: [ // V0.7.28: las órdenes de vuelo pasaron al modo COMANDO
+        ['NOMBRE', function () { ask('Nombre del helicóptero', e.nm, function (v) { e.nm = v; }); }],
+        ['QUITAR', function () { if (e.ph !== 'suelo' || insideHangar(e)) { h.toast('Primero tiene que estar en tierra, fuera del hangar.'); return; } var i = o.he.indexOf(e); if (i < 0) return; o.he.splice(i, 1); o.es.forEach(function (p) { if (p.he === e.id) p.he = ''; }); if (e.box) for (var k in e.box.it) h.inv()[k] = (h.inv()[k] || 0) + e.box.it[k]; h.refund(C_HELI); sel = null; pick = null; h.save(); h.toast('Helicóptero desarmado: te devolví lo que costó.'); }, false, 'danger'],
+        ['CERRAR', function () { sel = null; pick = null; list = null; }]] }; }
       return { t: heliName(e).toUpperCase(), l: l, b: [
         ['RUTA: ' + (e.auto ? 'ENCENDIDA' : 'APAGADA'), function () { e.auto = !e.auto; e.rt = 0; clearErr(e); h.save(); }, false, 'prim'],
         ['ORIGEN', function () { list = { e: e, k: 'org' }; }], ['DESTINO', function () { list = { e: e, k: 'dst' }; }],
@@ -456,6 +460,14 @@
       if (sel && o.hp.indexOf(sel) >= 0) { var hp = sel; return { t: 'HELIPUERTO', l: [hp.p < 1 ? 'En obra ' + Math.round(hp.p * 100) + '%: acerca el dron.' : 'Listo: cualquier helicóptero puede aterrizar aquí.'], b: [['QUITAR', function () { var i = o.hp.indexOf(hp); if (i < 0) return; o.hp.splice(i, 1); h.refund(C_HPAD); sel = null; h.save(); }, false, 'danger'], ['CERRAR', function () { sel = null; }]] }; }
       return null;
     }
+    // modo COMANDO: solo los helicópteros (las órdenes de vuelo); con VOLAR A… o ESTACIONAMIENTO, el toque elige el lugar
+    function cmdTap(x, y) { if (pick) return selectAt(x, y); var hn = heliNear(x, y, 1.9); if (hn) { sel = hn; list = null; return true; } if (sel && S().he.indexOf(sel) >= 0) sel = null; return false; }
+    function drawRoute() { var e = sel; if (!e || S().he.indexOf(e) < 0) return; var o = S(), hi = h.high, pk = byId(o.pk, e.org), dp = byId(o.dp, e.dst), es = byId(o.es, e.park), P2 = [];
+      if (pk) P2.push([areaCen(pk), [0.4, 1, 0.5]]); if (dp) P2.push([areaCen(dp), [1, 0.6, 0.25]]);
+      if (P2.length === 2) { var a = P2[0][0], b = P2[1][0], L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.floor(L / 1.6)); for (var j = 0; j < n; j += 2) { var t0 = j / n, t1 = Math.min(1, (j + 1) / n); h.seg(hi, a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0, a.x + (b.x - a.x) * t1, a.y + (b.y - a.y) * t1, 0.08, null, 0.45, 0.85, 1, 0.65, 2); } }
+      if (e.tx !== undefined && (e.ph === 'vuelo' || e.ph === 'arrancar')) h.seg(hi, e.x, e.y, e.tx, e.ty, 0.07, null, 1, 0.85, 0.3, 0.8, 2);
+      P2.forEach(function (q) { quad(hi, q[0].x, q[0].y, 1.8, 1.8, 0, null, q[1][0], q[1][1], q[1][2], 0.85, 5); quad(hi, q[0].x, q[0].y, 1.3, 1.3, 0, null, 0.08, 0.1, 0.12, 0.6, 7); });
+      if (es) { var ec = es.t ? areaCen(es) : { x: es.x + 2, y: es.y + 2 }; quad(hi, ec.x, ec.y, 1.4, 1.4, 0, null, 0.7, 0.7, 0.75, 0.7, 5); } }
     function selectAt(x, y) {
       var tx = Math.floor(x), ty = Math.floor(y);
       if (pick) { var e = pick.e;
@@ -526,9 +538,9 @@
     }
     // el aeropuerto de otro jugador (su estado ya está puesto como st): se dibuja, y sus helicópteros siguen hacia donde iban
     function drawOnly(AM, ctx, dt) { var s0 = sel, p0 = pend, k0 = pick; sel = null; pend = null; pick = null; try { var o = S(); o.hg.forEach(function (g) { if (g.vph) { g.ph = g.vph; g.vph = null; g.gt = g.vgt || 0; } }); if (dt) animRemote(dt); draw(AM, ctx); } finally { sel = s0; pend = p0; pick = k0; } }
-    return { tap: tap, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pick = null; list = null; }, update: update, draw: draw, drawOnly: drawOnly, at: at, delAt: delAt, delDone: delDone, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pick; },
+    return { cmdTap: cmdTap, drawRoute: drawRoute, picking: function () { return !!pick; }, endPick: function () { pick = null; list = null; }, tap: tap, card: card, selectAt: selectAt, selected: function () { return sel; }, clearSel: function () { sel = null; pick = null; list = null; }, update: update, draw: draw, drawOnly: drawOnly, at: at, delAt: delAt, delDone: delDone, clear: clear, serialize: serialize, parse: parse, picking: function () { return !!pick; },
       covered: covered, accept: accept, paint: paint, wantsPaint: wantsPaint, kindAt: kindAt, sameArea: sameArea, take: take, put: put, gasAt: gasAt, gasWant: gasWant, gasPut: gasPut, COSTS: { torreA: C_TORRE, hangar: C_HANGAR, helipad: C_HPAD, heliEst: C_EST, heliPk: C_PK, heliDp: C_DP, heli: C_HELI } };
   }
   root.ExorAir = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['air.js'] = '0.7.28'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

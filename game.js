@@ -193,6 +193,7 @@
     on(tl, 'pointerdown', tdown); on(tl, 'pointermove', tmove); on(tl, 'pointerup', tup); on(tl, 'pointercancel', tup);
     on(tl, 'wheel', wheel, { passive: false });
     if ($('gVaciar')) on($('gVaciar'), 'click', function (e) { e.preventDefault(); if (base && base.dump) base.dump(); });
+    if ($('gHook')) on($('gHook'), 'click', function (e) { e.preventDefault(); if (base && base.hook) base.hook(); });
     on(tb, 'pointerdown', turboOn); on(tb, 'pointerup', turboOff); on(tb, 'pointercancel', turboOff); on(tb, 'pointerleave', turboOff);
     on($('gZin'), 'click', function () { zoomBy(1.3); o.audio.blip('hover'); });
     on($('gZout'), 'click', function () { zoomBy(1 / 1.3); o.audio.blip('hover'); });
@@ -380,7 +381,7 @@
     }
 
     // ---------- HUD ----------
-    var hudT = 0, mapT = 0, saveT = 0, curBiome = -1, pendBiome = -1, pendT = 0, bannerT = 0;
+    var hudT = 0, mapT = 0, saveT = 0, curBiome = -1, pendBiome = -1, pendT = 0, bannerT = 0, bnLast = {}, gT = 0; // V0.7.28 bnLast: cuándo se mostró el título de cada bioma (no se repite al ir y venir por el borde)
     // Minimapa: las miniaturas se pintan UNA vez en un lienzo grande; cada vez solo se copia la parte visible.
     var MAPN = 80, mapA = null, mapFill = new Uint8Array(MAPN * MAPN);
     var mapCan = document.createElement('canvas'), mapTmp = document.createElement('canvas');
@@ -758,7 +759,7 @@
           if (landT > 1.1) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders y arma la base: V0.7.26)
             landed = true; R.setLoading(false); $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
             var info = world.tileInfo(pos.x, pos.y);
-            curBiome = info.biome; curWK = waterKind(pos.x, pos.y, info); setBiome(curBiome); banner(curBiome);
+            curBiome = info.biome; curWK = waterKind(pos.x, pos.y, info); setBiome(curBiome); bnLast[curBiome * 10 + (curWK === 'lago' ? 1 : curWK === 'rio' ? 2 : 0) + ''] = gT; banner(curBiome);
             setTimeout(function () { $('gHelp').classList.add('gone'); }, 9000);
           }
         }
@@ -772,7 +773,7 @@
       peersHud(oth, Wc, Hc);
 
       // HUD
-      hudT -= dt; mapT -= dt; saveT -= dt;
+      hudT -= dt; mapT -= dt; saveT -= dt; gT += dt;
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('gBanner').classList.remove('on'); }
       if (landed && hudT <= 0 && devHud) {
         hudT = 0.2;
@@ -784,7 +785,8 @@
         if (bk !== curBiome * 10 + (curWK === 'lago' ? 1 : curWK === 'rio' ? 2 : 0)) {
           if (bk !== pendBiome) { pendBiome = bk; pendT = 0; }
           pendT += 0.2;
-          if (pendT >= 0.8) { var nb = ti.biome !== curBiome; curBiome = ti.biome; curWK = wk; setBiome(curBiome); if (nb || wk) banner(curBiome); }
+          // hay que quedarse unos segundos en el bioma nuevo para que cambie (en el borde iba y venía y bajaban los FPS); el título grande no se repite antes de 2 minutos
+          if (pendT >= (ti.biome !== curBiome ? 2.4 : 0.8)) { var nb = ti.biome !== curBiome; curBiome = ti.biome; curWK = wk; setBiome(curBiome); var bkk = bk + ''; if ((nb || wk) && !(gT - (bnLast[bkk] === undefined ? -1e9 : bnLast[bkk]) < 120)) { bnLast[bkk] = gT; banner(curBiome); } }
         } else pendBiome = -1;
       }
       if (landed && mapT <= 0 && devMap) { mapT = 0.25; mapSync(7); drawMap(mctx, mini.width, mini.height); if (bigOn) drawBig(); }
@@ -829,4 +831,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.28'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

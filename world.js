@@ -1719,7 +1719,7 @@
       usesWorker: function () { return !!worker; }, findBiome: findBiome,
       work: function () { var w = workBuf[workI = (workI + 1) % 3]; w.apply = work.apply; w.lod = work.lod; w.hi = work.hi; w.build = work.build; w.alloc = work.alloc; w.thumb = work.thumb; w.ms = work.ms; w.js = 0; work.thumb = 0; return w; },
       prewarm: prewarm, setLoading: function (v) { loading = !!v; },
-      removeObj: removeObj, objectsNear: objectsNear, amap: function () { return AMAP; },
+      hasData: function (tx, ty) { var ch = chunks.get(Math.floor(tx / CS) + ',' + Math.floor(ty / CS)); return !!(ch && ch.data); }, removeObj: removeObj, objectsNear: objectsNear, amap: function () { return AMAP; },
       lastDark: function () { return lastDarkW; }, lastWet: function () { return lastWetW; },
       setZone: function (mask, x0, y0, n) {
         if (!tZone) { tZone = gl.createTexture(); }
@@ -1745,4 +1745,4 @@
   root.ExorRender = { create: create, CS: CS };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['world.js'] = '0.7.28'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

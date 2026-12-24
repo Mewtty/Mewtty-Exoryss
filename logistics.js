@@ -251,6 +251,20 @@
     }
     function bestAlm(k) { var A = L().al, best = null, bd = 1e9; for (var i = 0; i < A.length; i++) { var a = A[i]; if (almRoom(a, k) < 1 || !here(a)) continue; var co = st().core || { x: a.x0, y: a.y0 }, d = Math.hypot(a.x0 - co.x, a.y0 - co.y); if (d < bd) { bd = d; best = a; } } return best; }
     function mainItem(t) { var b = null, bn = 0; for (var k in t.load) if (t.load[k] > bn) { bn = t.load[k]; b = k; } return b; }
+    // V0.7.28: en COMANDO se le puede fijar un almacén al camión (si no, elige solo el más cercano con lugar)
+    function almNo(a) { return L().al.indexOf(a) + 1; }
+    function truckAlm(t, k) { if (t.fa) { var A = L().al.filter(function (x) { return x.id === t.fa; })[0]; if (!A) { delete t.fa; return bestAlm(k); } if (almRoom(A, k) < 1 || !here(A)) { t.why = 'Su almacén (Almacén ' + almNo(A) + ') no tiene lugar para ' + h.NAMES[k].toLowerCase() + ': espera.'; return null; } return A; } return bestAlm(k); }
+    var pickT = null;
+    function cmdTap(x, y) { var lg = L();
+      if (pickT) { var t = pickT.t; if (lg.tr.indexOf(t) < 0) { pickT = null; return false; }
+        if (pickT.k === 'home') { if (!isDock(x, y)) { h.toast('Toca una casilla de estacionamiento pegada a una zona de carga.'); return true; } var kk = K(x, y), ow = lg.tr.filter(function (o) { return o !== t && o.home === kk; })[0]; if (ow) { h.toast('Ahí se estaciona otro camión.'); return true; }
+          t.home = kk; t.col = null; if (t.ph === 'espera' || t.ph === 'cargar' || t.ph === 'volver') { t.ph = 'volver'; t.goal = function (x2, y2) { return K(x2, y2) === t.home; }; goTo(t, t.goal, 'No hay pista hasta su nuevo estacionamiento.'); } pickT = null; sel = t; h.save(); h.toast('Listo: ese es su estacionamiento.'); return true; }
+        var a = almAt(x, y); if (!a) { h.toast('Toca uno de tus almacenes.'); return true; } t.fa = a.id; pickT = null; sel = t; h.save(); h.toast('Listo: lleva la carga al Almacén ' + almNo(a) + '.'); return true; }
+      var tr = truckAt(x, y); if (tr) { sel = tr; return true; } if (sel && lg.tr.indexOf(sel) >= 0) sel = null; return false; }
+    function drawRoute() { var t = sel, lg = L(); if (!t || lg.tr.indexOf(t) < 0) return; var hi = h.high, hp = P(t.home), A = t.fa ? lg.al.filter(function (x) { return x.id === t.fa; })[0] : null;
+      quad(hi, hp[0] + 0.5, hp[1] + 0.5, 1.4, 1.4, 0, null, 0.4, 1, 0.5, 0.85, 5);
+      if (A) { var ax = A.x0 + A.w / 2, ay = A.y0 + A.h / 2; h.outline({ x0: A.x0, y0: A.y0, w: A.w, h: A.h }, [1, 0.6, 0.25]); var L2 = Math.hypot(ax - hp[0], ay - hp[1]), n = Math.max(1, Math.floor(L2 / 1.6)); for (var j = 0; j < n; j += 2) { var t0 = j / n, t1 = Math.min(1, (j + 1) / n); h.seg(hi, hp[0] + 0.5 + (ax - hp[0] - 0.5) * t0, hp[1] + 0.5 + (ay - hp[1] - 0.5) * t0, hp[0] + 0.5 + (ax - hp[0] - 0.5) * t1, hp[1] + 0.5 + (ay - hp[1] - 0.5) * t1, 0.08, null, 0.45, 0.85, 1, 0.6, 2); } }
+      if (t.path && t.path.length) { var px = t.x, py = t.y; t.path.forEach(function (q) { h.seg(hi, px, py, q[0] + 0.5, q[1] + 0.5, 0.08, null, 1, 0.85, 0.3, 0.8, 2); px = q[0] + 0.5; py = q[1] + 0.5; }); } }
     function updTruck(t, dt) {
       var lg = L(), c = tTile(t), ck = K(c[0], c[1]); if (!t.cur) t.cur = ck; if (!resv[ck]) resv[ck] = t.id;
       // su estacionamiento ya no está: busca otro libre
@@ -273,7 +287,7 @@
         t.idle = (t.idle || 0) + dt;
         // sale lleno, o con algo cuando no llega más; antes mira que el camino esté libre de otros camiones
         if (n > 0 && (n >= TRUCK_CAP || t.idle > 3)) {
-          var k2 = mainItem(t), a = bestAlm(k2); if (!a) { t.why = 'No hay almacén listo con espacio para ' + h.NAMES[k2].toLowerCase() + '.'; return; }
+          var k2 = mainItem(t), a = truckAlm(t, k2); if (!a) { if (!t.fa) t.why = 'No hay almacén listo con espacio para ' + h.NAMES[k2].toLowerCase() + '.'; return; }
           var g = almGoal(a), p = path(c[0], c[1], g, false, t.id); if (!p) { t.why = 'No hay pista desde la zona de carga hasta el almacén.'; return; }
           var free = p.slice(0, 3).every(function (q) { var qk = K(q[0], q[1]); return !resv[qk] || resv[qk] === t.id; }); if (!free) { t.why = 'Espera a que pase otro camión.'; return; }
           t.path = p; t.goal = g; t.al = a.id; t.ph = 'ir'; t.why = ''; t.fu = Math.max(0, (t.fu === undefined ? 1 : t.fu) - FUEL_TRIP); t.w = 0;
@@ -286,7 +300,7 @@
         if (A && t.lt > 0.12) { t.lt = 0; var k3 = mainItem(t); if (k3 && almPut(A, k3)) { t.load[k3]--; if (!t.load[k3]) delete t.load[k3]; return; }
           // no cabe lo principal: prueba con lo demás que lleva; si nada cabe, busca otro almacén y si no hay, vuelve a su estacionamiento (antes se quedaba quieto en la entrada para siempre)
           for (var k5 in t.load) if (t.load[k5] > 0 && almPut(A, k5)) { t.load[k5]--; if (!t.load[k5]) delete t.load[k5]; return; }
-          if (k3) { var a2 = bestAlm(k3); if (a2 && a2 !== A) { t.al = a2.id; t.goal = almGoal(a2); t.ph = 'ir'; goTo(t, t.goal, 'No hay pista hasta otro almacén.'); return; }
+          if (k3) { var a2 = t.fa ? null : bestAlm(k3); if (a2 && a2 !== A) { t.al = a2.id; t.goal = almGoal(a2); t.ph = 'ir'; goTo(t, t.goal, 'No hay pista hasta otro almacén.'); return; }
             t.why = 'El almacén está lleno: volvió con ' + sum(t.load) + ' y sale cuando haya lugar.'; t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; goTo(t, t.goal, 'No hay pista de vuelta a la zona de carga.'); return; } }
         if (!sum(t.load) || !A) { t.ph = 'volver'; t.goal = function (x, y) { return K(x, y) === t.home; }; goTo(t, t.goal, 'No hay pista de vuelta a la zona de carga.'); }
         return;
@@ -563,7 +577,11 @@
       if (sel && lg.tr.indexOf(sel) >= 0) {
         var tr = sel, ld = Object.keys(tr.load).map(function (k) { return tr.load[k] + ' ' + h.NAMES[k].toLowerCase(); }).join(', ');
         var ph = { espera: 'Esperando carga en la zona de carga.', cargar: 'Cargando.', ir: 'Llevando la carga al almacén.', descargar: 'Descargando en el almacén.', volver: 'Volviendo a la zona de carga.', gas: 'Yendo a cargar gasolina.', llenar: 'Cargando gasolina.' }[tr.ph]; var fuP = Math.round((tr.fu === undefined ? 1 : tr.fu) * 100); ph += ' Gasolina: ' + fuP + '%' + (fuP <= 0 ? ' (sin gasolina anda lento).' : '.') + (fuP < FUEL_LOW * 100 ? (tr.gNo ? ' Quiere cargar, pero no encuentra un surtidor con gasolina frente a una pista libre.' : ' Irá a cargar gasolina cuando quede vacío.') : ' Va a cargar solo cuando baje de ' + Math.round(FUEL_LOW * 100) + '%.');
-        return { t: 'CAMIÓN DE CARGA', l: [ph + (tr.wait ? ' Espera a que pase otro camión.' : ''), 'Lleva: ' + (ld || 'nada') + ' (hasta ' + TRUCK_CAP + ').', tr.why || 'Solo anda por las pistas de tránsito.'], b: [['QUITAR EL CAMIÓN', function () { var i = lg.tr.indexOf(tr); if (i < 0) return; release(tr); for (var k in tr.load) st().inv[k] = (st().inv[k] || 0) + tr.load[k]; lg.tr.splice(i, 1); h.refund(C_TRUCK); sel = null; h.save(); h.toast('Camión desarmado: volvió lo que costó y su carga.'); }], ['CERRAR', function () { sel = null; }]] };
+        var cmd = h.mode && h.mode() === 'comando', FA = tr.fa ? lg.al.filter(function (x) { return x.id === tr.fa; })[0] : null, lt = [ph + (tr.wait ? ' Espera a que pase otro camión.' : ''), 'Lleva: ' + (ld || 'nada') + ' (hasta ' + TRUCK_CAP + ').', tr.why || 'Solo anda por las pistas de tránsito.', 'Ruta: su estacionamiento → ' + (FA ? 'Almacén ' + almNo(FA) : 'el almacén más cercano con lugar') + '.'];
+        if (pickT && pickT.t === tr) return { t: 'CAMIÓN DE CARGA', l: [pickT.k === 'home' ? 'Toca una casilla de estacionamiento pegada a una zona de carga.' : 'Toca el almacén al que debe llevar la carga.'], b: [['CANCELAR', function () { pickT = null; }]] };
+        if (cmd) return { t: 'CAMIÓN DE CARGA', l: lt, b: [['ESTACIONAMIENTO', function () { pickT = { t: tr, k: 'home' }; }, false, 'prim'], ['ELEGIR ALMACÉN', function () { pickT = { t: tr, k: 'alm' }; }], ['ALMACÉN: ' + (FA ? 'FIJO' : 'AUTOMÁTICO'), function () { delete tr.fa; tr.why = ''; h.save(); }, !FA], ['CERRAR', function () { sel = null; pickT = null; }]] };
+        lt.push('Su estacionamiento y su almacén se cambian en el modo COMANDO.');
+        return { t: 'CAMIÓN DE CARGA', l: lt, b: [['QUITAR EL CAMIÓN', function () { var i = lg.tr.indexOf(tr); if (i < 0) return; release(tr); for (var k in tr.load) st().inv[k] = (st().inv[k] || 0) + tr.load[k]; lg.tr.splice(i, 1); h.refund(C_TRUCK); sel = null; h.save(); h.toast('Camión desarmado: volvió lo que costó y su carga.'); }], ['CERRAR', function () { sel = null; }]] };
       }
       if (sel && lg.al.indexOf(sel) >= 0) {
         var a = sel, inv = {}; for (var b in a.bay) for (var kb in a.bay[b].it) inv[kb] = (inv[kb] || 0) + a.bay[b].it[kb];
@@ -607,7 +625,7 @@
     // ---- guardar ----
     function serialize() {
       var lg = L(), f = Object.keys(lg.f).map(function (k) { return k + (lg.f[k] >= 1 ? '' : '~'); }).join(';'), fd = Object.keys(lg.dk || {}).filter(function (k) { return lg.f[k] !== undefined; }).join(';'), z = Object.keys(lg.z).map(function (k) { return k + ':' + lg.z[k]; }).join(';');
-      return { f: f, fd: fd || undefined, z: z, cb: lg.cb, ct: lg.ct, pt: lg.pt.map(function (q) { var o2 = { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; if (q.f) o2.f = q.f; if (q.f && q.f2) o2.f2 = q.f2; if (q.it && q.it.length) o2.it = q.it.map(function (it) { return [it.k, +(+it.p || 0).toFixed(2)]; }); return o2; }), al: lg.al.map(function (a) { var oa = { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; if (a.ok && a.ok.length) oa.ok = a.ok; return oa; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load, col: t.col, fu: t.fu === undefined ? 1 : +(+t.fu).toFixed(2) }; }) };
+      return { f: f, fd: fd || undefined, z: z, cb: lg.cb, ct: lg.ct, pt: lg.pt.map(function (q) { var o2 = { id: q.id, x: q.x, y: q.y, d: q.d, n: q.n, io: q.io, p: +(+q.p).toFixed(2) }; if (q.f) o2.f = q.f; if (q.f && q.f2) o2.f2 = q.f2; if (q.it && q.it.length) o2.it = q.it.map(function (it) { return [it.k, +(+it.p || 0).toFixed(2)]; }); return o2; }), al: lg.al.map(function (a) { var oa = { id: a.id, x0: a.x0, y0: a.y0, w: a.w, h: a.h, ent: a.ent, ph: a.ph, p: +(+a.p).toFixed(2), bay: a.bay }; if (a.ok && a.ok.length) oa.ok = a.ok; return oa; }), tr: lg.tr.map(function (t) { return { id: t.id, x: +t.x.toFixed(2), y: +t.y.toFixed(2), home: t.home, load: t.load, col: t.col, fu: t.fu === undefined ? 1 : +(+t.fu).toFixed(2), fa: t.fa || undefined }; }) };
     }
     function parse(o, names) {
       var lg = { f: {}, z: {}, cb: {}, al: [], tr: [], pt: [], dk: {} }; if (!o || typeof o !== 'object') return lg; zVer++;
@@ -620,7 +638,7 @@
         lg.al.push({ id: String(a.id || 'a').slice(0, 10), x0: a.x0 | 0, y0: a.y0 | 0, w: w, h: hh, ent: (Array.isArray(a.ent) ? a.ent : []).slice(0, 8).map(function (e) { return [e[0] | 0, e[1] | 0]; }), ph: a.ph === 'listo' ? 'listo' : 'obra', p: Math.min(1, Math.max(0, +a.p || 0)), bay: bay }); var okL = Array.isArray(a.ok) ? a.ok.filter(function (k) { return typeof k === 'string' && names[k]; }).slice(0, 8) : []; if (okL.length) lg.al[lg.al.length - 1].ok = okL; });
       (Array.isArray(o.pt) ? o.pt : []).slice(0, 40).forEach(function (q) { if (!q || typeof q.x !== 'number') return; var qx = q.x | 0, qy = q.y | 0, inZ = 'ckv'.indexOf(lg.z[qx + ',' + qy] || 'x') >= 0, inA = lg.al.some(function (a) { return qx >= a.x0 && qy >= a.y0 && qx < a.x0 + a.w && qy < a.y0 + a.h; }); /* también los de almacén y de puntos de helicóptero (antes se perdían al cargar) */
         var nq = { id: String(q.id || 'p').slice(0, 10), x: qx, y: qy, d: Math.max(0, Math.min(3, q.d | 0)), n: Math.max(PORT_MIN, Math.min(PORT_MAX, q.n | 0)), io: q.io === 'out' ? 'out' : 'in', p: Math.max(0, Math.min(1, +q.p || 0)), it: [] }; if (typeof q.f === 'string' && names[q.f]) { nq.f = q.f; if (typeof q.f2 === 'string' && names[q.f2] && q.f2 !== q.f) nq.f2 = q.f2; } if (Array.isArray(q.it)) nq.it = q.it.slice(0, 2 * PORT_MAX).filter(function (it) { return Array.isArray(it) && names[it[0]]; }).map(function (it) { return { k: it[0], p: Math.max(0, Math.min(nq.n, +it[1] || 0)) }; }); void inZ; void inA; lg.pt.push(nq); });
-      (Array.isArray(o.tr) ? o.tr : []).slice(0, 16).forEach(function (t) { if (!t || typeof t.home !== 'string') return; var ld = {}; if (t.load) for (var k2 in t.load) if (names[k2]) ld[k2] = Math.max(0, Math.min(TRUCK_CAP, t.load[k2] | 0)); var hp = P(t.home); lg.tr.push({ id: String(t.id || 't').slice(0, 10), x: Math.floor(+t.x || hp[0]) + 0.5, y: Math.floor(+t.y || hp[1]) + 0.5, a: 0, home: t.home, ph: 'volver', load: ld, path: null, w: 0, col: /^[WBGNK]$/.test(t.col) ? t.col : null, fu: Math.max(0, Math.min(1, t.fu === undefined ? 1 : +t.fu || 0)), goal: function (x, y) { return K(x, y) === t.home; } }); });
+      (Array.isArray(o.tr) ? o.tr : []).slice(0, 16).forEach(function (t) { if (!t || typeof t.home !== 'string') return; var ld = {}; if (t.load) for (var k2 in t.load) if (names[k2]) ld[k2] = Math.max(0, Math.min(TRUCK_CAP, t.load[k2] | 0)); var hp = P(t.home); lg.tr.push({ id: String(t.id || 't').slice(0, 10), x: Math.floor(+t.x || hp[0]) + 0.5, y: Math.floor(+t.y || hp[1]) + 0.5, a: 0, home: t.home, ph: 'volver', load: ld, path: null, w: 0, col: /^[WBGNK]$/.test(t.col) ? t.col : null, fu: Math.max(0, Math.min(1, t.fu === undefined ? 1 : +t.fu || 0)), fa: typeof t.fa === 'string' ? t.fa.slice(0, 10) : undefined, goal: function (x, y) { return K(x, y) === t.home; } }); });
       return lg;
     }
     function selected() { return !!sel; }
@@ -632,10 +650,11 @@
     }
     return { _resv: function () { return resv; }, sim: sim, covered: covered, lane: function (x, y) { return zone(x, y) === 't' && floor(x, y) >= 1; },
       tap: tap, paint: paint, wantsPaint: wantsPaint, card: card, selectAt: selectAt, selected: selected, update: update, accept: accept, at: at, floor: floor, stock: stock, put: put, delAt: delAt, delDone: delDone, floorAt: floor, busy: function (x, y) { return floor(x, y) >= 0 || !!almAt(x, y); }, portApi: function () { return portApi; }, covered: function () { return Object.keys(L().f).map(P); }, take: take,
+      cmdTap: cmdTap, drawRoute: drawRoute, picking: function () { return !!pickT; }, endPick: function () { pickT = null; }, clearSel: function () { sel = null; pickT = null; },
       clear: clear, serialize: serialize, parse: parse, drawOnly: drawOnly, setToolFn: function (f) { setTool = f; }, resetResv: function () { resv = {}; }
     };
   }
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.27.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.28'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
