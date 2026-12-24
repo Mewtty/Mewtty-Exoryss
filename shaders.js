@@ -326,4 +326,4 @@
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['shaders.js'] = '0.7.24'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['shaders.js'] = '0.7.24.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

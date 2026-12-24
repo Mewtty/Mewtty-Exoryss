@@ -261,7 +261,7 @@
       if (t === 'puenteC') { b.buf = b.buf || []; if (b.buf.length >= 3) return false; b.buf.push({ k: k, t: 0 }); return true; }
       if (t === 'clasif' || t === 'clasifI') {
         if ((depthGuard || 0) > 6) return false; var fw = b.r !== undefined && b.r !== null ? b.r : md; if (fw !== md && (fw + 2) % 4 === md) return false;
-        var match = (k === b.f) === (t === 'clasif'), outs = match ? [fw] : [(fw + 1) % 4, (fw + 3) % 4];
+        var match = (k === b.f || (!!b.f2 && k === b.f2)) === (t === 'clasif'), outs = match ? [fw] : [(fw + 1) % 4, (fw + 3) % 4];
         if (!match) { b.alt = !b.alt; if (b.alt) outs.reverse(); }
         for (var o = 0; o < outs.length; o++) { var nx = tx + DIRV[outs[o]][0], ny = ty + DIRV[outs[o]][1]; if (accept(nx, ny, k, outs[o], b, (depthGuard || 0) + 1)) return true; }
         return false;
@@ -295,7 +295,9 @@
           if (out) { if ((b.buf[0].t += dt) > 0.35) { out.buf = out.buf || []; if (out !== b && out.buf.length < 3) { out.buf.push({ k: b.buf.shift().k, t: 0.35 }); } } }
           else if (accept(b.x + DIRV[b.r][0], b.y + DIRV[b.r][1], b.buf[0].k, b.r, b)) b.buf.shift();
         } else if (t === 'descarga') {
-          if ((b.tm = (b.tm || 0) + dt) > 0.25 && (s.inv[b.f] || 0) >= 1) { b.tm = 0; for (var e2 = 0; e2 < 4; e2++) { var px = b.x + DIRV[e2][0], py = b.y + DIRV[e2][1]; if (h.coreTile(px, py)) continue; if (accept(px, py, b.f, e2, b)) { s.inv[b.f] -= 1; break; } } }
+          // con 2 materiales elegidos saca uno y otro por turnos (si de uno no hay, saca del otro)
+          var dk = b.f; if (b.f2) { var k1 = b.ft ? b.f2 : b.f, k2 = b.ft ? b.f : b.f2; dk = (s.inv[k1] || 0) >= 1 ? k1 : k2; }
+          if ((b.tm = (b.tm || 0) + dt) > 0.25 && (s.inv[dk] || 0) >= 1) { b.tm = 0; for (var e2 = 0; e2 < 4; e2++) { var px = b.x + DIRV[e2][0], py = b.y + DIRV[e2][1]; if (h.coreTile(px, py)) continue; if (accept(px, py, dk, e2, b)) { s.inv[dk] -= 1; if (b.f2) b.ft = dk === b.f; break; } } }
         } else if (t === 'taladro') {
           if (b.out) { if (pushOut(b, b.out)) b.out = null; continue; }
           var n = 0, r = null; for (var jj = 0; jj < 2; jj++) for (var ii = 0; ii < 2; ii++) { var rr2 = drillRes(b.x + ii, b.y + jj); if (rr2) { n++; r = r || rr2; } }
@@ -446,7 +448,7 @@
           quad(lo, c.x, c.y, 1.0 * fsz, 1.0 * fsz, 0, AM['iFaroA' + (flv > 1 ? flv : '')] || AM.iFaroA, dsh, dsh, dsh, 1, 0);
           if (built) { var nt = h.sun ? 1 - Math.min(1, Math.max(0, (h.sun() - 0.2) / 0.4)) : 0, fa = time * 0.9 + i; if (AM.faroHaz) quad(hi, c.x, c.y, 3.4 * fsz, 3.4 * fsz, fa, AM.faroHaz, 1, 1, 1, 0.12 + 0.35 * nt, 1); var fp2 = 0.55 + 0.45 * Math.sin(time * 3 + i); quad(hi, c.x, c.y, 1.8 * fsz, 1.8 * fsz, 0, AM.brillo, 1, 0.72, 0.3, 0.15 + 0.15 * fp2 + 0.2 * nt, 1); }
           if (up) quad(hi, c.x, c.y, 3 + 4 * (1 - up), 3 + 4 * (1 - up), 0, null, h.FC[0], h.FC[1], h.FC[2], up, 5); if (selB === b && h.FARO_RS) quad(hi, c.x, c.y, h.FARO_RS[flv] * 2, h.FARO_RS[flv] * 2, 0, null, h.FC[0], h.FC[1], h.FC[2], 0.7, 5); }
-        if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
+        if (d.filt && b.f) { var fc = ITEMC[b.f] || [1, 1, 1]; if (b.f2) { var fc2 = ITEMC[b.f2] || [1, 1, 1]; quad(lo, c.x - 0.13, c.y, 0.24, 0.24, 0, null, fc[0], fc[1], fc[2], 1, 7); quad(lo, c.x + 0.13, c.y, 0.24, 0.24, 0, null, fc2[0], fc2[1], fc2[2], 1, 7); } else quad(lo, c.x, c.y, 0.3, 0.3, 0, null, fc[0], fc[1], fc[2], 1, 7); }
         if (b.it) for (var m = 0; m < b.it.length; m++) { var u = b.it[m].p - 0.5, ix = c.x + DIRV[b.r][0] * u, iy = c.y + DIRV[b.r][1] * u;
           // en la esquina lo que lleva sigue el cuarto de círculo de la curva
           if (cin >= 0) { var px0 = c.x + (DIRV[cin][0] + DIRV[b.r][0]) * 0.5, py0 = c.y + (DIRV[cin][1] + DIRV[b.r][1]) * 0.5, a0 = Math.atan2(-DIRV[b.r][1], -DIRV[b.r][0]), a1 = Math.atan2(-DIRV[cin][1], -DIRV[cin][0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), aa = a0 + da * b.it[m].p; ix = px0 + Math.cos(aa) * 0.5; iy = py0 + Math.sin(aa) * 0.5; } beltItems.push([b.it[m].k, ix, iy, (i * 1.7 + m * 2.3) % 6.28]); }
@@ -573,6 +575,9 @@
         if (fl < 3) { var uc = FARO_UP[fl]; l.push('Mejora: ' + h.costTxt(uc) + ' → ' + FR[fl + 1] + ' casillas alrededor (' + (fl === 1 ? 'el doble de espacio' : 'el triple de espacio') + ').'); btns.push(['MEJORAR · ' + h.costTxt(uc), function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = fl + 1; b.upT = time; h.save(); if (h.zoneChanged) h.zoneChanged(); h.toast('Faro de zona mejorado: tu zona creció.'); }, !h.payable(uc), 'prim']); } }
       if (d.chain) btns.push(['FABRICA: ' + h.NAMES[b.rk || 'circuito'].toUpperCase(), function () { var L = ['cable', 'circuito', 'procesador'], i = L.indexOf(b.rk || 'circuito'); b.rk = L[(i + 1) % 3]; h.save(); }]);
       if (d.filt) btns.push(['🔍 FILTRO: ' + h.NAMES[b.f].toUpperCase(), function () { var bb = b; if (h.pick) h.pick('FILTRO · ' + d.n.toUpperCase(), bb.f, function (k) { bb.f = k; h.save(); }); else { var R = h.RES, ix = R.indexOf(bb.f); bb.f = R[(ix + 1) % R.length]; h.save(); } }]);
+      if (d.filt) { l.push(b.f2 ? 'Filtro: ' + h.NAMES[b.f] + ' y ' + h.NAMES[b.f2] + '.' : 'Filtro: ' + h.NAMES[b.f] + '. Puedes sumar un segundo material.');
+        btns.push(['🔍 2º: ' + (b.f2 ? h.NAMES[b.f2].toUpperCase() : 'NINGUNO'), function () { var bb = b; if (h.pick) h.pick('SEGUNDO MATERIAL · ' + d.n.toUpperCase(), bb.f2 || bb.f, function (k) { bb.f2 = k === bb.f ? '' : k; h.save(); }); }]);
+        if (b.f2) btns.push(['QUITAR EL 2º', function () { b.f2 = ''; h.save(); }]); }
       btns.push(['CERRAR', function () { selB = null; }]);
       return { t: d.n.toUpperCase(), l: l, b: btns };
     }
@@ -594,11 +599,11 @@
         if (typeof e === 'string') {
           var a = e.split(','), t = ORDER[a[0] | 0]; if (!t) return;
           if (t === 'hidro') b = { t: t, x0: a[1] | 0, y0: a[2] | 0, x1: a[3] | 0, y1: a[4] | 0, n: a[5] | 0, w: a[6] | 0, p: a[7] === undefined || a[7] === '' ? 1 : Math.min(1, Math.max(0, +a[7] || 0)), wd: a[8] === '3' ? 3 : 2 };
-          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if ((T[t].dir || T[t].rot) && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; if (t === 'ensambla' && CHAIN[a[4]]) b.rk = a[4]; if (t === 'estDron' && root.ExorHelpers) root.ExorHelpers.load(b, a[4]); if ((t === 'faro' || t === 'eolica') && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
+          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if ((T[t].dir || T[t].rot) && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) { var fp = String(a[4] || '').split('|'); b.f = h.NAMES[fp[0]] ? fp[0] : 'hierro'; if (fp[1] && h.NAMES[fp[1]] && fp[1] !== b.f) b.f2 = fp[1]; } if (t === 'ensambla' && CHAIN[a[4]]) b.rk = a[4]; if (t === 'estDron' && root.ExorHelpers) root.ExorHelpers.load(b, a[4]); if ((t === 'faro' || t === 'eolica') && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
         } else if (e && T[e.t]) {
           b = { t: e.t, p: Math.min(1, Math.max(0, +e.p || 0)) };
           if (e.t === 'hidro') { b.x0 = e.x0 | 0; b.y0 = e.y0 | 0; b.x1 = e.x1 | 0; b.y1 = e.y1 | 0; b.n = e.n | 0; b.w = e.w | 0; } else { b.x = e.x | 0; b.y = e.y | 0; }
-          if ((T[e.t].dir || T[e.t].rot) && !(T[e.t].filt && e.r === undefined)) b.r = (e.r | 0) & 3; if (T[e.t].filt) b.f = h.NAMES[e.f] ? e.f : 'hierro';
+          if ((T[e.t].dir || T[e.t].rot) && !(T[e.t].filt && e.r === undefined)) b.r = (e.r | 0) & 3; if (T[e.t].filt) { b.f = h.NAMES[e.f] ? e.f : 'hierro'; if (e.f2 && h.NAMES[e.f2] && e.f2 !== b.f) b.f2 = e.f2; }
         }
         if (b && GONE[b.t]) { out.gone = out.gone || {}; out.gone[b.t] = (out.gone[b.t] || 0) + 1; return; }
         if (b) out.push(b);
@@ -635,7 +640,7 @@
       return list().map(function (b) {
         var c = ORDER.indexOf(b.t), p = b.p >= 1 ? '' : b.p.toFixed(2);
         if (b.t === 'hidro') return [c, b.x0, b.y0, b.x1, b.y1, b.n | 0, b.w | 0, p, b.wd === 3 ? 3 : ''].join(',').replace(/,+$/, '');
-        return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || (b.t === 'ensambla' && b.rk ? b.rk : '') || (b.t === 'estDron' && b.p >= 1 && root.ExorHelpers ? root.ExorHelpers.ser(b) : ''), p, (b.t === 'faro' || b.t === 'eolica') && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
+        return [c, b.x, b.y, b.r === undefined ? '' : b.r, (b.f ? b.f + (b.f2 ? '|' + b.f2 : '') : '') || (b.t === 'ensambla' && b.rk ? b.rk : '') || (b.t === 'estDron' && b.p >= 1 && root.ExorHelpers ? root.ExorHelpers.ser(b) : ''), p, (b.t === 'faro' || b.t === 'eolica') && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
       });
     }
 
@@ -655,4 +660,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.24'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.24.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

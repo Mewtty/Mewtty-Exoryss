@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.24'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.24.1'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -753,6 +753,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.24.1', t: Date.UTC(2026, 11, 24, 3, 23), m: 'V0.7.24.1: los filtros aceptan 2 materiales. El descargador del núcleo, el descargador de almacenes y de cajas, y los clasificadores tienen un botón 2º para sumar un segundo material; los descargadores sacan uno y otro por turnos.' },
     { id: '0.7.24', t: Date.UTC(2026, 11, 24, 2, 59), m: 'V0.7.24: Refinería de caucho (LÍQUIDOS, 3 x 3): 20 hierro, 10 cobre, 30 cemento y 10 metal. Con 2 L de petróleo hace 3 de caucho cada 3 s, sin energía; conectada a la energía va el doble de rápido. El caucho sale a cintas por el frente y los costados. La refinería de petróleo ya no se traba: sigue sacando gasolina aunque esté llena de caucho (el que sobra se pierde). Al borrar sobre el piso, primero se borra lo que está encima. La estación de drones y la refinería de caucho tienen su dibujo en el menú, y la plataforma de lanzamiento muestra la nueva.' },
     { id: '0.7.23', t: Date.UTC(2026, 11, 24, 2, 22), m: 'V0.7.23: Estación de drones (pestaña NÚCLEO, 4 x 4): 40 metal, 30 hierro, 40 cemento, 4 componentes eléctricos y 2 procesadores. Se une sola al núcleo más cercano (el central o uno portátil) y fabrica hasta 4 drones ayudantes de cobre, sin armas (15 hierro, 5 cobre y 2 componentes eléctricos, 1 minuto cada uno). Eliges su tarea: cortar árboles, recoger piedras sueltas o llevar al núcleo lo que junta tu dron. Trabajan solo en la zona de construcción de ese núcleo, llevan 10 por viaje y se recargan en sus plataformas con energía.' },
     { id: '0.7.22', t: Date.UTC(2026, 11, 24, 1, 35), m: 'V0.7.22: NÚCLEO PORTÁTIL más barato: 75 metal, 50 hierro, 100 cemento, 10 componentes eléctricos, 2 procesadores y 80 piezas mecánicas (a los que ya estaban armados se les devolvió la diferencia). VIAJAR ENTRE NÚCLEOS: toca tu núcleo central o un portátil y verás la lista de tus núcleos; con IR viajas con un toque, conectándote al dron que espera en ese núcleo. EL DRON SUBE DE NIVEL con el núcleo central: nivel 2 (hierro) carga 60, construye a 15 casillas, 15% más rápido y construye 25% más rápido; nivel 3 (placas de metal) carga 90, 17 casillas, 30% más rápido y construye 50% más rápido; nivel 4 (titanio) carga 130, 19 casillas, 45% más rápido, construye el doble de rápido y corta desde más lejos. Modelos nuevos de dron con aspecto militar (sin armas) para cada nivel.' },
