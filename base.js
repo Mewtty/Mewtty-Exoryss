@@ -131,7 +131,7 @@
           if (typeof q.c === 'string') { for (var k = 0; k < n2; k++) { var cv = Math.max(0, B32.indexOf(q.c.charAt(k))); dd[k] = cv & 3; rs[k] = (cv >> 2) & 3; sp[k] = (cv >> 4) & 1; } }
           else { var d = String(q.d || ''), sps = String(q.sp || ''), rss = String(q.rs || ''); for (k = 0; k < n2; k++) { dd[k] = Math.min(3, +d.charAt(k) || 0); sp[k] = sps.charAt(k) === '1' ? 1 : 0; rs[k] = Math.min(3, +rss.charAt(k) || 0); } }
           if (typeof q.dz === 'string') for (k = 0; k < n2; k++) dd[k] = Math.min(12, Math.max(0, B32.indexOf(q.dz.charAt(k))));
-          var om = {}; if (q.om && typeof q.om === 'object') for (var ok2 in q.om) { var ov = +q.om[ok2]; if (/^\d+:\d+$/.test(ok2) && ov > 0 && ov <= 40) om[ok2] = ov | 0; }
+          var om = {}; if (q.om && typeof q.om === 'object') for (var ok2 in q.om) { var ov = +q.om[ok2]; if (/^\d+:\d+$/.test(ok2) && ov > 0 && ov <= 80) om[ok2] = ov | 0; }
           var mxd = 0; for (k = 0; k < n2; k++) mxd = Math.max(mxd, dd[k]);
           return { cr: q.cr === 'b' || q.cr === 'm' ? q.cr : undefined, par: typeof q.par === 'string' ? q.par.slice(0, 12) : undefined, id: typeof q.id === 'string' ? q.id.slice(0, 12) : qid(), ok: Math.min(12, Math.max(1, q.ok | 0 || mxd)), om: om, x0: q.x0 | 0, y0: q.y0 | 0, w: q.w | 0, h: q.h | 0, dd: dd, sp: sp, rs: rs, heap: +q.heap || 0, lc: Array.isArray(q.lc) && q.lc.length === 2 ? [q.lc[0] & 3, q.lc[1] & 1] : null, mr: (Array.isArray(q.mr) ? q.mr : []).filter(function (m) { return m && typeof m.i === 'number'; }).slice(0, 20) };
         });

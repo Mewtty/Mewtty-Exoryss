@@ -95,7 +95,9 @@
       3: [['menaTi', 0.4], ['cromo', 0.18], ['molibdeno', 0.13], ['uranio', 0.1], ['platino', 0.09], ['iridio', 0.05], ['osmio', 0.05]]
     };
     // umbral de ruido por capa y grupo (más alto = menos menas)
-    var ORE_T = { 1: [0, 0.46, 0.14, 0.2, 0.4], 2: [0, 0, 0, 0, 0.24, 0.2, 0.22, 0.4], 3: [0, 0, 0, 0, 0, 0, 0, 0.38, 0.24, 0.2, 0.2, 0.2, 0.2] };
+    var ORE_T = { 1: [0, 0.42, 0.09, 0.15, 0.35], 2: [0, 0, 0, 0, 0.19, 0.15, 0.17, 0.35], 3: [0, 0, 0, 0, 0, 0, 0, 0.33, 0.19, 0.15, 0.15, 0.15, 0.15] }; // V0.7.26.1: más menas en todas las capas
+    // vetas grandes de titanio (V0.7.26.1): manchas anchas desde la piedra profunda, más seguidas mientras más abajo
+    var TI_T = [0, 0, 0, 0.4, 0.36, 0.34, 0.33, 0.32, 0.31, 0.31, 0.31, 0.31, 0.31];
     function oreHash(x, y, s) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
     function orePick(g, tx, ty, layer, S) {
       var cx = Math.floor((tx + 1000003) / 7), cy = Math.floor((ty + 1000003) / 7), u = oreHash(cx, cy, S + layer * 31 + g * 7), L = ORE_N[g], acc = 0;
@@ -104,13 +106,14 @@
     }
     function oreAt(tx, ty, layer) {
       var W = root.ExorWorld, S = h.world.seed | 0; if (!W || layer < 1) return null;
+      var tt = TI_T[layer]; if (tt && W.noise(tx / 11, ty / 11, S + 611 + layer * 7) + 0.3 * W.noise(tx / 3, ty / 3, S + 613 + layer) > tt) return 'menaTi';
       for (var g = 3; g >= 1; g--) {
         var t = ORE_T[g][layer]; if (!t) continue;
         if (W.noise(tx / 4.5, ty / 4.5, S + 400 + layer * 17 + g * 101) + 0.25 * W.noise(tx / 1.7, ty / 1.7, S + 433 + layer * 3 + g) > t) return orePick(g, tx, ty, layer, S);
       }
       // V0.7.26: donde no puede salir ningún mineral valioso (y solo ahí) sale más hierro o cobre
-      for (var g2 = 2; g2 <= 3; g2++) { var t2 = ORE_T[g2][layer]; if (t2 && W.noise(tx / 4.5, ty / 4.5, S + 400 + layer * 17 + g2 * 101) > t2 - 0.35) return null; }
-      if (W.noise(tx / 5, ty / 5, S + 470 + layer * 13) + 0.25 * W.noise(tx / 1.8, ty / 1.8, S + 481 + layer) > 0.22) { var cx2 = Math.floor((tx + 1000003) / 6), cy2 = Math.floor((ty + 1000003) / 6); return oreHash(cx2, cy2, S + 491 + layer) < 0.6 ? 'hierro' : 'cobre'; }
+      for (var g2 = 2; g2 <= 3; g2++) { var t2 = ORE_T[g2][layer]; if (t2 && W.noise(tx / 4.5, ty / 4.5, S + 400 + layer * 17 + g2 * 101) > t2 - 0.12) return null; }
+      if (W.noise(tx / 5, ty / 5, S + 470 + layer * 13) + 0.25 * W.noise(tx / 1.8, ty / 1.8, S + 481 + layer) > 0.18) { var cx2 = Math.floor((tx + 1000003) / 6), cy2 = Math.floor((ty + 1000003) / 6); return oreHash(cx2, cy2, S + 491 + layer) < 0.6 ? 'hierro' : 'cobre'; }
       return null;
     }
     // cuánto tiene una mena (40 a 80)
