@@ -589,11 +589,12 @@
   var OVL_FS = HIGHP + '#define ss smoothstep\n' + [
     'uniform sampler2D uTex, uZone;',
     'uniform vec3 uLight; uniform float uTime;',
+    'uniform vec3 uDroneW;',  // la luz del dron (posición en el mundo e intensidad): también alumbra pisos y máquinas
     'uniform vec4 uZoneR;',  // x0, y0, tamaño en casillas, 1/tamaño de textura
     'varying vec2 vUV, vW; varying vec4 vCol; varying float vK;',
     'void main(){',
     '  float k = vK; vec3 rgb; float a; float add = 0.;',
-    '  if(k < 0.5){ vec4 c = texture2D(uTex, vUV); if(c.a < 0.01) discard; gl_FragColor = vec4(c.rgb*vCol.rgb*uLight*vCol.a, c.a*vCol.a); return; }',
+    '  if(k < 0.5){ vec4 c = texture2D(uTex, vUV); if(c.a < 0.01) discard; vec3 b0 = c.rgb*vCol.rgb; float dd = length(vW - uDroneW.xy); float dl = uDroneW.z*pow(max(1. - dd/9., 0.), 2.); gl_FragColor = vec4((b0*uLight + b0*dl*vec3(1.0,0.93,0.78)*1.1)*vCol.a, c.a*vCol.a); return; }',
     '  else if(k < 1.5){ vec4 c = texture2D(uTex, vUV); gl_FragColor = vec4(c.rgb*vCol.rgb*vCol.a, 0.); return; }',  // brillo que suma luz
     '  else if(k < 2.5){ float d = abs(vUV.y*2.-1.); a = vCol.a*pow(1.-d, 2.)*(0.75+0.25*sin(vUV.x*40. - uTime*18.)); rgb = vCol.rgb; add = 1.; }',  // rayo
     '  else if(k < 3.5){ float d = abs(vUV.y*2.-1.); a = vCol.a*ss(1., 0.6, d); rgb = vCol.rgb*(0.75+0.25*(1.-d)); }',  // cuerda
@@ -1489,8 +1490,9 @@
         if (!b || !b.n) return;
         gl.useProgram(progOvl.p);
         gl.uniform1i(progOvl.u.uTex, 0);
-        gl.uniform3f(progOvl.u.uLight, Math.max(light[0], 0.55), Math.max(light[1], 0.55), Math.max(light[2], 0.6));
+        gl.uniform3f(progOvl.u.uLight, Math.max(light[0], 0.4), Math.max(light[1], 0.4), Math.max(light[2], 0.48)); // de noche los pisos se oscurecen un poco más, así la luz del dron se nota
         gl.uniform1f(progOvl.u.uTime, tm);
+        if (progOvl.u.uDroneW !== undefined) gl.uniform3f(progOvl.u.uDroneW, droneRel[0] + cam.x, droneRel[1] + cam.y, droneLight);
         gl.uniform4f(progOvl.u.uView, -cam.x, -cam.y, sx, sy);
         if (progOvl.u.uZone !== undefined) {
           gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, zone && tZone ? tZone : tDet); gl.uniform1i(progOvl.u.uZone, 1); gl.activeTexture(gl.TEXTURE0);

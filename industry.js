@@ -453,7 +453,7 @@
         if (LOGI[t] && !remote) for (var e3 = 0; e3 < 4; e3++) { var ex = b.x + DIRV[e3][0], ey = b.y + DIRV[e3][1], jx = c.x + DIRV[e3][0] * 0.5, jy = c.y + DIRV[e3][1] * 0.5, ja = e3 % 2 ? 0 : Math.PI / 2;
           if (h.coreTile(ex, ey)) quad(lo, jx + DIRV[e3][0] * 0.04, jy + DIRV[e3][1] * 0.04, 0.66, 0.4, Math.atan2(DIRV[e3][1], DIRV[e3][0]) - Math.PI / 2, AM.iPort, dsh, dsh, dsh, 1, 0);
           else if (e3 < 2 && t !== 'cinta') { var nb2 = at(ex, ey); if (nb2 && nb2.p >= 1 && LOGI[nb2.t] && nb2.t !== 'cinta') quad(lo, jx, jy, 0.62, 0.26, ja, AM.iJoin, dsh, dsh, dsh, 1, 0); } }
-        if (t === 'nodo' && b.links && !remote) b.links.forEach(function (o) { var oc2 = centerOf(o); if (o.t === 'hidro') { var e0 = [o.x0 + 0.5, o.y0 + 0.5], e1 = [o.x1 + 0.5, o.y1 + 0.5]; oc2 = Math.hypot(e0[0] - c.x, e0[1] - c.y) < Math.hypot(e1[0] - c.x, e1[1] - c.y) ? { x: e0[0], y: e0[1] } : { x: e1[0], y: e1[1] }; } seg(hi, c.x, c.y, oc2.x, oc2.y, 0.07, null, 1, 0.85, 0.3, 0.55 + 0.25 * Math.sin(time * 5), 2); });
+        if (t === 'nodo' && b.links && !remote && !globalThis.__exHideLinks) b.links.forEach(function (o) { var oc2 = centerOf(o); if (o.t === 'hidro') { var e0 = [o.x0 + 0.5, o.y0 + 0.5], e1 = [o.x1 + 0.5, o.y1 + 0.5]; oc2 = Math.hypot(e0[0] - c.x, e0[1] - c.y) < Math.hypot(e1[0] - c.x, e1[1] - c.y) ? { x: e0[0], y: e0[1] } : { x: e1[0], y: e1[1] }; } seg(hi, c.x, c.y, oc2.x, oc2.y, 0.07, null, 1, 0.85, 0.3, 0.55 + 0.25 * Math.sin(time * 5), 2); });
         if (selB === b) h.outline({ x0: b.x - 0.1, y0: b.y - 0.1, w: n2 + 0.2, h: n2 + 0.2 });
       }
       sideJ.forEach(function (j) { quad(lo, j[0], j[1], 0.3, 1.0, j[2], j[3], j[4], j[4], j[4], 1, 0); });
