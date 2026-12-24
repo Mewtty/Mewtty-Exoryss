@@ -613,4 +613,4 @@
   root.ExorLogi = { create: create };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.26.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['logistics.js'] = '0.7.26.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

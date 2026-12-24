@@ -54,6 +54,13 @@
       for (var i = drops.length - 1; i >= 0; i--) { var P = drops[i]; P.t += dt; if (P.t > 1.6) { drops.splice(i, 1); continue; }
         var zz = Math.max(0, P.z * (1 - P.t / 0.45)), a = P.t < 1 ? 1 : 1 - (P.t - 1) / 0.6; if (h.itemQ) h.itemQ(h.high, AM, P.k, P.x, P.y - zz * 0.35, 0.34, 0, a); }
     }
+    // dónde dejan lo que llevan (V0.7.26.2): en el núcleo más cercano de su base: el central o un núcleo extra armado
+    // (comparten el inventario). Antes iban siempre al central, aunque quedara lejos.
+    function dropAt(D, L) {
+      if (L.k !== 'c') return L; var best = L, bd = Math.hypot(L.x - D.x, L.y - D.y), sc = h.st().sc || [];
+      for (var i = 0; i < sc.length; i++) { var q = sc[i]; if (q.p < 1) continue; var S = 2 + (q.lv || 1), cx = q.x + S / 2, cy = q.y + S / 2; if (L.part && h.partHas && !h.partHas(L.part, cx, cy, true)) continue; var d = Math.hypot(cx - D.x, cy - D.y); if (d < bd) { bd = d; best = { x: cx, y: cy }; } }
+      return best;
+    }
     function carryN(D) { var n = 0; for (var k in D.c) n += D.c[k]; return n; }
     function addCarry(D, y) { var room = CARRY - carryN(D); for (var k in y) { var n = Math.min(y[k] | 0, room); if (n <= 0) continue; D.c[k] = (D.c[k] || 0) + n; room -= n; } }
     function deliver(D, L) {
@@ -108,7 +115,8 @@
           break;
         case 'llevar': // al núcleo unido
           if (!L) { D.ph = 'volver'; break; }
-          if (goTo(D, L.x + Math.cos(D.i * 1.7) * 0.8, L.y + Math.sin(D.i * 1.7) * 0.5, dt)) {
+          var dp = dropAt(D, L);
+          if (goTo(D, dp.x + Math.cos(D.i * 1.7) * 0.8, dp.y + Math.sin(D.i * 1.7) * 0.5, dt)) {
             if (!deliver(D, L)) { dropRest(D); if (!(fullT > time)) { fullT = time + 60; h.toast('El núcleo está lleno: los drones ayudantes botan al piso lo que no cabe y siguen trabajando.'); } }
             D.ph = 'volver'; if (D.bat >= 0.4 && task !== 'llevar') { var ob3 = findTarget(b, D, L); if (ob3) { D.tg = okey(ob3); D.ob = ob3; taken.set(D.tg, D); D.ph = 'ir'; } } }
           break;
@@ -177,11 +185,11 @@
       crew.forEach(function (L) { L.forEach(function (D) { if (Math.abs(D.x - ctx.cam.x) < ctx.hw + 2 && Math.abs(D.y - ctx.cam.y) < ctx.hh + 2) drawDrone(D, AM); }); });
     }
     function refundOf(b) { var n = (b.hd | 0) + (b.ht > 0 ? 1 : 0), o = {}; for (var k in COST) o[k] = COST[k] * n; return n ? o : null; }
-    return { update: update, card: card, refundOf: refundOf, COST: COST, count: function () { var n = 0; crew.forEach(function (L) { n += L.length; }); return n; }, _crew: crew };
+    return { update: update, card: card, refundOf: refundOf, COST: COST, count: function () { var n = 0; crew.forEach(function (L) { n += L.length; }); return n; }, _crew: crew, _dropAt: dropAt, _link: link };
   }
   // guardado de la estación en el campo de filtro: "h" + tarea + drones + segundos que faltan para el próximo
   function ser(b) { return 'h' + Math.max(0, TASKS.indexOf(b.tk || 'talar')) + Math.max(0, Math.min(MAXD, b.hd | 0)) + (b.ht > 0 ? Math.ceil(b.ht) : ''); }
   function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; }
   root.ExorHelpers = { create: create, ser: ser, load: load, COST: COST, MAXD: MAXD };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.26.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.26.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
