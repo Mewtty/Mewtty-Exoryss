@@ -34,12 +34,13 @@
     empacadora: { n: 'Empacadora', s: 1, cost: { madera: 8, piedra: 6 }, rec: { i: { hojas: 3 }, o: 'paja', t: 1.5 }, d: '3 hojas → 1 paja. Barata y sin energía: las hojas le llegan por cinta y la paja sale a la cinta de al lado.' },
     mezcladora: { n: 'Mezcladora de cemento', water: true, s: 2, cost: { piedra: 16, madera: 10, hierro: 4 }, rec: { i: { piedra: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, recs: [{ i: { piedra: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { arena: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { granito: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { basalto: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { pizarra: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { oscura: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }], d: '2 de piedra (cualquiera) o arena + 1 paja + 1 agua → 2 cemento, la misma receta del núcleo. Barata y sin energía. El agua llega por tubo (por cualquier lado) o por cinta.' },
     refTi: { n: 'Refinería de titanio', s: 2, cost: { metal: 45, hierro: 25, mortero: 30, circuito: 4 }, pw: 2, rec: { i: { menaTi: 2, carbon: 1 }, o: 'titanio', t: 4 }, d: 'Calienta la mena de titanio con carbón y separa el metal: sale titanio refinado, el que piden las construcciones. Usa energía.' },
+    estDron: { n: 'Estación de drones', s: 4, pw: 1, cost: { metal: 40, hierro: 30, mortero: 40, circuito: 4, procesador: 2 }, d: 'Fabrica hasta 4 drones ayudantes chicos (sin armas) y los recarga con energía. Se une sola al núcleo más cercano (el central o uno portátil) y sus drones trabajan solo en la zona de construcción de ese núcleo: cortan árboles, recogen piedras sueltas o llevan al núcleo lo que junta tu dron, 10 por viaje.' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
   };
   // taladro y bomba salieron del juego (sacaban sin fin); el ascensor también salió (V0.7.17), pero su código queda guardado por si vuelve.
   // Siguen en ORDER para leer partidas viejas: al cargar se quitan y se devuelve lo que costaron.
   var GONE = { taladro: 1, bomba: 1, ascensor: 1 };
-  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica', 'empacadora', 'mezcladora', 'refTi'];
+  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica', 'empacadora', 'mezcladora', 'refTi', 'estDron'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
   function itemQ(lo, AM, k, x, y, sz, rot) { var sp = AM['it_' + k]; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, 1, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], 1, 7); }
@@ -135,6 +136,7 @@
       var d = T[t], n = d.s || 1, d0 = depthOf(tx, ty);
       for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) { var why = free(tx + i, ty + j, false, t === 'faro'); if (why) return why; if (depthOf(tx + i, ty + j) !== d0) return 'Tiene que quedar todo al mismo nivel.'; }
       if (t === 'taladro') { var c = 0, r = null; for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { var rr = drillRes(tx + i, ty + j); if (rr) { c++; r = r || rr; } } if (!c) return 'Va sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena.'; }
+      if (t === 'estDron' && list().filter(function (b) { return b.t === 'estDron'; }).length >= 3) return 'Ya tienes 3 estaciones de drones.';
       if (t === 'arenero' && !sandN({ x: tx, y: ty })) return 'Va sobre arena: al menos una de sus 4 casillas tiene que ser de arena (orillas, playas o desierto).';
       if (t === 'bomba') { var u = h.world.underground(tx + 1, ty + 1); if (u.litio < 0.15) return 'Aquí no hay litio bajo tierra: búscalo con la sonda.'; }
       if (t === 'descarga' && !nearCore(tx, ty)) return 'Va pegado al núcleo.';
@@ -416,6 +418,7 @@
           if (cin === -2) cin = -1;
           var fk = b.p >= 1 && !remote ? fr : 0; sp = AM[(cin < 0 ? 'iCinta' : cin === (b.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + fk] || AM['iCinta' + fk]; }
         if (n2 === 2 && !ghost && t !== 'eolica') quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
+        if (n2 === 4 && !ghost) quad(lo, c.x + 0.25, c.y + 0.35, 4.2, 4.2, 0, AM.sombra, 0, 0, 0, 0.3, 0);
         var ensOk = t === 'ensambla' && !ghost && b.p >= 1 && AM.ensP00;
         if (ensOk) drawEns(b, c, AM, lo, dsh, remote);
         else if ((t === 'arenero' && AM.arenS00) || (t === 'eolica' && AM.eolB1_00)) drawWindSand(b, c, AM, lo, hi, dsh, ghost, gc, ga, k, i, remote);
@@ -564,6 +567,7 @@
       if (b.t === 'arenero') { var nA = sandN(b); l.push(nA ? nA + ' de sus 4 casillas sobre arena: ' + (nA === 4 ? 'a toda velocidad.' : 'saca a ' + Math.round(nA * 25) + '% de velocidad.') : 'No tiene arena debajo.'); l.push(b.wet ? 'Con agua: va más rápido.' : 'Sin agua. Conéctale un tubo con agua por cualquier lado para que vaya más rápido.'); }
       if (b.t === 'eolica') { l.push(windTxt()); var el = b.lv || 1, mt = ['', 'cobre y cemento', 'hierro', 'titanio'][el]; l.push('Nivel ' + el + ' de 3 (' + mt + '): da ' + Math.round(eolPw(b) * 10) / 10 + ' de energía ahora (hasta ' + EOL_PW[el] + ' con buen viento).');
         if (el < 3) { var ue = EOL_UP[el]; l.push('Mejora a ' + (el === 1 ? 'hierro' : 'titanio') + ': ' + h.costTxt(ue) + ' → más grande y hasta ' + EOL_PW[el + 1] + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(ue), function () { if (!h.payable(ue)) { h.toast('La mejora cuesta ' + h.costTxt(ue) + '.'); return; } h.pay(ue); b.lv = el + 1; b.upT = time; dirty = true; h.save(); h.toast('Generador eólico mejorado: más grande y con más energía.'); }, !h.payable(ue), 'prim']); } }
+      if (b.t === 'estDron' && h.helperCard) h.helperCard(b, l, btns);
       if (d.dir || d.rot) btns.push(['GIRAR', function () { b.r = ((b.r === undefined ? -1 : b.r) + 1) % 4; rot = b.r; dirty = true; h.save(); }]);
       if (b.t === 'faro') { var fl = b.lv || 1, FR = h.FARO_RS || [0, 28, 40, 70]; l.push('Nivel ' + fl + ' de 3: agranda tu zona ' + FR[fl] + ' casillas alrededor.');
         if (fl < 3) { var uc = FARO_UP[fl]; l.push('Mejora: ' + h.costTxt(uc) + ' → ' + FR[fl + 1] + ' casillas alrededor (' + (fl === 1 ? 'el doble de espacio' : 'el triple de espacio') + ').'); btns.push(['MEJORAR · ' + h.costTxt(uc), function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = fl + 1; b.upT = time; h.save(); if (h.zoneChanged) h.zoneChanged(); h.toast('Faro de zona mejorado: tu zona creció.'); }, !h.payable(uc), 'prim']); } }
@@ -578,6 +582,7 @@
       var L = list(), i = L.indexOf(b); if (i < 0) return '';
       if (b.t === 'hidro') { var n = b.n || 0; for (var k in T.hidro.costTile) st().inv[k] = (st().inv[k] || 0) + T.hidro.costTile[k] * n; }
       else h.refund(T[b.t].cost);
+      if (b.t === 'estDron' && h.helperRefund) { var hr = h.helperRefund(b); if (hr) h.refund(hr); } // también se devuelven sus drones
       if (b.it) b.it.forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; });
       L.splice(i, 1); dirty = true; if (selB === b) selB = null; if (b.t === 'faro' && h.zoneChanged) h.zoneChanged(); return T[b.t].n.toLowerCase();
     }
@@ -589,7 +594,7 @@
         if (typeof e === 'string') {
           var a = e.split(','), t = ORDER[a[0] | 0]; if (!t) return;
           if (t === 'hidro') b = { t: t, x0: a[1] | 0, y0: a[2] | 0, x1: a[3] | 0, y1: a[4] | 0, n: a[5] | 0, w: a[6] | 0, p: a[7] === undefined || a[7] === '' ? 1 : Math.min(1, Math.max(0, +a[7] || 0)), wd: a[8] === '3' ? 3 : 2 };
-          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if ((T[t].dir || T[t].rot) && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; if (t === 'ensambla' && CHAIN[a[4]]) b.rk = a[4]; if ((t === 'faro' || t === 'eolica') && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
+          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if ((T[t].dir || T[t].rot) && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) b.f = h.NAMES[a[4]] ? a[4] : 'hierro'; if (t === 'ensambla' && CHAIN[a[4]]) b.rk = a[4]; if (t === 'estDron' && root.ExorHelpers) root.ExorHelpers.load(b, a[4]); if ((t === 'faro' || t === 'eolica') && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
         } else if (e && T[e.t]) {
           b = { t: e.t, p: Math.min(1, Math.max(0, +e.p || 0)) };
           if (e.t === 'hidro') { b.x0 = e.x0 | 0; b.y0 = e.y0 | 0; b.x1 = e.x1 | 0; b.y1 = e.y1 | 0; b.n = e.n | 0; b.w = e.w | 0; } else { b.x = e.x | 0; b.y = e.y | 0; }
@@ -630,7 +635,7 @@
       return list().map(function (b) {
         var c = ORDER.indexOf(b.t), p = b.p >= 1 ? '' : b.p.toFixed(2);
         if (b.t === 'hidro') return [c, b.x0, b.y0, b.x1, b.y1, b.n | 0, b.w | 0, p, b.wd === 3 ? 3 : ''].join(',').replace(/,+$/, '');
-        return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || (b.t === 'ensambla' && b.rk ? b.rk : ''), p, (b.t === 'faro' || b.t === 'eolica') && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
+        return [c, b.x, b.y, b.r === undefined ? '' : b.r, b.f || (b.t === 'ensambla' && b.rk ? b.rk : '') || (b.t === 'estDron' && b.p >= 1 && root.ExorHelpers ? root.ExorHelpers.ser(b) : ''), p, (b.t === 'faro' || b.t === 'eolica') && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
       });
     }
 
@@ -650,4 +655,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.23'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

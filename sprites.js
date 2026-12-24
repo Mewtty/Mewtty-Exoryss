@@ -1908,7 +1908,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil((bigNames.length * 3 + 12) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 500, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil((bigNames.length * 3 + 13) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 500, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -1952,7 +1952,7 @@
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('charco0', function (cc) { spillPuddle(cc, 911); }); place('charco1', function (cc) { spillPuddle(cc, 377); }); place('cuesta', slopeNat);
     place('tronco', logSprite);
-    place('lanzadera', function (cc) { launchPad(cc, factionColor || '#8dff9e'); }); place('cohete', function (cc) { rocketTop(cc, factionColor || '#8dff9e'); }); placeBig('lzLosa', padSlab); placeBig('cohS', function (cc) { rocketS(cc, factionColor || '#8dff9e'); }); placeBig('cohM', function (cc) { rocketM(cc, factionColor || '#8dff9e'); }); placeBig('cohL', function (cc) { rocketL(cc, factionColor || '#8dff9e'); }); place('lzBrazo', padArm);
+    place('lanzadera', function (cc) { launchPad(cc, factionColor || '#8dff9e'); }); place('cohete', function (cc) { rocketTop(cc, factionColor || '#8dff9e'); }); placeBig('lzLosa', padSlab); placeBig('iEstDron', function (cc) { droneStation(cc, factionColor || '#8dff9e'); }); placeBig('cohS', function (cc) { rocketS(cc, factionColor || '#8dff9e'); }); placeBig('cohM', function (cc) { rocketM(cc, factionColor || '#8dff9e'); }); placeBig('cohL', function (cc) { rocketL(cc, factionColor || '#8dff9e'); }); place('lzBrazo', padArm);
     place('gancho', hook);
     place('brillo', glow);
     place('sombra', function (cc) { softShadow(cc, 64, 64, 58, 58, 0.55); });
@@ -2574,6 +2574,40 @@
     bolts(c, 10, 10, 236, 236); c.restore(); }
   // ---- V0.7.21: plataforma de lanzamiento 5 x 5 y cohetes (vista desde arriba, a 256 px) ----
   // con la torre al este: entrada de objetos (flecha verde), salida de cajas (flecha naranja) y gasolina (marca amarilla), al pie de la torre
+  // estación de drones ayudantes (4 x 4, celda grande): losa de cemento con marco de metal, 4 plataformas de carga,
+  // pasarelas en cruz con cables y una caseta de control al medio. Vista desde arriba, todo en bloques.
+  function droneStation(c, col) {
+    var R = rng(4417), Q = 64; col = col || '#8dff9e';
+    c.fillStyle = '#1b1e22'; c.fillRect(0, 0, 256, 256);
+    c.fillStyle = '#b9b4aa'; c.fillRect(6, 6, 244, 244); // losa de cemento
+    for (var i = 0; i < 260; i++) { c.fillStyle = 'rgba(0,0,0,' + (0.03 + R() * 0.05) + ')'; c.fillRect(6 + R() * 240, 6 + R() * 240, 2 + R() * 3, 2 + R() * 3); }
+    c.strokeStyle = 'rgba(0,0,0,0.18)'; c.lineWidth = 2; c.beginPath(); c.moveTo(128, 6); c.lineTo(128, 250); c.moveTo(6, 128); c.lineTo(250, 128); c.stroke();
+    // marco de metal con franjas de peligro en las esquinas
+    c.fillStyle = '#5d636b'; c.fillRect(6, 6, 244, 8); c.fillRect(6, 242, 244, 8); c.fillRect(6, 6, 8, 244); c.fillRect(242, 6, 8, 244);
+    [[6, 6], [218, 6], [6, 218], [218, 218]].forEach(function (p) { c.save(); c.beginPath(); c.rect(p[0], p[1], 32, 32); c.clip(); c.fillStyle = '#e2b52e'; c.fillRect(p[0], p[1], 32, 32); c.fillStyle = '#1b1e22'; for (var k = -40; k < 40; k += 10) { c.beginPath(); c.moveTo(p[0] + k, p[1]); c.lineTo(p[0] + k + 5, p[1]); c.lineTo(p[0] + k + 37, p[1] + 32); c.lineTo(p[0] + k + 32, p[1] + 32); c.fill(); } c.restore(); c.fillStyle = '#b9b4aa'; c.fillRect(p[0] + 8, p[1] + 8, 24, 24); });
+    // pasarelas de metal en cruz
+    function tread(x, y, w, h) { c.fillStyle = '#6f757d'; c.fillRect(x, y, w, h); c.fillStyle = '#8a9099'; for (var yy = y + 3; yy < y + h - 2; yy += 7) for (var xx = x + 3 + ((yy / 7 | 0) % 2) * 3; xx < x + w - 3; xx += 7) c.fillRect(xx, yy, 3, 2); c.strokeStyle = '#3d4248'; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2); }
+    tread(116, 14, 24, 228); tread(14, 116, 228, 24);
+    // plataformas de carga: placa oscura, borde con el color de la facción, placa amarilla de carga al medio
+    [[Q, Q], [Q * 3, Q], [Q, Q * 3], [Q * 3, Q * 3]].forEach(function (p, n) {
+      var x = p[0], y = p[1];
+      c.fillStyle = '#1b1e22'; c.fillRect(x - 44, y - 44, 88, 88); c.fillStyle = '#3a3f46'; c.fillRect(x - 40, y - 40, 80, 80);
+      c.fillStyle = '#454b53'; for (var a = 0; a < 4; a++) for (var b = 0; b < 4; b++) if ((a + b) % 2) c.fillRect(x - 40 + a * 20, y - 40 + b * 20, 20, 20);
+      c.fillStyle = col; [[-40, -40, 1, 1], [40, -40, -1, 1], [-40, 40, 1, -1], [40, 40, -1, -1]].forEach(function (k) { c.fillRect(x + k[0] - (k[2] < 0 ? 18 : 0), y + k[1] - (k[3] < 0 ? 4 : 0), 18, 4); c.fillRect(x + k[0] - (k[2] < 0 ? 4 : 0), y + k[1] - (k[3] < 0 ? 18 : 0), 4, 18); });
+      c.fillStyle = '#1b1e22'; c.fillRect(x - 17, y - 17, 34, 34); c.fillStyle = '#e2b52e'; c.fillRect(x - 14, y - 14, 28, 28); c.fillStyle = '#1b1e22'; c.fillRect(x - 10, y - 2, 20, 4); c.fillRect(x - 2, y - 10, 4, 20);
+      // número de la plataforma con rayitas
+      c.fillStyle = 'rgba(255,255,255,0.75)'; for (var m = 0; m <= n; m++) c.fillRect(x - 34 + m * 6, y + 30, 3, 6);
+    });
+    // cables de la caseta a cada plataforma
+    c.strokeStyle = '#111316'; c.lineWidth = 3; c.beginPath(); [[Q, Q], [Q * 3, Q], [Q, Q * 3], [Q * 3, Q * 3]].forEach(function (p) { c.moveTo(128 + Math.sign(p[0] - 128) * 18, 128 + Math.sign(p[1] - 128) * 18); c.lineTo(p[0] - Math.sign(p[0] - 128) * 20, p[1] - Math.sign(p[1] - 128) * 20); }); c.stroke();
+    // caseta de control: techo de placas con rejillas, antena y luz con el color de la facción
+    c.fillStyle = '#1b1e22'; c.fillRect(104, 104, 48, 48); c.fillStyle = '#9aa1aa'; c.fillRect(107, 107, 42, 42); c.fillStyle = '#b7bec6'; c.fillRect(107, 107, 42, 6);
+    c.fillStyle = '#2b3036'; for (var v = 0; v < 4; v++) c.fillRect(112, 118 + v * 6, 20, 3);
+    c.fillStyle = '#1b1e22'; c.fillRect(136, 118, 10, 22); c.fillStyle = col; c.fillRect(138, 120, 6, 6); c.fillStyle = '#e2b52e'; c.fillRect(138, 130, 6, 6);
+    c.fillStyle = '#1b1e22'; c.beginPath(); c.arc(141, 112, 4, 0, 7); c.fill();
+    // luces en el marco
+    [[24, 128], [232, 128], [128, 24], [128, 232]].forEach(function (p) { c.fillStyle = '#1b1e22'; c.fillRect(p[0] - 5, p[1] - 5, 10, 10); c.fillStyle = col; c.fillRect(p[0] - 3, p[1] - 3, 6, 6); });
+  }
   function padSlab(c) { var R = rng(7311), T = 51.2;
     c.fillStyle = '#1b1c1f'; c.fillRect(0, 0, 256, 256); var g = c.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, '#c9c6bf'); g.addColorStop(1, '#a9a59d'); c.fillStyle = g; c.fillRect(3, 3, 250, 250);
     for (var n = 0; n < 900; n++) { c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.07)'; c.fillRect(3 + R() * 248, 3 + R() * 248, 2, 1); }
@@ -2644,4 +2678,4 @@
   root.ExorSprites = { build: build, CELL: CELL, icon: icon, has: function (k) { return !!ICONS[k]; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.23'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -123,4 +123,4 @@
   };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['hq.js'] = '0.7.23'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

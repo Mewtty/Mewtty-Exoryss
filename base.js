@@ -660,6 +660,7 @@
       if (FL) CK.guard('líquidos', function () { FL.update(dt, AM, ctx); });
       if (PO) CK.guard('puerto', function () { PO.update(dt, AM, ctx); PO.draw(AM, ctx); });
       if (AI) CK.guard('aéreo', function () { AI.update(dt); AI.draw(AM, ctx); });
+      if (HP && !catchUp) CK.guard('drones ayudantes', function () { HP.update(dt, AM, ctx); });
       if (catchUp) CK.guard('ponerse al día', catchTick);
       if (CR) CK.guard('grúas', function () { CR.update(dt, AM, ctx); if (mode === 'construir') CR.drawPreview(AM, ctx); });
       if (FL) FL.drawTop(AM, ctx);
@@ -945,7 +946,7 @@
       coreTile: coreTile, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
       tool: function () { return tool && tool.slice(0, 2) === 'i:' ? tool.slice(2) : tool; },
       waterBoostId: function (id) { return FL ? FL.boost(id) : 1; },
-      extraPw: function () { return CR ? CR.pwList() : []; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 28, FARO_RS: FARO_RS
+      extraPw: function () { return CR ? CR.pwList() : []; }, helperCard: function (b, l, btns) { if (HP) HP.card(b, l, btns); }, helperRefund: function (b) { return HP ? HP.refundOf(b) : null; }, faroWhy: function (x, y) { return faroWhy(x, y); }, zoneChanged: function () { if (st.core) makeZone(); }, FARO_R: 28, FARO_RS: FARO_RS
     }) : null, cat = 'mineria';
     // grúas de cantera (crane.js): todo lo que necesitan de la base
     var CR = root.ExorCrane ? root.ExorCrane.create({ capa: function (n) { return capa(n); }, LN: function (n) { return LN(n); },
@@ -1022,6 +1023,23 @@
       wet: function (x, y) { return waterT(x, y); }, inZone: function (x, y) { return inZoneB(x + 0.5, y + 0.5); }, inv: function () { return st.inv; }, names: function () { return NAMES; },
       accept: function (tx, ty, k, d) { return IND ? IND.accept(tx, ty, k, d, null) : false; }, alert: function (t, x, onSee) { airAlert(t, x, onSee); },
       landWhy: function (x, y, nz) { return (PO && PO.at(x, y)) ? 'Ahí hay algo del puerto.' : (LG && LG.at && LG.at(x, y)) ? 'Ahí hay logística.' : (LG && LG.floorAt && LG.floorAt(x, y) >= 0) ? 'Ahí hay piso de logística.' : !nz && !inZoneB(x + 0.5, y + 0.5) ? 'Fuera de tu zona.' : (CR && CR.at(x, y)) || (FM && FM.at(x, y)) ? 'Ahí hay una grúa o una granja.' : qAt(x, y) ? 'Ahí hay una cantera.' : nearCoreOrPanel(x, y, 0.05) ? 'Ahí está el núcleo.' : nearMachine(x, y, 1.3) ? 'Hay una máquina.' : wallSet.has(x + ',' + y) ? 'Hay un muro.' : doorAt(x, y) ? 'Hay una puerta.' : (IND && IND.occupied(x, y)) ? 'Ahí hay una cinta o una construcción.' : (FL && FL.at(x, y)) ? 'Ahí hay un tubo o una bomba.' : (st.pad && x >= st.pad.x && x < st.pad.x + 2 && y >= st.pad.y && y < st.pad.y + 2) ? 'Ahí está la lanzadera.' : solidObj(x, y); }
+    }) : null;
+    // drones ayudantes (helpers.js): la estación de drones es de industry.js; aquí sus drones y lo que necesitan de la base
+    var HP = root.ExorHelpers ? root.ExorHelpers.create({
+      st: function () { return st; }, quad: quad, seg: seg, low: low, high: high, FC: FC, TREES: TREES, BUSH: BUSH, ROCK: ROCK,
+      objectsNear: function (x, y, r, out) { return R.objectsNear(x, y, r, out); }, mainBusy: function (k) { return !!(cut && cut.k === k); },
+      occupied: function (tx, ty) { return !!(bigAt(tx, ty) || (IND && IND.at(tx, ty)) || qAt(tx, ty)); },
+      alive: function (ob) { return R.objectsNear(ob.x, ob.y, 0.2, []).some(function (o2) { return o2.type === ob.type; }); },
+      take: function (ob) { var tx = Math.floor(ob.x), ty = Math.floor(ob.y); cutTree(tx, ty); marks.delete(tx + ',' + ty);
+        if (ROCK.test(ob.type)) { clods(ob.x, ob.y, 2, 6); return rockYield(ob); }
+        if (BUSH[ob.type]) { leafFx(ob.x, ob.y, ob.type, 8); return { hojas: Math.max(1, Math.round(BUSH[ob.type] * (ob.s || 1))) }; }
+        var y = TREES[ob.type] || [1, 0.5], o3 = { madera: Math.max(1, Math.round(y[0] * (ob.s || 1))) }, lf = Math.round(y[1] * (ob.s || 1)); if (lf > 0) o3.hojas = lf; var sk = seedOf(ob.type); if (sk) o3[sk] = 1; return o3; },
+      inMain: function (x, y) { return inMain(x, y); }, inZone: function (x, y) { return inZone(x, y); }, coreBody: function () { var g = G0(); return { x: g.bx, y: g.by }; },
+      pcs: function () { return PO && PO.pcs ? PO.pcs() : []; }, putPC: function (c, k, n) { return PO ? PO.putPC(c, k, n) : 0; },
+      coreRoom: function (k) { return coreRoom(k); }, inv: function () { return st.inv; }, toStore: function (k) { return !!(LG && LG.put && LG.put(k)); },
+      pickup: function (parts) { pickup(parts, 'nucleo'); }, save: save, toast: toast, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt,
+      holdN: function () { return holdN(); }, pos: function () { return pos; }, itemQ: IND ? IND.itemQ : null,
+      takeHold: function (n) { var o = {}; Object.keys(st.hold).sort(function (a, b) { return (st.hold[b] || 0) - (st.hold[a] || 0); }).forEach(function (k) { var m = Math.min(Math.floor(st.hold[k] || 0), n); if (m <= 0) return; st.hold[k] -= m; o[k] = m; n -= m; }); save(); return o; }
     }) : null;
     var AIT = { torreA: 1, hangar: 1, helipad: 1, heliEst: 1, heliPk: 1, heliDp: 1 };
     var POT = { muelle: 1, borde: 1, pluma: 1, astillero: 1, nucleoP: 1, pilarT: 1, pisoT: 1 };
@@ -3576,8 +3594,8 @@
       ['produccion', 'FÁBRICAS', 'PRODUCCIÓN <span>hornos y refinería</span>'], ['energia', 'ENERGÍA', 'ENERGÍA <span>central y nodos</span>'], ['nucleo', 'NÚCLEO', 'NÚCLEO <span>tu base y los cohetes</span>'], ['aereo', 'AÉREO', 'AÉREO <span>aeropuerto y helicópteros</span>']]; if (LOGI_ON) TABS.splice(3, 0, LOGI_TAB);
     var TAB_OF = { tuboE: 'liquidos', tubo: 'liquidos', bombaAg: 'liquidos', bombaPe: 'liquidos', refPe: 'liquidos', estGas: 'liquidos', piso: 'logistica', transito: 'logistica', carga: 'logistica', estac: 'logistica', ctEnv: 'logistica', ctRec: 'logistica', muelle: 'logistica', borde: 'logistica', pilarT: 'logistica', pisoT: 'logistica', nucleoP: 'nucleo', pluma: 'logistica', astillero: 'logistica', puerto: 'logistica', almacen: 'logistica', camion: 'logistica', camino: 'estructuras', muro: 'estructuras', puerta: 'estructuras', puente: 'estructuras', talar: 'mineria', sonda: 'mineria', agua: 'mineria', cantera: 'mineria', rampa: 'mineria', minera: 'mineria', gruaB: 'mineria', gruaA: 'mineria', gruaM: 'mineria', granjaA: 'mineria', granjaB: 'mineria', 'i:abono': 'produccion', 'i:faro': 'nucleo', 'i:taladro': 'mineria', 'i:bomba': 'mineria',
       'i:cinta': 'transporte', 'i:router': 'transporte', 'i:cruce': 'transporte', 'i:puenteC': 'transporte', 'i:clasif': 'transporte', 'i:clasifI': 'transporte', 'i:descarga': 'transporte', 'i:ascensor': 'transporte',
-      'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:ensambla': 'produccion', 'i:empacadora': 'produccion', 'i:refTi': 'produccion', 'i:mezcladora': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', 'i:eolica': 'energia', 'i:arenero': 'mineria', lanzadera: 'nucleo', torreA: 'aereo', hangar: 'aereo', helipad: 'aereo', heliEst: 'aereo', heliPk: 'aereo', heliDp: 'aereo' };
-    var SHORT = { arenero: 'RECOLECTOR DE ARENA', eolica: 'GENERADOR EÓLICO', cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'CINTA ELEVADA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', ensambla: 'ENSAMBLADORA', hornoSi: 'SILICIO', abono: 'ABONADOR', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
+      'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:ensambla': 'produccion', 'i:empacadora': 'produccion', 'i:refTi': 'produccion', 'i:estDron': 'nucleo', 'i:mezcladora': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', 'i:eolica': 'energia', 'i:arenero': 'mineria', lanzadera: 'nucleo', torreA: 'aereo', hangar: 'aereo', helipad: 'aereo', heliEst: 'aereo', heliPk: 'aereo', heliDp: 'aereo' };
+    var SHORT = { estDron: 'ESTACIÓN DE DRONES', arenero: 'RECOLECTOR DE ARENA', eolica: 'GENERADOR EÓLICO', cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'CINTA ELEVADA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', ensambla: 'ENSAMBLADORA', hornoSi: 'SILICIO', abono: 'ABONADOR', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
     function tabOf(t) { return t ? TAB_OF[t] || null : null; }
     function tabRes(t) { return { liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena', 'caucho'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'arena', 'cobre'], transporte: ['hierro', 'piezas', 'piedra', 'mortero'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero', 'cobre', 'caucho', 'estano', 'oro', 'cable', 'circuito', 'procesador'], energia: ['hierro', 'mortero', 'piedra', 'cobre', 'titanio'], aereo: ['metal', 'titanio', 'mortero', 'vidrio', 'caucho', 'circuito', 'procesador'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
     try { globalThis.__exHideLinks = localStorage.getItem('exoryss_lineas') === '0'; } catch (e) {}
@@ -3597,7 +3615,7 @@
         if (!st.core) o.push(['nucleo', 'SOLTAR', dropCore, false, !!drop, true]);
         else if (canLift()) o.push(['nucleo', 'LEVANTAR', liftCore, false, false, false]);
         else o.push(['nucleo', 'NÚCLEO', function () { setTool(null); sel = 'core'; refreshUI(true); }, sel === 'core', false, false]);
-        I2('faro'); T2('nucleoP', 'NÚCLEO PORTÁTIL');
+        I2('faro'); T2('nucleoP', 'NÚCLEO PORTÁTIL'); I2('estDron');
         o.push(['lanzadera', st.pad ? 'COHETES' : 'PLATAFORMA DE LANZAMIENTO', function () { if (st.pad) { setTool(null); sel = 'pad'; refreshUI(true); } else setTool('lanzadera'); }, tool === 'lanzadera' || sel === 'pad', nc]);
       }
       return o;
@@ -3912,7 +3930,7 @@
       tow: function () { return st && loaded && !st.core ? 1 : st && PO && PO.carrying && PO.carrying() ? 2 : carryB ? 3 : 0; },
       droneLv: function () { return Math.max(1, Math.min(4, (st && st.lv) || 1)); },
       speedMul: function () { return (st && DRONE_LV[st.lv || 1] ? DRONE_LV[st.lv || 1].sp : 1) * (carryB ? 0.3 : st && PO && PO.carrying && PO.carrying() ? 0.45 : st && loaded && !st.core ? 0.5 : 1); }, // con el núcleo colgando (cemento, metal y cobre) el dron va más lento
-      core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _lg: function () { return LG; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
+      core: function () { return st && st.core; }, zone: function () { return zone; }, _st: function () { return st; }, _fl: function () { return FL; }, _ind: function () { return IND; }, _hp: function () { return HP; }, _R: R, _lg: function () { return LG; }, _dbg: { zone: function () { if (st.core) makeZone(); return zone; }, sand: function (x, y) { return sandTile(x, y); }, pick: function (l, d) { pickup(l, d); }, toast: function (t) { toast(t); }, sandQ: function () { return sandQ; } }, _bt: function (a, b, c, d) { return bridgeTiles(a, b, c, d); }, _world: world,
       flush: function () { dirty = true; flush(); },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
       driving: function () { return drv; }, driveInput: driveInput, stopDrive: stopDrive,
@@ -3931,4 +3949,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.22'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.23'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
