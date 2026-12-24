@@ -2680,6 +2680,7 @@
   function padArm(c) { c.fillStyle = '#1b1c1f'; c.fillRect(0, 38, 128, 52); c.fillStyle = '#7d858f'; c.fillRect(0, 42, 128, 44); c.fillStyle = '#4a525c'; c.fillRect(0, 60, 128, 8); c.strokeStyle = '#3d444c'; c.lineWidth = 2; for (var x = 0; x < 128; x += 16) { c.beginPath(); c.moveTo(x, 42); c.lineTo(x + 16, 86); c.stroke(); } c.fillStyle = '#e2b52e'; c.fillRect(0, 42, 128, 3); c.fillRect(0, 83, 128, 3); }
   // un ícono suelto (para el menú de construcción)
   var ICONS = { ctEnv: function (c) { czFloor(c, 1, false); c.save(); c.translate(0, 0); containerTop(c); c.restore(); c.fillStyle = '#5a9eff'; c.fillRect(4, 20, 120, 5); c.fillRect(4, 103, 120, 5); }, ctRec: function (c) { czFloor(c, 1, false); containerTop(c); c.fillStyle = '#66e080'; c.fillRect(4, 20, 120, 5); c.fillRect(4, 103, 120, 5); },
+    nucleoS: function (c, col) { c.save(); c.scale(128 / 192, 128 / 192); coreBody(c, 1, col); c.restore(); },
     nucleoP: function (c, col) { c.save(); c.scale(0.5, 0.5); pcBody(c, col); c.restore(); }, pilarT: function (c) { c.fillStyle = '#2a5a7a'; c.fillRect(0, 0, 128, 128); c.save(); c.scale(0.5, 0.5); tiColumn(c); c.restore(); c.save(); c.translate(32, 32); c.scale(0.5, 0.5); tiPillar(c); c.restore(); }, pisoT: function (c) { c.fillStyle = '#2a5a7a'; c.fillRect(0, 0, 128, 128); c.save(); c.translate(12, 12); c.scale(0.81, 0.81); tiDeck(c); c.restore(); c.save(); c.translate(44, 44); c.scale(0.31, 0.31); tiPillar(c); c.restore(); },
     borde: function (c) { c.fillStyle = '#2a5a7a'; c.fillRect(0, 0, 128, 128); c.fillStyle = 'rgba(220,240,255,0.35)'; c.fillRect(14, 30, 100, 68); c.save(); c.translate(20, 36); c.scale(0.25, 0.44); pierTile(c); c.restore(); c.save(); c.translate(52, 36); c.scale(0.25, 0.44); pierTile(c); c.restore(); c.save(); c.translate(84, 36); c.scale(0.25, 0.44); pierTile(c); c.restore(); },
     muelle: function (c) { pierTile(c); c.fillStyle = '#2a5a7a'; c.fillRect(0, 96, 128, 32); c.save(); c.translate(0, 84); c.scale(1, 0.1); stripesRect(c, 0, 0, 128, 128, 40); c.restore(); c.save(); c.translate(48, 40); c.scale(0.25, 0.25); bollard(c); c.restore(); },
@@ -2707,4 +2708,4 @@
   root.ExorSprites = { build: build, CELL: CELL, icon: icon, has: function (k) { return !!ICONS[k]; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

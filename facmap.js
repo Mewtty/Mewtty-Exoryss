@@ -14,12 +14,12 @@
     var LS = 'exoryss_expc_s' + (o.season | 0), seen = new Set(), sent = new Set(), mine64 = new Set();
     try { JSON.parse(localStorage.getItem(LS) || '[]').forEach(function (k) { seen.add(k); }); } catch (e) {}
     try { JSON.parse(localStorage.getItem('exoryss_exp_s' + (o.season | 0)) || '[]').forEach(function (k) { mine64.add(k); }); } catch (e) {} // lo de la V0.7.25 (casillas de 64)
-    var saveT = 0, expDirty = false, lastC = '', tT = 0;
+    var loadT = 0, loadN0 = 0, pendDraw = -1, sumT = 0, saveT = 0, expDirty = false, lastC = '', tT = 0;
     function k64(cx, cy) { return Math.floor(cx * CS / E) + '_' + Math.floor(cy * CS / E); }
     function track(x, y, dt) {
       var cx = Math.floor(x / CS), cy = Math.floor(y / CS), kc = cx + ',' + cy; tT -= dt;
       if (kc !== lastC || tT <= 0) { lastC = kc; tT = 1;
-        for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) { var k = (cx + i) + ',' + (cy + j); if (seen.has(k)) continue; seen.add(k); expDirty = true; saveT = 2; need = true;
+        for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) { var k = (cx + i) + ',' + (cy + j); if (seen.has(k)) continue; seen.add(k); dirtyChunk(k); expDirty = true; saveT = 2; need = true;
           var e = k64(cx + i, cy + j); if (!mine64.has(e) && !sent.has(e)) { sent.add(e); mine64.add(e); if (o.net && o.net.explore) o.net.explore(o.fi, e); } } }
       if (expDirty && (saveT -= dt) <= 0) { expDirty = false; try { localStorage.setItem(LS, JSON.stringify(Array.from(seen).slice(-20000))); } catch (e) {} }
     }
@@ -46,6 +46,58 @@
       if (o.net && o.net.profileOf) o.net.profileOf(id, function (v) { if (v) { profs[id] = { n: v.n || profs[id].n, p: v.p || '' }; if (avEls[id]) avEls[id].dirty = true; need = true; } });
       return profs[id];
     }
+    // ---- bloques de terreno: 16 x 16 chunks en un solo lienzo (16 px por chunk, como el minimapa) ----
+    var BK = 16, blocks = new Map(), BLCAP = 400;
+    function bkey(bi, bj) { return bi + ',' + bj; }
+    function dirtyChunk(k) { var m = /^(-?\d+),(-?\d+)$/.exec(k); if (!m) return; var B = blocks.get(bkey(Math.floor(+m[1] / BK), Math.floor(+m[2] / BK))); if (B) B.dirty = 1; }
+    function blockOf(bi, bj, canBuild) {
+      var key = bkey(bi, bj), B = blocks.get(key);
+      if (!canBuild) return B || null;
+      if (!B) { B = { c: document.createElement('canvas'), dirty: 1, any: false }; B.c.width = B.c.height = BK * 16; blocks.set(key, B);
+        if (blocks.size > BLCAP) { var it = blocks.keys(); for (var n = 0; n < 40; n++) blocks.delete(it.next().value); } }
+      var x = B.c.getContext('2d'); if (!x) return null; var id = x.createImageData(BK * 16, BK * 16), d = id.data, W = BK * 16, miss = 0, any = false;
+      for (var j = 0; j < BK; j++) for (var i = 0; i < BK; i++) { var cxk = bi * BK + i, cyk = bj * BK + j, k = cxk + ',' + cyk; if (!explored(k)) continue; any = true;
+        var px = Rr && Rr.thumbs ? Rr.thumbs.get(k) : null;
+        if (!px) { miss++; if (queue.length < 600 && queue.indexOf(k) < 0) queue.push(k); for (var yy = 0; yy < 16; yy++) for (var xx = 0; xx < 16; xx++) { var o2 = ((j * 16 + yy) * W + i * 16 + xx) * 4; d[o2] = 26; d[o2 + 1] = 34; d[o2 + 2] = 44; d[o2 + 3] = 255; } continue; }
+        for (var y2 = 0; y2 < 16; y2++) { var o3 = ((j * 16 + y2) * W + i * 16) * 4; for (var b2 = 0; b2 < 64; b2++) d[o3 + b2] = px[y2 * 64 + b2]; } }
+      x.putImageData(id, 0, 0); B.any = any; B.dirty = miss ? 2 : 0; return B;
+    }
+    // ---- territorio ----
+    var pImgs = new WeakMap(), ovC = null;
+    function rgb() { return [parseInt(fc.slice(1, 3), 16), parseInt(fc.slice(3, 5), 16), parseInt(fc.slice(5, 7), 16)]; }
+    function partImg(P) {
+      var c = pImgs.get(P); if (c) return c; c = document.createElement('canvas'); c.width = c.height = P.N; var x = c.getContext('2d'), id = x.createImageData(P.N, P.N), d = id.data, m = P.mask, N = P.N, C = rgb();
+      // el borde va de 2 casillas de ancho para que se siga viendo con el mapa alejado
+      var ed = new Uint8Array(N * N);
+      for (var j = 0; j < N; j++) for (var i = 0; i < N; i++) { var q = j * N + i; if (!m[q]) continue; if (i === 0 || j === 0 || i === N - 1 || j === N - 1 || !m[q - 1] || !m[q + 1] || !m[q - N] || !m[q + N]) ed[q] = 1; }
+      for (var j2 = 1; j2 < N - 1; j2++) for (var i2 = 1; i2 < N - 1; i2++) { var q2 = j2 * N + i2; if (m[q2] && !ed[q2] && (ed[q2 - 1] === 1 || ed[q2 + 1] === 1 || ed[q2 - N] === 1 || ed[q2 + N] === 1)) ed[q2] = 2; }
+      for (var q3 = 0; q3 < N * N; q3++) { if (!m[q3]) continue; d[q3 * 4] = C[0]; d[q3 * 4 + 1] = C[1]; d[q3 * 4 + 2] = C[2]; d[q3 * 4 + 3] = ed[q3] ? 255 : 70; }
+      x.putImageData(id, 0, 0); pImgs.set(P, c); return c;
+    }
+    function unionImg(p, w, hh, cp, dpr) {
+      if (!ovC) ovC = document.createElement('canvas'); if (ovC.width !== w || ovC.height !== hh) { ovC.width = w; ovC.height = hh; }
+      var x = ovC.getContext('2d'), C = rgb(); x.clearRect(0, 0, w, hh); x.globalCompositeOperation = 'source-over'; x.strokeStyle = fc; x.lineWidth = Math.max(2, 2.5 * dpr);
+      var circ = p.z.map(function (z) { var c2 = W2S(z.x, z.y); return [c2.x, c2.y, Math.max(2, z.r / CS * cp)]; });
+      circ.forEach(function (c) { x.beginPath(); x.arc(c[0], c[1], c[2], 0, 7); x.stroke(); });
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; circ.forEach(function (c) { x.beginPath(); x.arc(c[0], c[1], Math.max(0, c[2] - x.lineWidth / 2), 0, 7); x.fill(); });
+      x.globalCompositeOperation = 'destination-over'; x.fillStyle = 'rgba(' + C[0] + ',' + C[1] + ',' + C[2] + ',0.27)'; circ.forEach(function (c) { x.beginPath(); x.arc(c[0], c[1], c[2], 0, 7); x.fill(); });
+      x.globalCompositeOperation = 'source-over'; return ovC;
+    }
+    // cuántas casillas cubre: la tuya exacta; la de los demás, juntando sus círculos (se cuenta cada 2 casillas)
+    var areaC = {};
+    function areaOf(p) {
+      var zn = o.base && o.base.zone ? o.base.zone() : null; if (p.me && zn) return zn.tiles || 0;
+      var mz = o.base && o.base.memberZone ? o.base.memberZone(p.id, p.z) : null; if (mz) return mz.tiles;
+      var key = p.z.map(function (z) { return Math.round(z.x) + ',' + Math.round(z.y) + ',' + z.r; }).join(';'); if (areaC[p.id] && areaC[p.id].k === key) return areaC[p.id].n;
+      var n = 0, mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9; p.z.forEach(function (z) { mnx = Math.min(mnx, z.x - z.r); mny = Math.min(mny, z.y - z.r); mxx = Math.max(mxx, z.x + z.r); mxy = Math.max(mxy, z.y + z.r); });
+      if ((mxx - mnx) * (mxy - mny) < 4e6) for (var y = mny + 1; y < mxy; y += 2) for (var x = mnx + 1; x < mxx; x += 2) { for (var k = 0; k < p.z.length; k++) { var z = p.z[k]; if ((x - z.x) * (x - z.x) + (y - z.y) * (y - z.y) <= z.r * z.r) { n += 4; break; } } }
+      areaC[p.id] = { k: key, n: n }; return n;
+    }
+    function fmtA(n) { return n.toLocaleString('es-CL') + ' casillas'; }
+    function summary() {
+      var mem = members(), mine = 0, all = 0; mem.forEach(function (p) { var a = areaOf(p); all += a; if (p.me) mine = a; });
+      var el = $('gFacSum'); if (el) el.textContent = 'Tu territorio: ' + fmtA(mine) + ' · Tu facción: ' + fmtA(all) + ' (' + mem.length + (mem.length === 1 ? ' base)' : ' bases)');
+    }
     // ---- dibujo ----
     function W2S(x, y) { var dpr = Math.min(2, root.devicePixelRatio || 1), cp = scale * dpr; return { x: cv.width / 2 + (x - cx) / CS * cp, y: cv.height / 2 + (y - cy) / CS * cp }; }
     function draw() {
@@ -53,14 +105,19 @@
       if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
       ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#05080e'; ctx.fillRect(0, 0, w, hh);
       var cp = scale * dpr, c0 = Math.floor((cx - w / 2 / cp * CS) / CS), c1 = Math.ceil((cx + w / 2 / cp * CS) / CS), r0 = Math.floor((cy - hh / 2 / cp * CS) / CS), r1 = Math.ceil((cy + hh / 2 / cp * CS) / CS), missing = 0;
-      if ((c1 - c0) * (r1 - r0) < 40000) for (var j = r0; j <= r1; j++) for (var i = c0; i <= c1; i++) { var k = i + ',' + j; if (!explored(k)) continue;
-        var sx = w / 2 + (i * CS - cx) / CS * cp, sy = hh / 2 + (j * CS - cy) / CS * cp, im = imgOf(k);
-        if (im) ctx.drawImage(im, Math.floor(sx), Math.floor(sy), Math.ceil(cp) + 1, Math.ceil(cp) + 1);
-        else { ctx.fillStyle = '#1a222c'; ctx.fillRect(Math.floor(sx), Math.floor(sy), Math.ceil(cp) + 1, Math.ceil(cp) + 1); if (queue.length < 400 && queue.indexOf(k) < 0) queue.push(k); missing++; } }
+      // V0.7.26: el terreno va en bloques de 16 x 16 chunks ya pintados (pocas imágenes por cuadro en vez de miles)
+      var b0 = Math.floor(c0 / BK), b1 = Math.floor(c1 / BK), q0 = Math.floor(r0 / BK), q1 = Math.floor(r1 / BK), rb = 0, more = false, bs = BK * cp;
+      for (var bj = q0; bj <= q1; bj++) for (var bi = b0; bi <= b1; bi++) { var B0 = blocks.get(bkey(bi, bj)), nb = !B0 || B0.dirty === 1 || (B0.dirty === 2 && !queue.length), B = nb && rb < 3 ? blockOf(bi, bj, true) : B0; if (nb) { rb++; if (rb > 3) more = true; }
+        if (!B || !B.any) continue; var sx = w / 2 + (bi * BK * CS - cx) / CS * cp, sy = hh / 2 + (bj * BK * CS - cy) / CS * cp; ctx.drawImage(B.c, Math.floor(sx), Math.floor(sy), Math.ceil(bs) + 1, Math.ceil(bs) + 1); }
       // zonas de construcción de tu facción
-      var mem = members(), r = parseInt(fc.slice(1, 3), 16), gg = parseInt(fc.slice(3, 5), 16), bb = parseInt(fc.slice(5, 7), 16);
-      mem.forEach(function (p) { ctx.fillStyle = 'rgba(' + r + ',' + gg + ',' + bb + ',0.22)'; ctx.strokeStyle = fc; ctx.lineWidth = Math.max(1.5, 2 * dpr);
-        p.z.forEach(function (z) { var c2 = W2S(z.x, z.y), rr = Math.max(2, z.r / CS * cp); ctx.beginPath(); ctx.arc(c2.x * 1, c2.y * 1, rr, 0, 7); ctx.fill(); ctx.stroke(); }); });
+      // V0.7.26: la tuya con su forma real (casilla por casilla, sin el agua que no cubre) y la de los demás como un solo
+      // contorno (sin las rayas de cada círculo por dentro)
+      var mem = members(), zn = o.base && o.base.zone ? o.base.zone() : null;
+      mem.forEach(function (p) {
+        if (p.me && zn && zn.parts) { zn.parts.forEach(function (P) { var im = partImg(P), a = W2S(P.x0, P.y0); ctx.drawImage(im, a.x, a.y, P.N / CS * cp, P.N / CS * cp); }); return; }
+        var mz = o.base && o.base.memberZone ? o.base.memberZone(p.id, p.z) : null;
+        if (mz) { mz.parts.forEach(function (P) { var im = partImg(P), a = W2S(P.x0, P.y0); ctx.drawImage(im, a.x, a.y, P.N / CS * cp, P.N / CS * cp); }); return; }
+        var ov = unionImg(p, w, hh, cp, dpr); ctx.drawImage(ov, 0, 0); });
       // tu dron
       var ps = o.pos(), d0 = W2S(ps.x, ps.y); ctx.save(); ctx.translate(d0.x, d0.y); ctx.rotate(o.ang ? o.ang() : 0); ctx.fillStyle = fc; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(0, -8 * dpr); ctx.lineTo(6 * dpr, 6 * dpr); ctx.lineTo(0, 3 * dpr); ctx.lineTo(-6 * dpr, 6 * dpr); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
       // fotos de los jugadores sobre su base (en HTML, encima del mapa)
@@ -70,12 +127,12 @@
         if (e.dirty || e.n !== pr.n || e.p !== pr.p) { e.dirty = false; e.n = pr.n; e.p = pr.p; e.el.innerHTML = ''; var i0 = document.createElement('i'); i0.textContent = (pr.n || '?').charAt(0).toUpperCase(); e.el.appendChild(i0); if (pr.p) { var im = new Image(); im.referrerPolicy = 'no-referrer'; im.alt = ''; im.onload = function () { i0.remove(); }; im.src = pr.p; e.el.appendChild(im); } var nm = document.createElement('b'); nm.textContent = p.me ? 'Tú' : pr.n; e.el.appendChild(nm); }
         var s2 = W2S(p.x, p.y); e.el.style.transform = 'translate(' + Math.round(s2.x / dpr) + 'px,' + Math.round(s2.y / dpr) + 'px)'; e.el.style.setProperty('--fc', fc); e.el.classList.toggle('on', !!sel && sel.id === p.id); });
       for (var id in avEls) if (!seen[id]) { avEls[id].el.remove(); delete avEls[id]; }
-      need = false;
+      need = more;
     }
     function pick(id) {
       var p = members().filter(function (q) { return q.id === id; })[0]; if (!p) return; sel = p; var pr = prof(p.id, p.me), ps = o.pos(), d = Math.round(Math.hypot(p.x - ps.x, p.y - ps.y));
       card.innerHTML = ''; var t = document.createElement('div'); t.className = 'fct'; t.textContent = p.me ? 'TU BASE' : 'BASE DE ' + (pr.n || 'JUGADOR').toUpperCase(); card.appendChild(t);
-      var l = document.createElement('div'); l.className = 'fcl'; l.textContent = d < 8 ? 'Estás aquí.' : 'A ' + d + ' casillas de tu dron.'; card.appendChild(l);
+      var l = document.createElement('div'); l.className = 'fcl'; l.textContent = 'Territorio: ' + fmtA(areaOf(p)) + (p.me || (o.base && o.base.memberZone && o.base.memberZone(p.id, p.z)) ? '' : ' (aprox.)') + '. ' + (d < 8 ? 'Estás aquí.' : 'A ' + d + ' casillas de tu dron.'); card.appendChild(l);
       var row = document.createElement('div'); row.className = 'fca';
       function B(lab, fn, prim) { var b = document.createElement('button'); b.textContent = lab; if (prim) b.className = 'prim'; b.addEventListener('click', function (ev) { ev.stopPropagation(); fn(); }); row.appendChild(b); }
       if (d >= 8) B('VIAJE AUTOMÁTICO', function () { o.autoTravel(p.x, p.y + 4, p.me ? 'tu base' : 'la base de ' + (pr.n || 'otro jugador')); hide(); }, true);
@@ -85,7 +142,11 @@
     }
     // ---- abrir y cerrar, mover y acercar ----
     function show() { if (!box) return; open = true; var p = o.pos(); cx = p.x; cy = p.y; sel = null; card.classList.remove('on'); box.classList.add('on'); document.body.classList.add('facmap'); need = true;
-      if (o.net && o.net.explored && !unsub) unsub = o.net.explored(o.fi, function (keys) { shared = new Set(keys); need = true; }); }
+      // pantalla de carga: arma las zonas de tu facción con su forma real antes de mostrar el mapa (sin bajones)
+      var mem = members(), pend = 0; mem.forEach(function (q) { if (!q.me && o.base && o.base.memberZone && !o.base.memberZone(q.id, q.z)) pend++; });
+      draw(); // arma los bloques que se ven y pone en la cola los chunks que faltan
+      loadT = pend || queue.length ? 8 : 0; loadN0 = pend + queue.length; var le = $('gFacLoad'); if (le) le.classList.toggle('on', loadT > 0); summary();
+      if (o.net && o.net.explored && !unsub) unsub = o.net.explored(o.fi, function (keys) { shared = new Set(keys); blocks.clear(); need = true; }); }
     function hide() { open = false; if (box) box.classList.remove('on'); document.body.classList.remove('facmap'); if (unsub) { try { unsub(); } catch (e) {} unsub = null; } }
     function zoomBy(f) { scale = Math.max(3, Math.min(160, scale * f)); need = true; }
     if (box) {
@@ -104,11 +165,17 @@
     function frame(dt) {
       var p = o.pos(); if (p) track(p.x, p.y, dt);
       if (!open) return;
-      var t0 = performance.now(); while (queue.length && performance.now() - t0 < 6) { var k = queue.shift(), m = /^(-?\d+),(-?\d+)$/.exec(k); if (m && Rr && Rr.makeThumb && !(Rr.thumbs && Rr.thumbs.has(k))) { try { Rr.makeThumb(+m[1], +m[2]); } catch (e) {} } need = true; }
+      var t0 = performance.now(); while (queue.length && performance.now() - t0 < 6) { var k = queue.shift(), m = /^(-?\d+),(-?\d+)$/.exec(k); if (m && Rr && Rr.makeThumb && !(Rr.thumbs && Rr.thumbs.has(k))) { try { Rr.makeThumb(+m[1], +m[2]); } catch (e) {} } dirtyChunk(k); need = true; }
+      if (loadT > 0) { loadT -= dt; var tq = performance.now(); while (queue.length && performance.now() - tq < 14) { var kq = queue.shift(), mq = /^(-?\d+),(-?\d+)$/.exec(kq); if (mq && Rr && Rr.makeThumb && !(Rr.thumbs && Rr.thumbs.has(kq))) { try { Rr.makeThumb(+mq[1], +mq[2]); } catch (e) {} } dirtyChunk(kq); }
+        var left = (o.base && o.base.memberZoneStep ? o.base.memberZoneStep(10) : 0) + queue.length, le = $('gFacLoad');
+        if (le) { var b = le.querySelector('i'); if (b) b.style.width = Math.round(100 * (1 - left / Math.max(1, loadN0))) + '%'; }
+        if (!left || loadT <= 0) { loadT = 0; if (le) le.classList.remove('on'); need = true; summary(); } else return; }
+      else if (o.base && o.base.memberZoneStep) { var lf = o.base.memberZoneStep(4); if (lf !== pendDraw) { pendDraw = lf; need = true; } }
       if (need) draw();
+      if ((sumT -= dt) < 0) { sumT = 3; summary(); }
     }
-    return { show: show, hide: hide, isOpen: function () { return open; }, frame: frame, toggle: function () { if (open) hide(); else show(); }, explored: explored, _cells: function () { return seen; }, _pick: pick };
+    return { show: show, hide: hide, isOpen: function () { return open; }, frame: frame, toggle: function () { if (open) hide(); else show(); }, explored: explored, _cells: function () { return seen; }, _pick: pick, _dbg: function () { var o2 = []; blocks.forEach(function (B, k) { o2.push(k + ':' + B.dirty + (B.any ? 'a' : '')); }); return 'q' + queue.length + ' ' + o2.join(' '); } };
   }
   root.ExorFacMap = { create: create, E: E };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['facmap.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['facmap.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

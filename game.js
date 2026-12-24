@@ -517,11 +517,25 @@
     }
     // el agua se nombra por su tamaño: solo un mar grande es el océano (Mar de Velun); un charco bajo el nivel del mar es un lago, y sobre tierra el agua es lago o río
     var WATER_LBL = { lago: { name: 'Lago', desc: 'Agua tranquila tierra adentro.', map: '#2f7fb8' }, rio: { name: 'Río', desc: 'Agua que corre hacia el mar.', map: '#3a8fc8' } }, wkC = { k: '', v: '' };
+    // ¿esta agua llega al mar abierto? (V0.7.26) Recorre el agua unida en una grilla gruesa (cada 10 casillas): si se
+    // alarga mucho o se aleja harto, es mar; si se cierra antes, es un lago. Antes miraba dos anillos alrededor y en la
+    // costa del Mar de Velun, con tierra a un lado, decía Lago. Lo que ya se supo que es mar queda guardado.
+    var seaC = new Map(), SEA_G = 10;
+    function openSea(x, y) {
+      var gx = Math.floor(x / SEA_G), gy = Math.floor(y / SEA_G), k0 = gx + ',' + gy; if (seaC.has(k0)) return seaC.get(k0);
+      var seen = new Set([k0]), Q = [[gx, gy]], sea = false, qi = 0;
+      function wetG(cx, cy) { var t = world.tileInfo(cx * SEA_G + 5, cy * SEA_G + 5); return t.water || (t.f && t.f.h < 0); }
+      while (qi < Q.length) { var c = Q[qi++]; if (seaC.get(c[0] + ',' + c[1]) === true) { sea = true; break; }
+        if (Q.length > 1400 || Math.abs(c[0] - gx) > 32 || Math.abs(c[1] - gy) > 32) { sea = true; break; }
+        for (var d = 0; d < 4; d++) { var nx = c[0] + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = c[1] + (d === 2 ? 1 : d === 3 ? -1 : 0), nk = nx + ',' + ny; if (seen.has(nk)) continue; seen.add(nk); if (wetG(nx, ny)) Q.push([nx, ny]); } }
+      if (seaC.size > 40000) seaC.clear();
+      if (sea) seen.forEach(function (k) { seaC.set(k, true); }); else seaC.set(k0, false);
+      return sea;
+    }
     function waterKind(x, y, ti) {
       var b = BIOMES[ti.biome], f = ti.f || {};
-      if (b && b.id === 'velun') { var ck = Math.round(x / 12) + ',' + Math.round(y / 12); if (wkC.k === ck) return wkC.v; var n = 0, wet = 0;
-        [45, 100].forEach(function (R) { for (var i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2, t2 = world.tileInfo(x + Math.cos(a) * R, y + Math.sin(a) * R); n++; if (t2.f && t2.f.h < 0) wet++; } });
-        wkC.k = ck; wkC.v = wet / n < 0.55 ? 'lago' : ''; return wkC.v; }
+      if (b && b.id === 'velun') { var ck = Math.round(x / 12) + ',' + Math.round(y / 12); if (wkC.k === ck) return wkC.v;
+        wkC.k = ck; wkC.v = openSea(x, y) ? '' : 'lago'; return wkC.v; }
       if (ti.water) return f.river > 0.5 ? 'rio' : f.lake > 0.5 ? 'lago' : '';
       return '';
     }
@@ -741,7 +755,7 @@
         if (prog >= 1 && warm >= 1 && !bootOk) $('gLoadT').textContent = 'Revisando que todo esté listo';
         if (prog >= 1 && warm >= 1 && bootOk && (st.visHi >= st.vis || landWait > 4)) {
           landT += dt;
-          if (landT > 0.6) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders)
+          if (landT > 1.1) {  // unos cuadros con todo encendido bajo la pantalla de carga (calienta los shaders y arma la base: V0.7.26)
             landed = true; R.setLoading(false); $('gLoad').classList.add('hide'); $('gLoadT').textContent = 'Aterrizando';
             var info = world.tileInfo(pos.x, pos.y);
             curBiome = info.biome; curWK = waterKind(pos.x, pos.y, info); setBiome(curBiome); banner(curBiome);
@@ -752,7 +766,7 @@
       var bob = 1 + Math.sin(time * 2.1) * 0.04;
       dayT = worldDay();
       var oth = Net && landed ? Net.others(dt) : null;
-      var ovl = base && landed ? base.update(dt, { pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
+      var ovl = base && (landed || landT > 0) ? base.update(dt, { pos: pos, zoom: zoom, zMin: zMin, day: dayT, cam: cam, hw: Wc / zoom / 2, hh: Hc / zoom / 2 }) : null;
       R.draw(cam, zd, W, H, time, base && base.driving() ? null : { x: pos.x, y: pos.y, ang: ang, rot: rot, alt: bob, size: 2.0 + 0.18 * ((base && base.droneLv ? base.droneLv() : 1) - 1), alpha: droneAlpha(Wc, Hc), key: 'drone' + (base && base.droneLv ? base.droneLv() : 1) },
         { fx: test ? fxMerged() : fx, day: dayT, biome: landed ? curBiome : -1, dt: dt, others: oth, ovl: ovl });
       peersHud(oth, Wc, Hc);
@@ -815,4 +829,4 @@
   root.ExorGame = { create: create, SEED: WORLD_SEED };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['game.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -274,12 +274,17 @@
   .gfacmap.on { display: block; }
   body.facmap #topbar { display: none; } /* la flechita y los botones de arriba tapaban la X del mapa */
   .gfacmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .facload { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #05080e; color: #e8f2ea; font: 600 14px/1.3 system-ui, sans-serif; z-index: 1; }
+  .facload.on { display: flex; }
+  .facload span { width: 200px; height: 6px; border-radius: 3px; background: #1b232e; overflow: hidden; }
+  .facload i { display: block; height: 100%; width: 0; background: var(--accent, #8dff9e); }
+  .facsum { position: absolute; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 12px; border-radius: 10px; background: rgba(8,12,18,.82); color: #e8f2ea; font: 600 12px/1.3 system-ui, sans-serif; white-space: nowrap; pointer-events: none; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
   .facavs { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .facav { position: absolute; left: 0; top: 0; pointer-events: auto; width: 0; height: 0; border: 0; background: none; padding: 0; }
   .facav i, .facav img { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--fc, #8dff9e); background: #1b232e; color: #fff; font: 700 15px/30px system-ui, sans-serif; text-align: center; font-style: normal; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
   .facav b { position: absolute; left: 0; top: 20px; transform: translateX(-50%); white-space: nowrap; font: 600 10px/1.2 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
   .facav.on i, .facav.on img { box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 2px 6px rgba(0,0,0,.6); }
-  .gfh { position: absolute; left: 0; right: 0; top: 0; padding: calc(12px + var(--sat)) 54px 10px 16px; background: linear-gradient(rgba(5,8,14,.95), rgba(5,8,14,0)); color: var(--text); pointer-events: none; }
+  .gfh { z-index: 2; position: absolute; left: 0; right: 0; top: 0; padding: calc(12px + var(--sat)) 54px 10px 16px; background: linear-gradient(rgba(5,8,14,.95), rgba(5,8,14,0)); color: var(--text); pointer-events: none; }
   .gfh b { display: block; font: 600 12px/1.3 system-ui, sans-serif; letter-spacing: .25em; color: var(--accent); }
   .gfh span { font: 11px/1.3 system-ui, sans-serif; color: var(--dim); }
   .gfh button { position: absolute; right: 12px; top: calc(10px + var(--sat)); width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--glass); color: var(--text); font-size: 16px; pointer-events: auto; }
@@ -606,7 +611,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.25.2</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.26</div>
     <div class="icons" id="tIcons">
       <button class="ibtn tog" id="bTog" aria-label="Ocultar botones" data-nav><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
@@ -791,7 +796,7 @@
       <button class="sbtn" id="gDevClose">CERRAR</button>
     </div></div>
     <div class="gdevrun" id="gDevRun"><span id="gDevRunT"></span><button id="gDevStop">CANCELAR</button></div>
-    <div class="gfacmap" id="gFacMap"><canvas id="gFacC"></canvas><div class="facavs" id="gFacAv"></div>
+    <div class="gfacmap" id="gFacMap"><canvas id="gFacC"></canvas><div class="facavs" id="gFacAv"></div><div class="facsum" id="gFacSum"></div><div class="facload" id="gFacLoad"><b>Preparando el mapa de tu facción…</b><span><i></i></span></div>
       <div class="gfh"><b>MAPA DE TU FACCIÓN</b><span>lo que exploró tu facción y sus zonas · toca una foto</span><button id="gFacX" aria-label="Cerrar">✕</button></div>
       <div class="gfz"><button id="gFacIn" aria-label="Acercar">+</button><button id="gFacOut" aria-label="Alejar">−</button><button id="gFacMe" aria-label="Centrar en tu dron">◎</button></div>
       <div class="gfcard" id="gFacCard"></div></div>
@@ -802,31 +807,31 @@
   <div id="toast"></div>
 </div>
 
-<script>window.__EXPECT = '0.7.25.2';</script>
-<script src="check.js?v=0.7.25.2"></script>
-<script src="shaders.js?v=0.7.25.2"></script>
-<script src="planet.js?v=0.7.25.2"></script>
-<script src="worldgen.js?v=0.7.25.2"></script>
-<script src="cranesprites.js?v=0.7.25.2"></script>
-<script src="sprites.js?v=0.7.25.2"></script>
-<script src="mesh.js?v=0.7.25.2"></script>
-<script src="world.js?v=0.7.25.2"></script>
-<script src="hq.js?v=0.7.25.2"></script>
-<script src="industry.js?v=0.7.25.2"></script>
-<script src="crane.js?v=0.7.25.2"></script>
-<script src="farm.js?v=0.7.25.2"></script>
-<script src="logistics.js?v=0.7.25.2"></script>
-<script src="fluids.js?v=0.7.25.2"></script>
-<script src="port.js?v=0.7.25.2"></script>
-<script src="air.js?v=0.7.25.2"></script>
-<script src="helpers.js?v=0.7.25.2"></script>
-<script src="facmap.js?v=0.7.25.2"></script>
-<script src="base.js?v=0.7.25.2"></script>
-<script src="market.js?v=0.7.25.2"></script>
-<script src="space.js?v=0.7.25.2"></script>
-<script src="game.js?v=0.7.25.2"></script>
-<script src="auth.js?v=0.7.25.2"></script>
-<script src="net.js?v=0.7.25.2"></script>
-<script src="main.js?v=0.7.25.2"></script>
+<script>window.__EXPECT = '0.7.26';</script>
+<script src="check.js?v=0.7.26"></script>
+<script src="shaders.js?v=0.7.26"></script>
+<script src="planet.js?v=0.7.26"></script>
+<script src="worldgen.js?v=0.7.26"></script>
+<script src="cranesprites.js?v=0.7.26"></script>
+<script src="sprites.js?v=0.7.26"></script>
+<script src="mesh.js?v=0.7.26"></script>
+<script src="world.js?v=0.7.26"></script>
+<script src="hq.js?v=0.7.26"></script>
+<script src="industry.js?v=0.7.26"></script>
+<script src="crane.js?v=0.7.26"></script>
+<script src="farm.js?v=0.7.26"></script>
+<script src="logistics.js?v=0.7.26"></script>
+<script src="fluids.js?v=0.7.26"></script>
+<script src="port.js?v=0.7.26"></script>
+<script src="air.js?v=0.7.26"></script>
+<script src="helpers.js?v=0.7.26"></script>
+<script src="facmap.js?v=0.7.26"></script>
+<script src="base.js?v=0.7.26"></script>
+<script src="market.js?v=0.7.26"></script>
+<script src="space.js?v=0.7.26"></script>
+<script src="game.js?v=0.7.26"></script>
+<script src="auth.js?v=0.7.26"></script>
+<script src="net.js?v=0.7.26"></script>
+<script src="main.js?v=0.7.26"></script>
 </body>
 </html>

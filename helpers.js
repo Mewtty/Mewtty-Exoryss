@@ -1,7 +1,7 @@
 // Drones ayudantes de Exoryss (V0.7.23): la estación de drones (4 x 4, en industry.js como 'estDron') se une sola al
 // núcleo más cercano (el central o un portátil) y fabrica hasta 4 drones chicos de cobre, sin armas. Cada estación
 // tiene una tarea: cortar árboles, recoger piedras sueltas o llevar al núcleo lo que junta el dron principal.
-// Trabajan solo dentro de la zona de construcción de ese núcleo, llevan 10 por viaje y se recargan en la estación
+// Trabajan en toda la zona de construcción de ese núcleo (V0.7.26; antes solo a 30 casillas), llevan 30 por viaje y se recargan en la estación
 // (que gasta energía mientras carga). Lo que se guarda va en la estación (cuántos drones, tarea y fabricación);
 // dónde está cada dron no se guarda: al entrar salen de sus plataformas.
 (function (root) {
@@ -9,12 +9,12 @@
   var TASKS = ['talar', 'piedra', 'llevar', 'nada'];
   var TASK_N = { talar: 'cortar árboles', piedra: 'recoger piedras sueltas', llevar: 'llevar al núcleo lo que junta tu dron', nada: 'descansar' };
   var TASK_B = { talar: 'CORTAR ÁRBOLES', piedra: 'RECOGER PIEDRAS', llevar: 'LLEVAR LO DEL DRON', nada: 'DESCANSAR' };
-  var COST = { hierro: 15, cobre: 5, circuito: 2 }, BUILD_T = 60, MAXD = 4, CARRY = 30, SP = 6.5, SEARCH_R = 30;
+  var COST = { hierro: 15, cobre: 5, circuito: 2 }, BUILD_T = 60, MAXD = 4, CARRY = 30, SP = 6.5, SEARCH_R = 30, WIDE_R = 220; // primero buscan cerca; si no hay nada, en toda la zona del núcleo unido
   var FLY_DRAIN = 1 / 110, WORK_DRAIN = 1 / 80, CHARGE = 1 / 18; // batería: ~2 minutos de vuelo, ~18 s para cargarse con toda la energía
   var PADS = [[1, 1], [3, 1], [1, 3], [3, 3]]; // plataformas (centro, en casillas desde la esquina de la estación)
 
   function create(h) {
-    var time = 0, crew = new Map(), taken = new Map(), anims = [], near = [];
+    var time = 0, fullT = 0, crew = new Map(), taken = new Map(), anims = [], near = [];
     function stations() { var L = (h.st().ind || []); return L.filter(function (b) { return b.t === 'estDron'; }); }
     function key(b) { return b.x + ',' + b.y; }
     function padPos(b, i) { var p = PADS[i]; return { x: b.x + p[0], y: b.y + p[1] }; }
@@ -31,15 +31,26 @@
     function want(task, ob) { return task === 'talar' ? !!(h.TREES[ob.type] || h.BUSH[ob.type]) : task === 'piedra' ? h.ROCK.test(ob.type) : false; }
     function okey(ob) { return Math.floor(ob.x) + ',' + Math.floor(ob.y); }
     function findTarget(b, D, L) {
-      var best = null, bd = 1e9, c = { x: b.x + 2, y: b.y + 2 }, tries = [[D.x, D.y, 12], [c.x, c.y, SEARCH_R]];
+      var best = null, bd = 1e9, c = { x: b.x + 2, y: b.y + 2 }, wr = L.k === 'c' ? WIDE_R : Math.min(WIDE_R, Math.hypot(L.x - c.x, L.y - c.y) + L.r + 2);
+      var tries = [[D.x, D.y, 12], [c.x, c.y, SEARCH_R]];
+      // toda la zona de construcción: es una búsqueda grande, así que cada estación la hace como mucho cada 3 s
+      if (!(b._wsT > time)) tries.push([c.x, c.y, wr]);
       for (var t = 0; t < tries.length && !best; t++) {
+        if (t === 2) b._wsT = time + 3;
         h.objectsNear(tries[t][0], tries[t][1], tries[t][2], near).forEach(function (ob) {
           if (!want(b.tk || 'talar', ob)) return; var k = okey(ob); if (taken.has(k) || h.mainBusy(k)) return;
-          if (Math.hypot(ob.x - c.x, ob.y - c.y) > SEARCH_R || !inArea(L, ob.x, ob.y) || h.occupied(Math.floor(ob.x), Math.floor(ob.y))) return;
+          if (!inArea(L, ob.x, ob.y) || h.occupied(Math.floor(ob.x), Math.floor(ob.y))) return;
           var d = Math.hypot(ob.x - D.x, ob.y - D.y); if (d < bd) { bd = d; best = ob; }
         });
       }
       return best;
+    }
+    // núcleo lleno: lo que no cabe lo botan al piso (cae y se pierde) y siguen trabajando
+    var drops = [];
+    function dropRest(D) { var n = 0; for (var k in D.c) { n += D.c[k]; for (var j = 0; j < Math.min(3, D.c[k]); j++) drops.push({ k: k, x: D.x + (Math.random() - 0.5) * 0.8, y: D.y + (Math.random() - 0.5) * 0.5, z: D.z, t: 0 }); } D.c = {}; return n; }
+    function drawDrops(dt, AM) {
+      for (var i = drops.length - 1; i >= 0; i--) { var P = drops[i]; P.t += dt; if (P.t > 1.6) { drops.splice(i, 1); continue; }
+        var zz = Math.max(0, P.z * (1 - P.t / 0.45)), a = P.t < 1 ? 1 : 1 - (P.t - 1) / 0.6; if (h.itemQ) h.itemQ(h.high, AM, P.k, P.x, P.y - zz * 0.35, 0.34, 0, a); }
     }
     function carryN(D) { var n = 0; for (var k in D.c) n += D.c[k]; return n; }
     function addCarry(D, y) { var room = CARRY - carryN(D); for (var k in y) { var n = Math.min(y[k] | 0, room); if (n <= 0) continue; D.c[k] = (D.c[k] || 0) + n; room -= n; } }
@@ -71,7 +82,7 @@
       switch (D.ph) {
         case 'base': // en su plataforma: se carga y sale cuando hay algo que hacer
           D.z += (0 - D.z) * Math.min(1, dt * 3); if (D.bat < 1) { D.bat = Math.min(1, D.bat + dt * CHARGE * sat); D.chg = sat > 0; } else D.chg = false;
-          if (carryN(D) && L && deliver(D, L) === false) { D.ph = 'llevar'; break; }
+          if (carryN(D) && L && deliver(D, L) === false) dropRest(D);
           D.t -= dt; if (D.t > 0 || D.bat < 0.55 || !L || task === 'nada') break; D.t = 1.2 + Math.random();
           if (task === 'llevar') { if (h.holdN() > 0 && inArea(L, h.pos().x, h.pos().y)) D.ph = 'buscarDron'; break; }
           var ob = findTarget(b, D, L); if (ob) { D.tg = okey(ob); D.ob = ob; taken.set(D.tg, D); D.ph = 'ir'; }
@@ -92,7 +103,9 @@
           break;
         case 'llevar': // al núcleo unido
           if (!L) { D.ph = 'volver'; break; }
-          if (goTo(D, L.x + Math.cos(D.i * 1.7) * 0.8, L.y + Math.sin(D.i * 1.7) * 0.5, dt)) { if (!deliver(D, L) && !D.fullT) { D.fullT = 1; h.toast('El núcleo está lleno: los drones ayudantes esperan con lo que llevan.'); } else if (!carryN(D)) D.fullT = 0; D.ph = 'volver'; }
+          if (goTo(D, L.x + Math.cos(D.i * 1.7) * 0.8, L.y + Math.sin(D.i * 1.7) * 0.5, dt)) {
+            if (!deliver(D, L)) { dropRest(D); if (!(fullT > time)) { fullT = time + 60; h.toast('El núcleo está lleno: los drones ayudantes botan al piso lo que no cabe y siguen trabajando.'); } }
+            D.ph = 'volver'; if (D.bat >= 0.4 && task !== 'llevar') { var ob3 = findTarget(b, D, L); if (ob3) { D.tg = okey(ob3); D.ob = ob3; taken.set(D.tg, D); D.ph = 'ir'; } } }
           break;
         case 'volver':
           if (goTo(D, pad.x, pad.y, dt)) { D.ph = 'base'; D.t = 0.6 + Math.random(); }
@@ -134,7 +147,7 @@
     function card(b, l, btns) {
       if (b.p < 1) return;
       var L = link(b), n = b.hd | 0, Ls = crew.get(key(b)) || [], work = Ls.filter(function (D) { return D.ph !== 'base'; }).length, chg = Ls.filter(function (D) { return D.ph === 'base' && D.chg; }).length;
-      l.push(L ? 'Unida ' + L.nm + '. Trabajan solo en su zona de construcción, hasta ' + SEARCH_R + ' casillas de la estación.' : 'Sin núcleo cerca: ponla dentro de la zona de un núcleo para que trabaje.');
+      l.push(L ? 'Unida ' + L.nm + '. Trabajan en toda su zona de construcción (primero lo más cercano). Si el núcleo se llena, botan al piso lo que no cabe y siguen.' : 'Sin núcleo cerca: ponla dentro de la zona de un núcleo para que trabaje.');
       l.push('Drones: ' + n + ' de ' + MAXD + (n ? ' · trabajando ' + work + ' · cargándose ' + chg : '') + '. Llevan ' + CARRY + ' por viaje.');
       l.push('Tarea: ' + TASK_N[b.tk || 'talar'] + '.');
       if (b.ht > 0) l.push('Fabricando un dron: ' + Math.round((1 - b.ht / BUILD_T) * 100) + '% · faltan ' + Math.ceil(b.ht) + ' s (cada dron tarda 1 minuto).');
@@ -155,7 +168,7 @@
         if (Math.abs((b._pw0 || 0) - b.pwd) > 0.01) b._pw0 = b.pwd;
       });
       crew.forEach(function (L, k) { if (!seen[k]) { L.forEach(function (D) { if (D.tg) taken.delete(D.tg); }); crew.delete(k); } });
-      drawAnims(dt, AM);
+      drawAnims(dt, AM); drawDrops(dt, AM);
       crew.forEach(function (L) { L.forEach(function (D) { if (Math.abs(D.x - ctx.cam.x) < ctx.hw + 2 && Math.abs(D.y - ctx.cam.y) < ctx.hh + 2) drawDrone(D, AM); }); });
     }
     function refundOf(b) { var n = (b.hd | 0) + (b.ht > 0 ? 1 : 0), o = {}; for (var k in COST) o[k] = COST[k] * n; return n ? o : null; }
@@ -166,4 +179,4 @@
   function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; }
   root.ExorHelpers = { create: create, ser: ser, load: load, COST: COST, MAXD: MAXD };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

@@ -316,7 +316,11 @@
           if (hit) continue;
         }
         // piedras con hierro en la superficie: avisan que abajo hay una veta
-        if (biome[q] !== B.velun) {
+        // en los biomas muy distintos (Pyraxis con su lava, Lumivar con sus cristales) solo salen sus propias rocas:
+        // nada de piedras con hierro, cobre, oro ni carbón (V0.7.26). En Pyraxis sí queda el azufre, que es volcánico.
+        var odd = biome[q] === B.pyraxis || biome[q] === B.lumivar;
+        if (odd && biome[q] === B.pyraxis) { var su0 = noise(wx / 60, wy / 60, S + 350) + 0.25; if (su0 > 0.3 && hash(wx, wy, S + 527) / 4294967296 < 0.022) { list.push(obj('rocaAzufre', wx, wy, S)); continue; } }
+        if (biome[q] !== B.velun && !odd) {
           var ir = ironAt(wx + 0.5, wy + 0.5, S);
           if (ir > 0.2 && hash(wx, wy, S + 521) / 4294967296 < 0.06 * Math.min(1, ir + 0.3)) { list.push(obj('rocaHierro', wx, wy, S)); continue; }
           // piedras con cobre (menos que el hierro desde la V0.7.21) y con azufre (más escaso, más en lo volcánico y seco)
@@ -417,4 +421,4 @@
   root.ExorWorld = { World: World, BIOMES: BIOMES, B: B, CS: CS, DN: DN, BORDER: BORDER, biomeOf: biomeOf, isWater: isWater, hash: hash, noise: noise };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['worldgen.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['worldgen.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

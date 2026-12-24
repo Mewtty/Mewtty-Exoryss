@@ -43,7 +43,7 @@
   var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica', 'empacadora', 'mezcladora', 'refTi', 'estDron'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
-  function itemQ(lo, AM, k, x, y, sz, rot) { var sp = AM['it_' + k]; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, 1, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], 1, 7); }
+  function itemQ(lo, AM, k, x, y, sz, rot, al) { var sp = AM['it_' + k], A = al === undefined ? 1 : al; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, A, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], A, 7); }
   var quad = null;
   var FARO_UP = { 1: { hierro: 25, mortero: 45 }, 2: { metal: 25, mortero: 60 } };
   var NODE_R = 7, HIDRO_MAX = 16, BRIDGE_R = 5, BELT_SP = 2.4, GAP = 0.34;
@@ -90,8 +90,9 @@
     // N3 (titanio, cromo, uranio, platino, molibdeno, iridio, osmio): un poco en el granito, más en el basalto y más abajo.
     var ORE_N = {
       1: [['hierro', 0.42], ['cobre', 0.26], ['carbon', 0.2], ['azufre', 0.12]], // el hierro es la mena más común (V0.7.21)
-      2: [['bauxita', 0.17], ['niquel', 0.15], ['estano', 0.15], ['cobalto', 0.14], ['litio', 0.11], ['wolframio', 0.1], ['plata', 0.11], ['oro', 0.07]],
-      3: [['menaTi', 0.3], ['cromo', 0.2], ['molibdeno', 0.15], ['uranio', 0.12], ['platino', 0.1], ['iridio', 0.07], ['osmio', 0.06]]
+      // V0.7.26: el titanio también sale desde la roca (antes solo desde el granito) y es más común que el wolframio
+      2: [['bauxita', 0.14], ['niquel', 0.13], ['estano', 0.13], ['cobalto', 0.12], ['litio', 0.1], ['menaTi', 0.15], ['wolframio', 0.08], ['plata', 0.09], ['oro', 0.06]],
+      3: [['menaTi', 0.4], ['cromo', 0.18], ['molibdeno', 0.13], ['uranio', 0.1], ['platino', 0.09], ['iridio', 0.05], ['osmio', 0.05]]
     };
     // umbral de ruido por capa y grupo (más alto = menos menas)
     var ORE_T = { 1: [0, 0.46, 0.14, 0.2, 0.4], 2: [0, 0, 0, 0, 0.24, 0.2, 0.22, 0.4], 3: [0, 0, 0, 0, 0, 0, 0, 0.38, 0.24, 0.2, 0.2, 0.2, 0.2] };
@@ -107,6 +108,9 @@
         var t = ORE_T[g][layer]; if (!t) continue;
         if (W.noise(tx / 4.5, ty / 4.5, S + 400 + layer * 17 + g * 101) + 0.25 * W.noise(tx / 1.7, ty / 1.7, S + 433 + layer * 3 + g) > t) return orePick(g, tx, ty, layer, S);
       }
+      // V0.7.26: donde no puede salir ningún mineral valioso (y solo ahí) sale más hierro o cobre
+      for (var g2 = 2; g2 <= 3; g2++) { var t2 = ORE_T[g2][layer]; if (t2 && W.noise(tx / 4.5, ty / 4.5, S + 400 + layer * 17 + g2 * 101) > t2 - 0.35) return null; }
+      if (W.noise(tx / 5, ty / 5, S + 470 + layer * 13) + 0.25 * W.noise(tx / 1.8, ty / 1.8, S + 481 + layer) > 0.22) { var cx2 = Math.floor((tx + 1000003) / 6), cy2 = Math.floor((ty + 1000003) / 6); return oreHash(cx2, cy2, S + 491 + layer) < 0.6 ? 'hierro' : 'cobre'; }
       return null;
     }
     // cuánto tiene una mena (40 a 80)
@@ -660,4 +664,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.25.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.26'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
