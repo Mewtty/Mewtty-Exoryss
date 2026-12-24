@@ -19,7 +19,7 @@
     ascensor: { n: 'Ascensor', s: 1, cost: { hierro: 4, mortero: 2 }, dir: true, d: 'Como una cinta pero hacia arriba o abajo: sube o baja recursos de una capa a otra sin ocupar más lugar.' },
     taladro: { n: 'Taladro', s: 2, cost: { hierro: 12, piezas: 4 }, d: 'Sobre un depósito al fondo de una cantera (hierro o carbón) o sobre arena. Saca más rápido cuantas más casillas de depósito tenga debajo.' },
     horno: { n: 'Horno', s: 2, cost: { piedra: 20, mortero: 10, hierro: 6 }, pw: 1, rec: { i: { hierro: 2 }, o: 'metal', t: 2.5 }, recs: [{ i: { hierro: 2 }, o: 'metal', t: 2.5 }, { i: { arena: 2 }, o: 'vidrio', t: 2.5 }], d: '2 hierro → 1 metal, o 2 arena → 1 vidrio. Usa energía.' },
-    refineria: { n: 'Refinería', s: 2, cost: { hierro: 40, cobre: 20, metal: 10 }, pw: 1.5, rec: { i: { metal: 2 }, o: 'piezas', t: 3, n: 6 }, d: '2 metal → 6 piezas. Usa energía.' },
+    refineria: { n: 'Refinería', s: 2, cost: { hierro: 40, cobre: 20, metal: 10 }, pw: 1.5, rec: { i: { metal: 2 }, o: 'piezas', t: 3, n: 6 }, d: '2 metal → 6 piezas mecánicas. Usa energía.' },
     hornoSi: { n: 'Horno de silicio', s: 2, cost: { hierro: 20, piezas: 8, mortero: 10 }, pw: 2, rec: { i: { carbon: 1, arena: 2 }, o: 'silicio', t: 3 }, d: '1 carbón + 2 arena → 1 silicio. Usa energía.' },
     bomba: { n: 'Bomba de líquidos', s: 2, cost: { hierro: 16, piezas: 6 }, pw: 1, d: 'Sobre un lugar donde la sonda encontró litio: lo bombea a la superficie. Usa energía.' },
     abono: { n: 'Abonador', water: true, rot: true, s: 2, cost: { cobre: 12, mortero: 8, piedra: 10 }, pw: 1, rec: { i: { azufre: 2, agua: 1 }, o: 'fertilizante', t: 4 }, d: '2 azufre + 1 agua → 1 fertilizante. Las granjas crecen un 50% más rápido con él. Usa energía. El agua puede llegar por cinta o por un tubo con agua conectado a cualquier lado.' },
@@ -206,7 +206,7 @@
       plan = []; var ok = 0, bad = 0;
       all.forEach(function (p) { var why = canPlace(p.t, p.x, p.y, true); if (why || !h.payable(T[p.t].cost)) { bad++; return; } h.pay(T[p.t].cost); var b = { t: p.t, x: p.x, y: p.y, p: 0 }; if (p.r !== undefined) b.r = p.r; if (p.f) b.f = p.f; list().push(b); if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); ok++; });
       dirty = true; h.save(); lastPlace = null;
-      h.toast(ok ? 'Plano confirmado: el dron arma ' + (ok === 1 ? 'la pieza' : 'las ' + ok + ' piezas') + ' con su proyector.' + (bad ? ' ' + bad + ' no se pudieron poner.' : '') : 'No se pudo poner nada del plano.');
+      h.toast(ok ? 'Plano confirmado: el dron arma ' + (ok === 1 ? 'la parte' : 'las ' + ok + ' partes') + ' con su proyector.' + (bad ? ' ' + bad + ' no se pudieron poner.' : '') : 'No se pudo poner nada del plano.');
     }
     function turn() { rot = (rot + 1) % 4; var lp = plan[plan.length - 1]; if (lp && (T[lp.t].dir || T[lp.t].rot)) lp.r = rot; }
     var hWd = 2;
@@ -539,7 +539,7 @@
       if (plan.length && h.tool() !== 'hidro' && h.tool() !== 'faro' && (!selB || h.tool())) {
         var pc = planCost(), hasDir = plan.some(function (p) { return T[p.t].dir; }) || (T[h.tool()] && T[h.tool()].dir);
         var bb = [['CONFIRMAR', confirmPlan, !h.payable(pc), 'prim'], ['CANCELAR', function () { plan = []; lastPlace = null; }]]; if (hasDir) bb.push(['GIRAR', turn]);
-        return { t: 'PLANO · ' + plan.length + (plan.length === 1 ? ' PIEZA' : ' PIEZAS'), l: ['Cuesta ' + h.costTxt(pc) + (h.payable(pc) ? '.' : ' (te falta).'), 'Toca más casillas para sumar piezas, o una pieza del plano para quitarla. El dron empieza al tocar ✓.'], b: bb, h: hasDir ? 'GIRAR cambia la dirección de la última pieza y de las que pongas después.' : '' };
+        return { t: 'PLANO · ' + plan.length + (plan.length === 1 ? ' PIEZA' : ' PIEZAS'), l: ['Cuesta ' + h.costTxt(pc) + (h.payable(pc) ? '.' : ' (te falta).'), 'Toca más casillas para sumar partes, o una parte del plano para quitarla. El dron empieza al tocar ✓.'], b: bb, h: hasDir ? 'GIRAR cambia la dirección de la última pieza y de las que pongas después.' : '' };
       }
       if (h.tool() === 'faro') {
         if (pendF) { pendF.why = canPlace('faro', pendF.x, pendF.y); return { t: 'FARO DE ZONA', l: [T.faro.d, pendF.why || 'Lugar válido. Cuesta ' + h.costTxt(T.faro.cost) + '. El círculo muestra lo que suma a tu zona.'], b: [['CONFIRMAR', function () { var f = pendF; pendF = null; var why = canPlace('faro', f.x, f.y); if (why) { h.toast(why); return; } var b = { t: 'faro', x: f.x, y: f.y, p: 0 }; h.pay(T.faro.cost); list().push(b); dirty = true; if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); h.save(); h.toast('Plano del faro puesto: el dron lo arma con su proyector.'); }, !!pendF.why, 'prim'], ['CANCELAR', function () { pendF = null; }]], h: pendF.why || '' }; }
