@@ -34,6 +34,8 @@
     empacadora: { n: 'Empacadora', s: 1, cost: { madera: 8, piedra: 6 }, rec: { i: { hojas: 3 }, o: 'paja', t: 1.5 }, d: '3 hojas → 1 paja. Barata y sin energía: las hojas le llegan por cinta y la paja sale a la cinta de al lado.' },
     mezcladora: { n: 'Mezcladora de cemento', water: true, s: 2, cost: { piedra: 16, madera: 10, hierro: 4 }, rec: { i: { piedra: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, recs: [{ i: { piedra: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { arena: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { granito: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { basalto: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { pizarra: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }, { i: { oscura: 2, paja: 1, agua: 1 }, o: 'mortero', n: 2, t: 3 }], d: '2 de piedra (cualquiera) o arena + 1 paja + 1 agua → 2 cemento, la misma receta del núcleo. Barata y sin energía. El agua llega por tubo (por cualquier lado) o por cinta.' },
     refC: { n: 'Refinería de carbón', s: 2, cost: { cobre: 12, piedra: 20, mortero: 8 }, pw: 0.5, rec: { i: { madera: 3 }, o: 'carbonN', t: 4 }, d: 'Quema madera despacio y la vuelve carbón natural: sirve igual que el carbón para todo. Usa un poco de energía. Se mejora a hierro y después a planchas de metal: va más rápido y gasta menos madera.' },
+    alijo: { n: 'Alijo', s: 2, cost: { hierro: 20, mortero: 15, madera: 10 }, store: true, d: 'Guarda hasta 200 cosas de cualquier tipo, mezcladas. Le entran por cintas. Si le eliges una SALIDA, saca ese material a las cintas de al lado.' },
+    alijoD: { n: 'Alijo con dron', s: 2, cost: { hierro: 30, cobre: 15, piezas: 6, mortero: 15 }, store: true, dron: true, d: 'El mismo alijo, con un dron de carga grande (sin armas). En el modo COMANDO le eliges otro alijo: el dron le LLEVA cosas o le TRAE cosas, hasta 20 por viaje y hasta 60 casillas de distancia. Ocupa mucho menos lugar que una fila de cintas.' },
     refTi: { n: 'Refinería de titanio', s: 2, cost: { metal: 45, hierro: 25, mortero: 30, circuito: 4 }, pw: 2, rec: { i: { menaTi: 2, carbon: 1 }, o: 'titanio', t: 4 }, d: 'Calienta la mena de titanio con carbón y separa el metal: sale titanio refinado, el que piden las construcciones. Usa energía.' },
     estDron: { n: 'Estación de drones', s: 4, pw: 1, cost: { metal: 40, hierro: 30, mortero: 40, circuito: 4, procesador: 2 }, d: 'Fabrica hasta 4 drones ayudantes chicos (sin armas) y los recarga con energía. Se une sola al núcleo más cercano (el central o uno portátil) y sus drones trabajan solo en la zona de construcción de ese núcleo: cortan árboles, recogen piedras sueltas o llevan al núcleo lo que junta tu dron, 30 por viaje.' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
@@ -41,7 +43,7 @@
   // taladro y bomba salieron del juego (sacaban sin fin); el ascensor también salió (V0.7.17), pero su código queda guardado por si vuelve.
   // Siguen en ORDER para leer partidas viejas: al cargar se quitan y se devuelve lo que costaron.
   var GONE = { taladro: 1, bomba: 1, ascensor: 1 };
-  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica', 'empacadora', 'mezcladora', 'refTi', 'estDron', 'refC'];
+  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica', 'empacadora', 'mezcladora', 'refTi', 'estDron', 'refC', 'alijo', 'alijoD'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
   function itemQ(lo, AM, k, x, y, sz, rot, al) { var sp = AM['it_' + k], A = al === undefined ? 1 : al; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, A, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], A, 7); }
@@ -53,6 +55,7 @@
   // refinería de carbón: nivel 1 cobre, 2 hierro, 3 planchas de metal. Segundos por carbón, madera que gasta, energía y lo que cuesta subir
   var CARB = { 1: { t: 4, i: 3, pw: 0.5 }, 2: { t: 2.5, i: 3, pw: 0.75, up: { hierro: 20, mortero: 10 } }, 3: { t: 2, i: 2, pw: 1, up: { metal: 15, mortero: 15 } } }, CARB_MAT = ['', 'cobre', 'hierro', 'planchas de metal'];
   var CARB_REC = {}; [1, 2, 3].forEach(function (lv) { CARB_REC[lv] = { i: { madera: CARB[lv].i }, o: 'carbonN', t: CARB[lv].t }; });
+  var ALIJO_CAP = 200, DR_CAP = 20, DR_SP = 5, DR_R = 60; // alijo: lo que guarda; su dron: lo que lleva por viaje, casillas por segundo y alcance
   var AREN_T = 2.0; // segundos por arena con las 4 casillas sobre arena, con toda la energía y sin agua
   // el viento: igual para todos (con el reloj), entre 0,6 y 1; y de dónde sopla (las góndolas miran hacia allá)
   function wind() { if (root.ExorWind) return root.ExorWind.k(); var T = Date.now() / 1000; return 0.8 + 0.12 * Math.sin(T / 173) + 0.08 * Math.sin(T / 61 + 1.3); }
@@ -277,6 +280,7 @@
         for (var o = 0; o < outs.length; o++) { var nx = tx + DIRV[outs[o]][0], ny = ty + DIRV[outs[o]][1]; if (accept(nx, ny, k, outs[o], b, (depthGuard || 0) + 1)) return true; }
         return false;
       }
+      if (T[t] && T[t].store) { b.inb = b.inb || {}; if (inbN(b) >= ALIJO_CAP) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; }
       if (k === 'carbonN' && T[t] && T[t].rec && !(T[t].rec.i.carbonN) && (T[t].recs ? T[t].recs.some(function (r) { return r.i.carbon; }) : T[t].rec.i.carbon)) k = 'carbon'; /* el carbón natural sirve igual que el carbón */
       var rec = T[t] && T[t].rec, rin = T[t] && T[t].recs ? T[t].recs.some(function (r) { return r.i[k]; }) : rec && rec.i[k]; if (rin) { b.inb = b.inb || {}; if ((b.inb[k] || 0) >= 10) return false; b.inb[k] = (b.inb[k] || 0) + 1; return true; }
       return false;
@@ -320,6 +324,7 @@
           var nS = sandN(b), satA = b.net ? b.net.sat : 0; b.sn = nS; b.on = false; if (!nS || satA <= 0) continue;
           var wbA = 1; if (h.waterBoostId) for (var sd2 = 0; sd2 < 4; sd2++) wbA = Math.max(wbA, h.waterBoostId(arId(b, sd2))); b.wet = wbA > 1;
           b.on = true; b.tm = (b.tm || 0) + dt * satA * wbA * nS / 4; if (b.tm >= AREN_T) { b.tm = 0; b.out = 'arena'; }
+        } else if (d.store) { storeTick(b, dt);
         } else if (d.rec || t === 'bomba') {
           if (d.water && h.waterBoostId) { var wb2 = 1; for (var sd3 = 0; sd3 < 4; sd3++) wb2 = Math.max(wb2, h.waterBoostId(arId(b, sd3))); b.wet = wb2 > 1; if (b.wet) { b.inb = b.inb || {}; b.wacc = (b.wacc || 0) + dt * (wb2 - 1) * 2; while (b.wacc >= 1 && (b.inb.agua || 0) < 10) { b.wacc -= 1; b.inb.agua = (b.inb.agua || 0) + 1; } if (b.wacc > 1) b.wacc = 1; } }
           if (b.out) { if (pushOut(b, b.out, true)) { b.outN = (b.outN || 1) - 1; if (b.outN <= 0) { b.out = null; b.outN = 0; } } b.on = false; continue; }
@@ -337,6 +342,76 @@
     // qué recetas prueba (en orden): la ensambladora, según lo que elegiste fabricar, primero eso y después lo que necesita en el camino
     var CHAIN = { cable: ['cable'], circuito: ['circuito', 'cable'], procesador: ['procesador', 'circuito', 'cable'] };
     function chainRecs(b, d) { if (b.t === 'refC') return [CARB_REC[b.lv || 1]]; var RL = d.recs || [d.rec]; if (!d.chain) return RL; var want = CHAIN[b.rk || 'circuito']; return want.map(function (o) { return RL.filter(function (r) { return r.o === o; })[0]; }).filter(Boolean); }
+    // lo que guarda se ve en sus 4 cajones (los 4 materiales que más tiene) y el dron grande vuela encima
+    function drawAlijo(b, c, AM, lo, hi, dsh, remote) {
+      var ib = b.inb || {}, ks = Object.keys(ib).filter(function (k) { return ib[k] > 0; }).sort(function (a, e) { return ib[e] - ib[a]; }).slice(0, 4), O = [[-0.47, -0.47], [0.47, -0.47], [-0.47, 0.47], [0.47, 0.47]];
+      ks.forEach(function (k, i) { itemQ(lo, AM, k, c.x + O[i][0], c.y + O[i][1], 0.5, i * 0.6); var f = Math.min(1, ib[k] / 50); if (f > 0.35) itemQ(lo, AM, k, c.x + O[i][0] + 0.12, c.y + O[i][1] + 0.08, 0.42, i + 1.7); });
+      if (!T[b.t].dron || !AM.drone4) return;
+      var D = !remote && b.dr ? b.dr : { x: c.x, y: c.y - 0.1, ang: 0, ph: 'casa', n: 0 }; if (D.ph === 'casa') drawDrone(b, D, AM, lo, hi);
+      if (!remote && selB === b) { var tg = alijoTarget(b); if (tg) { var tc = centerOf(tg); seg(hi, c.x, c.y, tc.x, tc.y, 0.07, null, 1, 0.85, 0.3, 0.75, 2); } }
+    }
+    function drawDrone(b, D, AM, lo, hi) { if (!AM.drone4) return; var fly = D.ph !== 'casa', bob = fly ? Math.sin(time * 6 + b.x) * 0.04 : 0, sh = fly ? 0.55 : 0.18;
+      quad(lo, D.x + sh, D.y + sh + 0.1, 1.5, 1.5, D.ang || 0, AM.sombra, 0, 0, 0, fly ? 0.28 : 0.4, 0);
+      if (D.n > 0 && D.k) { quad(hi, D.x, D.y + bob, 0.56, 0.56, D.ang || 0, null, 0.2, 0.18, 0.16, 1, 7); itemQ(hi, AM, D.k, D.x, D.y + bob, 0.46, D.ang || 0); }
+      quad(hi, D.x, D.y + bob, 1.7, 1.7, D.ang || 0, AM.drone4, 1, 1, 1, 1, 0); }
+    // ---- alijo y alijo con dron ----
+    function inbN(b) { var n = 0, ib = b.inb || {}; for (var k in ib) n += ib[k] || 0; return n; }
+    function takeK(b, want) { var ib = b.inb || {}; if (want) return (ib[want] || 0) > 0 ? want : ''; var best = '', bn = 0; for (var k in ib) if ((ib[k] || 0) > bn) { bn = ib[k]; best = k; } return best; }
+    function takeN(b, k, n) { b.inb[k] -= n; if (b.inb[k] <= 0) delete b.inb[k]; }
+    function alijoTarget(b) { if (!b.dt) return null; var tg = at(b.dt[0], b.dt[1]); return tg && tg !== b && T[tg.t] && T[tg.t].store && tg.p >= 1 ? tg : null; }
+    function storeTick(b, dt) {
+      if (b.so && b.inb && (b.inb[b.so] || 0) > 0 && (b.tm = (b.tm || 0) + dt) > 0.25) { b.tm = 0; if (pushOut(b, b.so, true)) takeN(b, b.so, 1); }
+      if (!T[b.t].dron) return;
+      var hm = centerOf(b), D = b.dr || (b.dr = { x: hm.x, y: hm.y - 0.1, ph: 'casa', n: 0, k: '', ang: 0 }), tg = alijoTarget(b);
+      if (D.ph === 'ida' && !tg) D.ph = 'vuelta';
+      if (D.ph !== 'casa') { var goal = D.ph === 'ida' ? centerOf(tg) : { x: hm.x, y: hm.y - 0.1 }, dx = goal.x - D.x, dy = goal.y - D.y, L = Math.hypot(dx, dy), sp = DR_SP * dt; b.on = true;
+        if (L > 0.05) D.ang = Math.atan2(dy, dx) + Math.PI / 2;
+        if (L <= sp) { D.x = goal.x; D.y = goal.y; droneArrive(b, D, tg); } else { D.x += dx / L * sp; D.y += dy / L * sp; } return; }
+      b.on = false;
+      // en casa: primero descarga lo que trae
+      if (D.n > 0) { var put = Math.min(ALIJO_CAP - inbN(b), D.n); if (put > 0) { b.inb = b.inb || {}; b.inb[D.k] = (b.inb[D.k] || 0) + put; D.n -= put; } if (D.n > 0) { b.why = 'Su alijo está lleno: el dron no puede descargar.'; return; } D.k = ''; }
+      if (!tg) { b.why = b.dt ? 'El otro alijo ya no está.' : 'Sin destino: elige otro alijo en el modo COMANDO.'; return; }
+      var tc = centerOf(tg); if (Math.hypot(tc.x - hm.x, tc.y - hm.y) > DR_R) { b.why = 'El otro alijo está muy lejos: el dron llega hasta ' + DR_R + ' casillas.'; return; }
+      if ((D.w = (D.w || 0) + dt) < 0.8) return; D.w = 0; var nm = b.dk ? h.NAMES[b.dk].toLowerCase() : 'nada';
+      if (b.dm === 'T') { if (!takeK(tg, b.dk)) { b.why = 'El otro alijo no tiene ' + nm + '.'; return; } if (inbN(b) >= ALIJO_CAP) { b.why = 'Su alijo está lleno.'; return; } b.why = ''; D.ph = 'ida'; return; }
+      var kl = takeK(b, b.dk); if (!kl) { b.why = 'Su alijo no tiene ' + nm + ' para llevar.'; return; } var room = ALIJO_CAP - inbN(tg); if (room <= 0) { b.why = 'El otro alijo está lleno.'; return; }
+      var n = Math.min(DR_CAP, b.inb[kl], room); takeN(b, kl, n); D.k = kl; D.n = n; b.why = ''; D.ph = 'ida';
+    }
+    function droneArrive(b, D, tg) {
+      if (D.ph === 'vuelta') { D.ph = 'casa'; return; }
+      if (tg) { tg.inb = tg.inb || {};
+        if (b.dm === 'T') { var kt = takeK(tg, b.dk); if (kt) { var n = Math.min(DR_CAP, tg.inb[kt], ALIJO_CAP - inbN(b)); if (n > 0) { takeN(tg, kt, n); D.k = kt; D.n = n; } } }
+        else if (D.n > 0) { var put = Math.min(D.n, ALIJO_CAP - inbN(tg)); tg.inb[D.k] = (tg.inb[D.k] || 0) + put; D.n -= put; if (!D.n) D.k = ''; } }
+      D.ph = 'vuelta';
+    }
+    function alijoCard(b, l, btns) {
+      var ib = b.inb || {}, ks = Object.keys(ib).filter(function (k) { return ib[k] > 0; }).sort(function (a, c) { return ib[c] - ib[a]; });
+      l.push('Tiene ' + inbN(b) + ' de ' + ALIJO_CAP + (ks.length ? ': ' + ks.slice(0, 6).map(function (k) { return h.NAMES[k] + ' ' + ib[k]; }).join(' · ') + (ks.length > 6 ? ' y más.' : '.') : '. Está vacío.'));
+      l.push(b.so ? 'Salida: saca ' + h.NAMES[b.so].toLowerCase() + ' a las cintas de al lado.' : 'Sin salida: lo que entra se queda guardado.');
+      var cmd = h.mode && h.mode() === 'comando';
+      if (!cmd) { btns.push(['🔍 SALIDA: ' + (b.so ? h.NAMES[b.so].toUpperCase() : 'NINGUNA'), function () { var bb = b; if (h.pick) h.pick('SALIDA · ' + T[bb.t].n.toUpperCase(), bb.so || 'hierro', function (k) { bb.so = k; h.save(); }); }]); if (b.so) btns.push(['SIN SALIDA', function () { b.so = ''; h.save(); }]); }
+      if (!T[b.t].dron) return;
+      var tg = alijoTarget(b), D = b.dr;
+      l.push(tg ? 'Dron: ' + (b.dm === 'T' ? 'trae' : 'lleva') + ' ' + (b.dk ? h.NAMES[b.dk].toLowerCase() : 'de todo') + ' ' + (b.dm === 'T' ? 'desde' : 'a') + ' el ' + T[tg.t].n.toLowerCase() + ' a ' + Math.round(Math.hypot(centerOf(tg).x - centerOf(b).x, centerOf(tg).y - centerOf(b).y)) + ' casillas, hasta ' + DR_CAP + ' por viaje.' : 'Dron: sin destino.');
+      if (D && D.n > 0) l.push('Lleva ' + D.n + ' de ' + h.NAMES[D.k].toLowerCase() + '.'); if (b.why) l.push(b.why);
+      if (!cmd) { l.push('El destino, si lleva o trae y qué material se cambian en el modo COMANDO.'); return; }
+      if (pickA === b) { btns.push(['CANCELAR', function () { pickA = null; }]); return; }
+      btns.push(['ELEGIR DESTINO', function () { pickA = b; h.toast('Toca otro alijo: hasta ' + DR_R + ' casillas.'); }, false, tg ? '' : 'prim']);
+      btns.push([b.dm === 'T' ? 'MODO: TRAE' : 'MODO: LLEVA', function () { b.dm = b.dm === 'T' ? '' : 'T'; h.save(); }]);
+      btns.push(['🔍 MATERIAL: ' + (b.dk ? h.NAMES[b.dk].toUpperCase() : 'TODO'), function () { var bb = b; if (h.pick) h.pick('MATERIAL DEL DRON', bb.dk || 'hierro', function (k) { bb.dk = k; h.save(); }); }]);
+      if (b.dk) btns.push(['DE TODO', function () { b.dk = ''; h.save(); }]);
+      if (b.dt) btns.push(['QUITAR DESTINO', function () { b.dt = null; h.save(); }]);
+    }
+    var pickA = null;
+    // modo COMANDO: elegir el alijo de destino, o tocar un alijo con dron para verlo
+    function cmdTap(x, y) {
+      var b = at(Math.floor(x), Math.floor(y));
+      if (pickA) { if (list().indexOf(pickA) < 0) { pickA = null; return false; }
+        if (!b || !T[b.t].store || b.p < 1) { h.toast('Toca otro alijo.'); return true; } if (b === pickA) { h.toast('Ese es el mismo alijo: toca otro.'); return true; }
+        var c1 = centerOf(pickA), c2 = centerOf(b); if (Math.hypot(c1.x - c2.x, c1.y - c2.y) > DR_R) { h.toast('Muy lejos: el dron llega hasta ' + DR_R + ' casillas.'); return true; }
+        pickA.dt = [b.x, b.y]; selB = pickA; pickA = null; h.save(); h.toast('Listo: el dron ya tiene destino.'); return true; }
+      if (b && T[b.t].dron && b.p >= 1) { selB = b; return true; } return false;
+    }
     function bridgeOut(b) { for (var r = 1; r <= BRIDGE_R; r++) { var o = at(b.x + DIRV[b.r][0] * r, b.y + DIRV[b.r][1] * r); if (o && o.t === 'puenteC' && o.r === b.r && o.p >= 1) return o; } return null; }
 
     // ---- construir con el dron ----
@@ -423,9 +498,11 @@
         var ghost = b.p < 1, gc = ghost ? [0.35, 0.75, 1] : [1, 1, 1], ga = ghost ? 0.45 + 0.4 * b.p : 1, k = ghost ? 4 : 0;
         if (t === 'hidro') { drawDam(b, AM, ctx, null);           continue;
         }
+        if (d.dron && !ghost && !remote && b.dr && b.dr.ph !== 'casa' && inView(b.dr.x, b.dr.y, ctx)) drawDrone(b, b.dr, AM, lo, hi); /* el dron se ve aunque su alijo quede fuera de la pantalla */
         var n2 = d.s || 1, c = centerOf(b); if (!inView(c.x, c.y, ctx)) continue;
         var dsh = ghost ? 1 : 1 - 0.1 * depthOf(b.x, b.y), sp = AM['i' + t.charAt(0).toUpperCase() + t.slice(1)] || AM.muro;
         if (t === 'refC' && (b.lv || 1) > 1 && AM['iRefC' + b.lv]) sp = AM['iRefC' + b.lv];
+        if (t === 'alijoD' && AM.iAlijo) sp = AM.iAlijo;
         var ang2 = (d.dir || d.rot) && b.r !== undefined ? b.r * Math.PI / 2 : 0;
         // cinta de esquina: le llega otra cinta por un costado (y nada por detrás): se dibuja la curva
         var cin = -1;
@@ -440,6 +517,7 @@
         else if ((t === 'arenero' && AM.arenS00) || (t === 'eolica' && AM.eolB1_00)) drawWindSand(b, c, AM, lo, hi, dsh, ghost, gc, ga, k, i, remote);
         else if (!(t === 'faro' && !ghost && b.p >= 1 && AM.faroS1_00)) quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         if (t === 'refTi' && !ghost && (b.on || remote)) { var tg = 0.6 + 0.4 * Math.sin(time * 5); quad(lo, c.x, c.y, 1.3, 1.3, 0, AM.brillo, 0.6, 0.85, 1, 0.22 * tg, 1); } // la retorta brilla azul mientras refina
+        if (d.store && !ghost && b.p >= 1) drawAlijo(b, c, AM, lo, hi, dsh, remote);
         if (t === 'refC' && !ghost && (b.on || remote)) { var cg = 0.65 + 0.35 * Math.sin(time * 4 + i); quad(lo, c.x, c.y, 1.1, 1.1, 0, AM.brillo, 1, 0.5, 0.15, 0.3 * cg, 1); } /* las brasas brillan mientras quema */
         if (t === 'mezcladora' && !ghost && AM.mezTambor) { b._dr = (b._dr || 0) + (b.on || remote ? 0.05 : 0); quad(lo, c.x, c.y - 0.05, 0.95, 0.95, b._dr, AM.mezTambor, dsh, dsh, dsh, 1, 0); } // el tambor gira mientras mezcla
         if (t === 'empacadora' && !ghost && AM.empPrensa) { var pz = b.on || remote ? 0.5 + 0.5 * Math.sin(time * 5) : 0; quad(lo, c.x, c.y - 0.08 + pz * 0.1, 0.5, 0.26, 0, AM.empPrensa, dsh, dsh, dsh, 1, 0); } // la prensa sube y baja
@@ -584,6 +662,7 @@
       if (b.t === 'arenero') { var nA = sandN(b); l.push(nA ? nA + ' de sus 4 casillas sobre arena: ' + (nA === 4 ? 'a toda velocidad.' : 'saca a ' + Math.round(nA * 25) + '% de velocidad.') : 'No tiene arena debajo.'); l.push(b.wet ? 'Con agua: va más rápido.' : 'Sin agua. Conéctale un tubo con agua por cualquier lado para que vaya más rápido.'); }
       if (b.t === 'eolica') { l.push(windTxt()); var el = b.lv || 1, mt = ['', 'cobre y cemento', 'hierro', 'titanio'][el]; l.push('Nivel ' + el + ' de 3 (' + mt + '): da ' + Math.round(eolPw(b) * 10) / 10 + ' de energía ahora (hasta ' + EOL_PW[el] + ' con buen viento).');
         if (el < 3) { var ue = EOL_UP[el]; l.push('Mejora a ' + (el === 1 ? 'hierro' : 'titanio') + ': ' + h.costTxt(ue) + ' → más grande y hasta ' + EOL_PW[el + 1] + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(ue), function () { if (!h.payable(ue)) { h.toast('La mejora cuesta ' + h.costTxt(ue) + '.'); return; } h.pay(ue); b.lv = el + 1; b.upT = time; dirty = true; h.save(); h.toast('Generador eólico mejorado: más grande y con más energía.'); }, !h.payable(ue), 'prim']); } }
+      if (d.store) alijoCard(b, l, btns);
       if (b.t === 'refC') { var cl = b.lv || 1, CI = CARB[cl]; l.push('Nivel ' + cl + ' de 3 (' + CARB_MAT[cl] + '): ' + CI.i + ' madera → 1 carbón natural cada ' + String(CI.t).replace('.', ',') + ' s, con ' + String(CI.pw).replace('.', ',') + ' de energía.');
         if (cl < 3) { var uq = CARB[cl + 1].up, CN = CARB[cl + 1]; l.push('Mejora a ' + CARB_MAT[cl + 1] + ': ' + h.costTxt(uq) + ' → ' + CN.i + ' madera cada ' + String(CN.t).replace('.', ',') + ' s, con ' + String(CN.pw).replace('.', ',') + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(uq), function () { if (!h.payable(uq)) { h.toast('La mejora cuesta ' + h.costTxt(uq) + '.'); return; } h.pay(uq); b.lv = cl + 1; b.upT = time; b.tm = 0; dirty = true; h.save(); h.toast('Refinería de carbón mejorada a ' + CARB_MAT[cl + 1] + ': ahora va más rápido.'); }, !h.payable(uq), 'prim']); } }
       if (b.t === 'estDron' && h.helperCard) h.helperCard(b, l, btns);
@@ -639,7 +718,7 @@
         if (b.it && b.it.length) { e.i = b.it.map(function (q) { return [q.k, +(+q.p || 0).toFixed(2)]; }); any = true; }
         if (b.buf) { e.b = Array.isArray(b.buf) ? b.buf.map(function (q) { return [q.k, +(+q.t || 0).toFixed(2)]; }) : [b.buf.k, b.buf.from | 0]; any = true; }
         if (b.q && (b.q[0] || b.q[1])) { e.q = [0, 1].map(function (ax) { var qq = b.q[ax]; return qq ? [qq.k, qq.d | 0] : 0; }); any = true; }
-        if (b.inb) { var ib = {}, ok = false; for (var k in b.inb) if (b.inb[k] > 0) { ib[k] = b.inb[k] | 0; ok = true; } if (ok) { e.n = ib; any = true; } }
+        if (b.inb || (b.dr && b.dr.n > 0)) { var ib = {}, ok = false; for (var k in (b.inb || {})) if (b.inb[k] > 0) { ib[k] = b.inb[k] | 0; ok = true; } if (b.dr && b.dr.n > 0 && b.dr.k) { ib[b.dr.k] = (ib[b.dr.k] || 0) + (b.dr.n | 0); ok = true; } if (ok) { e.n = ib; any = true; } }
         if (b.out) { e.o = b.out; if (b.outN > 1) e.on = b.outN | 0; any = true; }
         if (any && n < 1500) { o[b.x + ',' + b.y + ',' + ORDER.indexOf(b.t)] = e; n++; } });
       return o;
@@ -650,7 +729,7 @@
         if (Array.isArray(e.i)) b.it = e.i.slice(0, 3).filter(function (q) { return Array.isArray(q) && ok(q[0]); }).map(function (q) { return { k: q[0], p: Math.max(0, Math.min(1, +q[1] || 0)) }; });
         if (Array.isArray(e.b)) { if (b.t === 'puenteC') b.buf = e.b.slice(0, 3).filter(function (q) { return Array.isArray(q) && ok(q[0]); }).map(function (q) { return { k: q[0], t: Math.max(0, Math.min(1, +q[1] || 0)) }; }); else if (ok(e.b[0])) b.buf = { k: e.b[0], from: (e.b[1] | 0) & 3, t: 0 }; }
         if (Array.isArray(e.q)) { b.q = {}; [0, 1].forEach(function (ax) { var qq = e.q[ax]; if (Array.isArray(qq) && ok(qq[0])) b.q[ax] = { k: qq[0], d: (qq[1] | 0) & 3, t: 0 }; }); }
-        if (e.n && typeof e.n === 'object') { b.inb = {}; for (var k in e.n) if (ok(k)) b.inb[k] = Math.max(0, Math.min(40, e.n[k] | 0)); }
+        if (e.n && typeof e.n === 'object') { b.inb = {}; var capN = T[b.t] && T[b.t].store ? ALIJO_CAP : 40, sumN = 0; for (var k in e.n) if (ok(k)) { var vn = Math.max(0, Math.min(capN - sumN, e.n[k] | 0)); if (vn > 0) { b.inb[k] = vn; sumN += vn; } } }
         if (ok(e.o)) { b.out = e.o; b.outN = Math.max(1, Math.min(12, e.on | 0 || 1)); } });
     }
     function serialize() {
@@ -671,7 +750,8 @@
       tap: place, oreAmt: oreAmt, paint: paint, paintOk: paintOk, canPlace: canPlace, card: card, selectAt: selectAt, clearSel: function () { selB = null; hA = hP = null; pendF = null; bA = null; }, planN: function () { return plan.length; }, turn: turn, accept: accept, itemQ: function (lay, AM, k, x, y, sz, rot) { itemQ(lay, AM, k, x, y, sz, rot); }, delAt: delAt, delDone: delDone,
       intakes: intakes, wind: wind,
       at: at, occupied: function (tx, ty) { var s = st(); return !!(s && s.ind && s.ind.length) && !!at(tx, ty); }, markDirty: function () { dirty = true; }, parse: parse, serialize: serialize,
-      setRot: function (r) { rot = r & 3; }, rot: function () { return rot; }
+      setRot: function (r) { rot = r & 3; }, rot: function () { return rot; },
+      cmdTap: cmdTap, picking: function () { return !!pickA; }, selected: function () { return !!selB; }
     };
   }
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
