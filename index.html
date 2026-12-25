@@ -397,7 +397,7 @@
   .btile.prim { border-color: rgba(var(--accent-rgb), .75); box-shadow: 0 0 10px rgba(var(--accent-rgb), .35); }
   .btile[disabled] { opacity: .35; }
   .ginv { display: none !important; }
-  .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; } .ic-paja { background: #d8c06a; } .ic-agua { background: #3d8fd6; } .ic-tierra { background: #6b4a2e; } .ic-piedra { background: #7d7f83; } .ic-oscura { background: #34363c; } .ic-hierro { background: #a0522d; } .ic-mortero { background: #c2b49a; } .ic-carbon { background: #1e1f22; } .ic-arena { background: #dcc180; } .ic-metal { background: #c7ccd6; } .ic-silicio { background: #5c6180; } .ic-fertilizante { background: #8cb04c; } .ic-s_roble { background: #8a5a2a; } .ic-s_pino { background: #6a4a2a; } .ic-s_acacia { background: #a0743a; } .ic-s_palmera { background: #7a5230; } .ic-s_ceiba { background: #b08a5a; } .ic-s_arbolPantano { background: #5a6a3a; } .ic-s_arbusto { background: #6a8a3a; } .ic-cobre { background: #c87a45; } .ic-azufre { background: #e6cf4a; } .ic-cobalto { background: #4a64b8; } .ic-plata { background: #d4d8de; } .ic-oro { background: #f0c040; } .ic-bauxita { background: #b4644a; } .ic-wolframio { background: #6c7078; } .ic-estano { background: #b0b4b8; } .ic-niquel { background: #a0a490; } .ic-titanio { background: #c9d6ea; } .ic-menaTi { background: #7c8494; } .ic-cromo { background: #c4cad2; } .ic-uranio { background: #7cd04c; } .ic-platino { background: #dcdcd2; } .ic-molibdeno { background: #848a9c; } .ic-iridio { background: #b4b8cc; } .ic-osmio { background: #7088b4; } .ic-pizarra { background: #40444f; } .ic-granito { background: #b4a29c; } .ic-basalto { background: #36363a; } .ic-obsidiana { background: #24202e; }
+  .ic-madera { background: #8a5a32; } .ic-hojas { background: #6aa84f; } .ic-litio { background: #c9d7ff; } .ic-piezas { background: #9aa3ae; } .ic-paja { background: #d8c06a; } .ic-agua { background: #3d8fd6; } .ic-tierra { background: #6b4a2e; } .ic-piedra { background: #7d7f83; } .ic-oscura { background: #34363c; } .ic-hierro { background: #a0522d; } .ic-mortero { background: #c2b49a; } .ic-carbon { background: #1e1f22; } .ic-carbonN { background: #2b211b; } .ic-arena { background: #dcc180; } .ic-metal { background: #c7ccd6; } .ic-silicio { background: #5c6180; } .ic-fertilizante { background: #8cb04c; } .ic-s_roble { background: #8a5a2a; } .ic-s_pino { background: #6a4a2a; } .ic-s_acacia { background: #a0743a; } .ic-s_palmera { background: #7a5230; } .ic-s_ceiba { background: #b08a5a; } .ic-s_arbolPantano { background: #5a6a3a; } .ic-s_arbusto { background: #6a8a3a; } .ic-cobre { background: #c87a45; } .ic-azufre { background: #e6cf4a; } .ic-cobalto { background: #4a64b8; } .ic-plata { background: #d4d8de; } .ic-oro { background: #f0c040; } .ic-bauxita { background: #b4644a; } .ic-wolframio { background: #6c7078; } .ic-estano { background: #b0b4b8; } .ic-niquel { background: #a0a490; } .ic-titanio { background: #c9d6ea; } .ic-menaTi { background: #7c8494; } .ic-cromo { background: #c4cad2; } .ic-uranio { background: #7cd04c; } .ic-platino { background: #dcdcd2; } .ic-molibdeno { background: #848a9c; } .ic-iridio { background: #b4b8cc; } .ic-osmio { background: #7088b4; } .ic-pizarra { background: #40444f; } .ic-granito { background: #b4a29c; } .ic-basalto { background: #36363a; } .ic-obsidiana { background: #24202e; }
   /* lupa para elegir material (clasificadores, descargador) */
   .gpick { position: absolute; inset: 0; z-index: 60; display: none; align-items: flex-start; justify-content: center; background: rgba(2,4,9,.55); padding: calc(14px + var(--sat)) 10px 10px; pointer-events: auto; }
   .gpick.on { display: flex; }
@@ -631,7 +631,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.28.3</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.29</div>
     <div class="icons" id="tIcons">
       <button class="ibtn tog" id="bTog" aria-label="Ocultar botones" data-nav><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
@@ -829,31 +829,31 @@
   <div id="toast"></div>
 </div>
 
-<script>window.__EXPECT = '0.7.28.3';</script>
-<script src="check.js?v=0.7.28.3"></script>
-<script src="shaders.js?v=0.7.28.3"></script>
-<script src="planet.js?v=0.7.28.3"></script>
-<script src="worldgen.js?v=0.7.28.3"></script>
-<script src="cranesprites.js?v=0.7.28.3"></script>
-<script src="sprites.js?v=0.7.28.3"></script>
-<script src="mesh.js?v=0.7.28.3"></script>
-<script src="world.js?v=0.7.28.3"></script>
-<script src="hq.js?v=0.7.28.3"></script>
-<script src="industry.js?v=0.7.28.3"></script>
-<script src="crane.js?v=0.7.28.3"></script>
-<script src="farm.js?v=0.7.28.3"></script>
-<script src="logistics.js?v=0.7.28.3"></script>
-<script src="fluids.js?v=0.7.28.3"></script>
-<script src="port.js?v=0.7.28.3"></script>
-<script src="air.js?v=0.7.28.3"></script>
-<script src="helpers.js?v=0.7.28.3"></script>
-<script src="facmap.js?v=0.7.28.3"></script>
-<script src="base.js?v=0.7.28.3"></script>
-<script src="market.js?v=0.7.28.3"></script>
-<script src="space.js?v=0.7.28.3"></script>
-<script src="game.js?v=0.7.28.3"></script>
-<script src="auth.js?v=0.7.28.3"></script>
-<script src="net.js?v=0.7.28.3"></script>
-<script src="main.js?v=0.7.28.3"></script>
+<script>window.__EXPECT = '0.7.29';</script>
+<script src="check.js?v=0.7.29"></script>
+<script src="shaders.js?v=0.7.29"></script>
+<script src="planet.js?v=0.7.29"></script>
+<script src="worldgen.js?v=0.7.29"></script>
+<script src="cranesprites.js?v=0.7.29"></script>
+<script src="sprites.js?v=0.7.29"></script>
+<script src="mesh.js?v=0.7.29"></script>
+<script src="world.js?v=0.7.29"></script>
+<script src="hq.js?v=0.7.29"></script>
+<script src="industry.js?v=0.7.29"></script>
+<script src="crane.js?v=0.7.29"></script>
+<script src="farm.js?v=0.7.29"></script>
+<script src="logistics.js?v=0.7.29"></script>
+<script src="fluids.js?v=0.7.29"></script>
+<script src="port.js?v=0.7.29"></script>
+<script src="air.js?v=0.7.29"></script>
+<script src="helpers.js?v=0.7.29"></script>
+<script src="facmap.js?v=0.7.29"></script>
+<script src="base.js?v=0.7.29"></script>
+<script src="market.js?v=0.7.29"></script>
+<script src="space.js?v=0.7.29"></script>
+<script src="game.js?v=0.7.29"></script>
+<script src="auth.js?v=0.7.29"></script>
+<script src="net.js?v=0.7.29"></script>
+<script src="main.js?v=0.7.29"></script>
 </body>
 </html>
