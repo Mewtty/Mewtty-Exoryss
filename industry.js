@@ -63,8 +63,11 @@
   // refinería de aluminio: igual, con bauxita y más energía
   var ALU = { 1: { t: 5, i: 3, pw: 2 }, 2: { t: 3.5, i: 3, pw: 2.5, up: { hierro: 30, mortero: 15 } }, 3: { t: 3, i: 2, pw: 3, up: { metal: 20, mortero: 20 } } };
   // máquinas con 3 niveles de material: qué gastan, qué sacan, su dibujo por nivel y el color del brillo mientras trabajan
-  var LVM = { refC: { L: CARB, inK: 'madera', out: 'carbonN', sp: 'iRefC', glow: [1, 0.5, 0.15], msg: 'ahora va más rápido' }, refAl: { L: ALU, inK: 'bauxita', out: 'aluminio', sp: 'iRefAl', glow: [0.7, 0.85, 1], msg: 'ahora va más rápido' } };
-  Object.keys(LVM).forEach(function (t) { var M = LVM[t]; M.R = {}; [1, 2, 3].forEach(function (lv) { var r = { i: {}, o: M.out, t: M.L[lv].t, n: M.L[lv].n || 1 }; r.i[M.inK] = M.L[lv].i; M.R[lv] = r; }); });
+  var TIL = { 1: { t: 4, ii: { menaTi: 2, carbon: 1 }, pw: 2 }, 2: { t: 3, ii: { menaTi: 2, carbon: 1 }, pw: 3, up: { titanio: 20, metal: 20, piezas: 30 } }, 3: { t: 2, ii: { menaTi: 2, carbon: 1 }, n: 2, pw: 4, up: { titanio: 40, piezas: 60 } } };
+  var PZL = { 1: { t: 3, ii: { metal: 2 }, n: 6, pw: 1.5 }, 2: { t: 2.5, ii: { metal: 2 }, n: 8, pw: 2, up: { metal: 30, piezas: 30 } }, 3: { t: 2, ii: { metal: 2 }, n: 12, pw: 3, up: { metal: 60, piezas: 60 } } };
+  var SIL = { 1: { t: 3, ii: { carbon: 1, arena: 2 }, pw: 2 }, 2: { t: 2.5, ii: { carbon: 1, arena: 2 }, pw: 3, up: { silicio: 20, metal: 20, piezas: 30 } }, 3: { t: 2.5, ii: { carbon: 2, arena: 4 }, n: 3, pw: 5, up: { silicio: 40, titanio: 20, piezas: 60 } } };
+  var LVM = { hornoSi: { L: SIL, out: 'silicio', sp: 'iHornoSi', glow: [0.55, 0.6, 1], mats: ['', 'metal', 'planchas de metal', 'titanio'], msg: 'ahora saca más silicio' }, refTi: { L: TIL, out: 'titanio', sp: 'iRefTi', glow: [0.6, 0.85, 1], mats: ['', 'metal', 'planchas de metal', 'titanio'], msg: 'ahora saca más titanio y más rápido' }, refineria: { L: PZL, out: 'piezas', sp: 'iRefineria', glow: [1, 0.85, 0.45], mats: ['', 'metal', 'planchas de metal', 'planchas reforzadas'], msg: 'ahora saca más piezas y más rápido' }, refC: { L: CARB, inK: 'madera', out: 'carbonN', sp: 'iRefC', glow: [1, 0.5, 0.15], msg: 'ahora va más rápido' }, refAl: { L: ALU, inK: 'bauxita', out: 'aluminio', sp: 'iRefAl', glow: [0.7, 0.85, 1], msg: 'ahora va más rápido' } };
+  Object.keys(LVM).forEach(function (t) { var M = LVM[t]; M.R = {}; [1, 2, 3].forEach(function (lv) { var r = { i: {}, o: M.out, t: M.L[lv].t, n: M.L[lv].n || 1 }; if (M.L[lv].ii) { for (var k in M.L[lv].ii) r.i[k] = M.L[lv].ii[k]; } else r.i[M.inK] = M.L[lv].i; M.R[lv] = r; }); });
   var TUR_SIDE = 0.3, TUR_MZ = 1.05, TUR_EJ = null; // TUR_EJ: de dónde salen los casquillos (a la derecha, adelante) en casillas // el cañón va corrido hacia la derecha de la cabeza; distancia del centro a la boca (con el diseño de Mewtty se cambian al dibujar)
   var FAB_T = 90; // segundos que tarda la fábrica de armamento en imprimir una torreta (con toda la energía)
   var TUR_BOX = 10, TUR_SHOTS = 5, TUR_TURN = 0.9, TUR_CD = 1.7, BUL_SP = 24, BUL_R = 24; // torreta: cajas que guarda, balas por caja, giro (rad/s), segundos entre disparos, velocidad y alcance de la bala
@@ -86,7 +89,8 @@
     function key(x, y) { return x + ',' + y; }
     function list() { var s = st(); if (!s.ind) s.ind = []; return s.ind; }
     function hTiles(b) { var c = h.bandCenter(b, b.wd || 2), dx = c.x1 - c.x0, dy = c.y1 - c.y0, L2 = dx * dx + dy * dy || 1; return h.bandTiles(b.x0, b.y0, b.x1, b.y1, b.wd || 2).sort(function (p, q) { return ((p[0] + 0.5 - c.x0) * dx + (p[1] + 0.5 - c.y0) * dy) / L2 - ((q[0] + 0.5 - c.x0) * dx + (q[1] + 0.5 - c.y0) * dy) / L2; }); }
-    function tilesOf(b) { if (b.t === 'hidro') return hTiles(b); var n = (T[b.t] || {}).s || 1, o = []; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) o.push([b.x + i, b.y + j]); return o; }
+    function szOf(b) { return b.t === 'hornoSi' && (b.lv || 1) >= 3 ? 3 : (T[b.t] || {}).s || 1; } // el horno de silicio crece a 3 x 3 en su nivel máximo
+    function tilesOf(b) { if (b.t === 'hidro') return hTiles(b); var n = szOf(b), o = []; for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) o.push([b.x + i, b.y + j]); return o; }
     function rebuild() {
       grid = new Map(); list().forEach(function (b) { var tl = tilesOf(b); if (b.t === 'hidro') { b.wd = b.wd || 2; b.tot = tl.length; b.w = tl.filter(function (t) { return h.wet(t[0], t[1]); }).length; } tl.forEach(function (t) { grid.set(key(t[0], t[1]), b); }); });
       // energía: nodos unidos con lo que tienen a su alcance (y la central por sus orillas)
@@ -100,7 +104,7 @@
       dirty = false;
     }
     function at(x, y) { if (dirty) rebuild(); return grid.get(key(x, y)) || null; }
-    function centerOf(b) { if (b.t === 'grua') return { x: b.pcx, y: b.pcy }; if (b.t === 'hidro') return { x: (b.x0 + b.x1) / 2 + 0.5, y: (b.y0 + b.y1) / 2 + 0.5 }; var n = (T[b.t] || {}).s || 1; return { x: b.x + n / 2, y: b.y + n / 2 }; }
+    function centerOf(b) { if (b.t === 'grua') return { x: b.pcx, y: b.pcy }; if (b.t === 'hidro') return { x: (b.x0 + b.x1) / 2 + 0.5, y: (b.y0 + b.y1) / 2 + 0.5 }; var n = szOf(b); return { x: b.x + n / 2, y: b.y + n / 2 }; }
     function depthOf(x, y) { return h.depthAt(x, y); }
 
     // ---- depósitos al fondo de cada capa y arena en la superficie ----
@@ -303,7 +307,7 @@
     }
     // un edificio de varias casillas empuja lo que fabrica a cualquier vecino que lo reciba (por turnos)
     function pushOut(b, k, noCore) {
-      var n = (T[b.t] || {}).s || 1, per = [];
+      var n = szOf(b), per = [];
       for (var i = 0; i < n; i++) { per.push([b.x + i, b.y - 1, 3]); per.push([b.x + i, b.y + n, 1]); per.push([b.x - 1, b.y + i, 2]); per.push([b.x + n, b.y + i, 0]); }
       b.rr = ((b.rr || 0) + 1) % per.length;
       for (var j = 0; j < per.length; j++) { var p = per[(b.rr + j) % per.length]; if (noCore && h.coreTile(p[0], p[1])) continue; var nb = at(p[0], p[1]); if (nb === b) continue; if (accept(p[0], p[1], k, p[2], b)) { b.rr = (b.rr + j) % per.length; return true; } }
@@ -635,7 +639,7 @@
         if (t === 'hidro') { drawDam(b, AM, ctx, null);           continue;
         }
         if (d.dron && !ghost && !remote && b.dr && b.dr.ph !== 'casa' && inView(b.dr.x, b.dr.y, ctx)) drawDrone(b, b.dr, AM, lo, hi); /* el dron se ve aunque su alijo quede fuera de la pantalla */
-        var n2 = d.s || 1, c = centerOf(b); if (!inView(c.x, c.y, ctx)) continue;
+        var n2 = szOf(b), c = centerOf(b); if (!inView(c.x, c.y, ctx)) continue;
         var dsh = ghost ? 1 : 1 - 0.1 * depthOf(b.x, b.y), sp = AM['i' + t.charAt(0).toUpperCase() + t.slice(1)] || AM.muro;
         if (LVM[t] && (b.lv || 1) > 1 && AM[LVM[t].sp + b.lv]) sp = AM[LVM[t].sp + b.lv];
         if (t === 'alijoD' && AM.iAlijo) sp = AM.iAlijo;
@@ -648,6 +652,7 @@
           var fk = b.p >= 1 && !remote ? fr : 0; sp = AM[(cin < 0 ? 'iCinta' : cin === (b.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + fk] || AM['iCinta' + fk]; }
         if (n2 === 2 && !ghost && t !== 'eolica') quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
         if (n2 === 4 && !ghost) quad(lo, c.x + 0.25, c.y + 0.35, 4.2, 4.2, 0, AM.sombra, 0, 0, 0, 0.3, 0);
+        if (n2 === 3 && t === 'hornoSi' && !ghost) quad(lo, c.x + 0.22, c.y + 0.3, 3.15, 3.15, 0, AM.sombra, 0, 0, 0, 0.33, 0);
         if (n2 === 8 && !ghost) quad(lo, c.x + 0.3, c.y + 0.4, 8.3, 8.3, 0, AM.sombra, 0, 0, 0, 0.3, 0);
         var ensOk = t === 'ensambla' && !ghost && b.p >= 1 && AM.ensP00;
         if (ensOk) drawEns(b, c, AM, lo, dsh, remote);
@@ -658,7 +663,7 @@
         if (d.store && !ghost && b.p >= 1) drawAlijo(b, c, AM, lo, hi, dsh, remote);
         if (d.ammo && !ghost && b.p >= 1 && AM.torCab) drawTurret(b, c, AM, lo, hi, dsh, remote);
         if (t === 'fabArm' && !ghost && b.p >= 1) drawFab(b, c, AM, lo, hi, dsh, remote);
-        if (LVM[t] && !ghost && (b.on || remote)) { var cg = 0.65 + 0.35 * Math.sin(time * 4 + i), GL = LVM[t].glow; quad(lo, c.x, c.y, 1.1, 1.1, 0, AM.brillo, GL[0], GL[1], GL[2], 0.3 * cg, 1); } /* las brasas brillan mientras quema */
+        if (LVM[t] && t !== 'refTi' && !ghost && (b.on || remote)) { var cg = 0.65 + 0.35 * Math.sin(time * 4 + i), GL = LVM[t].glow; quad(lo, c.x, c.y, 1.1, 1.1, 0, AM.brillo, GL[0], GL[1], GL[2], 0.3 * cg, 1); } /* las brasas brillan mientras quema */
         if (t === 'mezcladora' && !ghost && AM.mezTambor) { b._dr = (b._dr || 0) + (b.on || remote ? 0.05 : 0); quad(lo, c.x, c.y - 0.05, 0.95, 0.95, b._dr, AM.mezTambor, dsh, dsh, dsh, 1, 0); } // el tambor gira mientras mezcla
         if (t === 'empacadora' && !ghost && AM.empPrensa) { var pz = b.on || remote ? 0.5 + 0.5 * Math.sin(time * 5) : 0; quad(lo, c.x, c.y - 0.08 + pz * 0.1, 0.5, 0.26, 0, AM.empPrensa, dsh, dsh, dsh, 1, 0); } // la prensa sube y baja
         // cinta que entra por el costado de otra: se alarga hasta tocarla y la otra muestra la boca
@@ -804,9 +809,9 @@
         if (el < 3) { var ue = EOL_UP[el]; l.push('Mejora a ' + (el === 1 ? 'hierro' : 'titanio') + ': ' + h.costTxt(ue) + ' → más grande y hasta ' + EOL_PW[el + 1] + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(ue), function () { if (!h.payable(ue)) { h.toast('La mejora cuesta ' + h.costTxt(ue) + '.'); return; } h.pay(ue); b.lv = el + 1; b.upT = time; dirty = true; h.save(); h.toast('Generador eólico mejorado: más grande y con más energía.'); }, !h.payable(ue), 'prim']); } }
       if (d.store) alijoCard(b, l, btns);
       if (d.ammo) { var ib2 = b.inb || {}; l.push('Munición: ' + turShots(b) + ' disparos (' + (ib2.a99 || 0) + ' cajas normales y ' + (ib2.a99L || 0) + ' ligeras, hasta ' + TUR_BOX + ').'); }
-      if (LVM[b.t]) { var LM = LVM[b.t], cl = b.lv || 1, CI = LM.L[cl], nIn = h.NAMES[LM.inK].toLowerCase(), nOut = h.NAMES[LM.out].toLowerCase(), f1 = function (v) { return String(v).replace('.', ','); };
-        l.push('Nivel ' + cl + ' de 3 (' + CARB_MAT[cl] + '): ' + CI.i + ' ' + nIn + ' → ' + (CI.n || 1) + ' ' + nOut + ' cada ' + f1(CI.t) + ' s, con ' + f1(CI.pw) + ' de energía.');
-        if (cl < 3) { var uq = LM.L[cl + 1].up, CN = LM.L[cl + 1]; l.push('Mejora a ' + CARB_MAT[cl + 1] + ': ' + h.costTxt(uq) + ' → ' + CN.i + ' ' + nIn + ' → ' + (CN.n || 1) + ' ' + nOut + ' cada ' + f1(CN.t) + ' s, con ' + f1(CN.pw) + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(uq), function () { if (!h.payable(uq)) { h.toast('La mejora cuesta ' + h.costTxt(uq) + '.'); return; } h.pay(uq); b.lv = cl + 1; b.upT = time; b.tm = 0; dirty = true; h.save(); h.toast(T[b.t].n + ' mejorada a ' + CARB_MAT[cl + 1] + ': ' + LM.msg + '.'); }, !h.payable(uq), 'prim']); } }
+      if (LVM[b.t]) { var LM = LVM[b.t], cl = b.lv || 1, MT = LM.mats || CARB_MAT, f1 = function (v) { return String(v).replace('.', ','); }, rtx = function (lv) { var r = LM.R[lv], a = []; for (var k in r.i) a.push(r.i[k] + ' ' + h.NAMES[k].toLowerCase()); return a.join(' + ') + ' → ' + r.n + ' ' + h.NAMES[r.o].toLowerCase() + ' cada ' + f1(r.t) + ' s, con ' + f1(LM.L[lv].pw) + ' de energía'; };
+        l.push('Nivel ' + cl + ' de 3 (' + MT[cl] + '): ' + rtx(cl) + '.');
+        if (cl < 3) { var uq = LM.L[cl + 1].up; l.push('Mejora a ' + MT[cl + 1] + ' (' + h.costTxt(uq) + '): ' + rtx(cl + 1) + '.'); if (b.t === 'hornoSi' && cl === 2) l.push('Con esta mejora crece a 3 x 3, hacia la derecha y hacia abajo.'); btns.push(['MEJORAR · ' + h.costTxt(uq), function () { if (!h.payable(uq)) { h.toast('La mejora cuesta ' + h.costTxt(uq) + '.'); return; } if (b.t === 'hornoSi' && cl + 1 === 3) { var nt = [[2, 0], [2, 1], [2, 2], [0, 2], [1, 2]], d0 = depthOf(b.x, b.y); for (var q = 0; q < nt.length; q++) { var wq = free(b.x + nt[q][0], b.y + nt[q][1]); if (!wq && depthOf(b.x + nt[q][0], b.y + nt[q][1]) !== d0) wq = 'Tiene que quedar todo al mismo nivel.'; if (wq) { h.toast('El horno crece a 3 x 3 hacia la derecha y hacia abajo: deja libre esa fila y esa columna. (' + wq + ')'); return; } } nt.forEach(function (p) { if (h.clearTile) h.clearTile(b.x + p[0], b.y + p[1]); }); } h.pay(uq); b.lv = cl + 1; b.upT = time; b.tm = 0; dirty = true; h.save(); h.toast(T[b.t].n + ' mejorada a ' + MT[cl + 1] + ': ' + LM.msg + '.'); }, !h.payable(uq), 'prim']); } }
       if (b.t === 'estDron' && h.helperCard) h.helperCard(b, l, btns);
       if (b.t === 'fabArm') fabCard(b, l, btns);
       if (d.dir || d.rot) btns.push(['GIRAR', function () { b.r = ((b.r === undefined ? -1 : b.r) + 1) % 4; rot = b.r; dirty = true; h.save(); }]);

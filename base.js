@@ -1888,7 +1888,7 @@
       if (d.k === 'puente') return { x: (d.r.x0 + d.r.x1) / 2 + 0.5, y: (d.r.y0 + d.r.y1) / 2 + 0.5 }; if (d.k === 'mr') return { x: d.q.x0 + d.r.i + 0.5, y: d.q.y0 + d.r.j + 0.5 };
       if (d.k === 'rampa') return { x: d.q.x0 + d.i + 0.5, y: d.q.y0 + d.j + 0.5 }; if (d.k === 'escombrera') return { x: d.x, y: d.y }; if (d.k === 'camino') return { x: d.x + 0.5, y: d.y + 0.5 };
       if (d.k === 'grua') { var qg = st.q.filter(function (q2) { return q2.id === d.r.q; })[0]; return qg ? { x: qg.x0 + qg.w / 2, y: qg.y0 + qg.h / 2 } : { x: 0, y: 0 }; }
-      if (d.k === 'ind') { var r0 = d.r; if (r0.t === 'hidro') return { x: (r0.x0 + r0.x1) / 2 + 0.5, y: (r0.y0 + r0.y1) / 2 + 0.5 }; var n0 = IND.T[r0.t].s || 1; return { x: r0.x + n0 / 2, y: r0.y + n0 / 2 }; } return { x: d.r.x0 + d.r.w / 2, y: d.r.y0 + d.r.h / 2 };
+      if (d.k === 'ind') { var r0 = d.r; if (r0.t === 'hidro') return { x: (r0.x0 + r0.x1) / 2 + 0.5, y: (r0.y0 + r0.y1) / 2 + 0.5 }; var n0 = r0.t === 'hornoSi' && (r0.lv || 1) >= 3 ? 3 : IND.T[r0.t].s || 1; return { x: r0.x + n0 / 2, y: r0.y + n0 / 2 }; } return { x: d.r.x0 + d.r.w / 2, y: d.r.y0 + d.r.h / 2 };
     }
     function delTime(d) { return d.k === 'po' ? (d.t === 'mu' ? 0.3 : 3) : d.k === 'lg' ? (d.t === 'f' ? 0.3 : d.t === 'pt' ? 1 : 2.5) : d.k === 'fl' ? (d.r ? 2 : 0.4) : d.k === 'grua' ? 4 : d.k === 'maquina' ? 3 : d.k === 'pad' ? 3 : d.k === 'puente' ? Math.max(1.5, bridgeN(d.r.x0, d.r.y0, d.r.x1, d.r.y1) * 0.5) : d.k === 'cantera' ? 1 : d.k === 'muro' || d.k === 'camino' ? 0.5 : 1.2; }
     function refund(c, n) { var pc = apc(); if (pc) { for (var k0 in c) pc.it[k0] = (pc.it[k0] || 0) + c[k0] * (n || 1); return; } for (var k in c) st.inv[k] = (st.inv[k] || 0) + c[k] * (n || 1); }
