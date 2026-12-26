@@ -41,7 +41,7 @@
       rec: { i: { hierro: 2, cobre: 1, polvora: 2 }, o: 'a99', t: 6 }, recs: [{ i: { hierro: 2, cobre: 1, polvora: 2 }, o: 'a99', t: 6 }, { i: { aluminio: 2, cobre: 1, polvora: 2 }, o: 'a99L', t: 6 }, { i: { azufre: 1, carbon: 1 }, o: 'polvora', n: 2, t: 3 }],
       d: 'Hace la Munición tipo A-99 TITÁN (antimaterial de 20 mm con punta de cobre) en cajas de 5 proyectiles. Casquillo de hierro: la normal. Casquillo de aluminio: la ligera, igual de potente pero el dron lleva el doble por viaje. La pólvora (1 azufre + 1 carbón → 2) la hace adentro. Usa energía.' },
     torreta: { n: 'Torreta A-99', s: 2, cost: { hierro: 45, metal: 20, piezas: 12, mortero: 20 }, ammo: true, d: 'Torreta de 20 mm para tierra y mar: gira lento y dispara lento, pero cada bala pega fuerte. Recibe cajas de Munición A-99 por cinta o desde un alijo pegado (hasta 10 cajas). Doble toque sobre ella en el modo VISTA o COMANDO para manejarla a mano. Se fabrica en la fábrica de armamento y la lleva tu dron (ENGANCHAR en el modo VISTA).' },
-    fabArm: { n: 'Fábrica de armamento', s: 7, pw: 2, cost: { metal: 100, hierro: 60, mortero: 80, circuito: 10, procesador: 2 }, d: 'Imprime torretas con energía: en una cama la base y en la otra, al lado, la parte que gira; después su grúa levanta la parte que gira y la monta sobre la base. Cuando una queda lista, tu dron la engancha (botón ENGANCHAR en el modo VISTA) y la suelta donde la quieras dentro de tu zona.' },
+    fabArm: { n: 'Fábrica de armamento', s: 8, pw: 2, cost: { metal: 100, hierro: 60, mortero: 80, circuito: 10, procesador: 2 }, d: 'Imprime torretas con energía: en una cama la base y en la otra, al lado, la parte que gira; después su grúa levanta la parte que gira y la monta sobre la base. Cuando una queda lista, tu dron la engancha (botón ENGANCHAR en el modo VISTA) y la suelta donde la quieras dentro de tu zona.' },
     refTi: { n: 'Refinería de titanio', s: 2, cost: { metal: 45, hierro: 25, mortero: 30, circuito: 4 }, pw: 2, rec: { i: { menaTi: 2, carbon: 1 }, o: 'titanio', t: 4 }, d: 'Calienta la mena de titanio con carbón y separa el metal: sale titanio refinado, el que piden las construcciones. Usa energía.' },
     estDron: { n: 'Estación de drones', s: 4, pw: 1, cost: { metal: 40, hierro: 30, mortero: 40, circuito: 4, procesador: 2 }, d: 'Fabrica hasta 4 drones ayudantes chicos (sin armas) y los recarga con energía. Se une sola al núcleo más cercano (el central o uno portátil) y sus drones trabajan solo en la zona de construcción de ese núcleo: cortan árboles, recogen piedras sueltas o llevan al núcleo lo que junta tu dron, 30 por viaje.' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
@@ -403,9 +403,10 @@
       quad(hi, c.x - ux * rc, c.y - uy * rc, 1.9, 1.9, a + Math.PI / 2, AM.torCab, dsh, dsh, dsh, 1, 0); }
       if (!remote && turM === b) { var L = TUR_MZ + 0.3, ox = -uy * TUR_SIDE, oy = ux * TUR_SIDE; for (var k = 1; k <= 6; k++) quad(hi, c.x + ox + ux * (L + k * 1.6), c.y + oy + uy * (L + k * 1.6), 0.16, 0.16, Math.PI / 4, null, 1, 0.3, 0.25, 0.85 - k * 0.1, 3); }
     }
-    // ---- fábrica de armamento (7 x 7): la base se imprime en la cama izquierda y la parte que gira en la derecha, al mismo tiempo; después la grúa puente levanta la parte que gira, la lleva sobre la base y la baja ----
+    // ---- fábrica de armamento (8 x 8): la base se imprime en la cama izquierda y la parte que gira en la derecha, al mismo tiempo; después la grúa puente levanta la parte que gira, la lleva sobre la base y la baja ----
     var FAB_A = -Math.PI / 2;
-    function fabGeo(b) { return { LX: b.x + 2, RX: b.x + 5, PY: b.y + 4.5, PK: b.x + 6.35 }; }
+    function fabGeo(b) { return { LX: b.x + 2.25, RX: b.x + 5.75, PY: b.y + 5, PK: b.x + 7.35 }; }
+    var HEAD_Y0 = 2.12, HEAD_Y1 = -3.8; // de dónde a dónde llega la parte que gira (casillas desde el centro de giro): atrás el cuadrado del fondo, adelante el freno de boca
     function headCell(AM, hi, key, k2, cx, cy, g, r, gg, bl, al) { var uv = AM[key + k2]; if (!uv || g <= 0) return; var cy0 = cy + (-3 + 2 * k2), hgt = 2.012 * g, my = cy0 + (1 - g) * 1.006; quad(hi, cx, my, 2.012, hgt, 0, g >= 1 ? uv : [uv[0], uv[3] - (uv[3] - uv[1]) * g, uv[2], uv[3]], r, gg, bl, al, 0); }
     function headAll(AM, hi, cx, cy, lift, dsh) { var sx = 0.14 + 0.55 * lift, sy = 0.2 + 0.7 * lift; ['torR', 'torC'].forEach(function (key) { for (var k2 = 0; k2 < 4; k2++) headCell(AM, hi, key, k2, cx + sx, cy + sy, 1, 0, 0, 0, 0.3 - 0.08 * lift); }); ['torR', 'torC'].forEach(function (key) { for (var k2 = 0; k2 < 4; k2++) headCell(AM, hi, key, k2, cx, cy, 1, dsh, dsh, dsh, 1); }); }
     function fabPhase(f, G) { // dónde va la parte que gira y la grúa, según el avance
@@ -420,7 +421,7 @@
       o.hook = false; o.lift = 0; o.cx = G.LX + (G.PK - G.LX) * sm((u - 0.85) / 0.15); return o;
     }
     function drawCrane(b, AM, hi, cx, PY, hook, lift) { // grúa puente de dos vigas (se ve lo que lleva por el medio), que corre por los rieles; el carro con las pinzas va al medio
-      var y0 = b.y + 0.22, y1 = b.y + 6.78, L = y1 - y0, my = (y0 + y1) / 2, G = 0.5;
+      var y0 = b.y + 0.22, y1 = b.y + 7.78, L = y1 - y0, my = (y0 + y1) / 2, G = 0.5;
       [-1, 1].forEach(function (sd) { var gx = cx + sd * G; quad(hi, gx + 0.1, my + 0.14, 0.18, L, 0, null, 0, 0, 0, 0.22, 3); quad(hi, gx, my, 0.18, L, 0, null, 0.1, 0.11, 0.12, 1, 3); quad(hi, gx, my, 0.11, L - 0.06, 0, null, 0.89, 0.71, 0.18, 1, 3); for (var yy = y0 + 0.3; yy < y1 - 0.2; yy += 0.5) quad(hi, gx, yy, 0.11, 0.06, 0, null, 0.12, 0.12, 0.1, 0.7, 3); });
       [y0, y1].forEach(function (y) { quad(hi, cx, y, 1.3, 0.34, 0, null, 0.1, 0.11, 0.12, 1, 3); quad(hi, cx, y, 1.22, 0.26, 0, null, 0.45, 0.48, 0.52, 1, 3); quad(hi, cx, y, 0.9, 0.06, 0, null, 0.89, 0.71, 0.18, 1, 3); });
       // carro: dos travesaños entre las vigas, con las pinzas que agarran el cilindro grande
@@ -436,21 +437,21 @@
       if (b.fl && !b.fh) { // lista: la torreta armada en la cama de la base, con las esquinas parpadeando
         if (uvB) quad(hi, G.LX, G.PY, 2, 2, 0, uvB, dsh, dsh, dsh, 1, 0);
         headAll(AM, hi, G.LX, G.PY, 0, dsh); drawCrane(b, AM, hi, G.PK, G.PY, false, 0);
-        var bl = 0.5 + 0.5 * Math.sin(time * 5); [[0.5, 0.5], [3.5, 0.5], [0.5, 6.5], [3.5, 6.5]].forEach(function (p) { quad(hi, b.x + p[0], b.y + p[1], 0.8, 0.8, 0, AM.brillo, FC[0], FC[1], FC[2], 0.5 * bl, 1); });
+        var bl = 0.5 + 0.5 * Math.sin(time * 5); [[0.5, 0.5], [3.85, 0.5], [0.5, 7.5], [3.85, 7.5]].forEach(function (p) { quad(hi, b.x + p[0], b.y + p[1], 0.8, 0.8, 0, AM.brillo, FC[0], FC[1], FC[2], 0.5 * bl, 1); });
         return; }
       if (!b.fk) { drawCrane(b, AM, hi, G.PK, G.PY, false, 0); return; }
       var f = 1 - Math.max(0, Math.min(1, (b.ft || 0) / FAB_T)), P = fabPhase(f, G);
       // base: de abajo hacia arriba, en la cama izquierda
       var fb = Math.min(1, f / 0.35);
       if (uvB && fb > 0) { var hb = 2 * fb; quad(hi, G.LX, G.PY + 1 - hb / 2, 2, hb, 0, fb >= 1 ? uvB : [uvB[0], uvB[3] - (uvB[3] - uvB[1]) * fb, uvB[2], uvB[3]], dsh, dsh, dsh, 1, 0); }
-      if (fb < 1) printBar(b, AM, hi, b.x + 0.4, b.x + 3.4, G.PY + 1 - 2 * fb, G.LX, on);
+      if (fb < 1) printBar(b, AM, hi, b.x + 0.4, b.x + 3.85, G.PY + 1 - 2 * fb, G.LX, on);
       // parte que gira: de atrás hacia la punta, en la cama derecha (o colgando de la grúa)
-      if (f < 0.7) { var fh = f / 0.7 * 4, py = G.PY + 2; for (var k2 = 3; k2 >= 0; k2--) { var g = Math.max(0, Math.min(1, fh - (3 - k2))); if (g <= 0) break; headCell(AM, hi, 'torR', k2, G.RX, G.PY, g, dsh, dsh, dsh, 1); headCell(AM, hi, 'torC', k2, G.RX, G.PY, g, dsh, dsh, dsh, 1); py = G.PY + (-3 + 2 * k2) + 1 - 2 * g; }
-        printBar(b, AM, hi, b.x + 3.6, b.x + 6.6, py, G.RX + 0.125, on); }
+      if (f < 0.7) { var py = G.PY + HEAD_Y0 + (HEAD_Y1 - HEAD_Y0) * (f / 0.7); /* el cabezal va de la pieza de atrás a la punta, siempre dentro de la cama */ for (var k2 = 3; k2 >= 0; k2--) { var cy0 = G.PY + (-3 + 2 * k2), g = Math.max(0, Math.min(1, (cy0 + 1 - py) / 2)); if (g <= 0) break; headCell(AM, hi, 'torR', k2, G.RX, G.PY, g, dsh, dsh, dsh, 1); headCell(AM, hi, 'torC', k2, G.RX, G.PY, g, dsh, dsh, dsh, 1); }
+        printBar(b, AM, hi, b.x + 4.15, b.x + 7.6, py, G.RX + 0.125, on); }
       else headAll(AM, hi, P.hx, G.PY, P.lift, dsh);
       drawCrane(b, AM, hi, P.cx, G.PY, P.hook, P.lift);
       // raya de carga al frente
-      var bw = 6, by2 = b.y + 6.93; quad(hi, c.x, by2, bw + 0.1, 0.14, 0, null, 0.06, 0.07, 0.08, 0.95, 3); quad(hi, c.x - bw / 2 + bw * f / 2, by2, bw * f, 0.09, 0, null, FC[0], FC[1], FC[2], 1, 3);
+      var bw = 7, by2 = b.y + 7.93; quad(hi, c.x, by2, bw + 0.1, 0.14, 0, null, 0.06, 0.07, 0.08, 0.95, 3); quad(hi, c.x - bw / 2 + bw * f / 2, by2, bw * f, 0.09, 0, null, FC[0], FC[1], FC[2], 1, 3);
     }
     function fabCard(b, l, btns) {
       if (b.p < 1) return; var C = T.torreta.cost;
@@ -647,11 +648,11 @@
           var fk = b.p >= 1 && !remote ? fr : 0; sp = AM[(cin < 0 ? 'iCinta' : cin === (b.r + 1) % 4 ? 'iCintaK' : 'iCintaJ') + fk] || AM['iCinta' + fk]; }
         if (n2 === 2 && !ghost && t !== 'eolica') quad(lo, c.x + 0.2, c.y + 0.28, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.35, 0);
         if (n2 === 4 && !ghost) quad(lo, c.x + 0.25, c.y + 0.35, 4.2, 4.2, 0, AM.sombra, 0, 0, 0, 0.3, 0);
-        if (n2 === 7 && !ghost) quad(lo, c.x + 0.3, c.y + 0.4, 7.3, 7.3, 0, AM.sombra, 0, 0, 0, 0.3, 0);
+        if (n2 === 8 && !ghost) quad(lo, c.x + 0.3, c.y + 0.4, 8.3, 8.3, 0, AM.sombra, 0, 0, 0, 0.3, 0);
         var ensOk = t === 'ensambla' && !ghost && b.p >= 1 && AM.ensP00;
         if (ensOk) drawEns(b, c, AM, lo, dsh, remote);
         else if ((t === 'arenero' && AM.arenS00) || (t === 'eolica' && AM.eolB1_00)) drawWindSand(b, c, AM, lo, hi, dsh, ghost, gc, ga, k, i, remote);
-        else if (t === 'fabArm' && AM.iFabArm00) split2(lo, AM, 'iFabArm', c.x, c.y, 7, 0, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
+        else if (t === 'fabArm' && AM.iFabArm00) split2(lo, AM, 'iFabArm', c.x, c.y, 8, 0, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         else if (!(t === 'faro' && !ghost && b.p >= 1 && AM.faroS1_00)) quad(lo, c.x, c.y, n2 * 1.0 + (n2 === 1 ? 0.02 : 0), n2 * 1.0 + (n2 === 1 ? 0.02 : 0), ang2, sp, gc[0] * dsh, gc[1] * dsh, gc[2] * dsh, ga, k);
         if (t === 'refTi' && !ghost && (b.on || remote)) { var tg = 0.6 + 0.4 * Math.sin(time * 5); quad(lo, c.x, c.y, 1.3, 1.3, 0, AM.brillo, 0.6, 0.85, 1, 0.22 * tg, 1); } // la retorta brilla azul mientras refina
         if (d.store && !ghost && b.p >= 1) drawAlijo(b, c, AM, lo, hi, dsh, remote);
@@ -905,4 +906,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.29.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.29.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
