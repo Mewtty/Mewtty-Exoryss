@@ -384,10 +384,10 @@
         if (z > 0.05) quad(lo, hpos.x + 0.12 * z, hpos.y + 0.18 * z, 0.8 * sc, 0.8 * sc, 0, AM.sombra, 0, 0, 0, 0.3, 0);
         var drilling = b.ph === 'cavar' && !b._vis, open = (b.ph === 'bajar' || b.ph === 'agarrar') && !b.carry || (b.ph === 'soltar' && Math.abs(b.z - 0.55) < 0.05) || time - (b.claw || -9) < 0.35;
         if (b.k === 'a' && AM.tBroca && AM.tMotor) { /* V0.7.29.6: un solo taladro grande que cubre las 2 x 2 casillas */
-          var bsz = 1.9 * (1 + 0.07 * (UM.c || 0)) * sc; if (UM.c && AM.upAro) { var kt = PT(UM.c); quad(lo, hs.x, hs.y, bsz * 1.1, bsz * 1.1, 0.4, AM.upAro, kt[0] * sh, kt[1] * sh, kt[2] * sh, 1, 0); } /* cuchara grande: broca más ancha con un aro colector de titanio alrededor */
+          var bsz = 1.615 * (1 + 0.07 * (UM.c || 0)) * sc; if (UM.c && AM.upAro) { var kt = PT(UM.c); quad(lo, hs.x, hs.y, bsz * 1.1, bsz * 1.1, 0.4, AM.upAro, kt[0] * sh, kt[1] * sh, kt[2] * sh, 1, 0); } /* cuchara grande: broca más ancha con un aro colector de titanio alrededor */
           if (drilling) b.rest = b.spin || 0; quad(lo, hs.x, hs.y, bsz, bsz, drilling ? (b.spin || 0) : (b.rest || 0), AM.tBroca, sh, sh, sh, 1, 0);
           if (b.carry && !drilling) drawCarry(AM, b.carry, hs.x, hs.y + 0.04 * sc, sc * 1.1, sh);
-          quad(lo, hs.x, hs.y, 1.2 * sc, 1.2 * sc, aC, AM.tMotor, sh, sh, sh, 1, 0);
+          quad(lo, hs.x, hs.y, 1.02 * sc, 1.02 * sc, aC, AM.tMotor, sh, sh, sh, 1, 0);
           if (drilling) quad(hi, hs.x, hs.y, 1.6 * sc, 1.6 * sc, 0, AM.brillo, 1, 0.8, 0.5, 0.07, 1);
           return; }
         if (drilling) { if (grp > 1) [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(function (o9, i9) { quad(lo, hs.x + o9[0] * sc, hs.y + o9[1] * sc, 0.8 * sc, 0.8 * sc, (b.spin || 0) * (i9 % 2 ? -1 : 1), sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); }); else quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); quad(lo, hs.x, hs.y, 1.25 * grp * sc, 1.25 * grp * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / Math.max(0.3, KD.drill / Math.max(0.1, sat(b) * eff(b).dr))), 0); }
