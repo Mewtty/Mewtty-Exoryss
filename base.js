@@ -658,7 +658,7 @@
     }
     function hookDrop() {
       var cp = carryPos();
-      if (carry.k === 'tor') { var tx0 = Math.round(cp.x - 1), ty0 = Math.round(cp.y - 1), tw2 = IND.hookPut(carry.it, tx0, ty0); if (tw2) { toast(tw2); return; } carry = null; save(); refreshUI(true); toast('Torreta puesta. Llévale cajas de Munición A-99 por cinta o desde un alijo pegado.'); return; }
+      if (carry.k === 'tor') { var tx0 = Math.round(cp.x - 1), ty0 = Math.round(cp.y - 1), tw2 = IND.hookPut(carry.it, tx0, ty0); if (tw2) { toast(tw2); return; } var inF = carry.it && !carry.it.fab && IND.list && IND.list().indexOf(carry.it.b) < 0; carry = null; save(); refreshUI(true); toast(inF ? 'Torreta en la fábrica de armamento: tócala para elegir mejoras. Su munición volvió a tu núcleo.' : 'Torreta puesta. Llévale cajas de Munición A-99 por cinta o desde un alijo pegado.'); return; }
       if (carry.k === 'sat') { var b = carry.s, S = satS(b), x0 = Math.round(cp.x), y0 = Math.round(cp.y), w = satWhy(x0, y0, S, b); if (w) { toast(w); return; }
         b.x = x0; b.y = y0; for (var j = 0; j < S; j++) for (var i = 0; i < S; i++) clearTile(x0 + i, y0 + j); carry = null; makeZone(); save(); refreshUI(true); toast('Núcleo extra en su nuevo lugar.'); return; }
       var k = carry.i, r = CC[k], lv = k === act ? st.lv : r.lv, nx = Math.floor(cp.x) + 0.5, ny = Math.floor(cp.y) + 0.5, why = canDrop(nx, ny);
@@ -956,7 +956,7 @@
         else quad(high, p.x, p.y, p.s * (1 + lf * 1.5), p.s * (1 + lf * 1.5), 0, null, 0.62, 0.55, 0.45, 0.35 * (1 - lf), 7);
       }
       // gancho y cuerda (al final: cuelga del dron)
-      if (carry && carry.k === 'tor' && IND && IND.drawHung) { var cpT = carryPos(); IND.drawHung(AM, cpT.x, cpT.y); }
+      if (carry && carry.k === 'tor' && IND && IND.drawHung) { var cpT = carryPos(); IND.drawHung(AM, cpT.x, cpT.y, carry.it); }
       var hookA = carrying ? 1 : 0.85;
       if (carrying) {
         // colgando: la sombra cae lejos porque va en el aire; el tamaño es el mismo que en el suelo
@@ -4297,4 +4297,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.29.4'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.29.5'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

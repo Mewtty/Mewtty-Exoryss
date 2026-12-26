@@ -4,7 +4,7 @@
 // Sirve de referencia: COPIAR CÓDIGO da un texto corto para pegarlo en el chat, y PEGAR CÓDIGO lo vuelve a abrir.
 ;(function (root) {
   'use strict';
-  var Q = 16, MAXT = 4, SLOTS = 6, KEY = 'exo_designs2', MAXP = 120, B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+  var Q = 16, MAXT = 8, SLOTS = 6, KEY = 'exo_designs2', MAXP = 120, B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
   // materiales: [nombre, oscuro, medio, claro]
   var MAT = [['Cobre', '#6a2e14', '#b65428', '#e39a62'], ['Hierro', '#3e3b38', '#77726c', '#a8a29a'], ['Planchas de metal', '#4a5058', '#9aa3ae', '#d6dde5'], ['Titanio', '#22262e', '#76808e', '#e8eef6'],
     ['Acero oscuro', '#16181c', '#3a3d42', '#5c6268'], ['Verde militar', '#2e3522', '#5a6644', '#7b8860'], ['Cemento', '#5d5a55', '#aeaba3', '#d2cfc7'], ['Madera', '#4a2e14', '#8a5a32', '#c9a070'],
@@ -176,6 +176,9 @@
     } else {
       P.appendChild(div('lab', 'Tamaño: ' + D.w + ' x ' + D.h + ' casillas'));
       var sr = div('row'); [[1, 1], [2, 2], [3, 3], [4, 4], [2, 1], [3, 2], [4, 2]].forEach(function (s) { sr.appendChild(btn(s[0] + 'x' + s[1], function () { D.w = s[0]; D.h = s[1]; fit(); refresh(); }, D.w === s[0] && D.h === s[1] ? 'on' : '')); }); P.appendChild(sr);
+      var szr = div('row'), szi = document.createElement('input'); szi.placeholder = 'Ancho x alto, por ejemplo 4x3'; szi.value = D.w + 'x' + D.h; szi.style.flex = '1 1 140px'; szi.inputMode = 'text'; /* tamaño escrito a mano: de 1 a 8 casillas por lado */
+      var apS = function () { var m = /^\s*(\d+)\s*[x×*,\s]\s*(\d+)\s*$/i.exec(szi.value || ''); if (!m) { toast('Escribe el tamaño como ancho x alto, por ejemplo 4x3.'); return; } var nw = +m[1], nh = +m[2]; if (nw < 1 || nh < 1 || nw > MAXT || nh > MAXT) { toast('Cada lado va de 1 a ' + MAXT + ' casillas.'); return; } D.w = nw; D.h = nh; fit(); refresh(); toast('Tamaño: ' + nw + ' x ' + nh + ' casillas.'); };
+      szi.addEventListener('keydown', function (e) { if (e.key === 'Enter') apS(); }); szr.appendChild(szi); szr.appendChild(btn('USAR ESTE TAMAÑO', apS)); P.appendChild(szr); P.appendChild(div('lab', 'Escribe el tamaño que quieras: de 1 a ' + MAXT + ' casillas por lado (por ejemplo 4x3 o 6x2).'));
       var SN = [4, 2, 1, 0.5, 0.25], si = Math.max(0, SN.indexOf(S.snap)), per = Q / S.snap; P.appendChild(div('lab', 'Cuadrícula: 1/' + per + ' de casilla (' + per + ' pasos por casilla). Las piezas se mueven y cambian de tamaño de a un paso.'));
       var sn = div('row'); sn.appendChild(btn('CUADRÍCULA MÁS GRUESA', function () { S.snap = SN[Math.max(0, si - 1)]; refresh(); })); sn.appendChild(btn('1/' + per, function () {}, 'on')); sn.appendChild(btn('CUADRÍCULA MÁS FINA', function () { S.snap = SN[Math.min(SN.length - 1, si + 1)]; refresh(); })); P.appendChild(sn);
       var ur = div('row'); ur.appendChild(btn(D.u ? 'UNIR BORDES: SÍ' : 'UNIR BORDES: NO', function () { snap(); D.u = !D.u; refresh(); }, D.u ? 'on' : '')); P.appendChild(ur); P.appendChild(div('lab', 'Une los cuadrados, placas, cuñas y esquinas que se tocan: quedan como una sola forma con un solo contorno.'));
@@ -221,4 +224,4 @@
     drawLayer: function (c, d, u, L) { var keep = D; D = d; drawAll(c, u, undefined, false, L); D = keep; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['designer.js'] = '0.7.29.4'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['designer.js'] = '0.7.29.5'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
