@@ -826,7 +826,12 @@
         var bw = g.w - 0.4; quad(high, g.x0 + g.w / 2, g.y0 + g.h + 0.45, bw, 0.2, 0, null, 0.15, 0.15, 0.17, 0.8, 3); quad(high, g.x0 + 0.2 + bw * r.p / 2, g.y0 + g.h + 0.45, bw * r.p, 0.2, 0, null, 0.4, 1, 0.5, 0.95, 3); });
     }
     // ---------- cada cuadro ----------
+    // mantener apretado DISPARAR (o la barra espaciadora): dispara solo cada vez que la torreta puede
+    var turHold = false, turHoldT = 0;
+    if (typeof document !== 'undefined') { document.addEventListener('pointerdown', function (e) { var bt = e.target && e.target.closest && e.target.closest('#gCard button'); if (bt && bt.textContent === 'DISPARAR') turHold = true; }, true); ['pointerup', 'pointercancel'].forEach(function (ev) { document.addEventListener(ev, function () { turHold = false; }, true); }); }
+    function turHoldTick() { if (!turHold) return; var on = IND && IND.turOn && IND.turOn(); if (!on) { turHold = false; return; } var tI = IND.turInfo(); if (!tI || tI.cd > 0 || tI.oh || !tI.shots) { if (tI && (tI.oh || !tI.shots) && time - turHoldT > 1.5) { turHoldT = time; refreshUI(true); } return; } IND.turFire(); refreshUI(true); }
     function update(dt, ctx) {
+      turHoldTick();
       loadingNow = !!ctx.loading; time += dt; pos.x = ctx.pos.x; pos.y = ctx.pos.y; view.zoom = ctx.zoom; view.zMin = ctx.zMin;
       if (loaded && st && st.q && st.q.length > 1) checkMerges();
       low.n = 0; high.n = 0;
@@ -3986,8 +3991,8 @@
       var rid = Object.keys(reqIn)[0];
       if (rid) { var rq = reqIn[rid]; return { t: 'SOLICITUD', l: [rq.n + (rq.f ? ' (' + rq.f + ')' : '') + ' quiere poner su núcleo en tu zona y juntar sus bases.', 'Cada uno guarda sus propios materiales.'], b: [['ACEPTAR', function () { answerReq(rid, true); }, false, 'prim'], ['RECHAZAR', function () { answerReq(rid, false); }]], h: 'Si no respondes en 30 segundos, cuenta como rechazo.' }; }
       if (IND && IND.turOn && IND.turOn()) { var tf = IND.turInfo();
-        return { t: 'TORRETA A-99 · A MANO', l: ['Mueve el control (o toca el suelo) para girarla: gira lento.', 'Munición: ' + tf.shots + ' disparos' + (tf.shots ? (tf.light ? ' (caja ligera).' : '.') : ': llévale cajas de Munición A-99.')],
-          b: [['DISPARAR', function () { var w = IND.turFire(); if (w) toast(w); }, !tf.shots || tf.cd > 0, 'prim'], ['SALIR', function () { IND.turStop(); }]] }; }
+        return { t: 'TORRETA A-99 · A MANO', l: ['Mueve el control (o toca el suelo) para girarla: gira lento.', 'Munición: ' + tf.shots + ' disparos' + (tf.shots ? (tf.light ? ' (caja ligera).' : '.') : ': llévale cajas de Munición A-99.'), 'Calor del cañón: ' + Math.round(tf.heat * 100) + '%' + (tf.oh ? ' · RECALENTADO: espera a que se enfríe.' : tf.heat > 0 ? '.' : ' (más de 3 disparos seguidos lo calientan).')],
+          b: [['DISPARAR', function () { var w = IND.turFire(); if (w) toast(w); }, !tf.shots, 'prim'], ['SALIR', function () { turHold = false; IND.turStop(); }]], h: 'Mantén apretado DISPARAR (o la barra espaciadora) para que dispare solo apenas pueda.' }; }
       if (drv) {
         var fd = frontDig(drv);
         return { t: 'MANEJANDO LA MÁQUINA', l: ['Batería ' + Math.round(drv.b * 100) + '% · carga ' + (drv.ln || 0) + '/' + spec(drv).cap + (depthAt(Math.floor(drv.x), Math.floor(drv.y)) ? ' · en la cantera (capa ' + depthAt(Math.floor(drv.x), Math.floor(drv.y)) + ')' : '')],
@@ -4273,7 +4278,7 @@
       toast: function (t) { toast(t); },
       saveNow: function (cb) { if (!st || saveOff) { if (cb) cb(null); return; } dirty = true; ccSync(); var ls = flush(); if (!ls) { if (cb) cb(null); return; } if (ls.net !== null || !(Net && Net.uid())) { if (cb) cb(ls); } else { ls.cb = cb; setTimeout(function () { if (ls.cb) { ls.cb = null; if (cb) cb(ls); } }, 8000); } },
       shake: function () { var v = shakeAmt; shakeAmt *= 0.5; return v < 0.004 ? 0 : v; },
-      turFire: function () { if (!(IND && IND.turOn && IND.turOn())) return false; var w = IND.turFire(); if (w) toast(w); return true; },
+      turHold: function (v) { turHold = !!v && !!(IND && IND.turOn && IND.turOn()); }, turFire: function () { if (!(IND && IND.turOn && IND.turOn())) return false; var w = IND.turFire(); if (w) toast(w); return true; },
       driving: function () { return drv || (IND && IND.turOn && IND.turOn() ? IND.turInfo() : null); }, driveInput: driveInput, stopDrive: stopDrive,
       noSave: function () { dirty = false; saveOff = true; },
       dispose: function (noSave) { disposed = true; try { document.removeEventListener('visibilitychange', onVis); root.removeEventListener('pagehide', flushNow); root.removeEventListener('beforeunload', flushNow); } catch (e) {} stopDrive(); remoteOff(); if (!noSave && !saveOff) { dirty = true; flush(); } if (Net) Net.stop(); ['m-vista', 'm-construir', 'm-comando'].forEach(function (c) { document.body.classList.remove(c); }); var hn = $('gHint'); if (hn) hn.classList.remove('on'); }

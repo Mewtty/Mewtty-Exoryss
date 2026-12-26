@@ -374,12 +374,15 @@
       if (b.ang === undefined) b.ang = -Math.PI / 2; if (b.aim === undefined) b.aim = b.ang;
       var da = Math.atan2(Math.sin(b.aim - b.ang), Math.cos(b.aim - b.ang)), stp = TUR_TURN * dt; b.ang += Math.abs(da) <= stp ? da : (da > 0 ? stp : -stp); b.on = Math.abs(da) > 0.01;
       b.cd = Math.max(0, (b.cd || 0) - dt); b.rec = Math.max(0, (b.rec || 0) - dt * 3);
+      if (b.heat > 0) { if (time - (b.lastF || -99) > TUR_CD + 0.9) b.heat = Math.max(0, b.heat - dt * 0.2); if (b.oh && b.heat < 0.45) b.oh = false; /* se enfría solo cuando dejas de disparar seguido */
+        if (b.heat > 0.35 && Math.random() < dt * b.heat * 5) { var cH = centerOf(b), uxH = Math.cos(b.ang), uyH = Math.sin(b.ang), dH = 1.2 + Math.random() * (TUR_MZ - 1.6); fx.push({ k: 'humo', x: cH.x + uxH * dH - uyH * TUR_SIDE, y: cH.y + uyH * dH + uxH * TUR_SIDE, t: 0, L: 1.1, vx: (Math.random() - 0.5) * 0.3, vy: -0.35, s0: 0.15, s1: 0.7, g: 0.86, r: 0 }); } } /* el cañón caliente echa un humito */
       if (!b.rnd) { var ib = b.inb || {}, bk = ib.a99 ? 'a99' : ib.a99L ? 'a99L' : ''; if (bk) { ib[bk]--; if (ib[bk] <= 0) delete ib[bk]; b.rnd = TUR_SHOTS; b.rk2 = bk; } }
     }
     function turFire(b) {
       if (!b || b.p < 1) return 'La torreta todavía está en obra.'; turTick(b, 0);
-      if ((b.cd || 0) > 0) return ''; if (!b.rnd) return 'Sin munición: llévale cajas de Munición A-99 por cinta o desde un alijo pegado.';
+      if ((b.cd || 0) > 0) return ''; if (b.oh) return 'El cañón está recalentado: espera a que se enfríe.'; if (!b.rnd) return 'Sin munición: llévale cajas de Munición A-99 por cinta o desde un alijo pegado.';
       var c = centerOf(b), ux = Math.cos(b.ang), uy = Math.sin(b.ang), sx0 = -uy, sy0 = ux, mx = c.x + ux * TUR_MZ + sx0 * TUR_SIDE, my = c.y + uy * TUR_MZ + sy0 * TUR_SIDE; /* el cañón va a un costado */
+      b.hs = time - (b.lastF || -99) < TUR_CD + 0.9 ? (b.hs || 0) + 1 : 1; b.lastF = time; if (b.hs > 3) { b.heat = Math.min(1, (b.heat || 0) + 0.15); if (b.heat >= 1) b.oh = true; } /* más de 3 disparos seguidos calientan el cañón; lleno, se traba hasta enfriarse */
       b.rnd--; b.cd = TUR_CD; b.rec = 1; shots.push({ x: mx, y: my, vx: ux * BUL_SP, vy: uy * BUL_SP, d: 0, a: b.ang });
       fx.push({ k: 'flash', x: mx, y: my, a: b.ang, t: 0, L: 0.2 });
       var bx2 = c.x + ux * (TUR_MZ - 0.35) + sx0 * TUR_SIDE, by2 = c.y + uy * (TUR_MZ - 0.35) + sy0 * TUR_SIDE, R = Math.random; /* el freno de boca: la mitad del gas sale por los costados */
@@ -415,6 +418,8 @@
         for (var sh = 0; sh < 2; sh++) ['torR', 'torC'].forEach(function (key) { var r0 = key === 'torR' ? rcB : 0; if (!AM[key + '0']) return; for (var k2 = 0; k2 < 4; k2++) { var off = -3 + 2 * k2, px = c.x - ux * (r0 + off), py = c.y - uy * (r0 + off); quad(hi, px + (sh ? 0 : 0.14), py + (sh ? 0 : 0.2), 2.012, 2.012, a + Math.PI / 2, AM[key + k2], sh ? dsh : 0, sh ? dsh : 0, sh ? dsh : 0, sh ? 1 : 0.3, 0); } }); }
       else { quad(hi, c.x - ux * rc + 0.12, c.y - uy * rc + 0.18, 1.9, 1.9, a + Math.PI / 2, AM.torCab, 0, 0, 0, 0.35, 0);
       quad(hi, c.x - ux * rc, c.y - uy * rc, 1.9, 1.9, a + Math.PI / 2, AM.torCab, dsh, dsh, dsh, 1, 0); }
+      if (b.heat > 0.02) { var hv = b.heat, rcH = (b.rec || 0) * 0.3, ox2 = -uy * TUR_SIDE, oy2 = ux * TUR_SIDE, x0h = 1.3, x1h = TUR_MZ - 0.45; /* cañón al rojo: del cilindro grande hacia la punta, más rojo cerca de la recámara */
+        for (var sg = 0; sg < 3; sg++) { var s0h = x0h + (x1h - x0h) * sg / 3, s1h = x0h + (x1h - x0h) * (sg + 1) / 3 + 0.02, md = (s0h + s1h) / 2 - rcH, fr = 1 - sg * 0.28, hx = c.x + ox2 + ux * md, hy = c.y + oy2 + uy * md; quad(hi, hx, hy, 0.12, s1h - s0h, a + Math.PI / 2, null, 1, 0.28 + 0.45 * hv * (1 - fr * 0.4), 0.06, Math.min(1, hv * fr * 1.1), 3); quad(hi, hx, hy, 0.5, s1h - s0h + 0.3, a + Math.PI / 2, AM.brillo, 1, 0.35, 0.1, 0.3 * hv * fr, 1); } }
       if (!remote && turM === b) { var L = TUR_MZ + 0.3, ox = -uy * TUR_SIDE, oy = ux * TUR_SIDE; for (var k = 1; k <= 6; k++) quad(hi, c.x + ox + ux * (L + k * 1.6), c.y + oy + uy * (L + k * 1.6), 0.16, 0.16, Math.PI / 4, null, 1, 0.3, 0.25, 0.85 - k * 0.1, 3); }
     }
     // ---- fábrica de armamento (8 x 8): la base se imprime en la cama izquierda y la parte que gira en la derecha, al mismo tiempo; después la grúa puente levanta la parte que gira, la lleva sobre la base y la baja ----
@@ -914,7 +919,7 @@
       turStart: function (b) { turM = b; selB = null; if (b.ang === undefined) b.ang = -Math.PI / 2; b.aim = b.ang; }, turStop: function () { turM = null; }, turOn: function () { return turM && list().indexOf(turM) >= 0 ? turM : null; },
       turAim: function (mx, my) { if (!turM) return; if (Math.hypot(mx, my) > 0.3) turM.aim = Math.atan2(my, mx); }, turFire: function () { return turFire(turM); },
       hookNear: hookNear, hookLift: hookLift, hookPut: hookPut, hookCancel: hookCancel, drawHung: drawHung,
-      turInfo: function () { var b = turM; if (!b) return null; var c = centerOf(b); return { x: c.x, y: c.y, shots: turShots(b), cd: b.cd || 0, ang: b.ang, light: b.rk2 === 'a99L' }; }
+      turInfo: function () { var b = turM; if (!b) return null; var c = centerOf(b); return { x: c.x, y: c.y, shots: turShots(b), cd: b.cd || 0, ang: b.ang, light: b.rk2 === 'a99L', heat: b.heat || 0, oh: !!b.oh }; }
     };
   }
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };

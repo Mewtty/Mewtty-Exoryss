@@ -27,12 +27,17 @@
   function d2(s) { return B36.indexOf(s[0]) * 36 + B36.indexOf(s[1]) - 640; }
   function b64n(t) { try { return btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
   function unb64n(t) { try { return decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/')))); } catch (e) { return ''; } }
-  function encode(d) { return 'EXP1.' + d.w + d.h + (d.u ? 'u' : '') + '.' + b64n((d.name || '').slice(0, 30)) + '.' + d.P.map(function (p) { return p.t + p.l + B36[p.m] + e2(p.x) + e2(p.y) + e2(p.w) + e2(p.h) + B36[((p.r % 24) + 24) % 24]; }).join(''); }
+  // EXP2: igual, pero x, y, ancho y alto con 3 letras en 1/64 de casilla (para la cuadrícula fina); si todo cae en 1/16 se sigue guardando como EXP1
+  function e3(n) { n = cl(Math.round(n * 4) + 23000, 0, 46655); return B36[Math.floor(n / 1296)] + B36[Math.floor(n / 36) % 36] + B36[n % 36]; }
+  function d3(s) { return (B36.indexOf(s[0]) * 1296 + B36.indexOf(s[1]) * 36 + B36.indexOf(s[2]) - 23000) / 4; }
+  function whole(d) { return d.P.every(function (p) { return [p.x, p.y, p.w, p.h].every(function (v) { return Math.abs(v - Math.round(v)) < 1e-6; }); }); }
+  function encode(d) { if (!whole(d)) return 'EXP2.' + d.w + d.h + (d.u ? 'u' : '') + '.' + b64n((d.name || '').slice(0, 30)) + '.' + d.P.map(function (p) { return p.t + p.l + B36[p.m] + e3(p.x) + e3(p.y) + e3(p.w) + e3(p.h) + B36[((p.r % 24) + 24) % 24]; }).join(''); return 'EXP1.' + d.w + d.h + (d.u ? 'u' : '') + '.' + b64n((d.name || '').slice(0, 30)) + '.' + d.P.map(function (p) { return p.t + p.l + B36[p.m] + e2(p.x) + e2(p.y) + e2(p.w) + e2(p.h) + B36[((p.r % 24) + 24) % 24]; }).join(''); }
   function decode(t) {
-    t = String(t || '').replace(/\s+/g, ''); var i = t.indexOf('EXP1.'); if (i < 0) return null; var p = t.slice(i).split('.');
+    t = String(t || '').replace(/\s+/g, ''); var v2 = t.indexOf('EXP2.') >= 0, i = t.indexOf(v2 ? 'EXP2.' : 'EXP1.'); if (i < 0) return null; var p = t.slice(i).split('.'), PL = v2 ? 16 : 12;
     var w = +p[1].charAt(0), h = +p[1].charAt(1); if (!(w >= 1 && w <= MAXT && h >= 1 && h <= MAXT)) return null;
     var d = fresh(w, h); d.u = p[1].charAt(2) === 'u'; d.name = unb64n(p[2] || '').slice(0, 30); var s = p[3] || '';
-    for (var k = 0; k + 12 <= s.length && d.P.length < MAXP; k += 12) { var c = s.slice(k, k + 12); if (!PI[c[0]]) continue;
+    for (var k = 0; k + PL <= s.length && d.P.length < MAXP; k += PL) { var c = s.slice(k, k + PL); if (!PI[c[0]]) continue;
+      if (v2) { d.P.push({ t: c[0], l: c[1] === '1' ? 1 : 0, m: cl(B36.indexOf(c[2]), 0, MAT.length - 1), x: d3(c.slice(3, 6)), y: d3(c.slice(6, 9)), w: Math.max(0.25, d3(c.slice(9, 12))), h: Math.max(0.25, d3(c.slice(12, 15))), r: cl(B36.indexOf(c[15]), 0, 23) }); continue; }
       d.P.push({ t: c[0], l: c[1] === '1' ? 1 : 0, m: cl(B36.indexOf(c[2]), 0, MAT.length - 1), x: d2(c.slice(3, 5)), y: d2(c.slice(5, 7)), w: Math.max(1, d2(c.slice(7, 9))), h: Math.max(1, d2(c.slice(9, 11))), r: cl(B36.indexOf(c[11]), 0, 23) }); }
     return d;
   }
@@ -81,6 +86,7 @@
   function draw() {
     if (!cv) return; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2a2e26'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(dpr, 0, 0, dpr, dpr * S.ox, dpr * S.oy);
     var u = S.z, W = D.w * Q * u, H = D.h * Q * u; g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(6, 8, W, H); g.fillStyle = '#9e9b93'; g.fillRect(0, 0, W, H);
+    if (S.snap < 4 && S.snap * u >= 5) { g.strokeStyle = 'rgba(0,0,0,0.05)'; g.lineWidth = 1; g.beginPath(); for (var fx = 0; fx <= D.w * Q + 1e-6; fx += S.snap) { g.moveTo(fx * u + 0.5, 0); g.lineTo(fx * u + 0.5, H); } for (var fy = 0; fy <= D.h * Q + 1e-6; fy += S.snap) { g.moveTo(0, fy * u + 0.5); g.lineTo(W, fy * u + 0.5); } g.stroke(); } /* la cuadrícula del ajuste elegido */
     g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1; g.beginPath(); for (var x = 0; x <= D.w * 4; x++) { g.moveTo(x * u * 4 + 0.5, 0); g.lineTo(x * u * 4 + 0.5, H); } for (var y = 0; y <= D.h * 4; y++) { g.moveTo(0, y * u * 4 + 0.5); g.lineTo(W, y * u * 4 + 0.5); } g.stroke();
     g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 2; g.beginPath(); for (var tx = 0; tx <= D.w; tx++) { g.moveTo(tx * Q * u, 0); g.lineTo(tx * Q * u, H); } for (var ty = 0; ty <= D.h; ty++) { g.moveTo(0, ty * Q * u); g.lineTo(W, ty * Q * u); } g.stroke();
     drawAll(g, u, undefined, true);
@@ -116,7 +122,7 @@
     var q = pt(e), p = d.p;
     if (d.k === 'move') { p.x = cl(snapV(d.x0 + q.x - d.q0.x), -FAR, FAR); p.y = cl(snapV(d.y0 + q.y - d.q0.y), -FAR, FAR); /* sin límite práctico: hasta 30 casillas para cualquier lado */ }
     else { var a = -p.r * Math.PI / 12, dx = q.x - d.q0.x, dy = q.y - d.q0.y, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-      p.w = cl(snapV(d.w0 + lx * 2) || 1, 1, FAR); p.h = cl(snapV(d.h0 + ly * 2) || 1, 1, FAR); p.x = cx - p.w / 2; p.y = cy - p.h / 2; }
+      p.w = cl(snapV(d.w0 + lx * 2) || S.snap, S.snap, FAR); p.h = cl(snapV(d.h0 + ly * 2) || S.snap, S.snap, FAR); p.x = cx - p.w / 2; p.y = cy - p.h / 2; }
     draw(); }
   function up(e) { if (e) delete S.ptrs[e.pointerId]; if (S.drag) { var d = S.drag; if (d.k === 'pinch') { if (Object.keys(S.ptrs).length === 0) S.drag = null; return; } S.drag = null; if (d.k === 'pan') return; if (d.k === 'move' && d.p.x === d.x0 && d.p.y === d.y0) S.undo.pop(); refresh(); } }
 
@@ -159,7 +165,7 @@
       else {
         P.appendChild(div('lab', PI[p.t][1] + ' · ' + MAT[p.m][0] + ' · ' + (p.w / Q).toFixed(2).replace('.', ',') + ' x ' + (p.h / Q).toFixed(2).replace('.', ',') + ' casillas · giro ' + (p.r * 15) + '°'));
         var r1 = div('row'); r1.appendChild(btn('⟲ 15°', function () { edit(function (q) { q.r = (q.r + 23) % 24; }); })); r1.appendChild(btn('⟳ 15°', function () { edit(function (q) { q.r = (q.r + 1) % 24; }); })); r1.appendChild(btn('GIRAR 90°', function () { edit(function (q) { q.r = (q.r + 6) % 24; }); })); P.appendChild(r1);
-        var r2 = div('row'); [['ANCHO −', -1, 0], ['ANCHO +', 1, 0], ['ALTO −', 0, -1], ['ALTO +', 0, 1]].forEach(function (z) { r2.appendChild(btn(z[0], function () { edit(function (q) { var cx = q.x + q.w / 2, cy = q.y + q.h / 2; q.w = Math.max(1, q.w + z[1] * S.snap); q.h = Math.max(1, q.h + z[2] * S.snap); q.x = cx - q.w / 2; q.y = cy - q.h / 2; }); })); }); P.appendChild(r2);
+        var r2 = div('row'); [['ANCHO −', -1, 0], ['ANCHO +', 1, 0], ['ALTO −', 0, -1], ['ALTO +', 0, 1]].forEach(function (z) { r2.appendChild(btn(z[0], function () { edit(function (q) { var cx = q.x + q.w / 2, cy = q.y + q.h / 2; q.w = Math.max(S.snap, q.w + z[1] * S.snap); q.h = Math.max(S.snap, q.h + z[2] * S.snap); q.x = cx - q.w / 2; q.y = cy - q.h / 2; }); })); }); P.appendChild(r2);
         var r3 = div('row'); [['↑', 0, -1], ['↓', 0, 1], ['←', -1, 0], ['→', 1, 0]].forEach(function (z) { r3.appendChild(btn(z[0], function () { edit(function (q) { q.x = cl(q.x + z[1], -FAR, FAR); q.y = cl(q.y + z[2], -FAR, FAR); }); })); }); P.appendChild(r3);
         var r4 = div('row'); r4.appendChild(btn('DUPLICAR', function () { if (D.P.length >= MAXP) return; snap(); var c = JSON.parse(JSON.stringify(p)); c.x += 2; c.y += 2; D.P.push(c); S.sel = D.P.length - 1; refresh(); }));
         r4.appendChild(btn('COPIA EN ESPEJO', function () { if (D.P.length >= MAXP) return; snap(); var c = JSON.parse(JSON.stringify(p)); c.x = D.w * Q - p.x - p.w; c.r = (24 - p.r) % 24; D.P.push(c); S.sel = D.P.length - 1; refresh(); }));
@@ -170,7 +176,8 @@
     } else {
       P.appendChild(div('lab', 'Tamaño: ' + D.w + ' x ' + D.h + ' casillas'));
       var sr = div('row'); [[1, 1], [2, 2], [3, 3], [4, 4], [2, 1], [3, 2], [4, 2]].forEach(function (s) { sr.appendChild(btn(s[0] + 'x' + s[1], function () { D.w = s[0]; D.h = s[1]; fit(); refresh(); }, D.w === s[0] && D.h === s[1] ? 'on' : '')); }); P.appendChild(sr);
-      var sn = div('row'); [[1, 'AJUSTE FINO'], [2, 'AJUSTE MEDIO'], [4, 'AJUSTE GRUESO']].forEach(function (z) { sn.appendChild(btn(z[1], function () { S.snap = z[0]; refresh(); }, S.snap === z[0] ? 'on' : '')); }); P.appendChild(sn);
+      var SN = [4, 2, 1, 0.5, 0.25], si = Math.max(0, SN.indexOf(S.snap)), per = Q / S.snap; P.appendChild(div('lab', 'Cuadrícula: 1/' + per + ' de casilla (' + per + ' pasos por casilla). Las piezas se mueven y cambian de tamaño de a un paso.'));
+      var sn = div('row'); sn.appendChild(btn('CUADRÍCULA MÁS GRUESA', function () { S.snap = SN[Math.max(0, si - 1)]; refresh(); })); sn.appendChild(btn('1/' + per, function () {}, 'on')); sn.appendChild(btn('CUADRÍCULA MÁS FINA', function () { S.snap = SN[Math.min(SN.length - 1, si + 1)]; refresh(); })); P.appendChild(sn);
       var ur = div('row'); ur.appendChild(btn(D.u ? 'UNIR BORDES: SÍ' : 'UNIR BORDES: NO', function () { snap(); D.u = !D.u; refresh(); }, D.u ? 'on' : '')); P.appendChild(ur); P.appendChild(div('lab', 'Une los cuadrados, placas, cuñas y esquinas que se tocan: quedan como una sola forma con un solo contorno.'));
       var nm = document.createElement('input'); nm.placeholder = 'Nombre del diseño'; nm.maxLength = 30; nm.value = D.name || ''; nm.addEventListener('input', function () { D.name = nm.value; autosave(); }); P.appendChild(nm);
       var ta = document.createElement('textarea'); ta.placeholder = 'Aquí aparece el código, o pega uno para abrirlo.';
@@ -207,7 +214,7 @@
   function onRs() { if (el && el.style.display !== 'none') resize(); }
   function open() { if (!el) { if (!D) { var keep = null; try { keep = decode(localStorage.getItem(CUR) || ''); } catch (e) {} D = keep || fresh(2, 2); } build(); root.addEventListener('resize', onRs); } el.style.display = ''; setTimeout(function () { resize(); refresh(); }, 0); if (!raf) raf = requestAnimationFrame(loop); }
   function close() { if (el) el.style.display = 'none'; cancelAnimationFrame(raf); raf = 0; if (root.ExorDesignerOnClose) root.ExorDesignerOnClose(); }
-  root.ExorDesigner = { open: open, close: close, encode: function () { return D ? encode(D) : ''; }, decode: decode, piece: piece, MAT: MAT, PCS: PCS, Q: Q,
+  root.ExorDesigner = { open: open, close: close, encode: function (d) { d = d || D; return d ? encode(d) : ''; }, decode: decode, piece: piece, MAT: MAT, PCS: PCS, Q: Q,
     _load: function (code) { var d = decode(code); if (d) { D = d; if (el) { fit(); refresh(); } } return !!d; },
     // dibujar un diseño fuera del editor (vista previa o pruebas): c = contexto 2d, u = píxeles por dieciseisavo de casilla, t = giro de la capa que gira
     drawDesign: function (c, d, u, t) { var keep = D; D = d; drawAll(c, u, t, false); D = keep; },

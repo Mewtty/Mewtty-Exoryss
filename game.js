@@ -80,7 +80,8 @@
       if (!running) return;
       if (Net && Net.typing()) return;
       var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (down && !paused && landed && k === ' ' && base && base.turFire && base.turFire()) { e.preventDefault(); return; } // espacio: dispara la torreta que manejas
+      if (!down && k === ' ' && base && base.turHold) base.turHold(false);
+      if (down && !paused && landed && k === ' ' && base && base.turFire && base.turFire()) { if (base.turHold) base.turHold(true); e.preventDefault(); return; } // espacio: dispara la torreta que manejas
       if (down && !paused && landed && (k === 'Enter' || k === 't' || k === '/')) { if (Net) { keys = {}; Net.openChat(k === '/' ? '/' : ''); e.preventDefault(); } return; }
       if (down) {
         if (k === 'Escape' || (k === 'p' && !paused)) { togglePause(); e.preventDefault(); return; }
