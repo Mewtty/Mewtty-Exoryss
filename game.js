@@ -215,6 +215,7 @@
     root.__exFacMap = FMAP; root.__exAuto = autoTravel; // para las pruebas
     on($('gResume'), 'click', function () { togglePause(); });
     on($('gExit'), 'click', function () { exit(); });
+    on($('gDesign'), 'click', function () { if (root.ExorDesigner) root.ExorDesigner.open(); });
     on($('gMapBox'), 'click', function () { toggleBig(); });
     on($('gBig'), 'click', function () { toggleBig(); });
     Array.prototype.forEach.call(document.querySelectorAll('#gMode button'), function (b) {
