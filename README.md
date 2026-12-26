@@ -195,6 +195,7 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
 - **V0.7.29.3:** fábrica de armamento 8x8; la parte que gira se imprime dentro de su cama; refinería de carbón nivel 3: 1 madera → 2 carbón natural por segundo con 3 de energía; mejoras de 3 niveles para la refinería de titanio, la refinería de piezas y el horno de silicio (3x3 en su nivel máximo).
 - **V0.7.29.4:** descargador pegado a alijos (alijo sin filtro, saca al azar), disparo de 20 mm más fuerte, sonido nuevo, calor del cañón, disparo automático manteniendo apretado y cuadrícula fina en el editor (hasta 1/64).
 - **V0.7.29.5:** mejoras de torreta en la fábrica (cañón de cromo, recarga rápida, giro rápido y cámara térmica con alerta), bala invisible con solo el impacto, sonido más fuerte y tamaño escrito en el editor (hasta 8x8).
+- **V0.7.29.6:** estación de drones enganchable y con mejora (drones negros, más rápidos, 45 por viaje), munición A-99 perforante de wolframio, botones de tarjeta sin precio encimado, menos tirones en bases grandes
 - **V0.7.26.3:** materiales del núcleo central y de los núcleos extra en una grilla ordenada; lista de bases en el mapa de la facción.
 - **V0.7.26.2:** los drones ayudantes dejan lo que llevan en el núcleo más cercano de su base (central o extra).
 - **V0.7.26.1:** drones ayudantes con límite de 90 casillas desde su estación y solo en la zona de su base; si se alejan mucho, reaparecen en su plataforma; más menas en todas las capas y vetas grandes de titanio desde la piedra profunda.

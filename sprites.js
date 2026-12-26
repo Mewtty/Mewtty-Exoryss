@@ -412,8 +412,8 @@
   // dron militar por nivel (V0.7.22): casco angular blindado, brazos con cubierta, cámara de sensores (sin armas), patines y franja de la facción.
   // El material cambia con el nivel: 1 cobre, 2 hierro, 3 placas de metal, 4 titanio. Los rotores van aparte, en las puntas de los brazos (±34).
   var DRONE_MAT = { 1: ['#e39a62', '#b65428', '#6a2e14'], 2: ['#a8a29a', '#77726c', '#3e3b38'], 3: ['#d6dce3', '#9aa3ae', '#4c545e'], 4: ['#eef4fc', '#b9c6d8', '#5e6c82'] };
-  function droneMil(c, color, lv) {
-    var M = DRONE_MAT[lv] || DRONE_MAT[1], cx = 64, cy = 64; color = color || '#8dff9e';
+  function droneMil(c, color, lv, pal) {
+    var M = pal || DRONE_MAT[lv] || DRONE_MAT[1], cx = 64, cy = 64; color = color || '#8dff9e';
     // cada nivel es más largo y un poco más ancho
     var ry = 20 + 5 * (lv - 1), rx = 17 + 1.8 * (lv - 1);
     // brazos con cubierta de placas y motor en la punta
@@ -1670,9 +1670,9 @@
     else if (k === 'carbon') { [[50, 70, 24], [78, 62, 22], [62, 46, 18]].forEach(function (b) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.arc(b[0] + 4, b[1] + 5, b[2], 0, 7); c.fill(); c.fillStyle = '#17171a'; c.beginPath(); c.moveTo(b[0] - b[2], b[1]); c.lineTo(b[0] - b[2] * 0.3, b[1] - b[2]); c.lineTo(b[0] + b[2], b[1] - b[2] * 0.4); c.lineTo(b[0] + b[2] * 0.7, b[1] + b[2] * 0.8); c.lineTo(b[0] - b[2] * 0.5, b[1] + b[2]); c.fill(); c.fillStyle = 'rgba(190,200,220,0.55)'; c.beginPath(); c.moveTo(b[0] - b[2] * 0.3, b[1] - b[2] * 0.8); c.lineTo(b[0] + b[2] * 0.6, b[1] - b[2] * 0.4); c.lineTo(b[0], b[1] - b[2] * 0.2); c.fill(); }); }
     else if (k === 'polvora') { c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(68, 80, 40, 24, 0, 0, 7); c.fill(); c.fillStyle = '#2c2c30'; c.beginPath(); c.ellipse(64, 74, 40, 26, 0, 0, 7); c.fill(); c.fillStyle = '#3e3e44'; c.beginPath(); c.ellipse(60, 68, 28, 16, 0, 0, 7); c.fill();
       for (var pv = 0; pv < 30; pv++) { c.fillStyle = R() < 0.7 ? '#18181b' : (R() < 0.5 ? '#6a6a70' : '#c9b04a'); c.fillRect(30 + R() * 64, 56 + R() * 34, 2, 2); } }
-    else if (k === 'a99' || k === 'a99L') { var LT = k === 'a99L', box = LT ? '#8f9aa6' : '#4f5a3a', dk = LT ? '#5c6670' : '#2e3522', band = LT ? '#4a8fd6' : '#e2b52e';
+    else if (k === 'a99' || k === 'a99L' || k === 'a99P') { var LT = k === 'a99L', AP = k === 'a99P', box = LT ? '#8f9aa6' : AP ? '#2f3236' : '#4f5a3a', dk = LT ? '#5c6670' : AP ? '#1c1e21' : '#2e3522', band = LT ? '#4a8fd6' : AP ? '#d63a3a' : '#e2b52e';
       c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(18, 30, 100, 76); c.fillStyle = '#1b1c1f'; c.fillRect(12, 24, 100, 76); c.fillStyle = box; c.fillRect(15, 27, 94, 70); c.fillStyle = dk; c.fillRect(21, 33, 82, 50); c.fillStyle = band; c.fillRect(15, 86, 94, 8);
-      for (var cr = 0; cr < 5; cr++) { var xx = 31 + cr * 16; c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(xx, 58, 7.5, 0, 7); c.fill(); c.fillStyle = LT ? '#dfe5ec' : '#8a9098'; c.beginPath(); c.arc(xx, 58, 6.2, 0, 7); c.fill(); c.fillStyle = '#c8733a'; c.beginPath(); c.arc(xx, 58, 3.4, 0, 7); c.fill(); c.fillStyle = 'rgba(255,230,200,0.7)'; c.fillRect(xx - 2, 56, 2, 2); }
+      for (var cr = 0; cr < 5; cr++) { var xx = 31 + cr * 16; c.fillStyle = '#1b1c1f'; c.beginPath(); c.arc(xx, 58, 7.5, 0, 7); c.fill(); c.fillStyle = LT ? '#dfe5ec' : '#8a9098'; c.beginPath(); c.arc(xx, 58, 6.2, 0, 7); c.fill(); c.fillStyle = AP ? '#3a3d44' : '#c8733a'; c.beginPath(); c.arc(xx, 58, 3.4, 0, 7); c.fill(); if (AP) { c.fillStyle = '#9aa0aa'; c.beginPath(); c.arc(xx, 58, 1.6, 0, 7); c.fill(); } c.fillStyle = 'rgba(255,230,200,0.7)'; c.fillRect(xx - 2, 56, 2, 2); }
       c.fillStyle = '#1b1c1f'; c.fillRect(54, 20, 16, 7); c.fillStyle = dk; c.fillRect(56, 18, 12, 6); }
     else if (k === 'aluminio') { [[22, 60], [40, 40], [58, 66]].forEach(function (p, i) { c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.moveTo(p[0] + 6, p[1] + 30); c.lineTo(p[0] + 66, p[1] + 30); c.lineTo(p[0] + 58, p[1] + 10); c.lineTo(p[0] + 14, p[1] + 10); c.fill();
         var g = c.createLinearGradient(p[0], p[1], p[0] + 60, p[1] + 26); g.addColorStop(0, '#f4f7fa'); g.addColorStop(0.5, '#c2c9d2'); g.addColorStop(1, '#8e97a3'); c.fillStyle = '#5c6470'; c.beginPath(); c.moveTo(p[0], p[1] + 26); c.lineTo(p[0] + 62, p[1] + 26); c.lineTo(p[0] + 54, p[1] + 4); c.lineTo(p[0] + 8, p[1] + 4); c.fill();
@@ -1719,7 +1719,7 @@
     else chunk('#9a9a9e', '#5e5e63');
   }
   var OREHEX = { cobre: ['#c87a45', '#7a4024', 'rgba(255,255,255,0.4)'], azufre: ['#e6cf4a', '#9a8420', 'rgba(255,240,170,0.55)'], cobalto: ['#4a64b8', '#25306a', 'rgba(255,255,255,0.4)'], plata: ['#d4d8de', '#8a8e96', 'rgba(255,255,255,0.4)'], oro: ['#f0c040', '#9a7420', 'rgba(255,240,170,0.55)'], bauxita: ['#b4644a', '#6a3424', 'rgba(255,255,255,0.4)'], wolframio: ['#6c7078', '#3a3c42', 'rgba(255,255,255,0.4)'], estano: ['#b0b4b8', '#6a6e72', 'rgba(255,255,255,0.4)'], niquel: ['#a0a490', '#5a5e4e', 'rgba(255,255,255,0.4)'], titanio: ['#a4acbc', '#5c6474', 'rgba(255,255,255,0.4)'], menaTi: ['#8a92a2', '#4c5462', 'rgba(200,220,255,0.35)'], cromo: ['#c4cad2', '#747a84', 'rgba(255,255,255,0.4)'], uranio: ['#7cd04c', '#3a7420', 'rgba(255,240,170,0.55)'], platino: ['#dcdcd2', '#8c8c84', 'rgba(255,255,255,0.4)'], molibdeno: ['#848a9c', '#464a58', 'rgba(255,255,255,0.4)'], iridio: ['#b4b8cc', '#646878', 'rgba(255,255,255,0.4)'], osmio: ['#7088b4', '#38465e', 'rgba(255,255,255,0.4)'], pizarra: ['#40444f', '#23262d', null], granito: ['#b4a29c', '#6c5c58', null], basalto: ['#36363a', '#1c1c1f', null], obsidiana: ['#24202e', '#0c0a12', null] };
-  var ITEM_KEYS = ['cable', 'circuito', 'procesador', 'piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'menaTi', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana', 'vidrio', 'caucho', 'carbonN', 'aluminio', 'polvora', 'a99', 'a99L'];
+  var ITEM_KEYS = ['cable', 'circuito', 'procesador', 'piedra', 'oscura', 'hierro', 'carbon', 'litio', 'tierra', 'arena', 'madera', 'hojas', 'paja', 'agua', 'piezas', 'mortero', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'menaTi', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana', 'vidrio', 'caucho', 'carbonN', 'aluminio', 'polvora', 'a99', 'a99L', 'a99P'];
   // letrero NO MINAR: tabla amarilla con borde negro, en dos postes
   function signBoard(c, n) {
     c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(30, 70, 8, 52); c.fillRect(90, 70, 8, 52);
@@ -1946,7 +1946,7 @@
   function build(factionColor) {
     var bigNames = Object.keys(BIG), names = Object.keys(DEFS);
     var BC = 256, W = 2048, bigCols = W / BC, smallCols = W / CELL;
-    var bigRows = Math.ceil((bigNames.length * 3 + 17) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 500, smallRows = Math.ceil(smallCount / smallCols);
+    var bigRows = Math.ceil((bigNames.length * 3 + 18) / bigCols), FC = (root.ExorFactions || []).map(function (f) { return f.color; }), smallCount = names.length * 3 + 3 + FC.length * 3 + 700, smallRows = Math.ceil(smallCount / smallCols);
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = Math.pow(2, Math.ceil(Math.log2(bigRows * BC + smallRows * CELL)));
     var c = cv.getContext('2d');
@@ -1970,7 +1970,7 @@
     });
     place('drone', function (cc) { drone(cc, factionColor || '#8dff9e'); });
     FC.forEach(function (col, i) { place('drone_' + i, function (cc) { droneMil(cc, col, 1); }); });
-    [1, 2, 3, 4].forEach(function (lv) { place('drone' + lv, function (cc) { droneMil(cc, factionColor || '#8dff9e', lv); }); });
+    [1, 2, 3, 4].forEach(function (lv) { place('drone' + lv, function (cc) { droneMil(cc, factionColor || '#8dff9e', lv); }); }); place('droneN', function (cc) { droneMil(cc, factionColor || '#8dff9e', 1, ['#4a4e55', '#25282d', '#0e1013']); }); /* drones ayudantes negros (estación mejorada) */
     place('rotor', rotor);
     place('nucleo', function (cc) { core(cc, factionColor || '#8dff9e'); });
     FC.forEach(function (col, i) { place('nucleo_' + i, function (cc) { core(cc, col); }); });
@@ -1990,7 +1990,7 @@
     place('capa0', layer0); place('labio', lip); place('mancha', dirtBlob); place('monton', function (cc) { heap(cc, false); }); place('montonP', function (cc) { heap(cc, true); });
     place('charco', puddle); place('charco0', function (cc) { spillPuddle(cc, 911); }); place('charco1', function (cc) { spillPuddle(cc, 377); }); place('cuesta', slopeNat);
     place('tronco', logSprite);
-    place('lanzadera', function (cc) { launchPad(cc, factionColor || '#8dff9e'); }); place('cohete', function (cc) { rocketTop(cc, factionColor || '#8dff9e'); }); placeBig('lzLosa', padSlab); placeBig('iEstDron', function (cc) { droneStation(cc, factionColor || '#8dff9e'); }); (function () { var o = document.createElement('canvas'); o.width = o.height = 512; var oc = o.getContext('2d'); armsFactory(oc, factionColor || '#8dff9e'); for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) (function (i, j) { placeBig('iFabArm' + i + j, function (cc) { cc.drawImage(o, i * 256, j * 256, 256, 256, 0, 0, 256, 256); }); })(i, j); })(); /* la fábrica de armamento (8 x 8) en 4 celdas grandes */ placeBig('cohS', function (cc) { rocketS(cc, factionColor || '#8dff9e'); }); placeBig('cohM', function (cc) { rocketM(cc, factionColor || '#8dff9e'); }); placeBig('cohL', function (cc) { rocketL(cc, factionColor || '#8dff9e'); }); place('lzBrazo', padArm);
+    place('lanzadera', function (cc) { launchPad(cc, factionColor || '#8dff9e'); }); place('cohete', function (cc) { rocketTop(cc, factionColor || '#8dff9e'); }); placeBig('lzLosa', padSlab); placeBig('iEstDron', function (cc) { droneStation(cc, factionColor || '#8dff9e'); }); placeBig('iEstDron2', function (cc) { droneStation(cc, factionColor || '#8dff9e'); stationPlates(cc); }); (function () { var o = document.createElement('canvas'); o.width = o.height = 512; var oc = o.getContext('2d'); armsFactory(oc, factionColor || '#8dff9e'); for (var j = 0; j < 2; j++) for (var i = 0; i < 2; i++) (function (i, j) { placeBig('iFabArm' + i + j, function (cc) { cc.drawImage(o, i * 256, j * 256, 256, 256, 0, 0, 256, 256); }); })(i, j); })(); /* la fábrica de armamento (8 x 8) en 4 celdas grandes */ placeBig('cohS', function (cc) { rocketS(cc, factionColor || '#8dff9e'); }); placeBig('cohM', function (cc) { rocketM(cc, factionColor || '#8dff9e'); }); placeBig('cohL', function (cc) { rocketL(cc, factionColor || '#8dff9e'); }); place('lzBrazo', padArm);
     place('gancho', hook);
     place('brillo', glow);
     place('sombra', function (cc) { softShadow(cc, 64, 64, 58, 58, 0.55); });
@@ -2789,6 +2789,11 @@
     c.save(); c.beginPath(); c.rect(35, 427, 46, 6); c.clip(); c.fillStyle = '#e2b52e'; c.fillRect(35, 427, 46, 6); c.fillStyle = '#1b1e22'; for (var s = -10; s < 52; s += 9) { c.beginPath(); c.moveTo(35 + s, 427); c.lineTo(40 + s, 427); c.lineTo(46 + s, 433); c.lineTo(41 + s, 433); c.fill(); } c.restore();
     c.fillStyle = '#2a2e33'; for (var b = 40; b < S - 30; b += 64) { c.fillRect(b, 2, 4, 3); c.fillRect(b, S - 5, 4, 3); }
   }
+  // estación de drones mejorada: marco de planchas de metal oscuras con remaches y procesadores junto a la caseta
+  function stationPlates(c) { var k = MAT_COL.plancha; c.fillStyle = '#121418'; c.fillRect(0, 0, 256, 12); c.fillRect(0, 244, 256, 12); c.fillRect(0, 0, 12, 256); c.fillRect(244, 0, 12, 256);
+    c.fillStyle = matGrad(c, 0, 0, 256, 256, 'plancha'); c.fillRect(2, 2, 252, 9); c.fillRect(2, 245, 252, 9); c.fillRect(2, 2, 9, 252); c.fillRect(245, 2, 9, 252); c.fillStyle = k[2]; c.fillRect(2, 2, 252, 2); c.fillRect(2, 2, 2, 252);
+    c.fillStyle = k[0]; for (var q = 20; q < 240; q += 18) { c.fillRect(q, 5, 3, 3); c.fillRect(q, 248, 3, 3); c.fillRect(5, q, 3, 3); c.fillRect(248, q, 3, 3); }
+    [[92, 98], [92, 146], [154, 98], [154, 146]].forEach(function (p) { c.fillStyle = '#121418'; c.fillRect(p[0] - 8, p[1] - 8, 16, 16); c.fillStyle = '#1f6b3a'; c.fillRect(p[0] - 6, p[1] - 6, 12, 12); c.fillStyle = '#c9a43a'; for (var i = -5; i <= 5; i += 3) { c.fillRect(p[0] + i, p[1] - 9, 1.5, 2); c.fillRect(p[0] + i, p[1] + 7, 1.5, 2); } c.fillStyle = '#0d2e1a'; c.fillRect(p[0] - 3, p[1] - 3, 6, 6); }); }
   function droneStation(c, col) {
     var R = rng(4417), Q = 64; col = col || '#8dff9e';
     c.fillStyle = '#1b1e22'; c.fillRect(0, 0, 256, 256);
@@ -2897,4 +2902,4 @@
   root.ExorSprites = { build: build, CELL: CELL, icon: icon, has: function (k) { return !!ICONS[k]; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.29.5'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['sprites.js'] = '0.7.29.6'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

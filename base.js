@@ -18,8 +18,8 @@
   var ZB = 23, ZR = ZB, HOLD = 40, CUT_RANGE = 9, PULL_RANGE = 11, PROBE_RANGE = 14, BUILD_RANGE = 13;
   // el dron sube de nivel con el núcleo central (V0.7.22): carga, alcance para construir, velocidad, rapidez al construir y alcance para cortar
   var DRONE_LV = [null, { hold: 40, br: 13, sp: 1, bm: 1, cut: 0, m: 'cobre' }, { hold: 60, br: 15, sp: 1.15, bm: 1.25, cut: 0, m: 'hierro' }, { hold: 90, br: 17, sp: 1.3, bm: 1.5, cut: 0, m: 'placas de metal' }, { hold: 130, br: 19, sp: 1.45, bm: 2, cut: 3, m: 'titanio' }];
-  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Roca', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas mecánicas', mortero: 'Cemento', carbon: 'Carbón', carbonN: 'Carbón natural', aluminio: 'Aluminio', polvora: 'Pólvora', a99: 'Munición A-99', a99L: 'Munición A-99 ligera', arena: 'Arena', metal: 'Metal', silicio: 'Silicio', fertilizante: 'Fertilizante', s_roble: 'Semilla de roble', s_pino: 'Semilla de pino', s_acacia: 'Semilla de acacia', s_palmera: 'Coco de palmera', s_ceiba: 'Semilla de ceiba', s_arbolPantano: 'Semilla de árbol de pantano', s_arbusto: 'Semilla de arbusto', cobre: 'Cobre', azufre: 'Azufre', cobalto: 'Cobalto', plata: 'Plata', oro: 'Oro', bauxita: 'Bauxita', wolframio: 'Wolframio', estano: 'Estaño', niquel: 'Níquel', menaTi: 'Mena de titanio', titanio: 'Titanio refinado', cromo: 'Cromo', uranio: 'Uranio', platino: 'Platino', molibdeno: 'Molibdeno', iridio: 'Iridio', osmio: 'Osmio', pizarra: 'Pizarra', granito: 'Granito', basalto: 'Basalto', obsidiana: 'Obsidiana', vidrio: 'Vidrio', caucho: 'Caucho', cable: 'Cable', circuito: 'Componentes eléctricos', procesador: 'Procesadores' };
-  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'menaTi', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana', 'vidrio', 'caucho', 'cable', 'circuito', 'procesador', 'carbonN', 'aluminio', 'polvora', 'a99', 'a99L'];
+  var NAMES = { madera: 'Madera', hojas: 'Hojas', paja: 'Paja', agua: 'Agua', tierra: 'Tierra', piedra: 'Piedra', oscura: 'Roca', hierro: 'Hierro', litio: 'Litio', piezas: 'Piezas mecánicas', mortero: 'Cemento', carbon: 'Carbón', carbonN: 'Carbón natural', aluminio: 'Aluminio', polvora: 'Pólvora', a99: 'Munición A-99', a99L: 'Munición A-99 ligera', a99P: 'Munición A-99 perforante', arena: 'Arena', metal: 'Metal', silicio: 'Silicio', fertilizante: 'Fertilizante', s_roble: 'Semilla de roble', s_pino: 'Semilla de pino', s_acacia: 'Semilla de acacia', s_palmera: 'Coco de palmera', s_ceiba: 'Semilla de ceiba', s_arbolPantano: 'Semilla de árbol de pantano', s_arbusto: 'Semilla de arbusto', cobre: 'Cobre', azufre: 'Azufre', cobalto: 'Cobalto', plata: 'Plata', oro: 'Oro', bauxita: 'Bauxita', wolframio: 'Wolframio', estano: 'Estaño', niquel: 'Níquel', menaTi: 'Mena de titanio', titanio: 'Titanio refinado', cromo: 'Cromo', uranio: 'Uranio', platino: 'Platino', molibdeno: 'Molibdeno', iridio: 'Iridio', osmio: 'Osmio', pizarra: 'Pizarra', granito: 'Granito', basalto: 'Basalto', obsidiana: 'Obsidiana', vidrio: 'Vidrio', caucho: 'Caucho', cable: 'Cable', circuito: 'Componentes eléctricos', procesador: 'Procesadores' };
+  var RES = ['madera', 'hojas', 'paja', 'agua', 'tierra', 'piedra', 'oscura', 'hierro', 'litio', 'piezas', 'mortero', 'carbon', 'arena', 'metal', 'silicio', 'fertilizante', 's_roble', 's_pino', 's_acacia', 's_palmera', 's_ceiba', 's_arbolPantano', 's_arbusto', 'cobre', 'azufre', 'cobalto', 'plata', 'oro', 'bauxita', 'wolframio', 'estano', 'niquel', 'menaTi', 'titanio', 'cromo', 'uranio', 'platino', 'molibdeno', 'iridio', 'osmio', 'pizarra', 'granito', 'basalto', 'obsidiana', 'vidrio', 'caucho', 'cable', 'circuito', 'procesador', 'carbonN', 'aluminio', 'polvora', 'a99', 'a99L', 'a99P'];
   // etapa 2: costos y tiempos
   var COST2 = { rampa: { mortero: 4 }, muro: { mortero: 2 }, puenteTile: { mortero: 2 }, lanzadera: { mortero: 100, hierro: 50, cobre: 20, piezas: 10 }, lanzaderaVieja: { piedra: 30, mortero: 10, piezas: 4 }, puertaTile: { mortero: 3 }, puertaMec: { piezas: 2 }, muroLv2: { cobre: 3 }, muroLv3: { hierro: 3 }, muroLv4: { metal: 3 } };
   // puentes: material y lo que cuesta cada casilla del tablero (largo x ancho)
@@ -629,7 +629,7 @@
     // con un solo núcleo central es como antes (se levanta y la zona se va con él); con varios, o con un núcleo extra, el núcleo cuelga del dron y su zona se mueve al soltarlo
     var carry = null;
     function ccOff(lv) { var gh = cgeo(lv || 1, { x: 0, y: 0 }); return { x: gh.x0 + gh.w / 2, y: gh.by }; }
-    function carryPos() { if (!carry) return null; if (carry.k === 'cc') { var r = CC[carry.i], of = ccOff(carry.i === act ? st.lv : r.lv); return { x: hook.x - of.x, y: hook.y - of.y }; } if (carry.k === 'tor') return { x: hook.x, y: hook.y + 0.75 }; var S = satS(carry.s); return { x: hook.x - S / 2, y: hook.y + 0.2 }; }
+    function carryPos() { if (!carry) return null; if (carry.k === 'cc') { var r = CC[carry.i], of = ccOff(carry.i === act ? st.lv : r.lv); return { x: hook.x - of.x, y: hook.y - of.y }; } if (carry.k === 'tor') return { x: hook.x, y: hook.y + (carry.it && !carry.it.fab && carry.it.b.t === 'estDron' ? 1.6 : 0.75) }; var S = satS(carry.s); return { x: hook.x - S / 2, y: hook.y + 0.2 }; }
     // se engancha el núcleo que el dron tiene encima (su núcleo con el panel, o su cuadro), con 2 casillas de margen; si hay varios, el más cercano
     function rDist(x, y, x0, y0, w, hh) { var dx = Math.max(x0 - x, 0, x - (x0 + w)), dy = Math.max(y0 - y, 0, y - (y0 + hh)); return Math.hypot(dx, dy); }
     function hookTarget() {
@@ -651,14 +651,14 @@
       var t = hookTarget(); if (!t) { toast('Acerca el dron a uno de tus núcleos para engancharlo.'); return; }
       if (t.k === 'one') { if (st.bld.length) { toast('Primero guarda las máquinas mineras: el núcleo no se levanta con ellas afuera.'); return; } liftCore(true); return; }
       if (t.k === 'pc') { PO.liftPC(t.c); refreshUI(true); return; }
-      if (t.k === 'tor') { var tw = IND.hookLift(t.it); if (tw) { toast(tw); return; } carry = { k: 'tor', it: t.it }; sel = null; toast('Llevas la torreta colgando: toca SOLTAR donde la quieras, dentro de tu zona.'); refreshUI(true); return; }
+      if (t.k === 'tor') { var tw = IND.hookLift(t.it); if (tw) { toast(tw); return; } carry = { k: 'tor', it: t.it }; sel = null; toast(t.it.b.t === 'estDron' ? 'Llevas la estación de drones colgando: toca SOLTAR donde la quieras, dentro de tu zona.' : 'Llevas la torreta colgando: toca SOLTAR donde la quieras, dentro de tu zona.'); refreshUI(true); return; }
       if (t.k === 'cc') { var r = CC[t.i]; if ((t.i === act ? st.cw : r.cw)) { toast('Espera a que termine de subir de nivel.'); return; } carry = { k: 'cc', i: t.i }; toast('Llevas el núcleo central colgando: su zona se mueve cuando lo sueltes. Toca SOLTAR donde lo quieras.'); }
       else { carry = { k: 'sat', s: t.s }; toast('Llevas el núcleo extra colgando: suéltalo dentro de tu zona con SOLTAR.'); }
       refreshUI(true);
     }
     function hookDrop() {
       var cp = carryPos();
-      if (carry.k === 'tor') { var tx0 = Math.round(cp.x - 1), ty0 = Math.round(cp.y - 1), tw2 = IND.hookPut(carry.it, tx0, ty0); if (tw2) { toast(tw2); return; } var inF = carry.it && !carry.it.fab && IND.list && IND.list().indexOf(carry.it.b) < 0; carry = null; save(); refreshUI(true); toast(inF ? 'Torreta en la fábrica de armamento: tócala para elegir mejoras. Su munición volvió a tu núcleo.' : 'Torreta puesta. Llévale cajas de Munición A-99 por cinta o desde un alijo pegado.'); return; }
+      if (carry.k === 'tor') { var hs0 = carry.it && !carry.it.fab && IND.T[carry.it.b.t] ? IND.T[carry.it.b.t].s / 2 : 1, tx0 = Math.round(cp.x - hs0), ty0 = Math.round(cp.y - hs0), tw2 = IND.hookPut(carry.it, tx0, ty0); if (tw2) { toast(tw2); return; } var inF = carry.it && !carry.it.fab && IND.list && IND.list().indexOf(carry.it.b) < 0; carry = null; save(); refreshUI(true); var wasE = false; toast(inF ? 'Torreta en la fábrica de armamento: tócala para elegir mejoras. Su munición volvió a tu núcleo.' : 'Listo, quedó en su nuevo lugar.'); return; }
       if (carry.k === 'sat') { var b = carry.s, S = satS(b), x0 = Math.round(cp.x), y0 = Math.round(cp.y), w = satWhy(x0, y0, S, b); if (w) { toast(w); return; }
         b.x = x0; b.y = y0; for (var j = 0; j < S; j++) for (var i = 0; i < S; i++) clearTile(x0 + i, y0 + j); carry = null; makeZone(); save(); refreshUI(true); toast('Núcleo extra en su nuevo lugar.'); return; }
       var k = carry.i, r = CC[k], lv = k === act ? st.lv : r.lv, nx = Math.floor(cp.x) + 0.5, ny = Math.floor(cp.y) + 0.5, why = canDrop(nx, ny);
@@ -986,8 +986,11 @@
     // ---------- bases de otros jugadores: se ven, pero no se tocan ----------
     // Solo se cargan las bases cercanas (hasta 4) y se escuchan en vivo; las máquinas se deslizan entre una actualización y otra.
     var remote = {}, remoteT = 0, RFAR = 70, RDROP = 95, RMAX = 4;
-    function remoteData(id, txt) {
-      var r = remote[id]; if (!r) return;
+    // V0.7.29.6: lo que llega en vivo de otra base se guarda y se lee después, como mucho una base por cuadro y cada una cada 3 s
+    // (antes se leía entera cada vez que el otro jugador guardaba, y en bases grandes daba tirones)
+    function remoteData(id, txt) { var r = remote[id]; if (!r || txt === r.lastTxt) return; r.lastTxt = txt; r.pend = txt == null ? '' : txt; }
+    function remoteParseNow(id) {
+      var r = remote[id]; if (!r || r.pend == null) return; var txt = r.pend; r.pend = null; r.pT = time;
       txt = unpackNet(txt); remoteParse = true; var ns = txt ? parse(txt) : null; remoteParse = false; if (!ns) { r.st = null; return; }
       ns.bld.forEach(function (b, i) { var ob = r.st && r.st.bld[i]; b.rx = ob && ob.k === b.k ? ob.rx : b.x; b.ry = ob && ob.k === b.k ? ob.ry : b.y; b.ra = ob && ob.k === b.k ? ob.ra : b.a; b.st = 'quieta'; });
       var bs = new Set(), ws = new Map();
@@ -1015,6 +1018,7 @@
     function drawRemote(AM, ctx, dt) {
       remoteT -= dt; if (remoteT <= 0) { remoteT = 2; remoteTick(ctx); }
       var ids = Object.keys(remote); if (!ids.length) return;
+      for (var pq = 0; pq < ids.length; pq++) { var rq = remote[ids[pq]]; if (rq.pend != null && (!rq.st || time - (rq.pT || -99) > 3)) { remoteParseNow(ids[pq]); break; } }
       var S0 = st, W0 = wallSet, B0 = bridgeSet, C0 = camSet, M0 = mode, s0 = sel, sq = selQ, gq = growQ, a0 = qa, p0 = qp, ba = brA, bb = brP, sw = selW, wd0 = wDrag;
       mode = 'vista'; sel = null; selQ = null; growQ = null; qa = qp = brA = brP = null; selW = null; wDrag = null;
       try {
@@ -3902,7 +3906,7 @@
       'i:horno': 'produccion', 'i:refineria': 'produccion', 'i:hornoSi': 'produccion', 'i:ensambla': 'produccion', 'i:empacadora': 'produccion', 'i:refTi': 'produccion', 'i:refC': 'produccion', 'i:refAl': 'produccion', 'i:ensMun': 'produccion', 'i:torreta': 'defensa', 'i:fabArm': 'logistica', 'i:alijo': 'transporte', 'i:alijoD': 'transporte', 'i:estDron': 'nucleo', 'i:mezcladora': 'produccion', 'i:hidro': 'energia', 'i:nodo': 'energia', 'i:eolica': 'energia', 'i:arenero': 'mineria', lanzadera: 'nucleo', torreA: 'aereo', hangar: 'aereo', helipad: 'aereo', heliEst: 'aereo', heliPk: 'aereo', heliDp: 'aereo' };
     var SHORT = { fabArm: 'FÁBRICA DE ARMAMENTO', ensMun: 'MUNICIÓN', torreta: 'TORRETA A-99', refC: 'REFINERÍA DE CARBÓN', refAl: 'REFINERÍA DE ALUMINIO', alijo: 'ALIJO', alijoD: 'ALIJO CON DRON', estDron: 'ESTACIÓN DE DRONES', arenero: 'RECOLECTOR DE ARENA', eolica: 'GENERADOR EÓLICO', cinta: 'CINTA', router: 'DISTRIB.', cruce: 'CRUCE', puenteC: 'CINTA ELEVADA', clasif: 'CLASIF.', clasifI: 'CLASIF. INV.', descarga: 'DESCARGA', ascensor: 'ASCENSOR', taladro: 'TALADRO', horno: 'HORNO', refineria: 'REFINERÍA', ensambla: 'ENSAMBLADORA', hornoSi: 'SILICIO', abono: 'ABONADOR', bomba: 'BOMBA', nodo: 'NODO', hidro: 'CENTRAL', faro: 'FARO DE ZONA' };
     function tabOf(t) { return t ? TAB_OF[t] || null : null; }
-    function tabRes(t) { return { defensa: ['metal', 'hierro', 'mortero', 'circuito', 'procesador', 'piezas'], liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena', 'caucho'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'carbonN', 'arena', 'cobre'], transporte: ['hierro', 'piezas', 'piedra', 'mortero', 'madera', 'cobre'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'carbonN', 'madera', 'bauxita', 'aluminio', 'azufre', 'polvora', 'a99', 'a99L', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero', 'cobre', 'caucho', 'estano', 'oro', 'cable', 'circuito', 'procesador'], energia: ['hierro', 'mortero', 'piedra', 'cobre', 'titanio'], aereo: ['metal', 'titanio', 'mortero', 'vidrio', 'caucho', 'circuito', 'procesador'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
+    function tabRes(t) { return { defensa: ['metal', 'hierro', 'mortero', 'circuito', 'procesador', 'piezas'], liquidos: ['vidrio', 'hierro', 'cobre', 'mortero', 'arena', 'caucho'], estructuras: ['mortero', 'piezas'], mineria: ['madera', 'piedra', 'hierro', 'piezas', 'mortero', 'tierra', 'carbon', 'carbonN', 'arena', 'cobre'], transporte: ['hierro', 'piezas', 'piedra', 'mortero', 'madera', 'cobre'], produccion: ['hierro', 'metal', 'piezas', 'carbon', 'carbonN', 'madera', 'bauxita', 'aluminio', 'azufre', 'polvora', 'a99', 'a99L', 'a99P', 'arena', 'vidrio', 'silicio', 'piedra', 'mortero', 'cobre', 'caucho', 'estano', 'oro', 'cable', 'circuito', 'procesador'], energia: ['hierro', 'mortero', 'piedra', 'cobre', 'titanio'], aereo: ['metal', 'titanio', 'mortero', 'vidrio', 'caucho', 'circuito', 'procesador'], nucleo: ['silicio', 'metal', 'piedra', 'mortero', 'piezas', 'hojas', 'tierra', 'paja', 'agua'] }[t] || RES; }
     try { globalThis.__exHideLinks = localStorage.getItem('exoryss_lineas') === '0'; } catch (e) {}
     function tabItems(t) {
       var o = [], nc = !st.core;
@@ -3978,7 +3982,7 @@
                 if (l.g !== undefined) { var bar = document.createElement('div'); bar.className = 'gcbar'; var fi = document.createElement('i'); fi.style.width = Math.round(Math.max(0, Math.min(1, l.g)) * 100) + '%'; if (l.lw && l.g < 0.25) fi.style.background = '#ff6b5a'; bar.appendChild(fi); p.appendChild(bar); }
                 add('div', 'gcd', l.d); add('div', 'gcd', l.d2); add('div', 'gcw', l.w); }
             } else { p.className = 'gcl'; p.textContent = l; } el.appendChild(p); });
-          if (card.b && card.b.length) { var a = document.createElement('div'); a.className = 'gca'; card.b.forEach(function (x) { var lb = x[0], cl = x[3] || ''; if (lb === 'CONFIRMAR') { lb = '✓'; cl = 'ok'; } else if (lb === 'CANCELAR') { lb = '✕'; cl = 'no'; } var be = btn(lb, x[1], cl, x[2]); if (cl === 'ok' || cl === 'no') be.title = x[0]; a.appendChild(be); }); el.appendChild(a); }
+          if (card.b && card.b.length) { var a = document.createElement('div'); a.className = 'gca'; card.b.forEach(function (x) { var lb = x[0], cl = x[3] || ''; if (lb === 'CONFIRMAR') { lb = '✓'; cl = 'ok'; } else if (lb === 'CANCELAR') { lb = '✕'; cl = 'no'; } var be = btn(lb, x[1], cl, x[2]); if (cl === 'ok' || cl === 'no') be.title = x[0]; var pm = /^(.+?) · (\d.*)$/.exec(lb) || /^(.+?) \((\d[^)]*)\)$/.exec(lb); if (pm) { be.textContent = pm[1]; var sp0 = document.createElement('span'); sp0.className = 'gpr'; sp0.textContent = pm[2].toLowerCase(); be.appendChild(sp0); } /* V0.7.29.6: el precio va en una línea chica bajo el nombre, no se desborda */ a.appendChild(be); }); el.appendChild(a); }
         }
       }
       refreshHint(card);
@@ -4285,7 +4289,7 @@
     };
     Object.keys(API).forEach(function (k) { if (typeof API[k] === 'function' && k !== 'update') API[k] = safe(k, API[k], /^(tap|paint|drag|rect|hold)/.test(k)); });
     var upd0 = API.update; API.update = function (dt, ctx) { try { return upd0(dt, ctx); } catch (e) { CK.err('juego', e); errN++; if (time - errT > 3) { errT = time; recover('juego'); } return null; } };
-    API._remoteTest = function (id, txt) { if (!remote[id]) remote[id] = { st: null, keep: true }; remoteData(id, txt); var r = remote[id]; return r.st ? { ind: r.st.ind.length, fl: r.st.fl ? Object.keys(r.st.fl.p).length : -1, lg: r.st.lg ? Object.keys(r.st.lg.f).length : -1 } : null; };
+    API._remoteTest = function (id, txt) { if (!remote[id]) remote[id] = { st: null, keep: true }; remoteData(id, txt); remoteParseNow(id); var r = remote[id]; return r.st ? { ind: r.st.ind.length, fl: r.st.fl ? Object.keys(r.st.fl.p).length : -1, lg: r.st.lg ? Object.keys(r.st.lg.f).length : -1 } : null; };
     API._catchUp = function (sec) { catchUp = { left: sec, tot: sec, gone: sec, inv0: JSON.parse(JSON.stringify(st.inv)), t0: Date.now() }; };
     API.myCores = function () { return st && st.core ? myCores() : []; };
     API._cc = function () { ccSync(); return CC; }; API._act = function () { return act; }; API._otherZone = function (x, y) { var c = otherZoneAt(x, y); return c ? c.id : null; }; API._inZone = function (x, y) { return inZone(x, y); }; API._remake = function () { otherZones = {}; makeZone(); };
@@ -4297,4 +4301,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.29.5'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.29.6'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

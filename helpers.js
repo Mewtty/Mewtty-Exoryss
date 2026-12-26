@@ -10,10 +10,12 @@
   var TASK_N = { talar: 'cortar árboles', piedra: 'recoger piedras sueltas', llevar: 'llevar al núcleo lo que junta tu dron', nada: 'descansar' };
   var TASK_B = { talar: 'CORTAR ÁRBOLES', piedra: 'RECOGER PIEDRAS', llevar: 'LLEVAR LO DEL DRON', nada: 'DESCANSAR' };
   var COST = { hierro: 15, cobre: 5, circuito: 2 }, BUILD_T = 60, MAXD = 4, CARRY = 30, SP = 6.5, SEARCH_R = 30, WIDE_R = 90; // primero buscan cerca; si no hay nada, hasta 90 casillas de la estación, solo en la zona del núcleo unido (V0.7.26.1)
+  var UP2 = { metal: 40, procesador: 4 }, CAP2 = 45, SP2 = 1.6, WK2 = 0.6; // mejora de la estación (una sola): placas de metal y procesadores → drones negros, más rápidos y con más espacio
   var FLY_DRAIN = 1 / 110, WORK_DRAIN = 1 / 80, CHARGE = 1 / 18; // batería: ~2 minutos de vuelo, ~18 s para cargarse con toda la energía
   var PADS = [[1, 1], [3, 1], [1, 3], [3, 3]]; // plataformas (centro, en casillas desde la esquina de la estación)
 
   function create(h) {
+    var CUR = null; function capOf() { return CUR && CUR.lv >= 2 ? CAP2 : CARRY; }
     var time = 0, fullT = 0, crew = new Map(), taken = new Map(), anims = [], near = [];
     function stations() { var L = (h.st().ind || []); return L.filter(function (b) { return b.t === 'estDron'; }); }
     function key(b) { return b.x + ',' + b.y; }
@@ -42,9 +44,10 @@
       for (var t = 0; t < tries.length && !best; t++) {
         if (t === 2) b._wsT = time + 3;
         h.objectsNear(tries[t][0], tries[t][1], tries[t][2], near).forEach(function (ob) {
-          if (!want(b.tk || 'talar', ob)) return; var k = okey(ob); if (taken.has(k) || h.mainBusy(k)) return;
+          if (!want(b.tk || 'talar', ob)) return; var d = Math.hypot(ob.x - D.x, ob.y - D.y); if (d >= bd) return; /* V0.7.29.6: lo caro (zona, ocupado) solo para el que ya es el más cercano: la búsqueda grande daba tirones */
+          var k = okey(ob); if (taken.has(k) || h.mainBusy(k)) return;
           if (Math.hypot(ob.x - c.x, ob.y - c.y) > WIDE_R || !inArea(L, ob.x, ob.y) || h.occupied(Math.floor(ob.x), Math.floor(ob.y))) return;
-          var d = Math.hypot(ob.x - D.x, ob.y - D.y); if (d < bd) { bd = d; best = ob; }
+          bd = d; best = ob;
         });
       }
       return best;
@@ -64,7 +67,7 @@
       return best;
     }
     function carryN(D) { var n = 0; for (var k in D.c) n += D.c[k]; return n; }
-    function addCarry(D, y) { var room = CARRY - carryN(D); for (var k in y) { var n = Math.min(y[k] | 0, room); if (n <= 0) continue; D.c[k] = (D.c[k] || 0) + n; room -= n; } }
+    function addCarry(D, y) { var room = capOf() - carryN(D); for (var k in y) { var n = Math.min(y[k] | 0, room); if (n <= 0) continue; D.c[k] = (D.c[k] || 0) + n; room -= n; } }
     function deliver(D, L) {
       var parts = [];
       for (var k in D.c) { var n = D.c[k]; if (n <= 0) continue; var m = 0;
@@ -84,10 +87,11 @@
     function goTo(D, x, y, dt, alt) {
       var dx = x - D.x, dy = y - D.y, d = Math.hypot(dx, dy); D.z += ((alt === undefined ? 1 : alt) - D.z) * Math.min(1, dt * 3);
       if (d < 0.08) { D.x = x; D.y = y; return true; }
-      var s = Math.min(d, SP * dt); D.x += dx / d * s; D.y += dy / d * s; var a = Math.atan2(dy, dx) + Math.PI / 2, da = Math.atan2(Math.sin(a - D.ang), Math.cos(a - D.ang)); D.ang += da * Math.min(1, dt * 6);
+      var s = Math.min(d, SP * (CUR && CUR.lv >= 2 ? SP2 : 1) * dt); D.x += dx / d * s; D.y += dy / d * s; var a = Math.atan2(dy, dx) + Math.PI / 2, da = Math.atan2(Math.sin(a - D.ang), Math.cos(a - D.ang)); D.ang += da * Math.min(1, dt * 6);
       return d < 0.3;
     }
     function tick(b, D, L, dt, sat) {
+      CUR = b; D.blk = b.lv >= 2;
       var pad = padPos(b, D.i), task = b.tk || 'talar';
       // V0.7.26.1: un dron que se aleja mucho más que su límite (se fue a otra base) reaparece en su plataforma con lo que llevaba
       var far = Math.hypot(D.x - pad.x, D.y - pad.y);
@@ -103,17 +107,17 @@
           break;
         case 'ir': // vuela hasta el árbol o la roca
           if (!D.ob || !h.alive(D.ob)) { if (D.tg) taken.delete(D.tg); D.tg = null; D.ob = null; D.ph = carryN(D) ? 'llevar' : 'base'; break; }
-          if (goTo(D, D.ob.x, D.ob.y - 0.15, dt)) { D.ph = 'cortar'; D.w = 0; D.dur = 1.3 + (D.ob.s || 1) * 0.5; }
+          if (goTo(D, D.ob.x, D.ob.y - 0.15, dt)) { D.ph = 'cortar'; D.w = 0; D.dur = (1.3 + (D.ob.s || 1) * 0.5) * (CUR && CUR.lv >= 2 ? WK2 : 1); }
           break;
         case 'cortar': // rayo de corte; al terminar se lleva lo que sacó (hasta 10 por viaje)
           D.w += dt; if (!h.alive(D.ob)) { taken.delete(D.tg); D.tg = null; D.ob = null; D.ph = carryN(D) ? 'llevar' : 'base'; break; }
           if (D.w >= D.dur) { var o = D.ob; taken.delete(D.tg); D.tg = null; D.ob = null; addCarry(D, h.take(o)); anims.push({ o: o, D: D, t: 0 });
-            if (carryN(D) >= CARRY - 3 || D.bat < 0.25) { D.ph = 'llevar'; break; }
+            if (carryN(D) >= capOf() - 3 || D.bat < 0.25) { D.ph = 'llevar'; break; }
             var ob2 = findTarget(b, D, L); if (ob2) { D.tg = okey(ob2); D.ob = ob2; taken.set(D.tg, D); D.ph = 'ir'; } else D.ph = 'llevar'; }
           break;
         case 'buscarDron': // tarea llevar: va hasta tu dron y le saca hasta 10 de la bodega
           var p = h.pos(); if (!h.holdN() || !inArea(L, p.x, p.y) || Math.hypot(p.x - b.x - 2, p.y - b.y - 2) > WIDE_R) { D.ph = carryN(D) ? 'llevar' : 'volver'; break; }
-          if (goTo(D, p.x + Math.cos(D.i * 1.6) * 1.3, p.y + Math.sin(D.i * 1.6) * 1.3, dt, 1.2)) { var got = h.takeHold(CARRY - carryN(D)); for (var k in got) D.c[k] = (D.c[k] || 0) + got[k]; D.ph = 'llevar'; }
+          if (goTo(D, p.x + Math.cos(D.i * 1.6) * 1.3, p.y + Math.sin(D.i * 1.6) * 1.3, dt, 1.2)) { var got = h.takeHold(capOf() - carryN(D)); for (var k in got) D.c[k] = (D.c[k] || 0) + got[k]; D.ph = 'llevar'; }
           break;
         case 'llevar': // al núcleo unido
           if (!L) { D.ph = 'volver'; break; }
@@ -133,7 +137,7 @@
       var q = h.quad, hi = h.high, x = D.x, y = D.y - D.z * 0.35, sz = 1.15, FC = h.FC;
       q(h.low, D.x + 0.25 + D.z * 0.6, D.y + 0.3 + D.z * 0.7, sz * 0.9, sz * 0.9, D.ang, AM.sombra, 0, 0, 0, 0.32 - D.z * 0.1, 0);
       if (carryN(D)) { var bk = null, bn = 0; for (var c in D.c) if (D.c[c] > bn) { bn = D.c[c]; bk = c; } if (bk && h.itemQ) h.itemQ(hi, AM, bk, x, y + 0.42, 0.42, 0); }
-      if (AM.drone1) q(hi, x, y, sz, sz, D.ang, AM.drone1, 1, 1, 1, 1, 0);
+      var dsp = D.blk && AM.droneN ? AM.droneN : AM.drone1; if (dsp) q(hi, x, y, sz, sz, D.ang, dsp, 1, 1, 1, 1, 0); /* con la estación mejorada, drones negros */
       if (AM.rotor && D.z > 0.05) { D.rot += 0.9; for (var i = 0; i < 4; i++) { var a = D.ang + Math.PI / 4 + i * Math.PI / 2, rx = x + Math.cos(a - Math.PI / 2) * 0.42, ry = y + Math.sin(a - Math.PI / 2) * 0.42; q(hi, rx, ry, 0.42, 0.42, D.rot + i, AM.rotor, 1, 1, 1, 0.7, 0); } }
       var bl = Math.sin(time * 6 + D.i) > 0.6; if (bl) q(hi, x, y, 0.3, 0.3, 0, AM.brillo, D.bat < 0.25 ? 1 : FC[0], D.bat < 0.25 ? 0.3 : FC[1], D.bat < 0.25 ? 0.25 : FC[2], 0.85, 1);
       if (D.ph === 'cortar' && D.ob) { var fl = 0.7 + 0.3 * Math.sin(time * 40 + D.i); h.seg(hi, x, y, D.ob.x, D.ob.y, 0.12, null, FC[0], FC[1], FC[2], 0.85 * fl, 2); q(hi, D.ob.x, D.ob.y, 0.9, 0.9, 0, AM.brillo, FC[0], FC[1], FC[2], 0.8 * fl, 1); }
@@ -163,18 +167,19 @@
       if (b.p < 1) return;
       var L = link(b), n = b.hd | 0, Ls = crew.get(key(b)) || [], work = Ls.filter(function (D) { return D.ph !== 'base'; }).length, chg = Ls.filter(function (D) { return D.ph === 'base' && D.chg; }).length;
       l.push(L ? 'Unida ' + L.nm + '. Trabajan en su zona de construcción, hasta ' + WIDE_R + ' casillas de la estación (primero lo más cercano). Si el núcleo se llena, botan al piso lo que no cabe y siguen.' : 'Sin núcleo cerca: ponla dentro de la zona de un núcleo para que trabaje.');
-      l.push('Drones: ' + n + ' de ' + MAXD + (n ? ' · trabajando ' + work + ' · cargándose ' + chg : '') + '. Llevan ' + CARRY + ' por viaje.');
+      l.push('Drones: ' + n + ' de ' + MAXD + (n ? ' · trabajando ' + work + ' · cargándose ' + chg : '') + '. Llevan ' + (b.lv >= 2 ? CAP2 : CARRY) + ' por viaje' + (b.lv >= 2 ? ', más rápido (estación mejorada).' : '.'));
       l.push('Tarea: ' + TASK_N[b.tk || 'talar'] + '.');
       if (b.ht > 0) l.push('Fabricando un dron: ' + Math.round((1 - b.ht / BUILD_T) * 100) + '% · faltan ' + Math.ceil(b.ht) + ' s (cada dron tarda 1 minuto).');
       if (n && b.net && b.net.sat <= 0) l.push('Sin energía: los drones no se recargan.');
       btns.push(['TAREA: ' + TASK_B[b.tk || 'talar'], function () { var i = TASKS.indexOf(b.tk || 'talar'); b.tk = TASKS[(i + 1) % TASKS.length]; h.save(); }]);
       var can = n < MAXD && !(b.ht > 0), pay = h.payable(COST);
+      if (b.lv >= 2) l.push('Mejorada con placas de metal y procesadores: drones negros, vuelan y trabajan más rápido y llevan ' + CAP2 + ' por viaje.'); else { l.push('Mejora (una sola): ' + h.costTxt(UP2) + ' → drones negros, más rápidos y con más espacio (' + CAP2 + ' por viaje en vez de ' + CARRY + ').'); btns.push(['MEJORAR', function () { if (b.lv >= 2) return; if (!h.payable(UP2)) { h.toast('La mejora cuesta ' + h.costTxt(UP2) + '.'); return; } h.pay(UP2); b.lv = 2; h.save(); h.toast('Estación de drones mejorada: drones negros, más rápidos y con más espacio.'); }, !h.payable(UP2), 'prim']); }
       if (n < MAXD) btns.push([b.ht > 0 ? 'FABRICANDO DRON…' : 'FABRICAR DRON · ' + h.costTxt(COST), function () { if (!can) return; if (!h.payable(COST)) { h.toast('Un dron ayudante cuesta ' + h.costTxt(COST) + '.'); return; } h.pay(COST); b.ht = BUILD_T; h.save(); h.toast('Fabricando un dron ayudante: listo en 1 minuto.'); }, !can || !pay, 'prim']);
     }
     function update(dt, AM, ctx) {
       time += dt; var S = stations(), seen = {};
       S.forEach(function (b) {
-        var k = key(b); seen[k] = 1; if (b.p < 1) return;
+        var k = key(b); seen[k] = 1; if (b.p < 1 || b.hung) return;
         if (b.ht > 0) { b.ht -= dt; if (b.ht <= 0) { b.ht = 0; b.hd = Math.min(MAXD, (b.hd | 0) + 1); h.save(); h.toast('Dron ayudante listo en la estación de drones.'); } }
         if (b.ht > 0) drawPrint(b, AM);
         var L = link(b), Ls = sync(b), sat = b.net ? b.net.sat : 0, nChg = 0;
@@ -190,8 +195,8 @@
     return { update: update, card: card, refundOf: refundOf, COST: COST, count: function () { var n = 0; crew.forEach(function (L) { n += L.length; }); return n; }, _crew: crew, _dropAt: dropAt, _link: link };
   }
   // guardado de la estación en el campo de filtro: "h" + tarea + drones + segundos que faltan para el próximo
-  function ser(b) { return 'h' + Math.max(0, TASKS.indexOf(b.tk || 'talar')) + Math.max(0, Math.min(MAXD, b.hd | 0)) + (b.ht > 0 ? Math.ceil(b.ht) : ''); }
-  function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; }
+  function ser(b) { return 'h' + Math.max(0, TASKS.indexOf(b.tk || 'talar')) + Math.max(0, Math.min(MAXD, b.hd | 0)) + (b.ht > 0 ? Math.ceil(b.ht) : '') + (b.lv >= 2 ? 'n' : ''); }
+  function load(b, s) { var m = /^h(\d)(\d)(\d{0,3})(n?)$/.exec(s || ''); if (!m) return; b.tk = TASKS[+m[1]] || 'talar'; b.hd = Math.min(MAXD, +m[2]); b.ht = m[3] ? Math.min(BUILD_T, +m[3]) : 0; if (m[4]) b.lv = 2; }
   root.ExorHelpers = { create: create, ser: ser, load: load, COST: COST, MAXD: MAXD };
 })(typeof window !== 'undefined' ? window : globalThis);
-;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.29.5'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['helpers.js'] = '0.7.29.6'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

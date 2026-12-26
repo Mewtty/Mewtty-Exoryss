@@ -372,12 +372,13 @@
   .gmode button { height: 28px; padding: 0 11px; border: 0; background: transparent; color: var(--dim); font-size: 9.5px; letter-spacing: .16em; font-weight: 600; }
   .gmode button + button { border-left: 1px solid var(--line); }
   .gmode button.on { background: rgba(var(--accent-rgb), .28); color: #fff; }
-  .gcard button { height: 30px; padding: 0 12px; border: 1px solid var(--line); background: rgba(5,9,18,.62); color: var(--text);
+  .gcard button { min-height: 30px; height: auto; padding: 5px 12px; line-height: 1.25; white-space: normal; border: 1px solid var(--line); background: rgba(5,9,18,.62); color: var(--text);
     font-size: 10px; letter-spacing: .16em; font-weight: 600; border-radius: 15px; }
   .gcard button.prim { border-color: rgba(var(--accent-rgb), .85); color: var(--accent); }
   .gcard button.ok { min-width: 58px; font-size: 18px; letter-spacing: 0; background: #1d7a3c; border-color: #46d877; color: #fff; }
   .gcard button.no { min-width: 58px; font-size: 18px; letter-spacing: 0; background: #7d2128; border-color: #ff6670; color: #fff; }
   .gcard button[disabled] { opacity: .4; }
+  .gcard button .gpr { display: block; margin-top: 2px; font-size: 8.5px; letter-spacing: .04em; font-weight: 500; color: var(--dim); text-transform: none; }
   .gbuild { display: none; flex-direction: column; gap: 6px; width: 292px; max-width: calc(100vw - 28px - var(--sal) - var(--sar)); background: rgba(8,12,22,.96); border: 1px solid var(--line); border-top: 2px solid rgba(var(--accent-rgb), .8); border-radius: 10px; padding: 7px; box-shadow: 0 6px 22px rgba(0,0,0,.45); max-height: calc(100vh - 120px - var(--sat) - var(--sab)); overflow-y: auto; }
   body.m-construir .gbuild { display: flex; }
   .gbtabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
@@ -631,7 +632,7 @@
 
 <div id="ui">
   <div id="topbar">
-    <div class="ver"><b>EXORYSS</b> · V0.7.29.5</div>
+    <div class="ver"><b>EXORYSS</b> · V0.7.29.6</div>
     <div class="icons" id="tIcons">
       <button class="ibtn tog" id="bTog" aria-label="Ocultar botones" data-nav><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="ibtn" id="bBell" aria-label="Notificaciones" data-nav>
@@ -829,32 +830,32 @@
   <div id="toast"></div>
 </div>
 
-<script>window.__EXPECT = '0.7.29.5';</script>
-<script src="check.js?v=0.7.29.5"></script>
-<script src="shaders.js?v=0.7.29.5"></script>
-<script src="planet.js?v=0.7.29.5"></script>
-<script src="worldgen.js?v=0.7.29.5"></script>
-<script src="cranesprites.js?v=0.7.29.5"></script>
-<script src="sprites.js?v=0.7.29.5"></script>
-<script src="mesh.js?v=0.7.29.5"></script>
-<script src="world.js?v=0.7.29.5"></script>
-<script src="hq.js?v=0.7.29.5"></script>
-<script src="industry.js?v=0.7.29.5"></script>
-<script src="crane.js?v=0.7.29.5"></script>
-<script src="farm.js?v=0.7.29.5"></script>
-<script src="logistics.js?v=0.7.29.5"></script>
-<script src="fluids.js?v=0.7.29.5"></script>
-<script src="port.js?v=0.7.29.5"></script>
-<script src="air.js?v=0.7.29.5"></script>
-<script src="helpers.js?v=0.7.29.5"></script>
-<script src="facmap.js?v=0.7.29.5"></script>
-<script src="base.js?v=0.7.29.5"></script>
-<script src="market.js?v=0.7.29.5"></script>
-<script src="space.js?v=0.7.29.5"></script>
-<script src="designer.js?v=0.7.29.5"></script>
-<script src="game.js?v=0.7.29.5"></script>
-<script src="auth.js?v=0.7.29.5"></script>
-<script src="net.js?v=0.7.29.5"></script>
-<script src="main.js?v=0.7.29.5"></script>
+<script>window.__EXPECT = '0.7.29.6';</script>
+<script src="check.js?v=0.7.29.6"></script>
+<script src="shaders.js?v=0.7.29.6"></script>
+<script src="planet.js?v=0.7.29.6"></script>
+<script src="worldgen.js?v=0.7.29.6"></script>
+<script src="cranesprites.js?v=0.7.29.6"></script>
+<script src="sprites.js?v=0.7.29.6"></script>
+<script src="mesh.js?v=0.7.29.6"></script>
+<script src="world.js?v=0.7.29.6"></script>
+<script src="hq.js?v=0.7.29.6"></script>
+<script src="industry.js?v=0.7.29.6"></script>
+<script src="crane.js?v=0.7.29.6"></script>
+<script src="farm.js?v=0.7.29.6"></script>
+<script src="logistics.js?v=0.7.29.6"></script>
+<script src="fluids.js?v=0.7.29.6"></script>
+<script src="port.js?v=0.7.29.6"></script>
+<script src="air.js?v=0.7.29.6"></script>
+<script src="helpers.js?v=0.7.29.6"></script>
+<script src="facmap.js?v=0.7.29.6"></script>
+<script src="base.js?v=0.7.29.6"></script>
+<script src="market.js?v=0.7.29.6"></script>
+<script src="space.js?v=0.7.29.6"></script>
+<script src="designer.js?v=0.7.29.6"></script>
+<script src="game.js?v=0.7.29.6"></script>
+<script src="auth.js?v=0.7.29.6"></script>
+<script src="net.js?v=0.7.29.6"></script>
+<script src="main.js?v=0.7.29.6"></script>
 </body>
 </html>
