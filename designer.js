@@ -16,7 +16,7 @@
   var PI = {}; PCS.forEach(function (p) { PI[p[0]] = p; });
 
   var D = null, el = null, cv = null, g = null, pv = null, pg = null, raf = 0, ui = {};
-  var S = { sel: -1, layer: 0, mat: 1, snap: 2, undo: [], redo: [], drag: null, showOther: true, tab: 'piezas', z: 8, ox: 0, oy: 0, side: true, ptrs: {} };
+  var S = { multi: [], sel: -1, layer: 0, mat: 1, snap: 2, undo: [], redo: [], drag: null, showOther: true, tab: 'piezas', z: 8, ox: 0, oy: 0, side: true, ptrs: {} };
   var FAR = 30 * Q, CUR = 'exo_design_cur'; // hasta dónde se puede poner una pieza (dieciseisavos) y dónde se guarda solo el diseño abierto
   var MERGE = { c: 1, w: 1, l: 1, b: 1 }; // piezas que se funden en una sola forma con UNIR BORDES
   function fresh(w, h) { return { w: w, h: h, name: '', P: [], u: false }; }
@@ -94,7 +94,9 @@
     var p = D.P[S.sel]; if (p) { g.save(); g.translate((p.x + p.w / 2) * u, (p.y + p.h / 2) * u); g.rotate(p.r * Math.PI / 12); g.strokeStyle = '#ffe27a'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(-p.w * u / 2 - 3, -p.h * u / 2 - 3, p.w * u + 6, p.h * u + 6); g.setLineDash([]);
       var hs = 26, hx = p.w * u / 2 + 3, hy = p.h * u / 2 + 3; g.fillStyle = '#e2b52e'; g.strokeStyle = '#1b1c1f'; g.lineWidth = 2; g.fillRect(hx - hs / 2, hy - hs / 2, hs, hs); g.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
       g.fillStyle = '#1b1c1f'; g.beginPath(); g.moveTo(hx + hs * 0.3, hy + hs * 0.3); g.lineTo(hx - hs * 0.15, hy + hs * 0.3); g.lineTo(hx + hs * 0.3, hy - hs * 0.15); g.fill(); g.restore(); }
-    g.setTransform(1, 0, 0, 1, 0, 0); if (ui.qb) ui.qb.style.display = D.P[S.sel] ? '' : 'none';
+    S.multi.forEach(function (mi) { var mp = D.P[mi]; if (!mp) return; g.save(); g.translate((mp.x + mp.w / 2) * u, (mp.y + mp.h / 2) * u); g.rotate(mp.r * Math.PI / 12); g.strokeStyle = '#7fd6f0'; g.lineWidth = 2; g.setLineDash([5, 3]); g.strokeRect(-mp.w * u / 2 - 2, -mp.h * u / 2 - 2, mp.w * u + 4, mp.h * u + 4); g.restore(); });
+    if (S.drag && S.drag.k === 'box') { var bx0 = Math.min(S.drag.a.x, S.drag.b.x) * u, by0 = Math.min(S.drag.a.y, S.drag.b.y) * u, bw0 = Math.abs(S.drag.a.x - S.drag.b.x) * u, bh0 = Math.abs(S.drag.a.y - S.drag.b.y) * u; g.fillStyle = 'rgba(127,214,240,0.15)'; g.fillRect(bx0, by0, bw0, bh0); g.strokeStyle = '#7fd6f0'; g.lineWidth = 2; g.setLineDash([6, 4]); g.strokeRect(bx0, by0, bw0, bh0); g.setLineDash([]); }
+    g.setTransform(1, 0, 0, 1, 0, 0); if (ui.qb) ui.qb.style.display = D.P[S.sel] || S.multi.length > 1 ? '' : 'none';
   }
   function drawPreview(t) { if (!pv) return; var u = Math.max(1, Math.floor(Math.min(118 / (D.w * Q), 118 / (D.h * Q)))); if (pv.width !== D.w * Q * u || pv.height !== D.h * Q * u) { pv.width = D.w * Q * u; pv.height = D.h * Q * u; } pg.fillStyle = '#9e9b93'; pg.fillRect(0, 0, pv.width, pv.height); drawAll(pg, u, t * 0.6, false); }
   function loop(ts) { if (el && el.style.display !== 'none') drawPreview((ts || 0) / 1000); raf = requestAnimationFrame(loop); }
@@ -113,10 +115,16 @@
       var a = S.ptrs[ids[0]], b = S.ptrs[ids[1]]; S.drag = { k: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: S.z, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, ox0: S.ox, oy0: S.oy }; draw(); return; }
     var q = pt(e);
     if (onHandle(q)) { snap(); var p0 = D.P[S.sel]; S.drag = { k: 'size', p: p0, w0: p0.w, h0: p0.h, q0: q }; return; }
-    var i = hit(q), was = S.sel; S.sel = i; if (i >= 0) { snap(); var p = D.P[i]; S.drag = { k: 'move', p: p, x0: p.x, y0: p.y, q0: q }; S.tab = 'editar'; } else { var s0 = scr(e); S.drag = { k: 'pan', sx: s0.x, sy: s0.y, ox0: S.ox, oy0: S.oy }; }
+    var i = hit(q), was = S.sel;
+    if (i >= 0 && S.multi.length > 1 && S.multi.indexOf(i) >= 0) { snap(); S.drag = { k: 'mmove', q0: q, P0: S.multi.map(function (mi) { return [mi, D.P[mi].x, D.P[mi].y]; }) }; S.tab = 'editar'; draw(); return; } /* arrastrar el grupo elegido */
+    if (S.multi.length) { S.multi = []; was = -2; }
+    S.sel = i; if (i >= 0) { snap(); var p = D.P[i]; S.drag = { k: 'move', p: p, x0: p.x, y0: p.y, q0: q }; S.tab = 'editar'; } else { var s0 = scr(e); S.drag = { k: 'pan', sx: s0.x, sy: s0.y, ox0: S.ox, oy0: S.oy, q0: q };
+      /* mantener apretado sin moverse: cuadro de selección para elegir varias piezas */ var dref = S.drag; clearTimeout(S.lpT); S.lpT = setTimeout(function () { if (S.drag === dref && dref.k === 'pan' && Math.abs(S.ox - dref.ox0) < 1 && Math.abs(S.oy - dref.oy0) < 1) { S.drag = { k: 'box', a: dref.q0, b: dref.q0 }; if (navigator.vibrate) try { navigator.vibrate(20); } catch (er2) {} toast('Arrastra para marcar las piezas que quieres mover juntas.'); draw(); } }, 420); }
     if (was !== i) refresh(); else draw(); }
   function move(e) { if (S.ptrs[e.pointerId]) S.ptrs[e.pointerId] = scr(e); if (!S.drag) return; e.preventDefault(); var d = S.drag;
-    if (d.k === 'pan') { var s1 = scr(e); S.ox = d.ox0 + s1.x - d.sx; S.oy = d.oy0 + s1.y - d.sy; draw(); return; }
+    if (d.k === 'pan') { var s1 = scr(e); if (!d.moved && Math.hypot(s1.x - d.sx, s1.y - d.sy) < 8) return; d.moved = true; S.ox = d.ox0 + s1.x - d.sx; S.oy = d.oy0 + s1.y - d.sy; draw(); return; }
+    if (d.k === 'box') { d.b = pt(e); draw(); return; }
+    if (d.k === 'mmove') { var qm = pt(e), dx0 = snapV(qm.x - d.q0.x), dy0 = snapV(qm.y - d.q0.y); d.P0.forEach(function (o) { var mp = D.P[o[0]]; if (mp) { mp.x = cl(o[1] + dx0, -FAR, FAR); mp.y = cl(o[2] + dy0, -FAR, FAR); } }); draw(); return; }
     if (d.k === 'pinch') { var ids = Object.keys(S.ptrs); if (ids.length < 2) return; var a = S.ptrs[ids[0]], b = S.ptrs[ids[1]], k = (Math.hypot(a.x - b.x, a.y - b.y) || 1) / d.d0, nz = Math.max(1.5, Math.min(60, d.z0 * k)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       S.z = nz; S.ox = mx - (d.cx - d.ox0) * nz / d.z0; S.oy = my - (d.cy - d.oy0) * nz / d.z0; draw(); return; }
     var q = pt(e), p = d.p;
@@ -124,7 +132,10 @@
     else { var a = -p.r * Math.PI / 12, dx = q.x - d.q0.x, dy = q.y - d.q0.y, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
       p.w = cl(snapV(d.w0 + lx * 2) || S.snap, S.snap, FAR); p.h = cl(snapV(d.h0 + ly * 2) || S.snap, S.snap, FAR); p.x = cx - p.w / 2; p.y = cy - p.h / 2; }
     draw(); }
-  function up(e) { if (e) delete S.ptrs[e.pointerId]; if (S.drag) { var d = S.drag; if (d.k === 'pinch') { if (Object.keys(S.ptrs).length === 0) S.drag = null; return; } S.drag = null; if (d.k === 'pan') return; if (d.k === 'move' && d.p.x === d.x0 && d.p.y === d.y0) S.undo.pop(); refresh(); } }
+  function up(e) { if (e) delete S.ptrs[e.pointerId]; clearTimeout(S.lpT); if (S.drag) { var d = S.drag; if (d.k === 'pinch') { if (Object.keys(S.ptrs).length === 0) S.drag = null; return; } S.drag = null; if (d.k === 'pan') { if (!d.moved) refresh(); return; }
+      if (d.k === 'box') { var x0 = Math.min(d.a.x, d.b.x), x1 = Math.max(d.a.x, d.b.x), y0 = Math.min(d.a.y, d.b.y), y1 = Math.max(d.a.y, d.b.y); S.multi = []; D.P.forEach(function (mp, mi) { if (mp.l !== S.layer) return; var cx = mp.x + mp.w / 2, cy = mp.y + mp.h / 2; if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) S.multi.push(mi); });
+        if (S.multi.length === 1) { S.sel = S.multi[0]; S.multi = []; } else S.sel = -1; S.tab = 'editar'; toast(S.multi.length > 1 ? S.multi.length + ' piezas elegidas: arrastra una para mover todas juntas.' : S.sel >= 0 ? 'Una pieza elegida.' : 'No quedó ninguna pieza dentro del cuadro.'); refresh(); return; }
+      if (d.k === 'mmove') { if (!d.P0.some(function (o) { var mp = D.P[o[0]]; return mp && (mp.x !== o[1] || mp.y !== o[2]); })) S.undo.pop(); refresh(); return; } if (d.k === 'move' && d.p.x === d.x0 && d.p.y === d.y0) S.undo.pop(); refresh(); } }
 
   // ---- panel ----
   function css() {
@@ -149,11 +160,18 @@
   function toast(t) { ui.msg.textContent = t; clearTimeout(ui.mt); ui.mt = setTimeout(function () { ui.msg.textContent = ''; }, 4500); }
   function add(t) { if (D.P.length >= MAXP) { toast('Llegaste al máximo de ' + MAXP + ' piezas.'); return; } snap(); var k = PI[t], p = { t: t, l: S.layer, m: S.mat, w: k[2], h: k[3], r: 0 }; p.x = Math.round((D.w * Q - p.w) / 2); p.y = Math.round((D.h * Q - p.h) / 2); D.P.push(p); S.sel = D.P.length - 1; S.tab = 'editar'; refresh(); toast(k[1] + ' puesta al medio: arrástrala a su lugar.'); }
   function edit(f) { var p = D.P[S.sel]; if (!p) return; snap(); f(p); refresh(); }
+  // el grupo elegido con el cuadro: girar alrededor de su centro, mover, duplicar, borrar, material
+  function grp() { return S.multi.map(function (mi) { return D.P[mi]; }).filter(Boolean); }
+  function gRot(k) { var G = grp(); if (!G.length) return; snap(); var cx = 0, cy = 0; G.forEach(function (p) { cx += p.x + p.w / 2; cy += p.y + p.h / 2; }); cx /= G.length; cy /= G.length; var a = k * Math.PI / 12, ca = Math.cos(a), sa = Math.sin(a);
+    G.forEach(function (p) { var px = p.x + p.w / 2 - cx, py = p.y + p.h / 2 - cy, nx = px * ca - py * sa, ny = px * sa + py * ca; p.x = cl(cx + nx - p.w / 2, -FAR, FAR); p.y = cl(cy + ny - p.h / 2, -FAR, FAR); p.r = ((p.r + k) % 24 + 24) % 24; }); refresh(); }
+  function gMove(dx, dy) { var G = grp(); if (!G.length) return; snap(); G.forEach(function (p) { p.x = cl(p.x + dx, -FAR, FAR); p.y = cl(p.y + dy, -FAR, FAR); }); refresh(); }
+  function gDup() { var G = grp(); if (!G.length) return; if (D.P.length + G.length > MAXP) { toast('No caben: el máximo es ' + MAXP + ' piezas.'); return; } snap(); var n0 = D.P.length; G.forEach(function (p) { var c2 = JSON.parse(JSON.stringify(p)); c2.x += 2; c2.y += 2; D.P.push(c2); }); S.multi = G.map(function (p, j) { return n0 + j; }); refresh(); }
+  function gDel() { if (!S.multi.length) return; snap(); var del = S.multi.slice().sort(function (a, b) { return b - a; }); del.forEach(function (mi) { D.P.splice(mi, 1); }); S.multi = []; S.sel = -1; refresh(); }
   function mats(f, cur) { var m = div('mats'); MAT.forEach(function (M, i) { var b = btn('', function () { f(i); }, i === cur ? 'on' : ''); b.style.background = 'linear-gradient(135deg,' + M[3] + ',' + M[2] + ' 55%,' + M[1] + ')'; b.title = M[0]; b.setAttribute('aria-label', M[0]); m.appendChild(b); }); return m; }
   function render() {
     var P = ui.pane; P.innerHTML = '';
     ui.tabs.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.k === S.tab); });
-    var lr = div('row'); lr.appendChild(btn('CAPA BASE', function () { S.layer = 0; S.sel = -1; refresh(); }, S.layer === 0 ? 'on' : '')); lr.appendChild(btn('CAPA QUE GIRA', function () { S.layer = 1; S.sel = -1; refresh(); }, S.layer === 1 ? 'on' : ''));
+    var lr = div('row'); lr.appendChild(btn('CAPA BASE', function () { S.layer = 0; S.sel = -1; S.multi = []; refresh(); }, S.layer === 0 ? 'on' : '')); lr.appendChild(btn('CAPA QUE GIRA', function () { S.layer = 1; S.sel = -1; S.multi = []; refresh(); }, S.layer === 1 ? 'on' : ''));
     lr.appendChild(btn(S.showOther ? 'OCULTAR LA OTRA' : 'VER LA OTRA', function () { S.showOther = !S.showOther; refresh(); })); P.appendChild(lr);
     if (S.tab === 'piezas') {
       P.appendChild(div('lab', 'Toca una pieza para ponerla al medio' + (S.layer ? ' de la capa que gira (da vueltas sobre la cruz amarilla).' : '.') + ' Después arrástrala, y agrándala con el cuadrito amarillo de la esquina.'));
@@ -161,7 +179,12 @@
       P.appendChild(div('lab', 'Material de las piezas nuevas: ' + MAT[S.mat][0])); P.appendChild(mats(function (i) { S.mat = i; refresh(); }, S.mat));
     } else if (S.tab === 'editar') {
       var p = D.P[S.sel];
-      if (!p) { P.appendChild(div('lab', 'Toca una pieza del dibujo para elegirla, o ve a PIEZAS para poner una.')); }
+      if (S.multi.length > 1) { P.appendChild(div('lab', S.multi.length + ' piezas elegidas. Arrastra cualquiera de ellas para mover todas juntas, o usa estos botones.'));
+        var g1 = div('row'); g1.appendChild(btn('⟲ 15°', function () { gRot(-1); })); g1.appendChild(btn('⟳ 15°', function () { gRot(1); })); g1.appendChild(btn('GIRAR 90°', function () { gRot(6); })); P.appendChild(g1);
+        var g2 = div('row'); [['↑', 0, -1], ['↓', 0, 1], ['←', -1, 0], ['→', 1, 0]].forEach(function (z) { g2.appendChild(btn(z[0], function () { gMove(z[1], z[2]); })); }); P.appendChild(g2);
+        var g3 = div('row'); g3.appendChild(btn('DUPLICAR', gDup)); g3.appendChild(btn('BORRAR', gDel)); g3.appendChild(btn('SOLTAR LA SELECCIÓN', function () { S.multi = []; refresh(); })); P.appendChild(g3);
+        P.appendChild(div('lab', 'Material para todas')); P.appendChild(mats(function (i) { snap(); grp().forEach(function (q) { q.m = i; }); S.mat = i; refresh(); }, -1)); }
+      else if (!p) { P.appendChild(div('lab', 'Toca una pieza del dibujo para elegirla, o ve a PIEZAS para poner una. Mantén apretado un lugar vacío y arrastra para elegir varias piezas a la vez.')); }
       else {
         P.appendChild(div('lab', PI[p.t][1] + ' · ' + MAT[p.m][0] + ' · ' + (p.w / Q).toFixed(2).replace('.', ',') + ' x ' + (p.h / Q).toFixed(2).replace('.', ',') + ' casillas · giro ' + (p.r * 15) + '°'));
         var r1 = div('row'); r1.appendChild(btn('⟲ 15°', function () { edit(function (q) { q.r = (q.r + 23) % 24; }); })); r1.appendChild(btn('⟳ 15°', function () { edit(function (q) { q.r = (q.r + 1) % 24; }); })); r1.appendChild(btn('GIRAR 90°', function () { edit(function (q) { q.r = (q.r + 6) % 24; }); })); P.appendChild(r1);
@@ -170,7 +193,7 @@
         var r4 = div('row'); r4.appendChild(btn('DUPLICAR', function () { if (D.P.length >= MAXP) return; snap(); var c = JSON.parse(JSON.stringify(p)); c.x += 2; c.y += 2; D.P.push(c); S.sel = D.P.length - 1; refresh(); }));
         r4.appendChild(btn('COPIA EN ESPEJO', function () { if (D.P.length >= MAXP) return; snap(); var c = JSON.parse(JSON.stringify(p)); c.x = D.w * Q - p.x - p.w; c.r = (24 - p.r) % 24; D.P.push(c); S.sel = D.P.length - 1; refresh(); }));
         r4.appendChild(btn('ADELANTE', function () { snap(); D.P.splice(S.sel, 1); D.P.push(p); S.sel = D.P.length - 1; refresh(); })); r4.appendChild(btn('ATRÁS', function () { snap(); D.P.splice(S.sel, 1); D.P.unshift(p); S.sel = 0; refresh(); }));
-        r4.appendChild(btn(p.l ? 'PASAR A LA BASE' : 'PASAR A LA QUE GIRA', function () { edit(function (q) { q.l = q.l ? 0 : 1; }); S.layer = p.l; refresh(); })); r4.appendChild(btn('BORRAR', function () { snap(); D.P.splice(S.sel, 1); S.sel = -1; refresh(); })); P.appendChild(r4);
+        r4.appendChild(btn(p.l ? 'PASAR A LA BASE' : 'PASAR A LA QUE GIRA', function () { edit(function (q) { q.l = q.l ? 0 : 1; }); S.layer = p.l; refresh(); })); r4.appendChild(btn('BORRAR', function () { snap(); D.P.splice(S.sel, 1); S.sel = -1; S.multi = []; refresh(); })); P.appendChild(r4);
         P.appendChild(div('lab', 'Material')); P.appendChild(mats(function (i) { edit(function (q) { q.m = i; }); S.mat = i; }, p.m));
       }
     } else {
@@ -186,11 +209,11 @@
       var ta = document.createElement('textarea'); ta.placeholder = 'Aquí aparece el código, o pega uno para abrirlo.';
       var cr = div('row'); cr.appendChild(btn('COPIAR CÓDIGO', function () { var code = encode(D); ta.value = code; var ok = function () { toast('Código copiado (' + code.length + ' letras): pégalo en el chat.'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, function () { ta.select(); toast('Selecciona el código de abajo y cópialo.'); }); else { ta.select(); try { document.execCommand('copy'); ok(); } catch (er) { toast('Selecciona el código de abajo y cópialo.'); } } }, 'on'));
-      cr.appendChild(btn('PEGAR CÓDIGO', function () { var d = decode(ta.value); if (!d) { toast('Pega un código EXP1 en el cuadro y toca PEGAR CÓDIGO.'); ta.focus(); return; } snap(); D = d; S.sel = -1; fit(); refresh(); toast('Diseño cargado.'); }));
-      cr.appendChild(btn('EMPEZAR DE NUEVO', function () { snap(); D.P = []; S.sel = -1; refresh(); })); P.appendChild(cr); P.appendChild(ta);
+      cr.appendChild(btn('PEGAR CÓDIGO', function () { var d = decode(ta.value); if (!d) { toast('Pega un código EXP1 en el cuadro y toca PEGAR CÓDIGO.'); ta.focus(); return; } snap(); D = d; S.sel = -1; S.multi = []; fit(); refresh(); toast('Diseño cargado.'); }));
+      cr.appendChild(btn('EMPEZAR DE NUEVO', function () { snap(); D.P = []; S.sel = -1; S.multi = []; refresh(); })); P.appendChild(cr); P.appendChild(ta);
       P.appendChild(div('lab', 'GUARDADOS EN ESTE TELÉFONO')); var sl = div('row'), a = slots();
       for (var i = 0; i < SLOTS; i++) (function (i) { var d = a[i] ? decode(a[i]) : null;
-        var ob = btn(d ? (i + 1) + '. ' + (d.name || 'Sin nombre') : (i + 1) + '. VACÍO', function () { if (d) { snap(); D = decode(a[i]); S.sel = -1; fit(); refresh(); toast('Abriste el diseño ' + (i + 1) + '.'); } }); ob.disabled = !d; sl.appendChild(ob);
+        var ob = btn(d ? (i + 1) + '. ' + (d.name || 'Sin nombre') : (i + 1) + '. VACÍO', function () { if (d) { snap(); D = decode(a[i]); S.sel = -1; S.multi = []; fit(); refresh(); toast('Abriste el diseño ' + (i + 1) + '.'); } }); ob.disabled = !d; sl.appendChild(ob);
         sl.appendChild(btn('GUARDAR AQUÍ', function () { var b = slots(); while (b.length < i) b.push(''); b[i] = encode(D); toast(saveSlots(b) ? 'Guardado en el espacio ' + (i + 1) + '.' : 'No se pudo guardar en este teléfono.'); render(); })); })(i);
       P.appendChild(sl);
     }
@@ -200,15 +223,15 @@
   function build() {
     css(); el = div(''); el.id = 'exd';
     var top = div('top'); top.appendChild(document.createElement('b')).textContent = 'TALLER · EDITOR DE PIEZAS';
-    ui.undo = btn('DESHACER', function () { if (!S.undo.length) return; S.redo.push(JSON.stringify(D.P)); D.P = JSON.parse(S.undo.pop()); S.sel = -1; refresh(); });
-    ui.redo = btn('REHACER', function () { if (!S.redo.length) return; S.undo.push(JSON.stringify(D.P)); D.P = JSON.parse(S.redo.pop()); S.sel = -1; refresh(); });
+    ui.undo = btn('DESHACER', function () { if (!S.undo.length) return; S.redo.push(JSON.stringify(D.P)); D.P = JSON.parse(S.undo.pop()); S.sel = -1; S.multi = []; refresh(); });
+    ui.redo = btn('REHACER', function () { if (!S.redo.length) return; S.undo.push(JSON.stringify(D.P)); D.P = JSON.parse(S.redo.pop()); S.sel = -1; S.multi = []; refresh(); });
     top.appendChild(ui.undo); top.appendChild(ui.redo); top.appendChild(btn('PANEL', function (b) { S.side = !S.side; ui.side.style.display = S.side ? '' : 'none'; b.classList.toggle('on', !S.side); setTimeout(resize, 0); })); top.appendChild(btn('CERRAR', function () { close(); })); el.appendChild(top);
     var body = div('body'); ui.wrap = div('cw'); cv = document.createElement('canvas'); cv.className = 'ed'; g = cv.getContext('2d'); ui.wrap.appendChild(cv); body.appendChild(ui.wrap);
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', function (e) { e.preventDefault(); }); cv.addEventListener('wheel', function (e) { e.preventDefault(); var s0 = scr(e); zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, s0.x, s0.y); }, { passive: false });
     // botones encima del dibujo: cámara (siempre) y la pieza elegida (cuando hay una)
     var zb = div('ov zb'); zb.appendChild(btn('−', function () { zoomBy(1 / 1.3); })); zb.appendChild(btn('+', function () { zoomBy(1.3); })); zb.appendChild(btn('ENCUADRAR', function () { fit(); })); ui.wrap.appendChild(zb);
-    ui.qb = div('ov qb'); ui.qb.appendChild(btn('⟲', function () { edit(function (q) { q.r = (q.r + 23) % 24; }); })); ui.qb.appendChild(btn('⟳', function () { edit(function (q) { q.r = (q.r + 1) % 24; }); })); ui.qb.appendChild(btn('90°', function () { edit(function (q) { q.r = (q.r + 6) % 24; }); }));
-    ui.qb.appendChild(btn('DUPLICAR', function () { var p = D.P[S.sel]; if (!p || D.P.length >= MAXP) return; snap(); var c2 = JSON.parse(JSON.stringify(p)); c2.x += 2; c2.y += 2; D.P.push(c2); S.sel = D.P.length - 1; refresh(); })); ui.qb.appendChild(btn('BORRAR', function () { if (S.sel < 0) return; snap(); D.P.splice(S.sel, 1); S.sel = -1; refresh(); })); ui.wrap.appendChild(ui.qb);
+    ui.qb = div('ov qb'); ui.qb.appendChild(btn('⟲', function () { if (S.multi.length > 1) return gRot(-1); edit(function (q) { q.r = (q.r + 23) % 24; }); })); ui.qb.appendChild(btn('⟳', function () { if (S.multi.length > 1) return gRot(1); edit(function (q) { q.r = (q.r + 1) % 24; }); })); ui.qb.appendChild(btn('90°', function () { if (S.multi.length > 1) return gRot(6); edit(function (q) { q.r = (q.r + 6) % 24; }); }));
+    ui.qb.appendChild(btn('DUPLICAR', function () { if (S.multi.length > 1) return gDup(); var p = D.P[S.sel]; if (!p || D.P.length >= MAXP) return; snap(); var c2 = JSON.parse(JSON.stringify(p)); c2.x += 2; c2.y += 2; D.P.push(c2); S.sel = D.P.length - 1; refresh(); })); ui.qb.appendChild(btn('BORRAR', function () { if (S.multi.length > 1) return gDel(); if (S.sel < 0) return; snap(); D.P.splice(S.sel, 1); S.sel = -1; S.multi = []; refresh(); })); ui.wrap.appendChild(ui.qb);
     var side = div('side'); ui.side = side; ui.tabs = div('tabs'); [['piezas', 'PIEZAS'], ['editar', 'EDITAR'], ['diseno', 'DISEÑO']].forEach(function (t) { var b = btn(t[1], function () { S.tab = t[0]; render(); }); b.dataset.k = t[0]; ui.tabs.appendChild(b); }); side.appendChild(ui.tabs);
     var pvr = div('pv'); pv = document.createElement('canvas'); pg = pv.getContext('2d'); pvr.appendChild(pv); pvr.appendChild(div('lab', 'Así se ve en el juego. La capa que gira da vueltas para que veas cómo queda.')); side.appendChild(pvr);
     ui.pane = div('pane'); side.appendChild(ui.pane); ui.msg = div('lab'); side.appendChild(ui.msg);
@@ -217,7 +240,7 @@
   function onRs() { if (el && el.style.display !== 'none') resize(); }
   function open() { if (!el) { if (!D) { var keep = null; try { keep = decode(localStorage.getItem(CUR) || ''); } catch (e) {} D = keep || fresh(2, 2); } build(); root.addEventListener('resize', onRs); } el.style.display = ''; setTimeout(function () { resize(); refresh(); }, 0); if (!raf) raf = requestAnimationFrame(loop); }
   function close() { if (el) el.style.display = 'none'; cancelAnimationFrame(raf); raf = 0; if (root.ExorDesignerOnClose) root.ExorDesignerOnClose(); }
-  root.ExorDesigner = { open: open, close: close, encode: function (d) { d = d || D; return d ? encode(d) : ''; }, decode: decode, piece: piece, MAT: MAT, PCS: PCS, Q: Q,
+  root.ExorDesigner = { _s: function () { return S; }, _d: function () { return D; }, open: open, close: close, encode: function (d) { d = d || D; return d ? encode(d) : ''; }, decode: decode, piece: piece, MAT: MAT, PCS: PCS, Q: Q,
     _load: function (code) { var d = decode(code); if (d) { D = d; if (el) { fit(); refresh(); } } return !!d; },
     // dibujar un diseño fuera del editor (vista previa o pruebas): c = contexto 2d, u = píxeles por dieciseisavo de casilla, t = giro de la capa que gira
     drawDesign: function (c, d, u, t) { var keep = D; D = d; drawAll(c, u, t, false); D = keep; },

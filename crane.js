@@ -21,6 +21,14 @@
   var UPG = { g: [{ hierro: 40, piezas: 10 }], r: [{ metal: 15, hierro: 10 }, { metal: 30, piezas: 10 }], z: [{ metal: 15, piezas: 5 }, { metal: 30, piezas: 10 }], d: [{ metal: 20, piezas: 8 }], c: [{ metal: 20, hierro: 10 }, { metal: 40, piezas: 15 }], w: [{ metal: 30, mortero: 20 }] };
   var UPGN = { g: 'CUATRO TALADROS', r: 'RIEL REFORZADO', z: 'MALACATE', d: 'TALADRO ENDURECIDO', c: 'BALDE GRANDE', w: 'CONTRAPESO' };
   var UPGD = { g: 'cava 4 casillas a la vez (2 x 2), pero se mueve un 25% más lento', r: 'se mueve de lado a lado un 40% más rápido (nivel 2: 80%)', z: 'baja y sube el taladro un 40% más rápido (nivel 2: 80%), también el de 2 x 2', d: 'cava un 50% más rápido la roca dura y las menas', c: 'saca el doble por viaje (nivel 2: el triple)', w: 'el taladro de 2 x 2 se mueve igual de rápido que el chico' };
+  // Alta de titanio (V0.7.29.6, elegidas por el jugador): s = sensor de vetas, c = cuchara grande, h = segundo cabezal, z = cable rápido,
+  // r = carro rápido, b = taladro que se queda abajo. Nivel 1 de titanio, nivel 2 de titanio reforzado (más oscuro)
+  var UPA = { s: [{ circuito: 6, procesador: 2, titanio: 20, oro: 4 }], c: [{ titanio: 30, metal: 20, piezas: 15 }, { titanio: 60, metal: 40, piezas: 30 }], h: [{ circuito: 5, procesador: 1, titanio: 40, metal: 25, piezas: 20, oro: 2 }],
+    z: [{ titanio: 20, piezas: 15 }, { titanio: 40, piezas: 25, circuito: 2 }], r: [{ titanio: 25, piezas: 15 }, { titanio: 50, piezas: 25, circuito: 2 }], b: [{ procesador: 2, circuito: 6, titanio: 15 }] };
+  var UPAN = { s: 'SENSOR DE VETAS', c: 'CUCHARA GRANDE', h: 'SEGUNDO CABEZAL', z: 'CABLE RÁPIDO', r: 'CARRO RÁPIDO', b: 'TALADRO ABAJO' };
+  var UPAD = { s: 'antes de cada cavada mira qué hay abajo y cava primero las menas más raras de la capa (oro, platino, titanio...) antes que la piedra', c: 'saca el doble por viaje (nivel 2: el triple)', h: 'un segundo taladro con su cuerda al lado del primero: cava 8 casillas a la vez (2 x 4)', z: 'el cable baja y sube un 60% más rápido (nivel 2: 140%)', r: 'el carro y el puente se mueven un 60% más rápido de lado a lado y de arriba a abajo (nivel 2: 140%)', b: 'si va a seguir cavando la casilla de al lado, deja el taladro abajo en vez de subirlo cada vez' };
+  var RARE = { iridio: 10, osmio: 10, platino: 9, uranio: 9, oro: 8, cromo: 7, molibdeno: 7, menaTi: 6, plata: 6, wolframio: 6, cobalto: 5, niquel: 5, estano: 5, bauxita: 4, litio: 4, azufre: 3, carbon: 2, hierro: 1, cobre: 1 };
+  function upAMig(u0) { var u = { s: 0, c: 0, h: 0, z: 0, r: 0, b: 0 }; if (!u0 || typeof u0 !== 'object') return u; for (var k in u) u[k] = Math.max(0, Math.min(UPA[k].length, u0[k] | 0)); return u; }
   function upMig(u0) { var u = { g: 0, r: 0, z: 0, d: 0, c: 0, w: 0 }; if (!u0) return u; if ('g' in u0 || 'r' in u0) { u.g = Math.min(1, u0.g | 0); u.r = Math.min(2, u0.r | 0); u.z = Math.min(2, u0.z | 0); u.d = Math.min(1, u0.d | 0); u.c = Math.min(2, u0.c | 0); u.w = Math.min(1, u0.w | 0); }
     else if (u0.p === 'a' && u0.n >= 1) u.g = 1; else if (u0.p === 'b') { var n = Math.min(2, Math.max(0, u0.n | 0)); u.r = n; u.z = n; u.c = n; } return u; }
   // dureza de cada capa: cuánto más demora el taladro (la tierra 1, el basalto más de 3 veces)
@@ -178,22 +186,30 @@
 
     // ---- trabajo ----
     function sat(b) { return b.k === 'm' || b.k === 'a' ? h.sat(b) : 1; }
-    function up(b) { if (!b.up) b.up = b.k === 'm' ? upMig(null) : b.k !== 'b' ? { p: '', n: 0 } : { v: 0, c: 0, t: 0 }; else if (b.k === 'm' && !('g' in b.up)) b.up = upMig(b.up); return b.up; }
+    function up(b) { if (!b.up) b.up = b.k === 'm' ? upMig(null) : b.k === 'a' ? upAMig(null) : { v: 0, c: 0, t: 0 }; else if (b.k === 'm' && !('g' in b.up)) b.up = upMig(b.up); else if (b.k === 'a' && !('s' in b.up)) b.up = upAMig(b.up); return b.up; }
     // lo que dan las mejoras: mv velocidad al moverse, dr rapidez del taladro, cap casillas por viaje, g2 cava 2x2
     function eff(b) {
       var u = up(b);
-      if (b.k === 'a') return { mv: 1, dr: 1, cap: 4, g2: true };
+      if (b.k === 'a') return { mv: 1 + 0.6 * u.r * (u.r >= 2 ? 1.17 : 1), zf: 1 + 0.6 * u.z * (u.z >= 2 ? 1.17 : 1), dr: 1, cap: 4 * (u.h ? 2 : 1) * (1 + u.c), g2: true, h2: !!u.h, sn: !!u.s, lo: !!u.b, ac: 1 + 0.6 * u.r * (u.r >= 2 ? 1.17 : 1), az: 1 + 0.6 * u.z * (u.z >= 2 ? 1.17 : 1) }; /* el cable (zf) va aparte del carro (mv) */
       if (b.k === 'm') { var slow = u.g && !u.w ? 0.75 : 1; return { mv: (1 + 0.4 * u.r) * slow, zf: (1 + 0.4 * u.z) * slow, dr: 1, hd: u.d ? 1.5 : 1, cap: (u.g ? 4 : 1) * (1 + u.c), g2: !!u.g }; }
       return { mv: 1 + 0.15 * u.v, dr: 1 + 0.25 * u.t, cap: 1 + u.c };
     }
     function loadN(b) { return eff(b).cap; }
-    function upCostAll(b) { var u = up(b), o = {}; function addc(c) { for (var k in c) o[k] = (o[k] || 0) + c[k]; } if (b.k === 'm') { for (var r9 in UPG) for (var i = 0; i < (u[r9] || 0); i++) addc(UPG[r9][i]); } else ['v', 'c', 't'].forEach(function (r) { for (var i = 0; i < u[r]; i++) addc(UPB[r][i]); }); return o; }
+    function upCostAll(b) { var u = up(b), o = {}; function addc(c) { for (var k in c) o[k] = (o[k] || 0) + c[k]; } if (b.k === 'm') { for (var r9 in UPG) for (var i = 0; i < (u[r9] || 0); i++) addc(UPG[r9][i]); } else if (b.k === 'a') { for (var r8 in UPA) for (var i8 = 0; i8 < (u[r8] || 0); i8++) addc(UPA[r8][i8]); } else ['v', 'c', 't'].forEach(function (r) { for (var i = 0; i < u[r]; i++) addc(UPB[r][i]); }); return o; }
     function maxL(b, q) { return K(b).layers; }
     function reach(b, g, a) { var r = g.row(a); return r >= 0 && r < b.rn; }
     function objsOf(b, g) {
       var c = objC[b.id]; if (c && time - c.t < 3) return c.l;
       var q = g.q, l = h.objsIn(q.x0, q.y0, q.w, q.h).filter(function (o) { var a = b.ax ? Math.floor(o.x) - q.x0 : Math.floor(o.y) - q.y0; return reach(b, g, a); });
       objC[b.id] = { t: time, l: l }; return l;
+    }
+    // sensor de vetas: entre las casillas de la capa que toca, la de mena más rara (y más cerca). Lo que ve lo guarda en la cantera, de a poco
+    function sensePick(b, g, mn) {
+      var q = g.q, oc = q._oc || (q._oc = {}), fresh = 0, best = null, bs = 0;
+      for (var a = 0; a < g.L; a++) { if (!reach(b, g, a)) continue; for (var c = 0; c < g.W; c++) { var t = g.T(a, c), kk = (t[1] - q.y0) * q.w + (t[0] - q.x0); if (q.dd[kk] !== mn) continue;
+        var key = kk * 16 + mn + 1, o = oc[key]; if (o === undefined) { if (fresh >= 120) continue; fresh++; o = oc[key] = (h.oreAt ? h.oreAt(t[0], t[1], mn + 1) : null) || ''; }
+        var rk = RARE[o] || 0; if (!rk) continue; var sc = rk * 100 - Math.abs(a - b.u) - Math.abs(c - b.v) * 0.6; if (sc > bs) { bs = sc; best = { a: a, c: c, o: o }; } } }
+      b.sens = best ? best.o : ''; return best;
     }
     function pickJob(b, g) {
       var q = g.q, ob = objsOf(b, g);
@@ -204,13 +220,16 @@
       // la capa más alta que falta, fila por fila desde la tolva, en zigzag
       var ml = maxL(b, q), mn = 9; for (var k = 0; k < q.dd.length; k++) if (q.dd[k] < ml && q.dd[k] < mn) { var a0 = b.ax ? k % q.w : (k / q.w) | 0; if (reach(b, g, a0)) mn = q.dd[k]; }
       if (mn === 9) return null;
-      for (var r = 0; r < g.L; r++) {
-        var a = b.he ? g.L - 1 - r : r; if (!reach(b, g, a)) continue;
-        for (var s = 0; s < g.W; s++) { var c2 = r % 2 ? g.W - 1 - s : s, t = g.T(a, c2), kk = (t[1] - q.y0) * q.w + (t[0] - q.x0); if (q.dd[kk] !== mn) continue;
+      var EJ = eff(b), sens = EJ.sn ? sensePick(b, g, mn) : null;
+      function jobAt(a, c2) { var t = g.T(a, c2), kk = (t[1] - q.y0) * q.w + (t[0] - q.x0); if (q.dd[kk] !== mn) return null;
           var tl = [{ i: t[0] - q.x0, j: t[1] - q.y0, a: a, c: c2 }];
-          if (eff(b).g2) { var dc = c2 + 1 < g.W ? 1 : -1, da = b.he ? -1 : 1; [[0, dc], [da, 0], [da, dc]].forEach(function (o9) { var a9 = a + o9[0], c9 = c2 + o9[1]; if (a9 < 0 || a9 >= g.L || c9 < 0 || c9 >= g.W || !reach(b, g, a9)) return; var t9 = g.T(a9, c9), k9 = (t9[1] - q.y0) * q.w + (t9[0] - q.x0); if (q.dd[k9] === mn) tl.push({ i: t9[0] - q.x0, j: t9[1] - q.y0, a: a9, c: c9 }); }); }
+          if (EJ.g2) { var bw = EJ.h2 ? 4 : 2, dc = c2 + bw - 1 < g.W ? 1 : -1, da = b.he ? -1 : 1, OF = []; for (var oa = 0; oa < 2; oa++) for (var oc = 0; oc < bw; oc++) if (oa || oc) OF.push([oa * da, oc * dc]); OF.forEach(function (o9) { var a9 = a + o9[0], c9 = c2 + o9[1]; if (a9 < 0 || a9 >= g.L || c9 < 0 || c9 >= g.W || !reach(b, g, a9)) return; var t9 = g.T(a9, c9), k9 = (t9[1] - q.y0) * q.w + (t9[0] - q.x0); if (q.dd[k9] === mn) tl.push({ i: t9[0] - q.x0, j: t9[1] - q.y0, a: a9, c: c9 }); }); }
           var sa = 0, sc = 0; tl.forEach(function (t9) { sa += t9.a; sc += t9.c; });
           return { t: 'dig', a: sa / tl.length + 0.5, c: sc / tl.length + 0.5, i: tl[0].i, j: tl[0].j, tl: tl, d: mn }; }
+      if (sens) { var js = jobAt(sens.a, sens.c); if (js) return js; } /* sensor de vetas: primero la mena más rara */
+      for (var r = 0; r < g.L; r++) {
+        var a = b.he ? g.L - 1 - r : r; if (!reach(b, g, a)) continue;
+        for (var s = 0; s < g.W; s++) { var jj = jobAt(a, r % 2 ? g.W - 1 - s : s); if (jj) return jj; }
       }
       return null;
     }
@@ -223,7 +242,7 @@
       var KD = K(b), s = sat(b), q = g.q, HB = KD.HB, zT = HB - 0.45;
       b.on = s > 0; if (!b.on) { b.ph2 = 'energia'; return; }
       var E = eff(b), sDr = s * E.dr; s *= E.mv; var wb = h.waterBoost ? h.waterBoost(b) : 1; s *= wb; var zk = E.zf ? E.zf / E.mv : 1;
-      var aU = 2.2 * s, aV = 3 * s, aZ = 2.4 * s, sp;
+      var aU = 2.2 * s * (E.ac || 1), aV = 3 * s * (E.ac || 1), aZ = 2.4 * s * (E.az || 1), sp; /* titanio: el carro y el cable rápidos también arrancan y frenan más fuerte */
       function moveUV(tu, tv) { sp = approach(b.u, b.vu || 0, tu, KD.sU * s, aU, dt); b.u = sp[0]; b.vu = sp[1]; sp = approach(b.v, b.vv || 0, tv, KD.sV * s, aV, dt); b.v = sp[0]; b.vv = sp[1]; return Math.abs(b.u - tu) < 0.01 && Math.abs(b.v - tv) < 0.01 && !b.vu && !b.vv; }
       function moveZ(tz) { sp = approach(b.z, b.vz || 0, tz, KD.sZ * s * zk, aZ * zk, dt); b.z = sp[0]; b.vz = sp[1]; b.drum = (b.drum || 0) + Math.abs(b.vz) * dt * 6; return Math.abs(b.z - tz) < 0.01 && !b.vz; }
       b.ph2 = '';
@@ -241,6 +260,7 @@
       var jb = b.job;
       if (b.ph === 'ir') {
         if (!jb) { b.ph = 'idle'; return; }
+        if (b.low) { if (moveUV(jb.a, jb.c)) { b.low = false; b.ph = 'bajar'; } return; } /* taladro abajo: se corre a la casilla de al lado sin subir */
         if (b.z < zT - 0.05) { moveZ(zT); return; }
         moveZ(zT);
         if (moveUV(jb.a, jb.c)) { b.ph = 'bajar'; }
@@ -266,7 +286,8 @@
         if (Math.random() < dt * 10 * h.Q()) { if (o.tree) h.leaves(o.x, o.y); else h.dust(o.x + (Math.random() - 0.5) * 0.6, o.y + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5), (Math.random() - 0.5), 0.8, 0.5, 1); }
         if (b.tm >= T2) { var it2 = h.takeObj(o); b.carry = { it: it2, vis: o.tree ? 'tronco' : o.bush ? 'hojas' : 'roca', sz: o.tree ? 1.0 : 0.75 }; b.claw = time; b.shake = 0; b.ph = 'subir'; b.job = null; objC[b.id] = null; }
       } else if (b.ph === 'subir') {
-        if (moveZ(zT)) {
+        if (E.lo && b.carry && b.carry.dig && !b.carry.ore && b.carry.n < loadN(b) && b.z < -0.3 && !b.lowT) { b.lowT = 1; var jl = pickJob(b, g); if (jl && jl.t === 'dig' && b.carry.n + jl.tl.length <= loadN(b) && hopRoomN(b, b.carry.n + jl.tl.length) && Math.abs(-jl.d - b.z) < 1.2 && Math.abs(jl.a - b.u) + Math.abs(jl.c - b.v) < 4.5) { b.lowT = 0; b.job = jl; b.low = true; b.ph = 'ir'; return; } }
+        if (moveZ(zT)) { b.lowT = 0;
           if (b.carry && b.carry.dig && !b.carry.ore && b.carry.n < loadN(b)) { var jn = pickJob(b, g); if (jn && jn.t === 'dig' && b.carry.n + jn.tl.length <= loadN(b) && hopRoomN(b, b.carry.n + jn.tl.length)) { b.job = jn; b.ph = 'ir'; return; } }
           b.ph = b.carry ? 'tolva' : 'idle';
         }
@@ -319,7 +340,8 @@
     }
     function sprite(AM, b, n) { return (copperPart(b, n) && AM['c' + n]) || AM[(K(b).art) + n]; }
     function drawCrane(b, AM, ctx, ghost) {
-      var UM = b.k === 'm' && !ghost ? up(b) : { g: 0, r: 0, z: 0, d: 0, c: 0, w: 0 }, PL = function (n) { return n >= 2 ? AM.upPlM : AM.upPlH; };
+      var UA0 = b.k === 'a' && !ghost ? up(b) : null, UM = b.k === 'm' && !ghost ? up(b) : UA0 ? { g: 0, r: UA0.r, z: UA0.z, d: 0, c: UA0.c, w: 0, s: UA0.s, h: UA0.h, b: UA0.b } : { g: 0, r: 0, z: 0, d: 0, c: 0, w: 0 }, PL = function (n) { return b.k === 'a' ? AM.upPlM : n >= 2 ? AM.upPlM : AM.upPlH; };
+      var PT = function (n) { return b.k === 'a' ? (n >= 2 ? [0.6, 0.7, 0.88] : [0.97, 1.02, 1.1]) : [1, 1, 1]; }; /* titanio: nivel 1 claro, nivel 2 reforzado (más oscuro) */
       var g = G(b); if (!g) return; var q = g.q, lo = h.low, hi = h.high, KD = K(b), HB = KD.HB, art = KD.art;
       var mid = g.W2(g.L / 2, g.W / 2); if (!inView(mid.x, mid.y, ctx, Math.max(g.L, g.W) / 2 + 4)) return;
       var GC = ghost ? (ghost.bad ? [1, 0.35, 0.3] : [0.35, 0.75, 1]) : null, aA = g.angA, aC = aA + Math.PI / 2, night = h.sun() < 0.35;
@@ -355,21 +377,24 @@
       // cabeza (antes que el puente: cuando está arriba queda tapada)
       var headOK = !ghost && b.hp >= 1;
       if (headOK) {
+        var grp = b.job && b.job.tl && b.job.tl.length > 1 ? 1.7 : 1, v0h = v;
+        (UM.h ? [-1, 1] : [0]).forEach(function (hoV) { var v = v0h + hoV; /* segundo cabezal: dos taladros lado a lado, cada uno con su cuerda */
         var hpos = g.W2(u + (b.shake || 0), v), hs = scr(hpos, z), sc = zs(z), sh = zsh(z), tp = scr(g.W2(u, v), HB);
         if (z < HB - 0.5) seg(lo, tp.x, tp.y + 0.08, hs.x, hs.y, art === 'w' ? 0.07 : 0.06, null, art === 'w' ? 0.78 * sh : 0.2, art === 'w' ? 0.68 * sh : 0.21, art === 'w' ? 0.45 * sh : 0.23, 1, 3);
         if (z > 0.05) quad(lo, hpos.x + 0.12 * z, hpos.y + 0.18 * z, 0.8 * sc, 0.8 * sc, 0, AM.sombra, 0, 0, 0, 0.3, 0);
         var drilling = b.ph === 'cavar' && !b._vis, open = (b.ph === 'bajar' || b.ph === 'agarrar') && !b.carry || (b.ph === 'soltar' && Math.abs(b.z - 0.55) < 0.05) || time - (b.claw || -9) < 0.35;
         if (drilling) { if (grp > 1) [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]].forEach(function (o9, i9) { quad(lo, hs.x + o9[0] * sc, hs.y + o9[1] * sc, 0.8 * sc, 0.8 * sc, (b.spin || 0) * (i9 % 2 ? -1 : 1), sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); }); else quad(lo, hs.x, hs.y, 0.95 * sc, 0.95 * sc, b.spin || 0, sprite(AM, b, 'Corte'), sh * (UM.d ? 0.75 : 1), sh * (UM.d ? 0.85 : 1), sh * (UM.d ? 1.1 : 1), 1, 0); quad(lo, hs.x, hs.y, 1.25 * grp * sc, 1.25 * grp * sc, time * 3, AM.grieta, 0.15, 0.12, 0.1, 0.55 * Math.min(1, b.tm / Math.max(0.3, KD.drill / Math.max(0.1, sat(b) * eff(b).dr))), 0); }
         if (b.carry) drawCarry(AM, b.carry, hs.x, hs.y + 0.04 * sc, sc * 0.95, sh);
-        var bk2 = art === 'w' ? 0.8 * (1 + 0.06 * (up(b).c || 0)) : 0.9, grp = b.job && b.job.tl && b.job.tl.length > 1 ? 1.7 : 1;
+        var bk2 = art === 'w' ? 0.8 * (1 + 0.06 * (up(b).c || 0)) : 0.9;
         if (UM.c) bk2 *= 1 + 0.15 * UM.c;
         if (!drilling) quad(lo, hs.x, hs.y, bk2 * sc, bk2 * sc, art === 'w' ? aC : 0.4, sprite(AM, b, 'Garra' + (open ? 1 : 0)), sh, sh, sh, 1, 0);
         if (b.carry && art === 'w') drawCarry(AM, b.carry, hs.x, hs.y, sc * 0.6, sh);
         quad(lo, hs.x, hs.y, (art === 'w' ? 0.72 : 0.6) * sc * (UM.g ? 1.35 : 1), (art === 'w' ? 0.72 : 0.6) * sc * (UM.g ? 1.35 : 1), art === 'w' ? aC : 0, sprite(AM, b, 'Cabeza'), sh, sh, sh, 1, 0);
         if (UM.d && AM.upPlM) quad(lo, hs.x, hs.y, 0.34 * sc, 0.34 * sc, 0.785, AM.upPlM, sh * 0.85, sh * 0.92, sh * 1.05, 1, 0); // taladro endurecido: tapa de metal azulado
-        if (UM.c && AM.upAro) { var ac = UM.c >= 2 ? 1 : 0.68; quad(lo, hs.x, hs.y, (1.0 + 0.12 * UM.c) * sc * (UM.g ? 1.3 : 1), (1.0 + 0.12 * UM.c) * sc * (UM.g ? 1.3 : 1), 0.4, AM.upAro, ac * sh, (ac + 0.01) * sh, (ac + 0.04) * sh, 1, 0); } // balde grande: aro de placas
+        if (UM.c && AM.upAro) { var ac = b.k === 'a' ? PT(UM.c)[1] : UM.c >= 2 ? 1 : 0.68; quad(lo, hs.x, hs.y, (1.0 + 0.12 * UM.c) * sc * (UM.g ? 1.3 : 1), (1.0 + 0.12 * UM.c) * sc * (UM.g ? 1.3 : 1), 0.4, AM.upAro, ac * sh, (ac + 0.01) * sh, (ac + 0.04) * sh, 1, 0); } // balde grande: aro de placas
         if (b.carry && art !== 'w' && b.carry.vis === 'tronco') drawCarry(AM, b.carry, hs.x, hs.y, sc, sh);
         if (drilling && (b.k !== 'b' || night)) quad(hi, hs.x, hs.y, 1.6 * sc, 1.6 * sc, 0, AM.brillo, 1, 0.8, 0.5, 0.18, 1);
+        });
       } else if (ghost || b.bp >= 1) { var hh0 = scr(g.W2(u, v), z); Q(lo, hh0, 0.55, 0.55, 0, sprite(AM, b, 'Cabeza'), 1, 1, 1, 1, 0, false); }
       // patas del pórtico: de cada cabezal (en el suelo) al extremo del puente (en alto)
       var legC = art === 'w' ? [0.55, 0.38, 0.2] : [0.85, 0.62, 0.14];
@@ -380,15 +405,17 @@
           if (art === 'w') seg(lo, g.W2(u - 0.32, c + 0.5).x, g.W2(u - 0.32, c + 0.5).y - 0.12, g.W2(u + 0.32, c + 0.5).x, g.W2(u + 0.32, c + 0.5).y - 0.12, 0.05, null, 0.78, 0.68, 0.45, 1, 3);
         }
         Q(lo, base, 0.95 * g.th, 0.95 * g.th, aA + Math.PI / 2, sprite(AM, b, 'Cabezal'), 1, 1, 1, 1, 0, bridgeOK);
-        if (UM.r && bridgeOK && PL(UM.r)) Q(lo, base, 0.6 * g.th, 0.5 * g.th, aA + Math.PI / 2, PL(UM.r), 1, 1, 1, 1, 0, true);
+        if (UM.r && bridgeOK && PL(UM.r)) Q(lo, base, 0.6 * g.th, 0.5 * g.th, aA + Math.PI / 2, PL(UM.r), PT(UM.r)[0], PT(UM.r)[1], PT(UM.r)[2], 1, 0, true);
       });
       // el puente: un tramo por casilla de rueda a rueda
       var nseg = g.W + 2 * g.th, built2 = ghost ? 0 : Math.floor(nseg * Math.min(1, b.bp)), mv = !ghost && (Math.abs(b.vu || 0) > 0.05);
-      for (var s = 0; s < nseg; s++) { var p2 = scr(g.W2(u, s - g.th + 0.5), HB); Q(lo, p2, 1.02 * zs(HB), g.th > 1 ? 1.5 : 1.0, aC, sprite(AM, b, 'Viga'), 1, 1, 1, 1, 0, s < built2); if (UM.r && s < built2 && PL(UM.r)) Q(lo, p2, 0.9 * zs(HB), (g.th > 1 ? 1.5 : 1.0) * 0.62, aC, PL(UM.r), 1, 1, 1, 1, 0, true); } // riel reforzado: placas sobre el puente
+      for (var s = 0; s < nseg; s++) { var p2 = scr(g.W2(u, s - g.th + 0.5), HB); Q(lo, p2, 1.02 * zs(HB), g.th > 1 ? 1.5 : 1.0, aC, sprite(AM, b, 'Viga'), 1, 1, 1, 1, 0, s < built2); if (UM.r && s < built2 && PL(UM.r)) Q(lo, p2, 0.9 * zs(HB), (g.th > 1 ? 1.5 : 1.0) * 0.62, aC, PL(UM.r), PT(UM.r)[0], PT(UM.r)[1], PT(UM.r)[2], 1, 0, true); } // riel reforzado: placas sobre el puente
       // carro con su tambor que gira cuando sube o baja la cabeza
       var cp = scr(g.W2(u, v), HB), fr = ((b.drum || 0) | 0) % 3;
       Q(lo, cp, 1.05 * zs(HB) * (g.th > 1 ? 1.6 : 1), 1.05 * zs(HB) * (g.th > 1 ? 1.6 : 1), aC, sprite(AM, b, 'Carro' + fr), 1, 1, 1, 1, 0, headOK);
-      if (UM.z && headOK && AM.upTam) { var zc = UM.z >= 2 ? 1 : 0.62, zsz = 0.92 * zs(HB) * (g.th > 1 ? 1.6 : 1); Q(lo, cp, zsz, zsz, aC, AM.upTam, zc, zc + 0.01, zc + 0.04, 1, 0, true); } // malacate: tambor con carcasa de placas
+      if (UM.z && headOK && AM.upTam) { var zc = UM.z >= 2 ? 1 : 0.62; if (b.k === 'a') zc = PT(UM.z)[1]; var zsz = 0.92 * zs(HB) * (g.th > 1 ? 1.6 : 1); Q(lo, cp, zsz, zsz, aC, AM.upTam, zc, zc + 0.01, zc + 0.04, 1, 0, true); } // malacate: tambor con carcasa de placas
+      if (UM.s && headOK) { var szc = 1.05 * zs(HB) * (g.th > 1 ? 1.6 : 1), sp0 = { x: cp.x + 0.42 * szc, y: cp.y - 0.42 * szc }, sw0 = time * 2.6; quad(lo, sp0.x, sp0.y, 0.66, 0.66, 0, null, 0.1, 0.11, 0.13, 1, 3); quad(lo, sp0.x, sp0.y, 0.54, 0.54, 0, null, 0.1, 0.26, 0.15, 1, 3); quad(lo, sp0.x, sp0.y, 0.3, 0.3, 0, null, 0.14, 0.36, 0.22, 1, 3); quad(lo, sp0.x, sp0.y - 0.36, 0.5, 0.08, 0, null, 0.55, 0.6, 0.66, 1, 3); seg(lo, sp0.x, sp0.y, sp0.x + Math.cos(sw0) * 0.25, sp0.y + Math.sin(sw0) * 0.25, 0.05, null, 0.55, 1, 0.65, 0.95, 3); if (b.sens && Math.sin(time * 8) > 0) quad(hi, sp0.x, sp0.y, 0.8, 0.8, 0, AM.brillo, 0.4, 1, 0.5, 0.55, 1); } /* sensor de vetas: pantalla verde con barrido; parpadea cuando encontró mena */
+      if (UM.b && headOK) { var szb = 1.05 * zs(HB) * (g.th > 1 ? 1.6 : 1), bp0 = { x: cp.x - 0.42 * szb, y: cp.y + 0.42 * szb }; quad(lo, bp0.x, bp0.y, 0.52, 0.52, 0, null, 0.08, 0.09, 0.1, 1, 3); quad(lo, bp0.x, bp0.y, 0.38, 0.38, 0, null, 0.12, 0.3, 0.18, 1, 3); quad(lo, bp0.x, bp0.y, 0.2, 0.2, 0, null, 0.06, 0.07, 0.08, 1, 3); quad(lo, bp0.x + 0.12, bp0.y - 0.12, 0.09, 0.09, 0, null, b.low ? 0.4 : 0.15, b.low ? 0.8 : 0.35, 1, 1, 3); if (b.low) quad(hi, bp0.x, bp0.y, 0.4, 0.4, 0, AM.brillo, 0.3, 0.6, 1, 0.5, 1); } /* taladro abajo: caja con procesador y luz azul */
       if (UM.w && headOK && AM.upPeso) { var wp = scr(g.W2(u, v + (v < g.W / 2 ? 1.1 : -1.1)), HB); Q(lo, wp, 0.8 * zs(HB), 0.8 * zs(HB), aC, AM.upPeso, 1, 1, 1, 1, 0, true); } // contrapeso: bloque al lado del carro
       // balizas que giran mientras el puente se mueve; luz de trabajo de noche
       if (bridgeOK && (mv || night)) g.sides.forEach(function (c) { var bp = g.W2(u, c + 0.5), bl = 0.5 + 0.5 * Math.sin(time * 9); quad(hi, bp.x, bp.y + 0.2, 0.7, 0.7, 0, AM.brillo, 1, 0.65, 0.2, (mv ? 0.5 * bl : 0.15), 1); });
@@ -449,13 +476,19 @@
       var u = up(b), E = eff(b);
       if (b.k === 'b') return 'Mejoras: moverse ' + u.v + '/2 · capacidad ' + u.c + '/2 · taladro ' + u.t + '/2 (lleva ' + E.cap + (E.cap === 1 ? ' casilla' : ' casillas') + ' por viaje).';
       if (b.k === 'm') { var on = []; for (var r9 in UPG) if (u[r9]) on.push(UPGN[r9].toLowerCase() + (UPG[r9].length > 1 ? ' ' + u[r9] + '/' + UPG[r9].length : '')); return on.length ? 'Mejoras: ' + on.join(' · ') + '.' : 'Sin mejoras.'; }
+      if (b.k === 'a') { var on2 = []; for (var r7 in UPA) if (u[r7]) on2.push(UPAN[r7].toLowerCase() + (UPA[r7].length > 1 ? ' ' + u[r7] + '/' + UPA[r7].length : '')); return on2.length ? 'Mejoras: ' + on2.join(' · ') + '.' : 'Sin mejoras.'; }
       return 'Sin mejoras.';
     }
     // tarjeta de mejoras: el árbol de cada grúa
     function upCard(b) {
       var u = up(b), l = [upTxt(b)], B = [];
       function buy(cst, fn, nm) { return function () { if (!h.payable(cst)) { h.toast('La mejora cuesta ' + h.costTxt(cst) + '.'); return; } h.pay(cst); fn(); b.upT = time; h.save(); h.toast('Mejora lista: ' + nm + '. ' + upTxt(b)); }; }
-      if (b.k === 'a') l.push('Todavía no tiene mejoras: llegarán con los componentes electrónicos de oro y estaño.');
+      if (b.k === 'a') {
+        l.push('Puedes tener todas. Se ven en la grúa: nivel 1 de titanio, nivel 2 de titanio reforzado.');
+        ['s', 'c', 'h', 'z', 'r', 'b'].forEach(function (r) { var nmax = UPA[r].length, nv = u[r] || 0;
+          l.push({ t: UPAN[r] + (nmax > 1 ? ' ' + nv + '/' + nmax : nv ? ' ✓' : ''), s: UPAD[r] + '.' + (nv < nmax ? ' Cuesta ' + h.costTxt(UPA[r][nv]) + '.' : '') });
+          if (nv >= nmax) return; var cst = UPA[r][nv]; B.push([UPAN[r] + (nmax > 1 ? ' ' + (nv + 1) : ''), buy(cst, function () { u[r] = nv + 1; }, UPAN[r].toLowerCase() + (nmax > 1 ? ' ' + (nv + 1) : '')), !h.payable(cst)]); });
+      }
       else if (b.k === 'b') {
         l.push('Puedes tener las tres ramas. Cada nivel: moverse +15%, capacidad +1 casilla por viaje, taladro rompe un 25% más rápido.');
         ['v', 'c', 't'].forEach(function (r) { if (u[r] >= 2) return; var cst = UPB[r][u[r]]; B.push([UPN[r] + ' ' + (u[r] + 1) + ' (' + h.costTxt(cst).toUpperCase() + ')', buy(cst, function () { u[r]++; }, UPN[r].toLowerCase() + ' ' + (u[r] + 1)), !h.payable(cst)]); });
@@ -473,6 +506,7 @@
     function cardFor(b) {
       var g = G(b); if (!g) return null; var q = g.q, KD = K(b), l = [stateTxt(b, g), upTxt(b), hopTxt(b, g), 'Cada boca de la tolva con una cinta al frente (o el núcleo pegado) saca lo que hay.', 'Cantera de ' + g.W + ' x ' + g.L + ' · permiso hasta la ' + h.capa(q.ok || 1) + ' (llega hasta la ' + h.capa(KD.layers) + ')'];
       if (b.k !== 'b' && built(b) && b.net) l.push('Energía de su red: ' + Math.round(b.net.prod * 10) / 10 + ' / ' + Math.round(b.net.dem * 10) / 10);
+      if (b.k === 'a' && built(b)) { var gz = h.greased ? h.greased(b.id) : 0, wz = h.waterBoost ? h.waterBoost(b) : 1; l.push(gz > 0 ? 'Con grasa de alta temperatura (' + Math.round(gz * 100) + '%): se mueve y baja la cuerda ' + Math.round(gz * 150) + '% más rápido y gasta ' + (K(b).pw * 1.5) + ' de energía en vez de ' + K(b).pw + '.' : wz > 1 ? 'Con agua: se mueve y baja la cuerda ' + Math.round((wz - 1) * 100) + '% más rápido. Con grasa de alta temperatura sería 150%.' : 'Une a su toma un tubo con grasa de alta temperatura (refinería de grasa): se mueve y baja la cuerda 150% más rápido, pero gasta un 50% más de energía.'); }
       if (upM === b) return upCard(b);
       if (rmAsk === b) return { t: '¿QUITAR LA GRÚA?', l: ['Se desarman los rieles, el puente, el carro y la tolva, y te devuelvo lo que costaron (también las mejoras y lo que haya en la tolva).', 'El hoyo queda cavado tal como está. Para seguir cavándolo, pon otra grúa que lo cubra entero.'], b: [['CONFIRMAR', function () { rmAsk = null; h.removeCrane(b); }, false, 'prim'], ['CANCELAR', function () { rmAsk = null; }]] };
       var B = [], w = h.waitsLayer(q);
@@ -511,7 +545,7 @@
         var b = { id: String(o.id || o.q).slice(0, 12), q: o.q, k: o.k === 'm' || o.k === 'a' ? o.k : 'b', ax: o.ax ? 1 : 0, he: o.he ? 1 : 0, rn: Math.max(0, o.rn | 0), bp: Math.min(1, Math.max(0, +o.bp || 0)), hp: Math.min(1, Math.max(0, +o.hp || 0)), tp: Math.min(1, Math.max(0, +o.tp || 0)), u: +o.u || 0, v: +o.v || 0, z: +o.z || 1, pm: pm, hop: hop, ph: 'idle', wl: o.wl || null };
         var u0 = o.up && typeof o.up === 'object' ? o.up : null, olv = Math.min(3, Math.max(1, o.lv | 0 || 1));
         // mejoras: las de antes (nivel 2 y 3) pasan al árbol nuevo sin perder lo pagado
-        if (b.k === 'a') b.up = { p: '', n: 0 };
+        if (b.k === 'a') b.up = upAMig(u0);
         else if (b.k === 'm') b.up = upMig(u0);
         else b.up = u0 ? { v: Math.min(2, Math.max(0, u0.v | 0)), c: Math.min(2, Math.max(0, u0.c | 0)), t: Math.min(2, Math.max(0, u0.t | 0)) } : { v: olv - 1, c: olv - 1, t: 0 };
         if (o.ca && typeof o.ca === 'object') { var it = {}; for (var k2 in o.ca) if (h.NAMES[k2]) it[k2] = o.ca[k2] | 0; b.carry = { it: it, vis: domOf(it), sz: 0.7, n: o.cn | 0 || 1, dig: !!o.cn }; }
@@ -565,7 +599,7 @@
       busy: function () { return !!(pa || pr || ext); },
       clear: function () { pa = pr = null; ext = null; sel = null; upM = null; rmAsk = null; },
       remove: remove, serialize: serialize, parse: parse, layers: function (q) { var b = this.forPit(q); return b ? K(b).layers : 0; },
-      pwList: function () { return list().filter(function (b) { return b.k !== 'b'; }).map(function (b) { b.t = 'grua'; b.pwd = K(b).pw; b.p = built(b) ? 1 : 0; var g = G(b); if (g) { var p = g.W2(g.hu, g.hv); b.pcx = p.x; b.pcy = p.y; } return b; }); },
+      pwList: function () { return list().filter(function (b) { return b.k !== 'b'; }).map(function (b) { b.t = 'grua'; b.pwd = K(b).pw * (b.k === 'a' && h.greased && h.greased(b.id) > 0 ? 1.5 : 1); /* con grasa gasta un 50% más de energía */ b.p = built(b) ? 1 : 0; var g = G(b); if (g) { var p = g.W2(g.hu, g.hv); b.pcx = p.x; b.pcy = p.y; } return b; }); },
       cost: cost
     };
   }
