@@ -40,7 +40,8 @@
     ensMun: { n: 'Ensambladora de munición', s: 3, cost: { hierro: 40, cobre: 20, piezas: 10, mortero: 25 }, pw: 2, chain: true, def: 'a99', chainMap: { a99: ['a99', 'polvora'], a99L: ['a99L', 'polvora'], polvora: ['polvora'] },
       rec: { i: { hierro: 2, cobre: 1, polvora: 2 }, o: 'a99', t: 6 }, recs: [{ i: { hierro: 2, cobre: 1, polvora: 2 }, o: 'a99', t: 6 }, { i: { aluminio: 2, cobre: 1, polvora: 2 }, o: 'a99L', t: 6 }, { i: { azufre: 1, carbon: 1 }, o: 'polvora', n: 2, t: 3 }],
       d: 'Hace la Munición tipo A-99 TITÁN (antimaterial de 20 mm con punta de cobre) en cajas de 5 proyectiles. Casquillo de hierro: la normal. Casquillo de aluminio: la ligera, igual de potente pero el dron lleva el doble por viaje. La pólvora (1 azufre + 1 carbón → 2) la hace adentro. Usa energía.' },
-    torreta: { n: 'Torreta A-99', s: 2, cost: { hierro: 45, metal: 20, piezas: 12, mortero: 20 }, ammo: true, d: 'Torreta de 20 mm para tierra y mar: gira lento y dispara lento, pero cada bala pega fuerte. Recibe cajas de Munición A-99 por cinta o desde un alijo pegado (hasta 10 cajas). Doble toque sobre ella en el modo VISTA o COMANDO para manejarla a mano.' },
+    torreta: { n: 'Torreta A-99', s: 2, cost: { hierro: 45, metal: 20, piezas: 12, mortero: 20 }, ammo: true, d: 'Torreta de 20 mm para tierra y mar: gira lento y dispara lento, pero cada bala pega fuerte. Recibe cajas de Munición A-99 por cinta o desde un alijo pegado (hasta 10 cajas). Doble toque sobre ella en el modo VISTA o COMANDO para manejarla a mano. Se fabrica en la fábrica de armamento y la lleva tu dron (ENGANCHAR en el modo VISTA).' },
+    fabArm: { n: 'Fábrica de armamento', s: 4, pw: 2, cost: { metal: 80, hierro: 50, mortero: 60, circuito: 8, procesador: 2 }, d: 'Imprime torretas capa por capa sobre su cama, con energía. Cuando una queda lista, tu dron la engancha (botón ENGANCHAR en el modo VISTA) y la suelta donde la quieras dentro de tu zona.' },
     refTi: { n: 'Refinería de titanio', s: 2, cost: { metal: 45, hierro: 25, mortero: 30, circuito: 4 }, pw: 2, rec: { i: { menaTi: 2, carbon: 1 }, o: 'titanio', t: 4 }, d: 'Calienta la mena de titanio con carbón y separa el metal: sale titanio refinado, el que piden las construcciones. Usa energía.' },
     estDron: { n: 'Estación de drones', s: 4, pw: 1, cost: { metal: 40, hierro: 30, mortero: 40, circuito: 4, procesador: 2 }, d: 'Fabrica hasta 4 drones ayudantes chicos (sin armas) y los recarga con energía. Se une sola al núcleo más cercano (el central o uno portátil) y sus drones trabajan solo en la zona de construcción de ese núcleo: cortan árboles, recogen piedras sueltas o llevan al núcleo lo que junta tu dron, 30 por viaje.' },
     hidro: { n: 'Central hidroeléctrica', line: true, costTile: { hierro: 2, mortero: 2, piedra: 2 }, d: 'De una orilla a la otra de un río. Primero pones el plano; el dron la va armando con lo que tengas. Cada casilla de agua da energía.' }
@@ -48,7 +49,7 @@
   // taladro y bomba salieron del juego (sacaban sin fin); el ascensor también salió (V0.7.17), pero su código queda guardado por si vuelve.
   // Siguen en ORDER para leer partidas viejas: al cargar se quitan y se devuelve lo que costaron.
   var GONE = { taladro: 1, bomba: 1, ascensor: 1 };
-  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica', 'empacadora', 'mezcladora', 'refTi', 'estDron', 'refC', 'alijo', 'alijoD', 'refAl', 'ensMun', 'torreta'];
+  var ORDER = ['cinta', 'router', 'cruce', 'puenteC', 'clasif', 'clasifI', 'descarga', 'ascensor', 'taladro', 'horno', 'refineria', 'hornoSi', 'bomba', 'nodo', 'hidro', 'faro', 'abono', 'ensambla', 'arenero', 'eolica', 'empacadora', 'mezcladora', 'refTi', 'estDron', 'refC', 'alijo', 'alijoD', 'refAl', 'ensMun', 'torreta', 'fabArm'];
   var LOGI = { cinta: 1, router: 1, cruce: 1, puenteC: 1, clasif: 1, clasifI: 1, descarga: 1, ascensor: 1 };
   // dibuja una cosa de las cintas con su propia forma (o un cuadradito de su color si falta el dibujo)
   function itemQ(lo, AM, k, x, y, sz, rot, al) { var sp = AM['it_' + k], A = al === undefined ? 1 : al; if (sp) { quad(lo, x, y, sz, sz, rot || 0, sp, 1, 1, 1, A, 0); return; } var ic = ITEMC[k] || [1, 1, 1]; quad(lo, x, y, 0.24, 0.24, 0, null, ic[0], ic[1], ic[2], A, 7); }
@@ -65,6 +66,7 @@
   var LVM = { refC: { L: CARB, inK: 'madera', out: 'carbonN', sp: 'iRefC', glow: [1, 0.5, 0.15], msg: 'ahora va más rápido' }, refAl: { L: ALU, inK: 'bauxita', out: 'aluminio', sp: 'iRefAl', glow: [0.7, 0.85, 1], msg: 'ahora va más rápido' } };
   Object.keys(LVM).forEach(function (t) { var M = LVM[t]; M.R = {}; [1, 2, 3].forEach(function (lv) { var r = { i: {}, o: M.out, t: M.L[lv].t }; r.i[M.inK] = M.L[lv].i; M.R[lv] = r; }); });
   var TUR_SIDE = 0.3, TUR_MZ = 1.05, TUR_EJ = null; // TUR_EJ: de dónde salen los casquillos (a la derecha, adelante) en casillas // el cañón va corrido hacia la derecha de la cabeza; distancia del centro a la boca (con el diseño de Mewtty se cambian al dibujar)
+  var FAB_T = 90; // segundos que tarda la fábrica de armamento en imprimir una torreta (con toda la energía)
   var TUR_BOX = 10, TUR_SHOTS = 5, TUR_TURN = 0.9, TUR_CD = 1.7, BUL_SP = 24, BUL_R = 24; // torreta: cajas que guarda, balas por caja, giro (rad/s), segundos entre disparos, velocidad y alcance de la bala
   var ALIJO_CAP = 200, DR_CAP = 20, DR_SP = 5, DR_R = 60; // alijo: lo que guarda; su dron: lo que lleva por viaje, casillas por segundo y alcance
   var AREN_T = 2.0; // segundos por arena con las 4 casillas sobre arena, con toda la energía y sin agua
@@ -183,6 +185,7 @@
       // cinta elevada: se tocan las dos puntas (nuevas o ya puestas) y quedan unidas mirando de una a la otra
       if (t === 'puenteC') { var ex0 = planAt(tx, ty) || at(tx, ty); if (ex0 && ex0.t === 'puenteC') { if (bA && bA !== ex0) linkBridge(bA, ex0); else { bA = ex0; h.toast('Ahora toca la otra punta de la cinta elevada (hasta 4 casillas entre medio).'); } return; } }
       var pi = planIdx(tx, ty); if (pi >= 0) { plan.splice(pi, 1); return; }
+      if (t === 'torreta') { h.toast('Las torretas se imprimen en la fábrica de armamento (LOGÍSTICA) y las trae tu dron.'); return; }
       var why = canPlace(t, tx, ty, true); if (why) { h.toast(why); return; }
       var d = T[t], b = { t: t, x: tx, y: ty };
       if (d.dir) {
@@ -270,6 +273,7 @@
     // ¿recibe el edificio de (tx,ty) el recurso k que llega moviéndose en la dirección md desde src?
     function accept(tx, ty, k, md, src, depthGuard) {
       var c = h.coreTile(tx, ty); if (c) { if (src && src.t === 'descarga') return false; if (h.coreRoomAt ? h.coreRoomAt(tx, ty, k) < 1 : h.coreRoom && h.coreRoom(k) < 1) return false; var iv = h.invAt ? h.invAt(tx, ty) : st().inv; iv[k] = (iv[k] || 0) + 1; h.coreGot(k); return true; } // V0.7.27: al inventario del núcleo central de esa zona
+      var hb0 = at(tx, ty); if (hb0 && hb0.hung) return false;
       if (h.farmAccept && h.farmAccept(tx, ty, k)) return true;
       if (h.logiAccept && h.logiAccept(tx, ty, k)) return true;
       if (h.airAccept && h.airAccept(tx, ty, k)) return true;
@@ -308,8 +312,9 @@
     function step(dt) {
       var L = list(), s = st();
       nets.forEach(function (net) { net.prod = 0; net.dem = 0; net.m.forEach(function (b) { if (b.p < 1) return; if (b.t === 'hidro') net.prod += (b.w || 0); else if (b.t === 'eolica') net.prod += eolPw(b); else if (T[b.t].pw) net.dem += LVM[b.t] ? LVM[b.t].L[b.lv || 1].pw : (b.pwd || T[b.t].pw); }); net.sat = net.dem ? Math.min(1, net.prod / net.dem) : 1; });
+      L.forEach(function (fb) { if (fb.t !== 'fabArm' || fb.p < 1) return; fb.pwd = fb.fk ? 2 : 0.1; fb.on = false; if (!fb.fk) return; var sf = fb.net ? fb.net.sat : 0; if (sf <= 0) return; fb.on = true; fb.ft -= dt * sf; if (fb.ft <= 0) { fb.ft = 0; fb.fk = null; fb.fl = 1; h.save(); h.toast('Torreta A-99 lista en la fábrica de armamento: engánchala con el dron (modo VISTA).'); } });
       for (var i = 0; i < L.length; i++) {
-        var b = L[i]; if (b.p < 1) continue; var t = b.t, d = T[t];
+        var b = L[i]; if (b.p < 1 || b.hung) continue; var t = b.t, d = T[t];
         if (t === 'cinta' || t === 'ascensor') {
           var it = b.it; if (!it || !it.length) continue; var sp = BELT_SP * dt * (t === 'ascensor' ? 0.8 : 1);
           for (var m = 0; m < it.length; m++) { var lim = m === 0 ? 1 : it[m - 1].p - GAP; it[m].p = Math.min(lim, it[m].p + sp); }
@@ -398,6 +403,57 @@
       quad(hi, c.x - ux * rc, c.y - uy * rc, 1.9, 1.9, a + Math.PI / 2, AM.torCab, dsh, dsh, dsh, 1, 0); }
       if (!remote && turM === b) { var L = TUR_MZ + 0.3, ox = -uy * TUR_SIDE, oy = ux * TUR_SIDE; for (var k = 1; k <= 6; k++) quad(hi, c.x + ox + ux * (L + k * 1.6), c.y + oy + uy * (L + k * 1.6), 0.16, 0.16, Math.PI / 4, null, 1, 0.3, 0.25, 0.85 - k * 0.1, 3); }
     }
+    // ---- fábrica de armamento: la torreta se imprime sobre la cama (base primero, después el cañón de atrás hacia la punta), con el pórtico que va y viene ----
+    var FAB_A = -Math.PI / 4;
+    function fabTC(c) { var ux = Math.cos(FAB_A), uy = Math.sin(FAB_A); return { x: c.x - ux * 0.87, y: c.y - uy * 0.87, ux: ux, uy: uy }; }
+    function headCell(AM, hi, key, k2, cx, cy, ux, uy, g, al) { var uv = AM[key + k2]; if (!uv || g <= 0) return; var cc0x = cx - ux * (-3 + 2 * k2), cc0y = cy - uy * (-3 + 2 * k2), hgt = 2.012 * g, mx = cc0x - ux * (1 - g) * 1.006, my = cc0y - uy * (1 - g) * 1.006; quad(hi, mx, my, 2.012, hgt, FAB_A + Math.PI / 2, g >= 1 ? uv : [uv[0], uv[3] - (uv[3] - uv[1]) * g, uv[2], uv[3]], 1, 1, 1, al, 0); }
+    function drawFab(b, c, AM, lo, hi, dsh, remote) {
+      var T0 = fabTC(c), ux = T0.ux, uy = T0.uy, FC = h.FC || [0.55, 1, 0.62];
+      if (b.fl && !b.fh) { // lista: la torreta entera sobre la cama, con las esquinas parpadeando
+        if (AM.iTorreta) quad(hi, T0.x, T0.y, 2, 2, 0, AM.iTorreta, dsh, dsh, dsh, 1, 0);
+        drawTurret({ ang: FAB_A, rec: 0 }, T0, AM, lo, hi, dsh, true);
+        var bl = 0.5 + 0.5 * Math.sin(time * 5); [[0.3, 0.3], [3.7, 0.3], [0.3, 3.7], [3.7, 3.7]].forEach(function (p) { quad(hi, b.x + p[0], b.y + p[1], 0.7, 0.7, 0, AM.brillo, FC[0], FC[1], FC[2], 0.5 * bl, 1); });
+        return; }
+      if (!b.fk) return;
+      var f = 1 - Math.max(0, Math.min(1, (b.ft || 0) / FAB_T)), px, py;
+      // base: de abajo hacia arriba
+      var fb = Math.min(1, f / 0.3), uvB = AM.iTorreta;
+      if (uvB && fb > 0) { var hb = 2 * fb; quad(hi, T0.x, T0.y + 1 - hb / 2, 2, hb, 0, fb >= 1 ? uvB : [uvB[0], uvB[3] - (uvB[3] - uvB[1]) * fb, uvB[2], uvB[3]], dsh, dsh, dsh, 1, 0); }
+      px = T0.x; py = T0.y + 1 - 2 * fb;
+      // cañón y cabeza: celdas de atrás hacia la punta
+      if (f > 0.3) { var fh = (f - 0.3) / 0.7 * 4; for (var k2 = 3; k2 >= 0; k2--) { var g = Math.max(0, Math.min(1, fh - (3 - k2))); if (g <= 0) break; headCell(AM, hi, 'torR', k2, T0.x, T0.y, ux, uy, g, 1); headCell(AM, hi, 'torC', k2, T0.x, T0.y, ux, uy, g, 1); var e = -3 + 2 * k2 + 1 - 2 * g; px = T0.x - ux * e; py = T0.y - uy * e; } }
+      // pórtico: viga de lado a lado a la altura del cabezal, y la boquilla que brilla
+      var on = b.on || remote, sw = on ? Math.sin(time * 9) * 0.25 : 0;
+      quad(hi, c.x, py, 3.9, 0.22, 0, null, 0.1, 0.11, 0.12, 0.95, 3); quad(hi, c.x, py, 3.82, 0.12, 0, null, 0.62, 0.66, 0.7, 1, 3);
+      quad(hi, b.x + 0.23, py, 0.34, 0.4, 0, null, 0.25, 0.27, 0.3, 1, 3); quad(hi, b.x + 3.77, py, 0.34, 0.4, 0, null, 0.25, 0.27, 0.3, 1, 3);
+      quad(hi, px + sw, py, 0.3, 0.3, 0, null, 0.2, 0.22, 0.25, 1, 3); if (on) { quad(hi, px + sw, py, 0.1, 0.1, 0, null, 1, 0.8, 0.35, 1, 3); quad(hi, px + sw, py, 0.9, 0.9, 0, AM.brillo, 1, 0.75, 0.3, 0.55, 1); }
+      // raya de carga al frente
+      var bw = 3.2, by2 = b.y + 3.93; quad(hi, c.x, by2, bw + 0.1, 0.16, 0, null, 0.06, 0.07, 0.08, 0.95, 3); quad(hi, c.x - bw / 2 + bw * f / 2, by2, bw * f, 0.1, 0, null, FC[0], FC[1], FC[2], 1, 3);
+    }
+    function fabCard(b, l, btns) {
+      if (b.p < 1) return; var C = T.torreta.cost;
+      if (b.fl) l.push(b.fh ? 'Tu dron lleva la torreta: suéltala con SOLTAR.' : 'Torreta A-99 lista. En el modo VISTA acerca el dron y toca ENGANCHAR para llevarla.');
+      else if (b.fk) l.push('Imprimiendo una torreta A-99: ' + Math.round((1 - b.ft / FAB_T) * 100) + '% · faltan ' + Math.ceil(b.ft) + ' s' + (b.on ? '.' : ' (sin energía: está parada).'));
+      else l.push('Una torreta A-99 cuesta ' + h.costTxt(C) + ' y tarda ' + FAB_T + ' s en imprimirse, con energía.');
+      var can = !b.fk && !b.fl, pay = h.payable(C);
+      btns.push([b.fk ? 'IMPRIMIENDO TORRETA…' : b.fl ? 'TORRETA LISTA' : 'FABRICAR TORRETA A-99 · ' + h.costTxt(C), function () { if (!can) return; if (!h.payable(C)) { h.toast('Una torreta A-99 cuesta ' + h.costTxt(C) + '.'); return; } h.pay(C); b.fk = 'torreta'; b.ft = FAB_T; h.save(); h.toast('Imprimiendo la torreta A-99: con toda la energía tarda ' + FAB_T + ' s.'); }, !can || !pay, 'prim']);
+    }
+    // ---- el dron engancha torretas (puestas o listas en la fábrica) y las suelta donde quieras ----
+    function rD(x, y, x0, y0, w, hh) { var dx = Math.max(x0 - x, 0, x - (x0 + w)), dy = Math.max(y0 - y, 0, y - (y0 + hh)); return Math.hypot(dx, dy); }
+    function hookNear(x, y) { var best = null; list().forEach(function (b) { if (b.p < 1 || b.hung) return; var isF = b.t === 'fabArm' && b.fl && !b.fh; if (!(b.t === 'torreta' || isF)) return; var n = T[b.t].s, d = rD(x, y, b.x, b.y, n, n), c = centerOf(b); if (d <= 2 && (!best || d < best.d)) best = { b: b, fab: !!isF, d: d, cd: Math.hypot(c.x - x, c.y - y) }; }); return best; }
+    function hookLift(it) { var b = it.b; if (list().indexOf(b) < 0) return 'Ya no está.'; if (it.fab) { if (!b.fl) return 'La torreta ya no está lista.'; b.fh = true; } else { if (turM === b) turM = null; b.hung = true; } dirty = true; selB = null; return ''; }
+    function hookPut(it, x0, y0) {
+      var b = it.b, L = list(), i = L.indexOf(b); if (i < 0) return 'Ya no está.';
+      if (!it.fab) { L.splice(i, 1); dirty = true; }
+      var why = canPlace('torreta', x0, y0, true);
+      if (!it.fab) { L.splice(i, 0, b); dirty = true; }
+      if (why) return why;
+      if (it.fab) { b.fl = 0; b.fh = false; b = { t: 'torreta', x: x0, y: y0, p: 1, ang: -Math.PI / 2 }; L.push(b); }
+      else { b.x = x0; b.y = y0; b.hung = false; }
+      dirty = true; if (h.clearTile) tilesOf(b).forEach(function (t) { h.clearTile(t[0], t[1]); }); h.save(); return '';
+    }
+    function hookCancel(it) { if (it.fab) it.b.fh = false; else it.b.hung = false; dirty = true; }
+    function drawHung(AM, x, y) { var lo = h.low, hi = h.high; if (!AM.iTorreta) return; quad(hi, x + 1.1, y + 1.4, 2.1, 2.1, 0, AM.sombra, 0, 0, 0, 0.3, 0); quad(hi, x, y, 2, 2, 0, AM.iTorreta, 1, 1, 1, 1, 0); drawTurret({ ang: -Math.PI / 2, rec: 0 }, { x: x, y: y }, AM, lo, hi, 1, true); }
     var turM = null; // la torreta que estás manejando a mano
     // lo que guarda se ve en sus 4 cajones (los 4 materiales que más tiene) y el dron grande vuela encima
     function drawAlijo(b, c, AM, lo, hi, dsh, remote) {
@@ -551,7 +607,7 @@
       function cornerIn(bb) { var bk = nbAt(bb.x - DIRV[bb.r][0], bb.y - DIRV[bb.r][1]); if (bk && (bk.t === 'cinta' ? bk.r === bb.r : true)) return -1; var ci = -1; for (var sd = 1; sd <= 3; sd += 2) { var sdir = (bb.r + sd) % 4, nb3 = nbAt(bb.x + DIRV[sdir][0], bb.y + DIRV[sdir][1]); if (nb3 && nb3.t === 'cinta' && nb3.r === (sdir + 2) % 4) ci = ci < 0 ? sdir : -2; } return ci === -2 ? -1 : ci; }
       function nbAt(x, y) { if (!remote) return at(x, y); if (!RM) { RM = new Map(); L.forEach(function (o) { if (o.x !== undefined) RM.set(o.x + ',' + o.y, o); }); } return RM.get(x + ',' + y) || null; }
       for (var i = 0; i < L.length; i++) {
-        var b = L[i], t = b.t, d = T[t]; if (!d) continue;
+        var b = L[i], t = b.t, d = T[t]; if (!d || b.hung) continue;
         var ghost = b.p < 1, gc = ghost ? [0.35, 0.75, 1] : [1, 1, 1], ga = ghost ? 0.45 + 0.4 * b.p : 1, k = ghost ? 4 : 0;
         if (t === 'hidro') { drawDam(b, AM, ctx, null);           continue;
         }
@@ -576,6 +632,7 @@
         if (t === 'refTi' && !ghost && (b.on || remote)) { var tg = 0.6 + 0.4 * Math.sin(time * 5); quad(lo, c.x, c.y, 1.3, 1.3, 0, AM.brillo, 0.6, 0.85, 1, 0.22 * tg, 1); } // la retorta brilla azul mientras refina
         if (d.store && !ghost && b.p >= 1) drawAlijo(b, c, AM, lo, hi, dsh, remote);
         if (d.ammo && !ghost && b.p >= 1 && AM.torCab) drawTurret(b, c, AM, lo, hi, dsh, remote);
+        if (t === 'fabArm' && !ghost && b.p >= 1) drawFab(b, c, AM, lo, hi, dsh, remote);
         if (LVM[t] && !ghost && (b.on || remote)) { var cg = 0.65 + 0.35 * Math.sin(time * 4 + i), GL = LVM[t].glow; quad(lo, c.x, c.y, 1.1, 1.1, 0, AM.brillo, GL[0], GL[1], GL[2], 0.3 * cg, 1); } /* las brasas brillan mientras quema */
         if (t === 'mezcladora' && !ghost && AM.mezTambor) { b._dr = (b._dr || 0) + (b.on || remote ? 0.05 : 0); quad(lo, c.x, c.y - 0.05, 0.95, 0.95, b._dr, AM.mezTambor, dsh, dsh, dsh, 1, 0); } // el tambor gira mientras mezcla
         if (t === 'empacadora' && !ghost && AM.empPrensa) { var pz = b.on || remote ? 0.5 + 0.5 * Math.sin(time * 5) : 0; quad(lo, c.x, c.y - 0.08 + pz * 0.1, 0.5, 0.26, 0, AM.empPrensa, dsh, dsh, dsh, 1, 0); } // la prensa sube y baja
@@ -726,6 +783,7 @@
         l.push('Nivel ' + cl + ' de 3 (' + CARB_MAT[cl] + '): ' + CI.i + ' ' + nIn + ' → 1 ' + nOut + ' cada ' + f1(CI.t) + ' s, con ' + f1(CI.pw) + ' de energía.');
         if (cl < 3) { var uq = LM.L[cl + 1].up, CN = LM.L[cl + 1]; l.push('Mejora a ' + CARB_MAT[cl + 1] + ': ' + h.costTxt(uq) + ' → ' + CN.i + ' ' + nIn + ' cada ' + f1(CN.t) + ' s, con ' + f1(CN.pw) + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(uq), function () { if (!h.payable(uq)) { h.toast('La mejora cuesta ' + h.costTxt(uq) + '.'); return; } h.pay(uq); b.lv = cl + 1; b.upT = time; b.tm = 0; dirty = true; h.save(); h.toast(T[b.t].n + ' mejorada a ' + CARB_MAT[cl + 1] + ': ' + LM.msg + '.'); }, !h.payable(uq), 'prim']); } }
       if (b.t === 'estDron' && h.helperCard) h.helperCard(b, l, btns);
+      if (b.t === 'fabArm') fabCard(b, l, btns);
       if (d.dir || d.rot) btns.push(['GIRAR', function () { b.r = ((b.r === undefined ? -1 : b.r) + 1) % 4; rot = b.r; dirty = true; h.save(); }]);
       if (b.t === 'faro') { var fl = b.lv || 1, FR = h.FARO_RS || [0, 28, 40, 70]; l.push('Nivel ' + fl + ' de 3: agranda tu zona ' + FR[fl] + ' casillas alrededor.');
         if (fl < 3) { var uc = FARO_UP[fl]; l.push('Mejora: ' + h.costTxt(uc) + ' → ' + FR[fl + 1] + ' casillas alrededor (' + (fl === 1 ? 'el doble de espacio' : 'el triple de espacio') + ').'); btns.push(['MEJORAR · ' + h.costTxt(uc), function () { if (!h.payable(uc)) { h.toast('La mejora cuesta ' + h.costTxt(uc) + '.'); return; } h.pay(uc); b.lv = fl + 1; b.upT = time; h.save(); if (h.zoneChanged) h.zoneChanged(); h.toast('Faro de zona mejorado: tu zona creció.'); }, !h.payable(uc), 'prim']); } }
@@ -743,6 +801,7 @@
       var L = list(), i = L.indexOf(b); if (i < 0) return '';
       if (b.t === 'hidro') { var n = b.n || 0; for (var k in T.hidro.costTile) st().inv[k] = (st().inv[k] || 0) + T.hidro.costTile[k] * n; }
       else h.refund(T[b.t].cost);
+      if (b.t === 'fabArm' && (b.fk || b.fl)) h.refund(T.torreta.cost); // la torreta a medio imprimir o lista vuelve como materiales
       if (b.t === 'estDron' && h.helperRefund) { var hr = h.helperRefund(b); if (hr) h.refund(hr); } // también se devuelven sus drones
       if (b.it) b.it.forEach(function (it) { st().inv[it.k] = (st().inv[it.k] || 0) + 1; });
       L.splice(i, 1); dirty = true; if (selB === b) selB = null; if (b.t === 'faro' && h.zoneChanged) h.zoneChanged(); return T[b.t].n.toLowerCase();
@@ -755,7 +814,7 @@
         if (typeof e === 'string') {
           var a = e.split(','), t = ORDER[a[0] | 0]; if (!t) return;
           if (t === 'hidro') b = { t: t, x0: a[1] | 0, y0: a[2] | 0, x1: a[3] | 0, y1: a[4] | 0, n: a[5] | 0, w: a[6] | 0, p: a[7] === undefined || a[7] === '' ? 1 : Math.min(1, Math.max(0, +a[7] || 0)), wd: a[8] === '3' ? 3 : 2 };
-          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if ((T[t].dir || T[t].rot) && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) { var fp = String(a[4] || '').split('|'); b.f = h.NAMES[fp[0]] ? fp[0] : 'hierro'; if (fp[1] && h.NAMES[fp[1]] && fp[1] !== b.f) b.f2 = fp[1]; } if (T[t].chain && (T[t].chainMap || CHAIN)[a[4]]) b.rk = a[4]; if (t === 'estDron' && root.ExorHelpers) root.ExorHelpers.load(b, a[4]); if ((t === 'faro' || t === 'eolica' || LVM[t]) && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
+          else { b = { t: t, x: a[1] | 0, y: a[2] | 0, p: a[5] === undefined || a[5] === '' ? 1 : Math.min(1, Math.max(0, +a[5] || 0)) }; if ((T[t].dir || T[t].rot) && !(T[t].filt && a[3] === '')) b.r = (a[3] | 0) & 3; if (T[t].filt) { var fp = String(a[4] || '').split('|'); b.f = h.NAMES[fp[0]] ? fp[0] : 'hierro'; if (fp[1] && h.NAMES[fp[1]] && fp[1] !== b.f) b.f2 = fp[1]; } if (T[t].chain && (T[t].chainMap || CHAIN)[a[4]]) b.rk = a[4]; if (t === 'estDron' && root.ExorHelpers) root.ExorHelpers.load(b, a[4]); if (t === 'fabArm') { var fm = /^a(\d)(?:p(\d+))?$/.exec(a[4] || ''); if (fm) { b.fl = +fm[1] ? 1 : 0; if (fm[2] && !b.fl) { b.fk = 'torreta'; b.ft = Math.min(FAB_T, Math.max(1, +fm[2])); } } } if ((t === 'faro' || t === 'eolica' || LVM[t]) && (a[6] | 0) > 1) b.lv = Math.min(3, a[6] | 0); }
         } else if (e && T[e.t]) {
           b = { t: e.t, p: Math.min(1, Math.max(0, +e.p || 0)) };
           if (e.t === 'hidro') { b.x0 = e.x0 | 0; b.y0 = e.y0 | 0; b.x1 = e.x1 | 0; b.y1 = e.y1 | 0; b.n = e.n | 0; b.w = e.w | 0; } else { b.x = e.x | 0; b.y = e.y | 0; }
@@ -796,7 +855,7 @@
       return list().map(function (b) {
         var c = ORDER.indexOf(b.t), p = b.p >= 1 ? '' : b.p.toFixed(2);
         if (b.t === 'hidro') return [c, b.x0, b.y0, b.x1, b.y1, b.n | 0, b.w | 0, p, b.wd === 3 ? 3 : ''].join(',').replace(/,+$/, '');
-        return [c, b.x, b.y, b.r === undefined ? '' : b.r, (b.f ? b.f + (b.f2 ? '|' + b.f2 : '') : '') || (T[b.t].chain && b.rk ? b.rk : '') || (b.t === 'estDron' && b.p >= 1 && root.ExorHelpers ? root.ExorHelpers.ser(b) : ''), p, (b.t === 'faro' || b.t === 'eolica' || LVM[b.t]) && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
+        return [c, b.x, b.y, b.r === undefined ? '' : b.r, (b.f ? b.f + (b.f2 ? '|' + b.f2 : '') : '') || (T[b.t].chain && b.rk ? b.rk : '') || (b.t === 'estDron' && b.p >= 1 && root.ExorHelpers ? root.ExorHelpers.ser(b) : '') || (b.t === 'fabArm' && b.p >= 1 && (b.fl || b.fk) ? 'a' + (b.fl ? 1 : 0) + (b.fk ? 'p' + Math.ceil(b.ft) : '') : ''), p, (b.t === 'faro' || b.t === 'eolica' || LVM[b.t]) && b.lv > 1 ? b.lv : ''].join(',').replace(/,+$/, '');
       });
     }
 
@@ -815,6 +874,7 @@
       turretAt: function (x, y) { var b = at(Math.floor(x), Math.floor(y)); return b && T[b.t].ammo && b.p >= 1 ? b : null; },
       turStart: function (b) { turM = b; selB = null; if (b.ang === undefined) b.ang = -Math.PI / 2; b.aim = b.ang; }, turStop: function () { turM = null; }, turOn: function () { return turM && list().indexOf(turM) >= 0 ? turM : null; },
       turAim: function (mx, my) { if (!turM) return; if (Math.hypot(mx, my) > 0.3) turM.aim = Math.atan2(my, mx); }, turFire: function () { return turFire(turM); },
+      hookNear: hookNear, hookLift: hookLift, hookPut: hookPut, hookCancel: hookCancel, drawHung: drawHung,
       turInfo: function () { var b = turM; if (!b) return null; var c = centerOf(b); return { x: c.x, y: c.y, shots: turShots(b), cd: b.cd || 0, ang: b.ang, light: b.rk2 === 'a99L' }; }
     };
   }

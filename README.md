@@ -191,7 +191,7 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
 - **V0.7.28.3:** Área de exportación y Área de recepción gratis y sin ampliar la estación, para sacar los primeros Exos.
 - **V0.7.29:** refinería de carbón (madera → carbón natural, 3 niveles: cobre, hierro y planchas de metal), Alijo y Alijo con dron (lleva o trae entre alijos), refinería de aluminio (bauxita → aluminio, 3 niveles), torreta A-99 a mano y ensambladora de munición (cajas de 5), editor de piezas en el Taller de proyectos del Community Center.
 - **V0.7.29.1:** editor de piezas sin límite cercano para poner piezas lejos, y el diseño abierto se guarda solo.
-- **V0.7.29.2:** torreta A-99 con el diseño de Mewtty hecho en el editor de piezas.
+- **V0.7.29.2:** torreta A-99 con el diseño de Mewtty hecho en el editor de piezas, retroceso y casquillos; fábrica de armamento que imprime torretas y el dron las lleva.
 - **V0.7.26.3:** materiales del núcleo central y de los núcleos extra en una grilla ordenada; lista de bases en el mapa de la facción.
 - **V0.7.26.2:** los drones ayudantes dejan lo que llevan en el núcleo más cercano de su base (central o extra).
 - **V0.7.26.1:** drones ayudantes con límite de 90 casillas desde su estación y solo en la zona de su base; si se alejan mucho, reaparecen en su plataforma; más menas en todas las capas y vetas grandes de titanio desde la piedra profunda.
