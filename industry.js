@@ -64,7 +64,7 @@
   // máquinas con 3 niveles de material: qué gastan, qué sacan, su dibujo por nivel y el color del brillo mientras trabajan
   var LVM = { refC: { L: CARB, inK: 'madera', out: 'carbonN', sp: 'iRefC', glow: [1, 0.5, 0.15], msg: 'ahora va más rápido' }, refAl: { L: ALU, inK: 'bauxita', out: 'aluminio', sp: 'iRefAl', glow: [0.7, 0.85, 1], msg: 'ahora va más rápido' } };
   Object.keys(LVM).forEach(function (t) { var M = LVM[t]; M.R = {}; [1, 2, 3].forEach(function (lv) { var r = { i: {}, o: M.out, t: M.L[lv].t }; r.i[M.inK] = M.L[lv].i; M.R[lv] = r; }); });
-  var TUR_SIDE = 0.3; // el cañón va corrido hacia la derecha de la cabeza
+  var TUR_SIDE = 0.3, TUR_MZ = 1.05; // el cañón va corrido hacia la derecha de la cabeza; distancia del centro a la boca (con el diseño de Mewtty se cambian al dibujar)
   var TUR_BOX = 10, TUR_SHOTS = 5, TUR_TURN = 0.9, TUR_CD = 1.7, BUL_SP = 24, BUL_R = 24; // torreta: cajas que guarda, balas por caja, giro (rad/s), segundos entre disparos, velocidad y alcance de la bala
   var ALIJO_CAP = 200, DR_CAP = 20, DR_SP = 5, DR_R = 60; // alijo: lo que guarda; su dron: lo que lleva por viaje, casillas por segundo y alcance
   var AREN_T = 2.0; // segundos por arena con las 4 casillas sobre arena, con toda la energía y sin agua
@@ -367,7 +367,7 @@
     function turFire(b) {
       if (!b || b.p < 1) return 'La torreta todavía está en obra.'; turTick(b, 0);
       if ((b.cd || 0) > 0) return ''; if (!b.rnd) return 'Sin munición: llévale cajas de Munición A-99 por cinta o desde un alijo pegado.';
-      var c = centerOf(b), ux = Math.cos(b.ang), uy = Math.sin(b.ang), sx0 = -uy, sy0 = ux, mx = c.x + ux * 1.05 + sx0 * TUR_SIDE, my = c.y + uy * 1.05 + sy0 * TUR_SIDE; /* el cañón va a un costado */
+      var c = centerOf(b), ux = Math.cos(b.ang), uy = Math.sin(b.ang), sx0 = -uy, sy0 = ux, mx = c.x + ux * TUR_MZ + sx0 * TUR_SIDE, my = c.y + uy * TUR_MZ + sy0 * TUR_SIDE; /* el cañón va a un costado */
       b.rnd--; b.cd = TUR_CD; b.rec = 1; shots.push({ x: mx, y: my, vx: ux * BUL_SP, vy: uy * BUL_SP, d: 0, a: b.ang });
       fx.push({ k: 'flash', x: mx, y: my, a: b.ang, t: 0, L: 0.18 }); fx.push({ k: 'humo', x: mx + ux * 0.2, y: my + uy * 0.2, t: 0, L: 1.1, vx: ux * 0.8, vy: uy * 0.8 });
       var sx = -uy, sy = ux; fx.push({ k: 'casq', x: c.x + sx * (TUR_SIDE + 0.25), y: c.y + sy * (TUR_SIDE + 0.25), vx: sx * (1.6 + Math.random()) - ux * 0.5, vy: sy * (1.6 + Math.random()) - uy * 0.5, r: Math.random() * 6, vr: 8 + Math.random() * 6, t: 0, L: 6 });
@@ -391,9 +391,11 @@
     }
     function drawTurret(b, c, AM, lo, hi, dsh, remote) {
       var a = b.ang === undefined ? -Math.PI / 2 : b.ang, rc = (b.rec || 0) * 0.18, ux = Math.cos(a), uy = Math.sin(a);
-      quad(hi, c.x - ux * rc + 0.12, c.y - uy * rc + 0.18, 1.9, 1.9, a + Math.PI / 2, AM.torCab, 0, 0, 0, 0.35, 0);
-      quad(hi, c.x - ux * rc, c.y - uy * rc, 1.9, 1.9, a + Math.PI / 2, AM.torCab, dsh, dsh, dsh, 1, 0);
-      if (!remote && turM === b) { var L = 1.4, ox = -uy * TUR_SIDE, oy = ux * TUR_SIDE; for (var k = 1; k <= 6; k++) quad(hi, c.x + ox + ux * (L + k * 1.6), c.y + oy + uy * (L + k * 1.6), 0.16, 0.16, Math.PI / 4, null, 1, 0.3, 0.25, 0.85 - k * 0.1, 3); }
+      if (AM.torC0) { TUR_SIDE = 0.125; TUR_MZ = 3.8; // diseño de Mewtty: 4 celdas a lo largo del cañón, de la punta hacia atrás
+        for (var sh = 0; sh < 2; sh++) for (var k2 = 0; k2 < 4; k2++) { var off = -3 + 2 * k2, px = c.x - ux * (rc + off), py = c.y - uy * (rc + off); quad(hi, px + (sh ? 0 : 0.14), py + (sh ? 0 : 0.2), 2.012, 2.012, a + Math.PI / 2, AM['torC' + k2], sh ? dsh : 0, sh ? dsh : 0, sh ? dsh : 0, sh ? 1 : 0.3, 0); } }
+      else { quad(hi, c.x - ux * rc + 0.12, c.y - uy * rc + 0.18, 1.9, 1.9, a + Math.PI / 2, AM.torCab, 0, 0, 0, 0.35, 0);
+      quad(hi, c.x - ux * rc, c.y - uy * rc, 1.9, 1.9, a + Math.PI / 2, AM.torCab, dsh, dsh, dsh, 1, 0); }
+      if (!remote && turM === b) { var L = TUR_MZ + 0.3, ox = -uy * TUR_SIDE, oy = ux * TUR_SIDE; for (var k = 1; k <= 6; k++) quad(hi, c.x + ox + ux * (L + k * 1.6), c.y + oy + uy * (L + k * 1.6), 0.16, 0.16, Math.PI / 4, null, 1, 0.3, 0.25, 0.85 - k * 0.1, 3); }
     }
     var turM = null; // la torreta que estás manejando a mano
     // lo que guarda se ve en sus 4 cajones (los 4 materiales que más tiene) y el dron grande vuela encima
@@ -818,4 +820,4 @@
   root.ExorIndustry = { create: create, T: T, ORDER: ORDER };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.29.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['industry.js'] = '0.7.29.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

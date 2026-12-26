@@ -65,9 +65,9 @@
       case 'm': box(-w / 2, -h / 2, w, h, grad(c, w, h, M)); c.fillStyle = '#0a0a0c'; for (var f = 0; f < 4; f++) c.fillRect(-w / 2 + u * 1.2, -h / 2 + (f + 0.6) * h / 5, w - u * 2.4, Math.max(1, h / 14)); c.fillStyle = ink; c.beginPath(); c.arc(w * 0.3, -h * 0.3, Math.min(w, h) * 0.1, 0, 7); c.fill(); break;
     }
   }
-  function drawAll(c, u, t, dimOther) {
+  function drawAll(c, u, t, dimOther, onlyL) {
     var W = D.w * Q * u, H = D.h * Q * u;
-    [0, 1].forEach(function (L) { var al = dimOther && L !== S.layer ? (S.showOther ? 0.4 : 0) : 1; if (!al) return; c.save(); c.globalAlpha = al;
+    [0, 1].forEach(function (L) { if (onlyL !== undefined && L !== onlyL) return; var al = dimOther && L !== S.layer ? (S.showOther ? 0.4 : 0) : 1; if (!al) return; c.save(); c.globalAlpha = al;
       if (L === 1 && t !== undefined) { c.translate(W / 2, H / 2); c.rotate(t); c.translate(-W / 2, -H / 2); }
       function one(p, md) { c.save(); c.translate((p.x + p.w / 2) * u, (p.y + p.h / 2) * u); c.rotate(p.r * Math.PI / 12); piece(c, p, u, md); c.restore(); }
       if (D.u) D.P.forEach(function (p) { if (p.l === L && MERGE[p.t]) one(p, 'ink'); }); /* unir: primero todos los contornos, después los rellenos encima */
@@ -210,7 +210,8 @@
   root.ExorDesigner = { open: open, close: close, encode: function () { return D ? encode(D) : ''; }, decode: decode, piece: piece, MAT: MAT, PCS: PCS, Q: Q,
     _load: function (code) { var d = decode(code); if (d) { D = d; if (el) { fit(); refresh(); } } return !!d; },
     // dibujar un diseño fuera del editor (vista previa o pruebas): c = contexto 2d, u = píxeles por dieciseisavo de casilla, t = giro de la capa que gira
-    drawDesign: function (c, d, u, t) { var keep = D; D = d; drawAll(c, u, t, false); D = keep; } };
+    drawDesign: function (c, d, u, t) { var keep = D; D = d; drawAll(c, u, t, false); D = keep; },
+    drawLayer: function (c, d, u, L) { var keep = D; D = d; drawAll(c, u, undefined, false, L); D = keep; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['designer.js'] = '0.7.29.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['designer.js'] = '0.7.29.2'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
