@@ -551,7 +551,7 @@
           // en la esquina lo que lleva sigue el cuarto de círculo de la curva
           if (cin >= 0) { var px0 = c.x + (DIRV[cin][0] + DIRV[b.r][0]) * 0.5, py0 = c.y + (DIRV[cin][1] + DIRV[b.r][1]) * 0.5, a0 = Math.atan2(-DIRV[b.r][1], -DIRV[b.r][0]), a1 = Math.atan2(-DIRV[cin][1], -DIRV[cin][0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), aa = a0 + da * b.it[m].p; ix = px0 + Math.cos(aa) * 0.5; iy = py0 + Math.sin(aa) * 0.5; } beltItems.push([b.it[m].k, ix, iy, (i * 1.7 + m * 2.3) % 6.28]); }
         if (b.buf && b.buf.k) itemQ(lo, AM, b.buf.k, c.x, c.y, 0.52, i * 1.3);
-        if (b.out && (d.rec || t === 'taladro' || t === 'bomba')) itemQ(lo, AM, b.out, c.x + 0.55, c.y + 0.55, 0.46, 0.4);
+        if (b.out && !LVM[t] && (d.rec || t === 'taladro' || t === 'bomba')) itemQ(lo, AM, b.out, c.x + 0.55, c.y + 0.55, 0.46, 0.4);
         // las piezas de transporte se unen entre sí y con el núcleo (placa en la junta, boca hacia el núcleo)
         if (LOGI[t] && !remote) for (var e3 = 0; e3 < 4; e3++) { var ex = b.x + DIRV[e3][0], ey = b.y + DIRV[e3][1], jx = c.x + DIRV[e3][0] * 0.5, jy = c.y + DIRV[e3][1] * 0.5, ja = e3 % 2 ? 0 : Math.PI / 2;
           if (h.coreTile(ex, ey)) quad(lo, jx + DIRV[e3][0] * 0.04, jy + DIRV[e3][1] * 0.04, 0.66, 0.4, Math.atan2(DIRV[e3][1], DIRV[e3][0]) - Math.PI / 2, AM.iPort, dsh, dsh, dsh, 1, 0);
