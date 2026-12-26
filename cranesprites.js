@@ -125,6 +125,35 @@
       c.fillStyle = '#d7dbe0'; c.beginPath(); c.moveTo(52, -4); c.lineTo(62, -2); c.lineTo(62, 2); c.lineTo(52, 3); c.fill(); c.restore(); }
     for (k = 0; k < 3; k++) { var a2 = k / 3 * Math.PI * 2; c.save(); c.translate(64, 64); c.rotate(a2); c.fillStyle = 'rgba(15,16,18,0.7)'; c.beginPath(); c.moveTo(14, -10); c.quadraticCurveTo(30, -20, 44, -6); c.lineTo(42, 4); c.quadraticCurveTo(28, -6, 14, 6); c.fill(); c.restore(); }
   }
+  // grúa alta de titanio (V0.7.29.6): un solo taladro grande, visto desde arriba.
+  // tBroca = la cara de corte que gira: brazos rectos de acero con pastillas de carburo, ranuras para el material y el eje al centro
+  function bigBit(c) {
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.beginPath(); c.arc(67, 68, 60, 0, 7); c.fill();
+    c.fillStyle = '#121316'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill();
+    var g = c.createRadialGradient(54, 52, 6, 64, 64, 57); g.addColorStop(0, '#8d949d'); g.addColorStop(0.6, '#5a6068'); g.addColorStop(1, '#33373d'); c.fillStyle = g; c.beginPath(); c.arc(64, 64, 57, 0, 7); c.fill();
+    c.strokeStyle = '#1b1d21'; c.lineWidth = 2; c.beginPath(); c.arc(64, 64, 42, 0, 7); c.stroke(); c.beginPath(); c.arc(64, 64, 26, 0, 7); c.stroke();
+    for (var k = 0; k < 6; k++) { var a = k / 6 * Math.PI * 2; c.save(); c.translate(64, 64); c.rotate(a);
+      c.fillStyle = 'rgba(10,11,13,0.75)'; c.beginPath(); c.moveTo(14, 6); c.lineTo(55, 14); c.lineTo(55, 26); c.lineTo(14, 13); c.closePath(); c.fill(); /* ranura entre brazos */
+      c.fillStyle = '#1b1d21'; c.fillRect(12, -7, 46, 14); c.fillStyle = lg(c, 0, -6, 0, 6, [[0, '#b9c0c8'], [0.5, '#8a919a'], [1, '#4f555d']]); c.fillRect(13, -5.5, 44, 11); /* brazo */
+      for (var t = 0; t < 4; t++) { var x = 22 + t * 10; c.fillStyle = '#16171a'; c.fillRect(x, -8.5, 7, 5); c.fillStyle = '#e4e8ec'; c.fillRect(x + 1, -7.5, 5, 3); } /* pastillas de carburo */
+      c.fillStyle = '#16171a'; c.fillRect(54, -6, 6, 12); c.fillStyle = '#d0d5db'; c.fillRect(55, -4.5, 4, 9); c.restore(); }
+    c.fillStyle = '#16171a'; c.beginPath(); for (var h = 0; h < 6; h++) { var ah = h / 6 * Math.PI * 2 + Math.PI / 6; c.lineTo(64 + Math.cos(ah) * 15, 64 + Math.sin(ah) * 15); } c.closePath(); c.fill();
+    c.fillStyle = lg(c, 52, 52, 76, 76, [[0, '#c6ccd3'], [1, '#5d636b']]); c.beginPath(); for (h = 0; h < 6; h++) { ah = h / 6 * Math.PI * 2 + Math.PI / 6; c.lineTo(64 + Math.cos(ah) * 12, 64 + Math.sin(ah) * 12); } c.closePath(); c.fill();
+    c.fillStyle = '#2a2d31'; c.fillRect(60, 60, 8, 8);
+  }
+  // tMotor = el motor del taladro encima de la broca: caja cuadrada de planchas de titanio con remaches, aletas de enfriamiento,
+  // dos cilindros hidráulicos a los costados, la entrada del cable y una franja de peligro. Sin luces ni círculos al centro
+  function bigMotor(c) {
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(30, 32, 72, 72);
+    c.fillStyle = '#16181c'; c.fillRect(26, 26, 76, 76);
+    c.fillStyle = lg(c, 26, 26, 102, 102, [[0, '#dfe4ea'], [0.5, '#b4bcc6'], [1, '#7c8590']]); c.fillRect(29, 29, 70, 70);
+    c.fillStyle = 'rgba(20,22,26,0.5)'; c.fillRect(29, 63, 70, 2); c.fillRect(63, 29, 2, 70);
+    c.fillStyle = '#3a3f46'; [[33, 33], [91, 33], [33, 91], [91, 91], [61, 33], [61, 91], [33, 61], [91, 61]].forEach(function (p) { c.fillRect(p[0], p[1], 4, 4); });
+    c.fillStyle = '#2b2f35'; c.fillRect(40, 40, 48, 48); c.fillStyle = '#4c535b'; for (var i = 0; i < 6; i++) c.fillRect(43, 43 + i * 7.5, 42, 4); /* aletas de enfriamiento */
+    c.fillStyle = '#1d2024'; c.fillRect(56, 56, 16, 16); c.fillStyle = '#6b737c'; c.fillRect(59, 59, 10, 10); c.fillStyle = '#141518'; c.fillRect(62, 62, 4, 4); /* entrada del cable */
+    [[10, 46], [104, 46]].forEach(function (p) { c.fillStyle = '#16181c'; c.fillRect(p[0], p[1], 14, 36); c.fillStyle = lg(c, p[0], 0, p[0] + 14, 0, [[0, '#9aa1aa'], [0.5, '#e4e8ec'], [1, '#6a717a']]); c.fillRect(p[0] + 2, p[1] + 2, 10, 32); c.fillStyle = '#e0b02a'; c.fillRect(p[0] + 2, p[1] + 14, 10, 4); }); /* cilindros hidráulicos */
+    c.fillStyle = '#e0b02a'; c.fillRect(29, 95, 70, 4); c.fillStyle = '#16181c'; for (var k = 0; k < 7; k++) c.fillRect(31 + k * 10, 95, 5, 4);
+  }
   // garra de 4 dedos: cerrada (dedos pegados) o abierta (dedos separados)
   function claw(c, open) {
     for (var k = 0; k < 4; k++) { c.save(); c.translate(64, 64); c.rotate(k * Math.PI / 2 + Math.PI / 4);
@@ -385,7 +414,7 @@
       var TT = ['Riel', 'Tope', 'Viga', 'Cabezal', 'Carro0', 'Carro1', 'Carro2', 'Cabeza', 'Corte', 'Garra0', 'Garra1', 'Tolva', 'Boca', 'Esquina'].filter(function (n) { return G0['g' + n]; }).map(function (n) { return ['t' + n, titanize(G0['g' + n], TD[n])]; });
       // la misma grúa básica con piezas de cobre (c*)
       var W = L.filter(function (e) { return e[0].charAt(0) === 'w'; }).map(function (e) { return ['c' + e[0].slice(1), copperize(e[1])]; });
-      return L.concat(W, TT);
+      return L.concat(W, TT, [['tBroca', bigBit], ['tMotor', bigMotor]]);
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

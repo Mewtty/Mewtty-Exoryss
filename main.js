@@ -391,7 +391,11 @@
     }
     // disparo del cañón de 20 mm (ver ExorGunSfx): pasa por un compresor propio para que varios disparos seguidos no saturen
     var gunBus = null;
-    function gun(k) { if (!ctx || !on() || !window.ExorGunSfx) return; if (!gunBus) { gunBus = ctx.createDynamicsCompressor(); gunBus.threshold.value = -14; gunBus.knee.value = 6; gunBus.ratio.value = 8; gunBus.attack.value = 0.002; gunBus.release.value = 0.25; gunBus.connect(master); } window.ExorGunSfx(ctx, gunBus, ctx.currentTime, k); }
+    function gun(k, near) { if (!ctx || !on() || !window.ExorGunSfx) return; if (!gunBus) { gunBus = ctx.createDynamicsCompressor(); gunBus.threshold.value = -14; gunBus.knee.value = 6; gunBus.ratio.value = 8; gunBus.attack.value = 0.002; gunBus.release.value = 0.25; gunBus.connect(master); }
+      /* V0.7.29.6: con la cámara lejos suena como antes; al acercarla se suma una capa más fuerte y saturada (sin compresor), hasta el doble y algo más de cerca */
+      var nr = Math.max(0, Math.min(1, +near || 0)), sIn = ctx.createGain(); sIn.connect(gunBus);
+      if (nr > 0.04) { var ng = ctx.createGain(), ws = ctx.createWaveShaper(), dr = 1 + 5 * nr, cv = new Float32Array(1024); for (var ci = 0; ci < 1024; ci++) { var xv = ci / 511.5 - 1; cv[ci] = Math.tanh(xv * dr) / Math.tanh(dr); } ws.curve = cv; ws.oversample = '2x'; ng.gain.value = 0.25 + 1.35 * nr * nr; sIn.connect(ws); ws.connect(ng); ng.connect(master); }
+      window.ExorGunSfx(ctx, sIn, ctx.currentTime, k); }
     function blip(type) {
       if (!ctx || !on()) return;
       var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
