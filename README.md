@@ -189,7 +189,7 @@ Mando: stick izquierdo, RT o A turbo, LB/RB zoom, Y mapa, Start pausa.
 - **V0.7.28.1:** botón ENGANCHAR en píldora y al lado de TURBO acostado, aparece sobre cualquier núcleo, sin teletransporte por toque doble en la tarjeta del núcleo.
 - **V0.7.28.2:** botón GUARDAR, guardado en línea comprimido y copia más nueva al entrar, guardado al salir y al viajar, ponerse al día bajo la carga, ENGANCHAR solo de cerca, piso revisa lugar y costo.
 - **V0.7.28.3:** Área de exportación y Área de recepción gratis y sin ampliar la estación, para sacar los primeros Exos.
-- **V0.7.29:** refinería de carbón (madera → carbón natural, 3 niveles: cobre, hierro y planchas de metal), Alijo y Alijo con dron (lleva o trae entre alijos), refinería de aluminio (bauxita → aluminio, 3 niveles), torreta A-99 a mano y ensambladora de munición (cajas de 5), editor de diseños en el menú de pausa.
+- **V0.7.29:** refinería de carbón (madera → carbón natural, 3 niveles: cobre, hierro y planchas de metal), Alijo y Alijo con dron (lleva o trae entre alijos), refinería de aluminio (bauxita → aluminio, 3 niveles), torreta A-99 a mano y ensambladora de munición (cajas de 5), editor de piezas en el Taller de proyectos del Community Center.
 - **V0.7.26.3:** materiales del núcleo central y de los núcleos extra en una grilla ordenada; lista de bases en el mapa de la facción.
 - **V0.7.26.2:** los drones ayudantes dejan lo que llevan en el núcleo más cercano de su base (central o extra).
 - **V0.7.26.1:** drones ayudantes con límite de 90 casillas desde su estación y solo en la zona de su base; si se alejan mucho, reaparecen en su plataforma; más menas en todas las capas y vetas grandes de titanio desde la piedra profunda.
