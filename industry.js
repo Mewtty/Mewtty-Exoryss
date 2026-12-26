@@ -59,12 +59,12 @@
   // generador eólico: nivel 1 cobre y cemento, 2 hierro, 3 titanio. Energía por nivel, tamaño del dibujo y largo de las aspas
   var EOL_UP = { 1: { hierro: 25, cobre: 10, mortero: 20 }, 2: { titanio: 20, mortero: 30 } }, EOL_PW = [0, 2, 4, 7], EOL_SZ = [0, 1, 1.12, 1.26], EOL_R = [0, 1.7, 2.3, 3.0];
   // refinería de carbón: nivel 1 cobre, 2 hierro, 3 planchas de metal. Segundos por carbón, madera que gasta, energía y lo que cuesta subir
-  var CARB = { 1: { t: 4, i: 3, pw: 0.5 }, 2: { t: 2.5, i: 3, pw: 0.75, up: { hierro: 20, mortero: 10 } }, 3: { t: 2, i: 2, pw: 1, up: { metal: 15, mortero: 15 } } }, CARB_MAT = ['', 'cobre', 'hierro', 'planchas de metal'];
+  var CARB = { 1: { t: 4, i: 3, pw: 0.5 }, 2: { t: 2.5, i: 3, pw: 0.75, up: { hierro: 20, mortero: 10 } }, 3: { t: 1, i: 1, n: 2, pw: 3, up: { metal: 15, mortero: 15 } } }, CARB_MAT = ['', 'cobre', 'hierro', 'planchas de metal'];
   // refinería de aluminio: igual, con bauxita y más energía
   var ALU = { 1: { t: 5, i: 3, pw: 2 }, 2: { t: 3.5, i: 3, pw: 2.5, up: { hierro: 30, mortero: 15 } }, 3: { t: 3, i: 2, pw: 3, up: { metal: 20, mortero: 20 } } };
   // máquinas con 3 niveles de material: qué gastan, qué sacan, su dibujo por nivel y el color del brillo mientras trabajan
   var LVM = { refC: { L: CARB, inK: 'madera', out: 'carbonN', sp: 'iRefC', glow: [1, 0.5, 0.15], msg: 'ahora va más rápido' }, refAl: { L: ALU, inK: 'bauxita', out: 'aluminio', sp: 'iRefAl', glow: [0.7, 0.85, 1], msg: 'ahora va más rápido' } };
-  Object.keys(LVM).forEach(function (t) { var M = LVM[t]; M.R = {}; [1, 2, 3].forEach(function (lv) { var r = { i: {}, o: M.out, t: M.L[lv].t }; r.i[M.inK] = M.L[lv].i; M.R[lv] = r; }); });
+  Object.keys(LVM).forEach(function (t) { var M = LVM[t]; M.R = {}; [1, 2, 3].forEach(function (lv) { var r = { i: {}, o: M.out, t: M.L[lv].t, n: M.L[lv].n || 1 }; r.i[M.inK] = M.L[lv].i; M.R[lv] = r; }); });
   var TUR_SIDE = 0.3, TUR_MZ = 1.05, TUR_EJ = null; // TUR_EJ: de dónde salen los casquillos (a la derecha, adelante) en casillas // el cañón va corrido hacia la derecha de la cabeza; distancia del centro a la boca (con el diseño de Mewtty se cambian al dibujar)
   var FAB_T = 90; // segundos que tarda la fábrica de armamento en imprimir una torreta (con toda la energía)
   var TUR_BOX = 10, TUR_SHOTS = 5, TUR_TURN = 0.9, TUR_CD = 1.7, BUL_SP = 24, BUL_R = 24; // torreta: cajas que guarda, balas por caja, giro (rad/s), segundos entre disparos, velocidad y alcance de la bala
@@ -796,7 +796,7 @@
       if (b.p < 1) l.unshift(b.t === 'hidro' ? 'Armándose: ' + (b.n || 0) + ' de ' + (b.tot || hTiles(b).length) + ' casillas.' : 'Armándose: ' + Math.round(b.p * 100) + '%. Acerca el dron.');
       if (b.net && (d.pw || b.t === 'hidro' || b.t === 'nodo' || b.t === 'eolica')) l.push('Energía de su red: ' + Math.round(b.net.prod * 10) / 10 + ' / ' + Math.round(b.net.dem * 10) / 10 + ' (' + Math.round(b.net.sat * 100) + '%)');
       else if (d.pw) l.push('Sin energía: conéctala con un nodo a una central.');
-      if (d.rec) recLines(d).forEach(function (ln) { l.push(ln); });
+      if (d.rec && !LVM[b.t]) recLines(d).forEach(function (ln) { l.push(ln); }); /* las de niveles dicen su receta en la línea del nivel */
       if (d.rec) { var inb = [], RI = {}; (d.recs || [d.rec]).forEach(function (r) { for (var k2 in r.i) RI[k2] = 1; }); for (var k in RI) inb.push(h.NAMES[k] + ' ' + (b.inb && b.inb[k] || 0) + '/10'); l.push('Adentro: ' + inb.join(' · ')); }
       if (b.t === 'taladro') l.push(b.res ? 'Saca ' + h.NAMES[b.res].toLowerCase() : 'Sin depósito debajo');
       if (b.t === 'arenero') { var nA = sandN(b); l.push(nA ? nA + ' de sus 4 casillas sobre arena: ' + (nA === 4 ? 'a toda velocidad.' : 'saca a ' + Math.round(nA * 25) + '% de velocidad.') : 'No tiene arena debajo.'); l.push(b.wet ? 'Con agua: va más rápido.' : 'Sin agua. Conéctale un tubo con agua por cualquier lado para que vaya más rápido.'); }
@@ -805,8 +805,8 @@
       if (d.store) alijoCard(b, l, btns);
       if (d.ammo) { var ib2 = b.inb || {}; l.push('Munición: ' + turShots(b) + ' disparos (' + (ib2.a99 || 0) + ' cajas normales y ' + (ib2.a99L || 0) + ' ligeras, hasta ' + TUR_BOX + ').'); }
       if (LVM[b.t]) { var LM = LVM[b.t], cl = b.lv || 1, CI = LM.L[cl], nIn = h.NAMES[LM.inK].toLowerCase(), nOut = h.NAMES[LM.out].toLowerCase(), f1 = function (v) { return String(v).replace('.', ','); };
-        l.push('Nivel ' + cl + ' de 3 (' + CARB_MAT[cl] + '): ' + CI.i + ' ' + nIn + ' → 1 ' + nOut + ' cada ' + f1(CI.t) + ' s, con ' + f1(CI.pw) + ' de energía.');
-        if (cl < 3) { var uq = LM.L[cl + 1].up, CN = LM.L[cl + 1]; l.push('Mejora a ' + CARB_MAT[cl + 1] + ': ' + h.costTxt(uq) + ' → ' + CN.i + ' ' + nIn + ' cada ' + f1(CN.t) + ' s, con ' + f1(CN.pw) + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(uq), function () { if (!h.payable(uq)) { h.toast('La mejora cuesta ' + h.costTxt(uq) + '.'); return; } h.pay(uq); b.lv = cl + 1; b.upT = time; b.tm = 0; dirty = true; h.save(); h.toast(T[b.t].n + ' mejorada a ' + CARB_MAT[cl + 1] + ': ' + LM.msg + '.'); }, !h.payable(uq), 'prim']); } }
+        l.push('Nivel ' + cl + ' de 3 (' + CARB_MAT[cl] + '): ' + CI.i + ' ' + nIn + ' → ' + (CI.n || 1) + ' ' + nOut + ' cada ' + f1(CI.t) + ' s, con ' + f1(CI.pw) + ' de energía.');
+        if (cl < 3) { var uq = LM.L[cl + 1].up, CN = LM.L[cl + 1]; l.push('Mejora a ' + CARB_MAT[cl + 1] + ': ' + h.costTxt(uq) + ' → ' + CN.i + ' ' + nIn + ' → ' + (CN.n || 1) + ' ' + nOut + ' cada ' + f1(CN.t) + ' s, con ' + f1(CN.pw) + ' de energía.'); btns.push(['MEJORAR · ' + h.costTxt(uq), function () { if (!h.payable(uq)) { h.toast('La mejora cuesta ' + h.costTxt(uq) + '.'); return; } h.pay(uq); b.lv = cl + 1; b.upT = time; b.tm = 0; dirty = true; h.save(); h.toast(T[b.t].n + ' mejorada a ' + CARB_MAT[cl + 1] + ': ' + LM.msg + '.'); }, !h.payable(uq), 'prim']); } }
       if (b.t === 'estDron' && h.helperCard) h.helperCard(b, l, btns);
       if (b.t === 'fabArm') fabCard(b, l, btns);
       if (d.dir || d.rot) btns.push(['GIRAR', function () { b.r = ((b.r === undefined ? -1 : b.r) + 1) % 4; rot = b.r; dirty = true; h.save(); }]);
