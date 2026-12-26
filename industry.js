@@ -64,7 +64,7 @@
   // máquinas con 3 niveles de material: qué gastan, qué sacan, su dibujo por nivel y el color del brillo mientras trabajan
   var LVM = { refC: { L: CARB, inK: 'madera', out: 'carbonN', sp: 'iRefC', glow: [1, 0.5, 0.15], msg: 'ahora va más rápido' }, refAl: { L: ALU, inK: 'bauxita', out: 'aluminio', sp: 'iRefAl', glow: [0.7, 0.85, 1], msg: 'ahora va más rápido' } };
   Object.keys(LVM).forEach(function (t) { var M = LVM[t]; M.R = {}; [1, 2, 3].forEach(function (lv) { var r = { i: {}, o: M.out, t: M.L[lv].t }; r.i[M.inK] = M.L[lv].i; M.R[lv] = r; }); });
-  var TUR_SIDE = 0.3, TUR_MZ = 1.05; // el cañón va corrido hacia la derecha de la cabeza; distancia del centro a la boca (con el diseño de Mewtty se cambian al dibujar)
+  var TUR_SIDE = 0.3, TUR_MZ = 1.05, TUR_EJ = null; // TUR_EJ: de dónde salen los casquillos (a la derecha, adelante) en casillas // el cañón va corrido hacia la derecha de la cabeza; distancia del centro a la boca (con el diseño de Mewtty se cambian al dibujar)
   var TUR_BOX = 10, TUR_SHOTS = 5, TUR_TURN = 0.9, TUR_CD = 1.7, BUL_SP = 24, BUL_R = 24; // torreta: cajas que guarda, balas por caja, giro (rad/s), segundos entre disparos, velocidad y alcance de la bala
   var ALIJO_CAP = 200, DR_CAP = 20, DR_SP = 5, DR_R = 60; // alijo: lo que guarda; su dron: lo que lleva por viaje, casillas por segundo y alcance
   var AREN_T = 2.0; // segundos por arena con las 4 casillas sobre arena, con toda la energía y sin agua
@@ -370,7 +370,7 @@
       var c = centerOf(b), ux = Math.cos(b.ang), uy = Math.sin(b.ang), sx0 = -uy, sy0 = ux, mx = c.x + ux * TUR_MZ + sx0 * TUR_SIDE, my = c.y + uy * TUR_MZ + sy0 * TUR_SIDE; /* el cañón va a un costado */
       b.rnd--; b.cd = TUR_CD; b.rec = 1; shots.push({ x: mx, y: my, vx: ux * BUL_SP, vy: uy * BUL_SP, d: 0, a: b.ang });
       fx.push({ k: 'flash', x: mx, y: my, a: b.ang, t: 0, L: 0.18 }); fx.push({ k: 'humo', x: mx + ux * 0.2, y: my + uy * 0.2, t: 0, L: 1.1, vx: ux * 0.8, vy: uy * 0.8 });
-      var sx = -uy, sy = ux; fx.push({ k: 'casq', x: c.x + sx * (TUR_SIDE + 0.25), y: c.y + sy * (TUR_SIDE + 0.25), vx: sx * (1.6 + Math.random()) - ux * 0.5, vy: sy * (1.6 + Math.random()) - uy * 0.5, r: Math.random() * 6, vr: 8 + Math.random() * 6, t: 0, L: 6 });
+      var sx = -uy, sy = ux, ej = TUR_EJ || [TUR_SIDE + 0.25, 0]; fx.push({ k: 'casq', x: c.x + sx * ej[0] + ux * ej[1], y: c.y + sy * ej[0] + uy * ej[1], vx: sx * (1.6 + Math.random()) - ux * 0.5, vy: sy * (1.6 + Math.random()) - uy * 0.5, r: Math.random() * 6, vr: 8 + Math.random() * 6, t: 0, L: 6 });
       if (h.sfx) h.sfx('torreta'); dirty = dirty || false; return '';
     }
     function fxTick(dt) {
@@ -382,7 +382,7 @@
     function fxDraw(AM, ctx) {
       var lo = h.low, hi = h.high;
       fx.forEach(function (f) { if (!inView(f.x, f.y, ctx)) return; var u = f.t / f.L;
-        if (f.k === 'casq') { var a = u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1; quad(lo, f.x, f.y, 0.1, 0.24, f.r, null, 0.62, 0.64, 0.68, a, 3); }
+        if (f.k === 'casq') { var a = u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1, Lq = f.t < 0.6 ? hi : lo; /* en el aire va por encima de la torreta; al caer queda en el suelo */ quad(Lq, f.x, f.y, 0.15, 0.29, f.r, null, 0.12, 0.12, 0.13, a, 3); quad(Lq, f.x, f.y, 0.1, 0.24, f.r, null, 0.8, 0.82, 0.86, a, 3); }
         else if (f.k === 'flash') { quad(hi, f.x, f.y, 1.1 * (1 - u * 0.5), 1.1 * (1 - u * 0.5), 0, AM.brillo, 1, 0.75, 0.3, 0.9 * (1 - u), 1); quad(hi, f.x + Math.cos(f.a) * 0.3, f.y + Math.sin(f.a) * 0.3, 0.22, 0.7, f.a + Math.PI / 2, null, 1, 0.9, 0.55, 1 - u, 3); }
         else if (f.k === 'humo') { var sz = 0.5 + u * 1.3; quad(hi, f.x, f.y, sz, sz, u * 2, AM.sombra, 0.55, 0.55, 0.56, 0.55 * (1 - u), 0); }
         else if (f.k === 'pum') { var s2 = 0.4 + u * 1.6; quad(hi, f.x, f.y, s2, s2, 0, AM.brillo, 1, 0.6, 0.2, 0.85 * (1 - u), 1); quad(lo, f.x + 0.05, f.y + 0.08, 0.7 + u * 0.4, 0.7 + u * 0.4, 0, AM.sombra, 0.1, 0.08, 0.06, 0.5 * (1 - u * 0.6), 0); }
@@ -391,8 +391,9 @@
     }
     function drawTurret(b, c, AM, lo, hi, dsh, remote) {
       var a = b.ang === undefined ? -Math.PI / 2 : b.ang, rc = (b.rec || 0) * 0.18, ux = Math.cos(a), uy = Math.sin(a);
-      if (AM.torC0) { TUR_SIDE = 0.125; TUR_MZ = 3.8; // diseño de Mewtty: 4 celdas a lo largo del cañón, de la punta hacia atrás
-        for (var sh = 0; sh < 2; sh++) for (var k2 = 0; k2 < 4; k2++) { var off = -3 + 2 * k2, px = c.x - ux * (rc + off), py = c.y - uy * (rc + off); quad(hi, px + (sh ? 0 : 0.14), py + (sh ? 0 : 0.2), 2.012, 2.012, a + Math.PI / 2, AM['torC' + k2], sh ? dsh : 0, sh ? dsh : 0, sh ? dsh : 0, sh ? 1 : 0.3, 0); } }
+      if (AM.torC0) { TUR_SIDE = 0.125; TUR_MZ = 3.8; TUR_EJ = [0.19, 0.19]; /* el tubito a la derecha del cilindro grande es la ventana de expulsión */ // diseño de Mewtty: 4 celdas a lo largo del cañón, de la punta hacia atrás
+        var rcB = (b.rec || 0) * 0.3; // el cañón (adelante y atrás) retrocede; el cilindro grande del medio y la cabeza quedan quietos
+        for (var sh = 0; sh < 2; sh++) ['torR', 'torC'].forEach(function (key) { var r0 = key === 'torR' ? rcB : 0; if (!AM[key + '0']) return; for (var k2 = 0; k2 < 4; k2++) { var off = -3 + 2 * k2, px = c.x - ux * (r0 + off), py = c.y - uy * (r0 + off); quad(hi, px + (sh ? 0 : 0.14), py + (sh ? 0 : 0.2), 2.012, 2.012, a + Math.PI / 2, AM[key + k2], sh ? dsh : 0, sh ? dsh : 0, sh ? dsh : 0, sh ? 1 : 0.3, 0); } }); }
       else { quad(hi, c.x - ux * rc + 0.12, c.y - uy * rc + 0.18, 1.9, 1.9, a + Math.PI / 2, AM.torCab, 0, 0, 0, 0.35, 0);
       quad(hi, c.x - ux * rc, c.y - uy * rc, 1.9, 1.9, a + Math.PI / 2, AM.torCab, dsh, dsh, dsh, 1, 0); }
       if (!remote && turM === b) { var L = TUR_MZ + 0.3, ox = -uy * TUR_SIDE, oy = ux * TUR_SIDE; for (var k = 1; k <= 6; k++) quad(hi, c.x + ox + ux * (L + k * 1.6), c.y + oy + uy * (L + k * 1.6), 0.16, 0.16, Math.PI / 4, null, 1, 0.3, 0.25, 0.85 - k * 0.1, 3); }
