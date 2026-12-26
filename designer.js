@@ -17,6 +17,7 @@
 
   var D = null, el = null, cv = null, g = null, pv = null, pg = null, raf = 0, ui = {};
   var S = { sel: -1, layer: 0, mat: 1, snap: 2, undo: [], redo: [], drag: null, showOther: true, tab: 'piezas', z: 8, ox: 0, oy: 0, side: true, ptrs: {} };
+  var FAR = 30 * Q, CUR = 'exo_design_cur'; // hasta dónde se puede poner una pieza (dieciseisavos) y dónde se guarda solo el diseño abierto
   var MERGE = { c: 1, w: 1, l: 1, b: 1 }; // piezas que se funden en una sola forma con UNIR BORDES
   function fresh(w, h) { return { w: w, h: h, name: '', P: [], u: false }; }
   function cl(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -113,9 +114,9 @@
     if (d.k === 'pinch') { var ids = Object.keys(S.ptrs); if (ids.length < 2) return; var a = S.ptrs[ids[0]], b = S.ptrs[ids[1]], k = (Math.hypot(a.x - b.x, a.y - b.y) || 1) / d.d0, nz = Math.max(1.5, Math.min(60, d.z0 * k)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       S.z = nz; S.ox = mx - (d.cx - d.ox0) * nz / d.z0; S.oy = my - (d.cy - d.oy0) * nz / d.z0; draw(); return; }
     var q = pt(e), p = d.p;
-    if (d.k === 'move') { p.x = cl(snapV(d.x0 + q.x - d.q0.x), -p.w / 2 - 2 * Q, D.w * Q - p.w / 2 + 2 * Q); p.y = cl(snapV(d.y0 + q.y - d.q0.y), -p.h / 2 - 2 * Q, D.h * Q - p.h / 2 + 2 * Q); }
+    if (d.k === 'move') { p.x = cl(snapV(d.x0 + q.x - d.q0.x), -FAR, FAR); p.y = cl(snapV(d.y0 + q.y - d.q0.y), -FAR, FAR); /* sin límite práctico: hasta 30 casillas para cualquier lado */ }
     else { var a = -p.r * Math.PI / 12, dx = q.x - d.q0.x, dy = q.y - d.q0.y, lx = dx * Math.cos(a) - dy * Math.sin(a), ly = dx * Math.sin(a) + dy * Math.cos(a), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-      p.w = cl(snapV(d.w0 + lx * 2) || 1, 1, D.w * Q * 1.5); p.h = cl(snapV(d.h0 + ly * 2) || 1, 1, D.h * Q * 1.5); p.x = cx - p.w / 2; p.y = cy - p.h / 2; }
+      p.w = cl(snapV(d.w0 + lx * 2) || 1, 1, FAR); p.h = cl(snapV(d.h0 + ly * 2) || 1, 1, FAR); p.x = cx - p.w / 2; p.y = cy - p.h / 2; }
     draw(); }
   function up(e) { if (e) delete S.ptrs[e.pointerId]; if (S.drag) { var d = S.drag; if (d.k === 'pinch') { if (Object.keys(S.ptrs).length === 0) S.drag = null; return; } S.drag = null; if (d.k === 'pan') return; if (d.k === 'move' && d.p.x === d.x0 && d.p.y === d.y0) S.undo.pop(); refresh(); } }
 
@@ -159,7 +160,7 @@
         P.appendChild(div('lab', PI[p.t][1] + ' · ' + MAT[p.m][0] + ' · ' + (p.w / Q).toFixed(2).replace('.', ',') + ' x ' + (p.h / Q).toFixed(2).replace('.', ',') + ' casillas · giro ' + (p.r * 15) + '°'));
         var r1 = div('row'); r1.appendChild(btn('⟲ 15°', function () { edit(function (q) { q.r = (q.r + 23) % 24; }); })); r1.appendChild(btn('⟳ 15°', function () { edit(function (q) { q.r = (q.r + 1) % 24; }); })); r1.appendChild(btn('GIRAR 90°', function () { edit(function (q) { q.r = (q.r + 6) % 24; }); })); P.appendChild(r1);
         var r2 = div('row'); [['ANCHO −', -1, 0], ['ANCHO +', 1, 0], ['ALTO −', 0, -1], ['ALTO +', 0, 1]].forEach(function (z) { r2.appendChild(btn(z[0], function () { edit(function (q) { var cx = q.x + q.w / 2, cy = q.y + q.h / 2; q.w = Math.max(1, q.w + z[1] * S.snap); q.h = Math.max(1, q.h + z[2] * S.snap); q.x = cx - q.w / 2; q.y = cy - q.h / 2; }); })); }); P.appendChild(r2);
-        var r3 = div('row'); [['↑', 0, -1], ['↓', 0, 1], ['←', -1, 0], ['→', 1, 0]].forEach(function (z) { r3.appendChild(btn(z[0], function () { edit(function (q) { q.x += z[1]; q.y += z[2]; }); })); }); P.appendChild(r3);
+        var r3 = div('row'); [['↑', 0, -1], ['↓', 0, 1], ['←', -1, 0], ['→', 1, 0]].forEach(function (z) { r3.appendChild(btn(z[0], function () { edit(function (q) { q.x = cl(q.x + z[1], -FAR, FAR); q.y = cl(q.y + z[2], -FAR, FAR); }); })); }); P.appendChild(r3);
         var r4 = div('row'); r4.appendChild(btn('DUPLICAR', function () { if (D.P.length >= MAXP) return; snap(); var c = JSON.parse(JSON.stringify(p)); c.x += 2; c.y += 2; D.P.push(c); S.sel = D.P.length - 1; refresh(); }));
         r4.appendChild(btn('COPIA EN ESPEJO', function () { if (D.P.length >= MAXP) return; snap(); var c = JSON.parse(JSON.stringify(p)); c.x = D.w * Q - p.x - p.w; c.r = (24 - p.r) % 24; D.P.push(c); S.sel = D.P.length - 1; refresh(); }));
         r4.appendChild(btn('ADELANTE', function () { snap(); D.P.splice(S.sel, 1); D.P.push(p); S.sel = D.P.length - 1; refresh(); })); r4.appendChild(btn('ATRÁS', function () { snap(); D.P.splice(S.sel, 1); D.P.unshift(p); S.sel = 0; refresh(); }));
@@ -171,7 +172,7 @@
       var sr = div('row'); [[1, 1], [2, 2], [3, 3], [4, 4], [2, 1], [3, 2], [4, 2]].forEach(function (s) { sr.appendChild(btn(s[0] + 'x' + s[1], function () { D.w = s[0]; D.h = s[1]; fit(); refresh(); }, D.w === s[0] && D.h === s[1] ? 'on' : '')); }); P.appendChild(sr);
       var sn = div('row'); [[1, 'AJUSTE FINO'], [2, 'AJUSTE MEDIO'], [4, 'AJUSTE GRUESO']].forEach(function (z) { sn.appendChild(btn(z[1], function () { S.snap = z[0]; refresh(); }, S.snap === z[0] ? 'on' : '')); }); P.appendChild(sn);
       var ur = div('row'); ur.appendChild(btn(D.u ? 'UNIR BORDES: SÍ' : 'UNIR BORDES: NO', function () { snap(); D.u = !D.u; refresh(); }, D.u ? 'on' : '')); P.appendChild(ur); P.appendChild(div('lab', 'Une los cuadrados, placas, cuñas y esquinas que se tocan: quedan como una sola forma con un solo contorno.'));
-      var nm = document.createElement('input'); nm.placeholder = 'Nombre del diseño'; nm.maxLength = 30; nm.value = D.name || ''; nm.addEventListener('input', function () { D.name = nm.value; }); P.appendChild(nm);
+      var nm = document.createElement('input'); nm.placeholder = 'Nombre del diseño'; nm.maxLength = 30; nm.value = D.name || ''; nm.addEventListener('input', function () { D.name = nm.value; autosave(); }); P.appendChild(nm);
       var ta = document.createElement('textarea'); ta.placeholder = 'Aquí aparece el código, o pega uno para abrirlo.';
       var cr = div('row'); cr.appendChild(btn('COPIAR CÓDIGO', function () { var code = encode(D); ta.value = code; var ok = function () { toast('Código copiado (' + code.length + ' letras): pégalo en el chat.'); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(ok, function () { ta.select(); toast('Selecciona el código de abajo y cópialo.'); }); else { ta.select(); try { document.execCommand('copy'); ok(); } catch (er) { toast('Selecciona el código de abajo y cópialo.'); } } }, 'on'));
@@ -184,7 +185,8 @@
       P.appendChild(sl);
     }
   }
-  function refresh() { ui.undo.disabled = !S.undo.length; ui.redo.disabled = !S.redo.length; render(); draw(); }
+  function autosave() { try { localStorage.setItem(CUR, encode(D)); } catch (e) {} }
+  function refresh() { ui.undo.disabled = !S.undo.length; ui.redo.disabled = !S.redo.length; render(); draw(); autosave(); }
   function build() {
     css(); el = div(''); el.id = 'exd';
     var top = div('top'); top.appendChild(document.createElement('b')).textContent = 'TALLER · EDITOR DE PIEZAS';
@@ -203,7 +205,7 @@
     body.appendChild(side); el.appendChild(body); document.body.appendChild(el);
   }
   function onRs() { if (el && el.style.display !== 'none') resize(); }
-  function open() { if (!el) { D = D || fresh(2, 2); build(); root.addEventListener('resize', onRs); } el.style.display = ''; setTimeout(function () { resize(); refresh(); }, 0); if (!raf) raf = requestAnimationFrame(loop); }
+  function open() { if (!el) { if (!D) { var keep = null; try { keep = decode(localStorage.getItem(CUR) || ''); } catch (e) {} D = keep || fresh(2, 2); } build(); root.addEventListener('resize', onRs); } el.style.display = ''; setTimeout(function () { resize(); refresh(); }, 0); if (!raf) raf = requestAnimationFrame(loop); }
   function close() { if (el) el.style.display = 'none'; cancelAnimationFrame(raf); raf = 0; if (root.ExorDesignerOnClose) root.ExorDesignerOnClose(); }
   root.ExorDesigner = { open: open, close: close, encode: function () { return D ? encode(D) : ''; }, decode: decode, piece: piece, MAT: MAT, PCS: PCS, Q: Q,
     _load: function (code) { var d = decode(code); if (d) { D = d; if (el) { fit(); refresh(); } } return !!d; },
@@ -211,4 +213,4 @@
     drawDesign: function (c, d, u, t) { var keep = D; D = d; drawAll(c, u, t, false); D = keep; } };
 })(typeof window !== 'undefined' ? window : globalThis);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['designer.js'] = '0.7.29'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['designer.js'] = '0.7.29.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

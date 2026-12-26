@@ -480,4 +480,4 @@
   root.ExorSpace = { create: create };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.29'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['space.js'] = '0.7.29.1'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
