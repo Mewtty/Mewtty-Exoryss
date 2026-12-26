@@ -1177,7 +1177,7 @@
     }
     function closePick(k) { var P = $('gPick'); if (P) P.classList.remove('on'); var q = $('gPickQ'); if (q) q.blur(); var cb = pickCb; pickCb = null; if (cb && k) { cb(k); refreshUI(true); } }
     var IND = root.ExorIndustry ? root.ExorIndustry.create({
-      st: function () { return st; }, mode: function () { return mode; }, quad: quad, seg: seg, low: low, high: high, world: world, FC: FC, get BUILD_RANGE() { return BUILD_RANGE; }, NAMES: NAMES, RES: RES, pick: pickRes,
+      st: function () { return st; }, mode: function () { return mode; }, sfx: function (k) { if (o.audio && o.audio.gun) o.audio.gun(k); }, quad: quad, seg: seg, low: low, high: high, world: world, FC: FC, get BUILD_RANGE() { return BUILD_RANGE; }, NAMES: NAMES, RES: RES, pick: pickRes,
       sun: function () { return sun; }, farmAccept: function (x, y, k) { return FM ? FM.accept(x, y, k) : false; }, logiAccept: function (x, y, k) { return LG ? LG.accept(x, y, k) : false; }, padAccept: function (x, y, k) { return padAccept(x, y, k); }, airAccept: function (x, y, k) { return AI ? AI.accept(x, y, k) : false; }, lineTiles: lineTiles, quarryMaxLayer: function (q) { return quarryMaxLayer(q); }, depthAt: depthAt, qAt: qAt, inZone: inZoneB, bandTiles: bandTiles, bandCenter: bandCenter, lineN: bridgeN, pos: function () { return pos; }, sun: function () { return sun; }, wet: wet, slopeAt: slopeAt, laneNd: laneNd,
       blockedTile: indBlocked, payable: payable, pay: function (c) { pay(c); }, costTxt: costTxt, refund: refund,
       coreTile: coreTile, invAt: invAt, coreRoomAt: coreRoomAt, coreGot: function () {}, clearTile: function (x, y) { clearTile(x, y); }, toast: toast, save: save, outline: function (r) { outlineRect(r, FCD, 1, 0.12); },
@@ -3833,7 +3833,7 @@
     var cardNewT = 0, cardLastT = null;
     function btn(label, fn, cls, dis) {
       var b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; if (dis) b.disabled = true;
-      b.addEventListener('click', function (e) { e.stopPropagation(); if (b.closest && b.closest('#gCard') && Date.now() - cardNewT < 450) return; /* V0.7.28.1: el mismo toque que abrió la tarjeta no aprieta un botón que quedó debajo del dedo (por ejemplo IR) */ fn(); o.audio && o.audio.blip && o.audio.blip('click'); refreshUI(true); });
+      b.addEventListener('click', function (e) { e.stopPropagation(); if (b.closest && b.closest('#gCard') && Date.now() - cardNewT < 450) return; /* V0.7.28.1: el mismo toque que abrió la tarjeta no aprieta un botón que quedó debajo del dedo (por ejemplo IR) */ fn(); if (b.textContent !== 'DISPARAR') { o.audio && o.audio.blip && o.audio.blip('click'); } refreshUI(true); });
       ['pointerdown', 'pointerup'].forEach(function (t) { b.addEventListener(t, function (e) { e.stopPropagation(); }); });
       return b;
     }
@@ -4292,4 +4292,4 @@
   root.ExorBase = { create: create, TREES: TREES, COST: COST, KIT: KIT };
 })(window);
 
-;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.29.3'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);
+;(function (r) { (r.__EXV = r.__EXV || {})['base.js'] = '0.7.29.4'; /*EXV*/ })(typeof window !== 'undefined' ? window : globalThis);

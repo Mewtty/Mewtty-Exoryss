@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // revisión al iniciar: si el navegador mezcló archivos de dos versiones, se bajan de nuevo y se recarga (una vez)
-  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.29.3'; /*EXV*/
+  (window.__EXV = window.__EXV || {})['main.js'] = '0.7.29.4'; /*EXV*/
   if (window.ExorCheck && window.ExorCheck.fixVersions()) return;
 
   // ---------- Facciones ----------
@@ -321,6 +321,33 @@
   }
 
   // ---------- Sonido (todo sintetizado) ----------
+  // ---------- disparo de 20 mm hecho por código (referencia: el audio que mandó Mewtty) ----------
+  // chasquido agudo al principio, golpe grave con un poco de distorsión, estallido medio, y una cola larga que se apaga despacio
+  // con dos o tres ecos más apagados, como en campo abierto
+  var GUN_NOISE = null;
+  window.ExorGunSfx = function (ctx, dest, t, k) {
+    if (!GUN_NOISE || GUN_NOISE.sampleRate !== ctx.sampleRate) { var n = Math.floor(ctx.sampleRate * 4), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0), br = 0; for (var i = 0; i < n; i++) { var w = Math.random() * 2 - 1; br = 0.985 * br + 0.015 * w; d[i] = w * 0.6 + br * 5; } GUN_NOISE = b; } /* ruido con algo de grave */
+    function noise(dur) { var s = ctx.createBufferSource(); s.buffer = GUN_NOISE; s.start(t, Math.random() * 0.5, dur); return s; }
+    function env(g, peak, att, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dec); }
+    function filt(type, f, q) { var x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q || 0.7; return x; }
+    var out = ctx.createGain(); out.gain.value = 0.85; out.connect(dest);
+    // ecos: retardo con realimentación por un filtro grave (cada eco sale más apagado)
+    var dl = ctx.createDelay(1.5), fb = ctx.createGain(), lp = filt('lowpass', 650), wet = ctx.createGain(); dl.delayTime.value = 0.31 + Math.random() * 0.06; fb.gain.value = 0.42; wet.gain.value = 0.55;
+    dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(out);
+    // 1) chasquido supersónico
+    var c1 = noise(0.12), f1 = filt('highpass', 2600), g1 = ctx.createGain(); env(g1, 0.55, 0.002, 0.07); c1.connect(f1); f1.connect(g1); g1.connect(out);
+    // 2) golpe grave: tono que cae + ruido grave, con distorsión suave
+    var o2 = ctx.createOscillator(), g2 = ctx.createGain(), ws = ctx.createWaveShaper(), cv = new Float32Array(256); for (var j = 0; j < 256; j++) { var xx = j / 128 - 1; cv[j] = Math.tanh(xx * 2.6); } ws.curve = cv;
+    o2.type = 'sine'; o2.frequency.setValueAtTime(78, t); o2.frequency.exponentialRampToValueAtTime(34, t + 0.35); env(g2, 1, 0.004, 0.75); o2.connect(g2); g2.connect(ws); o2.start(t); o2.stop(t + 0.9);
+    var n2 = noise(1.2), f2 = filt('lowpass', 240), g2b = ctx.createGain(); env(g2b, 0.9, 0.003, 1.0); n2.connect(f2); f2.connect(g2b); g2b.connect(ws); ws.connect(out); ws.connect(dl);
+    // 3) estallido medio
+    var n3 = noise(0.6), f3 = filt('bandpass', 750, 0.8), g3 = ctx.createGain(); env(g3, 0.6, 0.003, 0.45); n3.connect(f3); f3.connect(g3); g3.connect(out); g3.connect(dl);
+    // 4) cola larga: retumbo que se va apagando y oscureciendo (campo abierto)
+    var n4 = noise(3.8), f4 = filt('lowpass', 1400), g4 = ctx.createGain(); f4.frequency.setValueAtTime(1400, t); f4.frequency.exponentialRampToValueAtTime(180, t + 3.2);
+    g4.gain.setValueAtTime(0.0001, t); g4.gain.exponentialRampToValueAtTime(0.34, t + 0.06); g4.gain.setTargetAtTime(0.0001, t + 0.12, 0.85); n4.connect(f4); f4.connect(g4); g4.connect(out); g4.connect(dl);
+    setTimeout(function () { try { out.disconnect(); fb.disconnect(); } catch (e) {} }, 6000);
+  };
+
   var audio = (function () {
     var ctx = null, master = null, amb = null, started = false;
     function on() { return settings.sound === 'on'; }
@@ -359,6 +386,9 @@
       if (!master) return;
       master.gain.setTargetAtTime(on() ? 0.9 : 0, ctx.currentTime, 0.4);
     }
+    // disparo del cañón de 20 mm (ver ExorGunSfx): pasa por un compresor propio para que varios disparos seguidos no saturen
+    var gunBus = null;
+    function gun(k) { if (!ctx || !on() || !window.ExorGunSfx) return; if (!gunBus) { gunBus = ctx.createDynamicsCompressor(); gunBus.threshold.value = -10; gunBus.knee.value = 8; gunBus.ratio.value = 6; gunBus.attack.value = 0.002; gunBus.release.value = 0.25; gunBus.connect(master); } window.ExorGunSfx(ctx, gunBus, ctx.currentTime, k); }
     function blip(type) {
       if (!ctx || !on()) return;
       var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
@@ -409,7 +439,7 @@
       mot.o2.frequency.setTargetAtTime(120 + lv * 60 + (turbo ? 45 : 0), t, 0.3);
       mot.f.frequency.setTargetAtTime(300 + lv * 500, t, 0.3);
     }
-    return { start: start, apply: apply, blip: blip, motor: motor };
+    return { start: start, apply: apply, blip: blip, motor: motor, gun: gun };
   })();
 
   // ---------- Pantallas ----------
@@ -757,6 +787,7 @@
   // ---------- Notificaciones (campana con círculo rojo) ----------
   // Novedades del juego (aquí mismo), avisos de los admins (exo/news) y avisos para ti (exo/notif/<uid>).
   var CHANGES = [
+    { id: '0.7.29.4', t: Date.UTC(2026, 11, 26, 3, 10), m: 'V0.7.29.4: el DESCARGADOR también va pegado a un ALIJO y saca de él el material que elijas; el alijo ya no tiene filtro propio y, sin descargador, saca lo que tiene al azar a las cintas de al lado. El disparo de la torreta de 20 mm es más fuerte: fogonazo más grande, chorros de fuego a los lados del freno de boca y mucho humo hacia los costados y hacia adelante. Sonido nuevo del disparo, hecho por código: chasquido, golpe grave y una cola larga que se apaga despacio con ecos, como en campo abierto (antes sonaba el clic del botón).' },
     { id: '0.7.29.3', t: Date.UTC(2026, 11, 26, 2, 45), m: 'V0.7.29.3: la FÁBRICA DE ARMAMENTO es más grande (8x8) y la parte que gira se imprime desde la pieza de atrás hasta la punta, siempre dentro de su cama (antes el cabezal empezaba afuera del edificio). La REFINERÍA DE CARBÓN en su nivel máximo (planchas de metal) ahora hace 2 carbones naturales con 1 madera cada 1 segundo, con 3 de energía. Se pueden mejorar (metal → planchas de metal → titanio): la REFINERÍA DE TITANIO (nivel 2: 20 titanio + 20 metal + 30 piezas; nivel 3: 40 titanio + 60 piezas → 2 titanio cada 2 s con 4 de energía), la REFINERÍA de piezas (nivel 2: 30 metal + 30 piezas → 8 piezas cada 2,5 s; nivel 3, planchas reforzadas: 60 metal + 60 piezas → 12 piezas cada 2 s con 3 de energía) y el HORNO DE SILICIO (nivel 2: 20 silicio + 20 metal + 30 piezas; nivel 3: 40 silicio + 20 titanio + 60 piezas, crece a 3x3: 2 carbón + 4 arena → 3 silicio cada 2,5 s con 5 de energía).' },
     { id: '0.7.29.2', t: Date.UTC(2026, 11, 26, 2, 0), m: 'V0.7.29.2: la TORRETA A-99 tiene el diseño nuevo que hizo Mewtty en el editor de piezas: base de placas con pernos y anillo de giro, cabeza de hierro con caja de munición, luz roja y franja de peligro, y un cañón largo con freno de boca. Las balas y el fogonazo salen del freno de boca; con cada disparo el cañón retrocede (el cilindro grande del medio queda quieto) y el casquillo sale por la ventana del costado. Nueva FÁBRICA DE ARMAMENTO 7x7 en LOGÍSTICA (100 metal, 60 hierro, 80 cemento, 10 componentes eléctricos, 2 procesadores; energía 2): en una cama imprime la base y en la otra, al lado, la parte que gira; después su grúa puente levanta la parte que gira y la monta sobre la base. Cada torreta tarda 90 s y cuesta 45 hierro, 20 metal, 12 piezas y 20 cemento. Tu dron la engancha con ENGANCHAR en el modo VISTA y la suelta donde quieras; también levanta y mueve las torretas ya puestas.' },
     { id: '0.7.29.1', t: Date.UTC(2026, 11, 26, 1, 30), m: 'V0.7.29.1: en el editor de piezas ya no hay límite cercano para poner piezas lejos (llegan hasta 30 casillas para cualquier lado, y también pueden ser así de largas), y el diseño que tienes abierto se guarda solo en el teléfono: si cierras o recargas, al volver sigue ahí.' },
